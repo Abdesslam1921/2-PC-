@@ -1,0 +1,1274 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>معاينة ثابتة — جداول اللوحة على الهاتف والتابلت</title>
+    <style>
+      @font-face {
+        font-family: "Cairo";
+        font-style: normal;
+        font-weight: 300 900;
+        font-display: swap;
+        src: url("../../client/src/assets/fonts/cairo-arabic.woff2")
+          format("woff2");
+      }
+      @font-face {
+        font-family: "Cairo";
+        font-style: normal;
+        font-weight: 300 900;
+        font-display: swap;
+        src: url("../../client/src/assets/fonts/cairo-latin.woff2")
+          format("woff2");
+      }
+
+      :root {
+        /* Values copied from .dash-identity / index.css. Preview only. */
+        --brand: #0f766e;
+        --brand-strong: #0b5d57;
+        --brand-soft: #e4f3ef;
+        --warm: #b45309;
+        --warm-soft: #fbf1de;
+        --dash-ink: #1f2a25;
+        --dash-muted: #6b756f;
+        --dash-line: rgba(15, 118, 110, 0.12);
+        --dash-pill: #f4f6f4;
+        --dash-bg: #f3f5f4;
+        --dash-card: #ffffff;
+        --dash-row: #edefe8;
+        --dash-soft: #fafaf7;
+        --danger: #a63d28;
+        --danger-soft: #fce8e4;
+        --green-soft: #d8ebdf;
+        --font: "Cairo", "Segoe UI", Tahoma, sans-serif;
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+
+      body {
+        margin: 0;
+        padding: 28px 20px 48px;
+        background: #e8eeeb;
+        color: var(--dash-ink);
+        font-family: var(--font);
+      }
+
+      .preview-head {
+        max-width: 1160px;
+        margin: 0 auto 22px;
+      }
+      .eyebrow {
+        margin: 0 0 6px;
+        color: var(--brand-strong);
+        font-size: 11px;
+        font-weight: 800;
+        letter-spacing: 0.12em;
+      }
+      .preview-head h1 {
+        margin: 0;
+        font-size: 24px;
+        font-weight: 900;
+        letter-spacing: -0.02em;
+      }
+      .preview-head p {
+        max-width: 880px;
+        margin: 8px 0 0;
+        color: #4a5a52;
+        font-size: 13px;
+        line-height: 1.9;
+      }
+      .disclaimer {
+        display: inline-flex;
+        margin-top: 12px;
+        padding: 6px 12px;
+        border: 1px dashed rgba(15, 118, 110, 0.35);
+        border-radius: 999px;
+        background: rgba(255, 255, 255, 0.65);
+        color: var(--brand-strong);
+        font-size: 11px;
+        font-weight: 800;
+      }
+
+      .grid {
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: center;
+        align-items: flex-start;
+        gap: 32px;
+        max-width: 1500px;
+        margin: 0 auto;
+      }
+
+      .device {
+        min-width: 0;
+      }
+      .device-label {
+        display: flex;
+        align-items: baseline;
+        justify-content: space-between;
+        gap: 12px;
+        margin-bottom: 8px;
+        color: #46564e;
+        font-size: 11px;
+        font-weight: 800;
+      }
+      .device-label b {
+        color: var(--brand-strong);
+        font-size: 13px;
+      }
+
+      .frame {
+        position: relative;
+        overflow: hidden;
+        border: 1px solid #d9e2dc;
+        border-radius: 24px;
+        background: var(--dash-bg);
+        box-shadow: 0 24px 60px -32px rgba(12, 42, 38, 0.45);
+      }
+      .frame-390 {
+        width: 390px;
+      }
+      .frame-768 {
+        width: 768px;
+      }
+      .frame-1024 {
+        width: 1024px;
+      }
+
+      .sim-top {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+        height: 52px;
+        padding: 0 12px;
+        border-bottom: 1px solid var(--dash-line);
+        background: rgba(243, 245, 244, 0.96);
+      }
+      .sim-brand {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        font-size: 12px;
+        font-weight: 900;
+      }
+      .sim-mark {
+        display: grid;
+        width: 30px;
+        height: 30px;
+        place-items: center;
+        border-radius: 10px;
+        background: var(--brand);
+        color: #fff;
+        font-size: 14px;
+      }
+      .sim-actions {
+        display: flex;
+        gap: 6px;
+      }
+      .icon-btn {
+        display: grid;
+        width: 40px;
+        height: 40px;
+        place-items: center;
+        border: 1px solid #e5e6de;
+        border-radius: 12px;
+        background: #fff;
+        color: #5d6862;
+      }
+      .icon-btn svg {
+        width: 17px;
+        height: 17px;
+      }
+
+      .page {
+        padding: 12px;
+      }
+      .page-title {
+        margin: 2px 2px 10px;
+        font-size: 17px;
+        font-weight: 900;
+      }
+      .toolbar {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 8px;
+        margin-bottom: 10px;
+      }
+      .search {
+        display: flex;
+        flex: 1 1 150px;
+        align-items: center;
+        gap: 6px;
+        height: 40px;
+        padding: 0 10px;
+        border-radius: 12px;
+        background: #fff;
+        color: var(--dash-muted);
+        font-size: 11px;
+        border: 1px solid transparent;
+      }
+      .search svg {
+        width: 15px;
+        height: 15px;
+      }
+      .bulk {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        height: 40px;
+        padding: 0 10px;
+        border-radius: 12px;
+        background: #fff;
+        color: #4a5a52;
+        font-size: 10.5px;
+        font-weight: 800;
+        white-space: nowrap;
+      }
+      .bulk .count {
+        color: var(--brand-strong);
+      }
+      .bulk-btn {
+        height: 40px;
+        padding: 0 12px;
+        border: 0;
+        border-radius: 12px;
+        background: var(--brand);
+        color: #fff;
+        font: 800 10.5px var(--font);
+        white-space: nowrap;
+      }
+
+      .check {
+        position: relative;
+        display: inline-grid;
+        width: 44px;
+        height: 44px;
+        flex: 0 0 44px;
+        place-items: center;
+        cursor: pointer;
+      }
+      .check input {
+        position: absolute;
+        opacity: 0;
+        inset: 0;
+      }
+      .check i {
+        display: grid;
+        width: 18px;
+        height: 18px;
+        place-items: center;
+        border: 1.5px solid #b8c3bd;
+        border-radius: 5px;
+        background: #fff;
+        color: transparent;
+        font-style: normal;
+        font-size: 11px;
+        font-weight: 900;
+      }
+      .check input:checked + i {
+        border-color: var(--brand);
+        background: var(--brand);
+        color: #fff;
+      }
+      .check input:focus-visible + i {
+        outline: 2px solid var(--brand);
+        outline-offset: 2px;
+      }
+
+      .order-card {
+        position: relative;
+        margin-bottom: 10px;
+        padding: 10px 10px 11px;
+        border: 1px solid var(--dash-line);
+        border-radius: 18px;
+        background: var(--dash-card);
+        box-shadow: 0 10px 24px -22px rgba(12, 42, 38, 0.55);
+      }
+      .order-card.is-selected {
+        border-color: color-mix(in srgb, var(--brand) 45%, transparent);
+        background: #fbfdfc;
+        box-shadow: inset -3px 0 0 var(--brand), 0 10px 24px -22px rgba(12, 42, 38, 0.55);
+      }
+      .card-top {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 4px 8px;
+      }
+      .order-no {
+        direction: ltr;
+        color: var(--brand);
+        font-size: 12px;
+        font-weight: 900;
+        letter-spacing: 0.01em;
+        text-decoration: none;
+        unicode-bidi: isolate;
+      }
+      .order-no:hover {
+        text-decoration: underline;
+      }
+      .badge {
+        display: inline-flex;
+        align-items: center;
+        gap: 4px;
+        min-height: 22px;
+        padding: 2px 8px;
+        border-radius: 999px;
+        font-size: 9.5px;
+        font-weight: 900;
+        white-space: nowrap;
+      }
+      .badge-new {
+        background: var(--warm-soft);
+        color: var(--warm);
+      }
+      .badge-confirmed {
+        background: var(--green-soft);
+        color: var(--brand-strong);
+      }
+      .badge-carrier {
+        background: #ddeae2;
+        color: var(--brand);
+      }
+      .card-top .icon-btn {
+        margin-inline-start: auto;
+        width: 44px;
+        height: 44px;
+        border-color: transparent;
+        background: transparent;
+      }
+      .card-top .icon-btn.is-active {
+        background: var(--brand-soft);
+        color: var(--brand-strong);
+      }
+
+      .actions-menu {
+        position: static;
+        z-index: 1;
+        display: none;
+        width: 100%;
+        margin: 4px 0 2px;
+        padding: 6px;
+        border: 1px dashed color-mix(in srgb, var(--brand) 38%, transparent);
+        border-radius: 14px;
+        background: var(--dash-soft);
+        box-shadow: none;
+      }
+      .actions-menu.is-open {
+        display: block;
+      }
+      .actions-menu button {
+        display: flex;
+        width: 100%;
+        min-height: 44px;
+        align-items: center;
+        gap: 9px;
+        padding: 0 9px;
+        border: 0;
+        border-radius: 10px;
+        background: transparent;
+        color: var(--dash-ink);
+        font: 800 11.5px var(--font);
+        text-align: right;
+      }
+      .actions-menu button:hover {
+        background: var(--dash-pill);
+      }
+      .actions-menu button.danger {
+        color: var(--danger);
+      }
+      .actions-menu button.danger:hover {
+        background: var(--danger-soft);
+      }
+      .actions-menu svg {
+        width: 16px;
+        height: 16px;
+        flex: 0 0 16px;
+      }
+      .menu-caption {
+        padding: 4px 9px 2px;
+        color: var(--dash-muted);
+        font-size: 9.5px;
+        font-weight: 800;
+      }
+
+      .customer {
+        display: flex;
+        align-items: flex-start;
+        gap: 8px;
+        margin-top: 6px;
+        padding-inline-start: 4px;
+      }
+      .avatar {
+        display: grid;
+        width: 34px;
+        height: 34px;
+        flex: 0 0 34px;
+        place-items: center;
+        border-radius: 12px;
+        background: var(--brand-soft);
+        color: var(--brand-strong);
+        font-size: 11px;
+        font-weight: 900;
+      }
+      .customer-main {
+        min-width: 0;
+        flex: 1;
+      }
+      .customer-name {
+        margin: 0;
+        font-size: 12.5px;
+        font-weight: 900;
+        line-height: 1.6;
+      }
+      .customer-meta {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 4px 10px;
+        margin-top: 2px;
+      }
+      .phone {
+        display: inline-flex;
+        align-items: center;
+        gap: 4px;
+        min-height: 28px;
+        direction: ltr;
+        unicode-bidi: isolate;
+        color: var(--dash-muted);
+        font-size: 11px;
+        font-weight: 800;
+        text-decoration: none;
+      }
+      .phone:hover {
+        color: var(--brand);
+        text-decoration: underline;
+      }
+      .phone svg {
+        width: 13px;
+        height: 13px;
+        color: var(--brand);
+      }
+      .wilaya {
+        color: var(--dash-muted);
+        font-size: 10.5px;
+        font-weight: 700;
+      }
+
+      .product-line {
+        display: flex;
+        align-items: flex-start;
+        gap: 8px;
+        margin-top: 8px;
+        padding: 8px 9px;
+        border-radius: 12px;
+        background: var(--dash-soft);
+      }
+      .product-thumb {
+        width: 34px;
+        height: 34px;
+        flex: 0 0 34px;
+        border-radius: 9px;
+        background:
+          radial-gradient(circle at 30% 25%, #d8c9a7 0 28%, transparent 29%),
+          linear-gradient(135deg, #3d4a45, #171c1a);
+      }
+      .product-text {
+        min-width: 0;
+        flex: 1;
+      }
+      .product-text b {
+        display: -webkit-box;
+        overflow: hidden;
+        -webkit-box-orient: vertical;
+        -webkit-line-clamp: 2;
+        font-size: 11px;
+        font-weight: 800;
+        line-height: 1.7;
+      }
+      .product-text span {
+        display: block;
+        margin-top: 2px;
+        color: var(--dash-muted);
+        font-size: 10px;
+        font-weight: 700;
+      }
+      .product-qty {
+        flex: 0 0 auto;
+        color: var(--dash-muted);
+        font-size: 10px;
+        font-weight: 900;
+      }
+
+      .card-bottom {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+        margin-top: 9px;
+      }
+      .total-label {
+        color: var(--dash-muted);
+        font-size: 9.5px;
+        font-weight: 800;
+      }
+      .total-value {
+        font-size: 14px;
+        font-weight: 900;
+        color: var(--dash-ink);
+      }
+      .total-value small {
+        font-size: 10px;
+        font-weight: 800;
+        color: var(--dash-muted);
+      }
+      .quick-actions {
+        display: flex;
+        gap: 6px;
+      }
+      .btn {
+        display: inline-flex;
+        min-height: 44px;
+        align-items: center;
+        gap: 5px;
+        padding: 0 12px;
+        border-radius: 12px;
+        font: 800 10.5px var(--font);
+        white-space: nowrap;
+      }
+      .btn svg {
+        width: 14px;
+        height: 14px;
+      }
+      .btn-primary {
+        border: 1px solid var(--brand);
+        background: var(--brand);
+        color: #fff;
+      }
+      .btn-soft {
+        border: 1px solid #d8e4dc;
+        background: var(--brand-soft);
+        color: var(--brand-strong);
+      }
+      .hint {
+        margin: 2px 2px 0;
+        color: var(--dash-muted);
+        font-size: 9.5px;
+        line-height: 1.8;
+      }
+
+      /* 768 slim table */
+      .table-wrap {
+        overflow: hidden;
+        border: 1px solid var(--dash-line);
+        border-radius: 16px;
+        background: #fff;
+      }
+      table {
+        width: 100%;
+        border-collapse: collapse;
+        table-layout: fixed;
+        text-align: right;
+      }
+      thead th {
+        height: 36px;
+        padding: 0 6px;
+        border-bottom: 1px solid #eceee7;
+        background: var(--dash-soft);
+        color: var(--dash-muted);
+        font-size: 9.5px;
+        font-weight: 900;
+        white-space: nowrap;
+      }
+      tbody td {
+        height: 64px;
+        padding: 6px;
+        border-bottom: 1px solid #f0f1ea;
+        vertical-align: middle;
+        font-size: 10.5px;
+      }
+      tbody tr:last-child td {
+        border-bottom: 0;
+      }
+      tbody tr.is-selected {
+        background: #f7fbf9;
+      }
+      tbody tr.is-selected td:first-child {
+        box-shadow: inset -3px 0 0 var(--brand);
+      }
+      tbody tr:hover {
+        background: #fafbf7;
+      }
+      .col-check {
+        width: 5%;
+      }
+      .col-order {
+        width: 14%;
+      }
+      .col-customer {
+        width: 24%;
+      }
+      .col-product {
+        width: 24%;
+      }
+      .col-total {
+        width: 12%;
+      }
+      .col-status {
+        width: 14%;
+      }
+      .col-actions {
+        width: 7%;
+      }
+      .cell-order {
+        direction: ltr;
+        unicode-bidi: isolate;
+        color: var(--brand);
+        font-size: 10.5px;
+        font-weight: 900;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+      .cell-name {
+        display: block;
+        overflow: hidden;
+        color: var(--dash-ink);
+        font-size: 10.5px;
+        font-weight: 900;
+        white-space: nowrap;
+        text-overflow: ellipsis;
+      }
+      .cell-phone {
+        display: inline-flex;
+        align-items: center;
+        gap: 3px;
+        max-width: 100%;
+        direction: ltr;
+        unicode-bidi: isolate;
+        color: var(--dash-muted);
+        font-size: 9.5px;
+        font-weight: 800;
+        text-decoration: none;
+        white-space: nowrap;
+      }
+      .cell-phone svg {
+        width: 11px;
+        height: 11px;
+        color: var(--brand);
+      }
+      .cell-product {
+        display: -webkit-box;
+        overflow: hidden;
+        -webkit-box-orient: vertical;
+        -webkit-line-clamp: 2;
+        color: #33443c;
+        font-size: 10px;
+        font-weight: 700;
+        line-height: 1.65;
+      }
+      .cell-total {
+        font-size: 10.5px;
+        font-weight: 900;
+        white-space: nowrap;
+      }
+      .cell-actions {
+        text-align: center;
+      }
+      .cell-actions .icon-btn {
+        width: 40px;
+        height: 40px;
+        border-color: transparent;
+        background: transparent;
+      }
+      .table-hint {
+        margin: 8px 2px 0;
+        color: var(--dash-muted);
+        font-size: 9.5px;
+        line-height: 1.8;
+      }
+
+      /* 1024 full table */
+      .full-table th,
+      .full-table td {
+        padding-inline: 4px;
+      }
+      .full-table .col-check {
+        width: 4%;
+      }
+      .full-table .col-order {
+        width: 9%;
+      }
+      .full-table .col-date {
+        width: 7%;
+      }
+      .full-table .col-customer {
+        width: 16%;
+      }
+      .full-table .col-product {
+        width: 16%;
+      }
+      .full-table .col-address {
+        width: 13%;
+      }
+      .full-table .col-total {
+        width: 9%;
+      }
+      .full-table .col-status {
+        width: 10%;
+      }
+      .full-table .col-shipping {
+        width: 12%;
+      }
+      .full-table .col-actions {
+        width: 4%;
+      }
+      .full-table tbody td {
+        height: 60px;
+      }
+      .cell-date {
+        color: var(--dash-muted);
+        font-size: 9.5px;
+        font-weight: 800;
+        white-space: nowrap;
+      }
+      .cell-address {
+        overflow: hidden;
+        color: var(--dash-muted);
+        font-size: 9.5px;
+        font-weight: 700;
+        white-space: nowrap;
+        text-overflow: ellipsis;
+      }
+      .shipping-name {
+        display: block;
+        color: #33443c;
+        font-size: 9.5px;
+        font-weight: 900;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+      .tracking {
+        display: block;
+        direction: ltr;
+        unicode-bidi: isolate;
+        color: var(--dash-muted);
+        font-size: 8.5px;
+        font-weight: 800;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+
+      .notes {
+        max-width: 1160px;
+        margin: 26px auto 0;
+        padding: 16px 18px;
+        border: 1px solid #d7e1db;
+        border-radius: 16px;
+        background: rgba(255, 255, 255, 0.7);
+        color: #3f4f47;
+        font-size: 12px;
+        line-height: 2;
+      }
+      .notes b {
+        color: var(--brand-strong);
+      }
+      .notes ul {
+        margin: 6px 0 0;
+        padding-inline-start: 18px;
+      }
+      @media (max-width: 1100px) {
+        .grid {
+          justify-content: flex-start;
+          overflow-x: auto;
+          padding-bottom: 12px;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <header class="preview-head">
+      <p class="eyebrow">PHASE 6 · RULE 27 PREVIEW</p>
+      <h1>جداول اللوحة: بطاقة على الهاتف، وجدول مخفف على التابلت</h1>
+      <p>
+        معاينة ثابتة بالكامل: لا بيانات حية، لا API، لا منطق، ولا كود إنتاجي.
+        نفس توكنات <b>.dash-identity</b> (<code>--brand</code>,
+        <code>--brand-strong</code>, <code>--brand-soft</code>,
+        <code>--warm</code>, <code>--dash-*</code>) ونفس الخط Cairo.
+        الآلية المقترحة: مكوّن صف واحد مشترك يتفرّع حسب العرض — بطاقة تحت
+        768px، جدول مخفف 768–1023px، جدول كامل ≥1024px، بلا تمرير أفقي.
+      </p>
+      <span class="disclaimer">بيانات وهمية للعرض فقط · لا اتصال بأي متجر</span>
+    </header>
+
+    <div class="grid">
+      <!-- ============================ 390 CARD ============================ -->
+      <section class="device">
+        <div class="device-label">
+          <b>390px · بطاقة الطلب</b>
+          <span>كل الإجراءات في قائمة واحدة · لمس 44px</span>
+        </div>
+        <div class="frame frame-390">
+          <div class="sim-top">
+            <div class="sim-brand">
+              <span class="sim-mark">ع</span>
+              <span>عبدو ستور</span>
+            </div>
+            <div class="sim-actions">
+              <span class="icon-btn" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9"/><path d="M10 21h4"/></svg>
+              </span>
+              <span class="icon-btn" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+              </span>
+            </div>
+          </div>
+
+          <div class="page">
+            <h2 class="page-title">الطلبات</h2>
+
+            <div class="toolbar">
+              <span class="search">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+                ابحث برقم الطلب أو العميل
+              </span>
+              <span class="bulk">
+                <label class="check" aria-label="تحديد كل الطلبات">
+                  <input type="checkbox" checked />
+                  <i>✓</i>
+                </label>
+                <span class="count">2 محدد</span>
+              </span>
+            </div>
+
+            <article class="order-card is-selected">
+              <div class="card-top">
+                <label class="check" aria-label="تحديد الطلب ABD-1770040">
+                  <input type="checkbox" checked />
+                  <i>✓</i>
+                </label>
+                <a class="order-no" href="#" dir="ltr">#ABD-1770040</a>
+                <span class="badge badge-new">جديد · قيد التحصيل</span>
+                <span class="icon-btn is-active" aria-label="إجراءات الطلب" role="button" tabindex="0">
+                  <svg viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="5" r="1.9"/><circle cx="12" cy="12" r="1.9"/><circle cx="12" cy="19" r="1.9"/></svg>
+                </span>
+              </div>
+
+              <div class="actions-menu is-open" role="menu" aria-label="إجراءات الطلب">
+                <p class="menu-caption">قائمة الإجراءات — حالة مفتوحة للمعاينة</p>
+                <button type="button" role="menuitem">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="8"/><path d="M12 8v4l3 2"/></svg>
+                  تحديث الحالة
+                </button>
+                <button type="button" role="menuitem">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 7h11v10H3z"/><path d="M14 10h4l3 3v4h-7z"/><circle cx="7" cy="18" r="1.6"/><circle cx="17" cy="18" r="1.6"/></svg>
+                  الرفع لشركة التوصيل
+                </button>
+                <button type="button" role="menuitem">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="m4 20 4-.8L20 7.2 16.8 4 4.8 16z"/></svg>
+                  تعديل الطلب
+                </button>
+                <button type="button" role="menuitem" class="danger">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 7h16M9 7V4h6v3M7 7l1 13h8l1-13"/></svg>
+                  حذف
+                </button>
+              </div>
+
+              <div class="customer">
+                <div class="customer-main">
+                  <p class="customer-name">
+                    اسم عميل طويل لاختبار التفاف النص العربي داخل البطاقة
+                  </p>
+                  <div class="customer-meta">
+                    <a class="phone" href="tel:+213555123456" dir="ltr">
+                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M5 4h3l2 5-2 1a12 12 0 0 0 6 6l1-2 5 2v3a2 2 0 0 1-2 2C10 21 3 14 3 6a2 2 0 0 1 2-2"/></svg>
+                      0555 12 34 56
+                    </a>
+                    <span class="wilaya">الجزائر · باب الوادي</span>
+                  </div>
+                </div>
+              </div>
+
+              <div class="product-line">
+                <span class="product-thumb" aria-hidden="true"></span>
+                <div class="product-text">
+                  <b>عباءة صيفية طويلة بتطريز يدوي فاخر للنساء — إصدار محدود بألوان متعددة</b>
+                  <span>ملابس نسائية · مقاس M</span>
+                </div>
+                <span class="product-qty">×1</span>
+              </div>
+
+              <div class="card-bottom">
+                <div>
+                  <div class="total-label">الإجمالي</div>
+                  <div class="total-value">1.234.567,89 <small>دج</small></div>
+                </div>
+                <div class="quick-actions">
+                  <button class="btn btn-soft" type="button">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="8"/><path d="M12 8v4l3 2"/></svg>
+                    تحديث الحالة
+                  </button>
+                  <button class="btn btn-primary" type="button">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 7h11v10H3z"/><path d="M14 10h4l3 3v4h-7z"/><circle cx="7" cy="18" r="1.6"/><circle cx="17" cy="18" r="1.6"/></svg>
+                    رفع
+                  </button>
+                </div>
+              </div>
+            </article>
+
+            <article class="order-card">
+              <div class="card-top">
+                <label class="check" aria-label="تحديد الطلب ABD-1770041">
+                  <input type="checkbox" />
+                  <i>✓</i>
+                </label>
+                <a class="order-no" href="#" dir="ltr">#ABD-1770041</a>
+                <span class="badge badge-confirmed">مؤكد</span>
+                <span class="icon-btn" aria-label="إجراءات الطلب" role="button" tabindex="0">
+                  <svg viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="5" r="1.9"/><circle cx="12" cy="12" r="1.9"/><circle cx="12" cy="19" r="1.9"/></svg>
+                </span>
+              </div>
+              <div class="customer">
+                <div class="avatar">س</div>
+                <div class="customer-main">
+                  <p class="customer-name">سارة ب.</p>
+                  <div class="customer-meta">
+                    <a class="phone" href="tel:+213661998877" dir="ltr">
+                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M5 4h3l2 5-2 1a12 12 0 0 0 6 6l1-2 5 2v3a2 2 0 0 1-2 2C10 21 3 14 3 6a2 2 0 0 1 2-2"/></svg>
+                      0661 99 88 77
+                    </a>
+                    <span class="wilaya">وهران · السانية</span>
+                  </div>
+                </div>
+              </div>
+              <div class="product-line">
+                <span class="product-thumb" aria-hidden="true"></span>
+                <div class="product-text">
+                  <b>حقيبة جلدية عملية</b>
+                  <span>إكسسوارات</span>
+                </div>
+                <span class="product-qty">×2</span>
+              </div>
+              <div class="card-bottom">
+                <div>
+                  <div class="total-label">الإجمالي</div>
+                  <div class="total-value">8.400,00 <small>دج</small></div>
+                </div>
+                <div class="quick-actions">
+                  <button class="btn btn-soft" type="button">تحديث الحالة</button>
+                  <button class="btn btn-primary" type="button">رفع</button>
+                </div>
+              </div>
+            </article>
+
+            <p class="hint">
+              البطاقة تعرض نفس حقول الجدول المخفف + قائمة إجراءات موحّدة.
+              الهاتف <code>tel:</code> وLTR، والمبلغ والأرقام بعزل bidi.
+            </p>
+          </div>
+        </div>
+      </section>
+
+      <!-- ============================ 768 TABLE =========================== -->
+      <section class="device">
+        <div class="device-label">
+          <b>768px · جدول مخفف</b>
+          <span>بدون التاريخ/العنوان/الشحن · بلا تمرير أفقي</span>
+        </div>
+        <div class="frame frame-768">
+          <div class="sim-top">
+            <div class="sim-brand">
+              <span class="sim-mark">ع</span>
+              <span>عبدو ستور</span>
+            </div>
+            <div class="sim-actions">
+              <span class="icon-btn" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9"/><path d="M10 21h4"/></svg>
+              </span>
+              <span class="icon-btn" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+              </span>
+            </div>
+          </div>
+          <div class="page">
+            <h2 class="page-title">الطلبات</h2>
+            <div class="toolbar">
+              <span class="search">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+                ابحث برقم الطلب أو العميل
+              </span>
+              <span class="bulk">
+                <label class="check" aria-label="تحديد كل الطلبات">
+                  <input type="checkbox" checked />
+                  <i>✓</i>
+                </label>
+                <span class="count">2 محدد</span>
+              </span>
+              <button class="bulk-btn" type="button">رفع المحدد لشركة التوصيل</button>
+            </div>
+
+            <div class="table-wrap">
+              <table aria-label="جدول الطلبات المخفف">
+                <colgroup>
+                  <col class="col-check" />
+                  <col class="col-order" />
+                  <col class="col-customer" />
+                  <col class="col-product" />
+                  <col class="col-total" />
+                  <col class="col-status" />
+                  <col class="col-actions" />
+                </colgroup>
+                <thead>
+                  <tr>
+                    <th>
+                      <label class="check" aria-label="تحديد كل الطلبات">
+                        <input type="checkbox" checked />
+                        <i>✓</i>
+                      </label>
+                    </th>
+                    <th>الطلب</th>
+                    <th>العميل والهاتف</th>
+                    <th>المنتج</th>
+                    <th>الإجمالي</th>
+                    <th>الحالة</th>
+                    <th>إجراءات</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr class="is-selected">
+                    <td>
+                      <label class="check" aria-label="تحديد الطلب ABD-1770040">
+                        <input type="checkbox" checked />
+                        <i>✓</i>
+                      </label>
+                    </td>
+                    <td><span class="cell-order">#ABD-1770040</span></td>
+                    <td>
+                      <span class="cell-name">اسم عميل طويل لاختبار القص</span>
+                      <a class="cell-phone" href="tel:+213555123456" dir="ltr">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M5 4h3l2 5-2 1a12 12 0 0 0 6 6l1-2 5 2v3a2 2 0 0 1-2 2C10 21 3 14 3 6a2 2 0 0 1 2-2"/></svg>
+                        0555 12 34 56
+                      </a>
+                    </td>
+                    <td><span class="cell-product">عباءة صيفية طويلة بتطريز يدوي فاخر للنساء — إصدار محدود</span></td>
+                    <td><span class="cell-total">1.234.567,89 دج</span></td>
+                    <td><span class="badge badge-new">جديد</span></td>
+                    <td class="cell-actions">
+                      <span class="icon-btn" aria-label="إجراءات الطلب" role="button" tabindex="0">
+                        <svg viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="5" r="1.9"/><circle cx="12" cy="12" r="1.9"/><circle cx="12" cy="19" r="1.9"/></svg>
+                      </span>
+                    </td>
+                  </tr>
+                  <tr>
+                    <td>
+                      <label class="check" aria-label="تحديد الطلب ABD-1770041">
+                        <input type="checkbox" />
+                        <i>✓</i>
+                      </label>
+                    </td>
+                    <td><span class="cell-order">#ABD-1770041</span></td>
+                    <td>
+                      <span class="cell-name">سارة ب.</span>
+                      <a class="cell-phone" href="tel:+213661998877" dir="ltr">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M5 4h3l2 5-2 1a12 12 0 0 0 6 6l1-2 5 2v3a2 2 0 0 1-2 2C10 21 3 14 3 6a2 2 0 0 1 2-2"/></svg>
+                        0661 99 88 77
+                      </a>
+                    </td>
+                    <td><span class="cell-product">حقيبة جلدية عملية</span></td>
+                    <td><span class="cell-total">8.400,00 دج</span></td>
+                    <td><span class="badge badge-confirmed">مؤكد</span></td>
+                    <td class="cell-actions">
+                      <span class="icon-btn" aria-label="إجراءات الطلب" role="button" tabindex="0">
+                        <svg viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="5" r="1.9"/><circle cx="12" cy="12" r="1.9"/><circle cx="12" cy="19" r="1.9"/></svg>
+                      </span>
+                    </td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+            <p class="table-hint">
+              الأعمدة الثانوية (التاريخ، العنوان، الشحن/التتبع) لا تظهر على
+              التابلت. نفس قائمة الإجراءات تفتح من ⋮.
+            </p>
+          </div>
+        </div>
+      </section>
+
+      <!-- ============================ 1024 TABLE ========================== -->
+      <section class="device">
+        <div class="device-label">
+          <b>1024px · جدول كامل</b>
+          <span>كل الأعمدة ظاهرة · بلا تمرير أفقي</span>
+        </div>
+        <div class="frame frame-1024">
+          <div class="sim-top">
+            <div class="sim-brand">
+              <span class="sim-mark">ع</span>
+              <span>عبدو ستور</span>
+            </div>
+            <div class="sim-actions">
+              <span class="icon-btn" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9"/><path d="M10 21h4"/></svg>
+              </span>
+              <span class="icon-btn" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+              </span>
+            </div>
+          </div>
+          <div class="page">
+            <h2 class="page-title">الطلبات</h2>
+            <div class="toolbar">
+              <span class="search">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+                ابحث برقم الطلب أو العميل
+              </span>
+              <span class="bulk">
+                <label class="check" aria-label="تحديد كل الطلبات">
+                  <input type="checkbox" checked />
+                  <i>✓</i>
+                </label>
+                <span class="count">2 محدد</span>
+              </span>
+              <button class="bulk-btn" type="button">رفع المحدد لشركة التوصيل</button>
+            </div>
+
+            <div class="table-wrap">
+              <table class="full-table" aria-label="جدول الطلبات الكامل">
+                <colgroup>
+                  <col class="col-check" />
+                  <col class="col-order" />
+                  <col class="col-date" />
+                  <col class="col-customer" />
+                  <col class="col-product" />
+                  <col class="col-address" />
+                  <col class="col-total" />
+                  <col class="col-status" />
+                  <col class="col-shipping" />
+                  <col class="col-actions" />
+                </colgroup>
+                <thead>
+                  <tr>
+                    <th>
+                      <label class="check" aria-label="تحديد كل الطلبات">
+                        <input type="checkbox" checked />
+                        <i>✓</i>
+                      </label>
+                    </th>
+                    <th>الطلب</th>
+                    <th>التاريخ</th>
+                    <th>العميل والهاتف</th>
+                    <th>المنتج</th>
+                    <th>العنوان</th>
+                    <th>الإجمالي</th>
+                    <th>الحالة</th>
+                    <th>الشحن</th>
+                    <th>إجراءات</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr class="is-selected">
+                    <td>
+                      <label class="check" aria-label="تحديد الطلب ABD-1770040">
+                        <input type="checkbox" checked />
+                        <i>✓</i>
+                      </label>
+                    </td>
+                    <td><span class="cell-order">#ABD-1770040</span></td>
+                    <td><span class="cell-date">07/12/2026</span></td>
+                    <td>
+                      <span class="cell-name">اسم عميل طويل لاختبار القص</span>
+                      <a class="cell-phone" href="tel:+213555123456" dir="ltr">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M5 4h3l2 5-2 1a12 12 0 0 0 6 6l1-2 5 2v3a2 2 0 0 1-2 2C10 21 3 14 3 6a2 2 0 0 1 2-2"/></svg>
+                        0555 12 34 56
+                      </a>
+                    </td>
+                    <td><span class="cell-product">عباءة صيفية طويلة بتطريز يدوي فاخر للنساء — إصدار محدود</span></td>
+                    <td><span class="cell-address" title="شارع الجمهورية رقم 123، باب الوادي، الجزائر">شارع الجمهورية رقم 123، باب الوادي…</span></td>
+                    <td><span class="cell-total">1.234.567,89 دج</span></td>
+                    <td><span class="badge badge-new">جديد</span></td>
+                    <td>
+                      <span class="shipping-name">Ecotrack</span>
+                      <span class="tracking" dir="ltr">TRK-998877</span>
+                    </td>
+                    <td class="cell-actions">
+                      <span class="icon-btn" aria-label="إجراءات الطلب" role="button" tabindex="0">
+                        <svg viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="5" r="1.9"/><circle cx="12" cy="12" r="1.9"/><circle cx="12" cy="19" r="1.9"/></svg>
+                      </span>
+                    </td>
+                  </tr>
+                  <tr>
+                    <td>
+                      <label class="check" aria-label="تحديد الطلب ABD-1770041">
+                        <input type="checkbox" />
+                        <i>✓</i>
+                      </label>
+                    </td>
+                    <td><span class="cell-order">#ABD-1770041</span></td>
+                    <td><span class="cell-date">07/12/2026</span></td>
+                    <td>
+                      <span class="cell-name">سارة ب.</span>
+                      <a class="cell-phone" href="tel:+213661998877" dir="ltr">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M5 4h3l2 5-2 1a12 12 0 0 0 6 6l1-2 5 2v3a2 2 0 0 1-2 2C10 21 3 14 3 6a2 2 0 0 1 2-2"/></svg>
+                        0661 99 88 77
+                      </a>
+                    </td>
+                    <td><span class="cell-product">حقيبة جلدية عملية</span></td>
+                    <td><span class="cell-address" title="حي السانية، وهران">حي السانية، وهران</span></td>
+                    <td><span class="cell-total">8.400,00 دج</span></td>
+                    <td><span class="badge badge-confirmed">مؤكد</span></td>
+                    <td>
+                      <span class="shipping-name">Yalidine</span>
+                      <span class="tracking" dir="ltr">YLD-441209</span>
+                    </td>
+                    <td class="cell-actions">
+                      <span class="icon-btn" aria-label="إجراءات الطلب" role="button" tabindex="0">
+                        <svg viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="5" r="1.9"/><circle cx="12" cy="12" r="1.9"/><circle cx="12" cy="19" r="1.9"/></svg>
+                      </span>
+                    </td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+            <p class="table-hint">
+              الجدول الكامل يعرض كل الحقول على ≥1024px داخل عرض الصفحة، مع قص
+              العنوان/المنتج بعناية بدل تمرير أفقي.
+            </p>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <section class="notes">
+      <b>قواعد المعاينة:</b>
+      <ul>
+        <li>
+          <b>أقل من 768px:</b> بطاقة واحدة لكل طلب، كل الحقول الأساسية ظاهرة،
+          والإجراءات في قائمة ⋮ أو أزرار سريعة، وأهداف اللمس 44px.
+        </li>
+        <li>
+          <b>768–1023px:</b> جدول مخفف (الطلب، العميل+الهاتف، المنتج، الإجمالي،
+          الحالة، الإجراءات، تحديد متعدد)؛ التاريخ/العنوان/الشحن مخفية.
+        </li>
+        <li>
+          <b>≥1024px:</b> جدول كامل بكل الأعمدة، <b>بلا تمرير أفقي</b>، مع قص
+          نصي آمن للنصوص الطويلة.
+        </li>
+        <li>
+          نفس الآلية تُطبّق بالترتيب: الطلبات ← Call Center ← المنتجات ← ProShip
+          ← بقية الصفحات، عبر مكوّن صف/بطاقة مشترك وليس نسخًا لكل صفحة.
+        </li>
+        <li>
+          الأرقام والهواتف والأكواد بعزل bidi وLTR، والهاتف رابط
+          <code>tel:</code> قابل للاتصال.
+        </li>
+      </ul>
+    </section>
+  </body>
+</html>
