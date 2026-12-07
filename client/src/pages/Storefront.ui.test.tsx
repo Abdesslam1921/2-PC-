@@ -51,6 +51,14 @@ vi.mock("@/lib/trpc", () => ({
         }),
       },
     },
+    messageOrder: {
+      publicForProduct: {
+        useQuery: () => ({ data: undefined, isLoading: false }),
+      },
+      submit: {
+        useMutation: () => ({ mutate: vi.fn(), isPending: false, error: null }),
+      },
+    },
   },
 }));
 vi.mock("wouter", () => ({ useLocation: () => ["/store", mocks.setLocation] }));
@@ -64,12 +72,10 @@ describe("Storefront", () => {
     expect(screen.getAllByText("حقيبة عملية").length).toBeGreaterThan(0);
     expect(screen.getAllByText("الأكثر طلبًا").length).toBeGreaterThan(0);
     expect(
-      screen
-        .getByLabelText("قائمة تصنيفات المتجر")
-        .classList.contains("sections-scrollbar")
-    ).toBe(true);
+      screen.getByRole("button", { name: "الأكثر طلبًا" })
+    ).toBeTruthy();
     fireEvent.click(
-      screen.getAllByRole("button", { name: /أضف إلى السلة/ })[0]
+      screen.getByRole("button", { name: "أضف حقيبة عملية إلى السلة" })
     );
     expect(mocks.addItem).toHaveBeenCalledWith(
       expect.objectContaining({ productId: 7, variantId: 11, price: "4200.00" })

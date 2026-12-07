@@ -12,6 +12,7 @@ describe("connecteurs contract", () => {
       "google_sheets",
       "abandoned_orders",
       "notifications",
+      "message_order",
     ]);
   });
 

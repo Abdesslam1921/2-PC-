@@ -58,6 +58,14 @@ vi.mock("@/lib/trpc", () => ({
         }),
       },
     },
+    messageOrder: {
+      publicForProduct: {
+        useQuery: () => ({ data: undefined, isLoading: false }),
+      },
+      submit: {
+        useMutation: () => ({ mutate: vi.fn(), isPending: false, error: null }),
+      },
+    },
   },
 }));
 vi.mock("wouter", () => ({

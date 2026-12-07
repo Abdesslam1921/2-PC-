@@ -292,6 +292,7 @@ function ProductCard({
           <button
             onClick={() => onAdd(product)}
             disabled={!available || !price}
+            aria-label={`أضف ${product.title} إلى السلة`}
             className="btn-press grid size-9 place-items-center rounded-xl bg-[var(--brand)] text-white shadow-cta transition hover:-translate-y-0.5 disabled:cursor-not-allowed disabled:opacity-60"
           >
             <ShoppingCart className="size-4" />

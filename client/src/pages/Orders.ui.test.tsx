@@ -44,6 +44,9 @@ vi.mock("@/lib/trpc", () => ({
           error: null,
         }),
       },
+      createManual: {
+        useMutation: () => ({ mutate: vi.fn(), isPending: false, error: null }),
+      },
     },
     delivery: {
       carriers: {
@@ -68,7 +71,34 @@ vi.mock("@/lib/trpc", () => ({
         useMutation: () => ({ mutate: mocks.sync, isPending: false }),
       },
     },
-    useUtils: () => ({ orders: { list: { invalidate: mocks.invalidate } } }),
+    messageOrder: {
+      list: {
+        useQuery: () => ({
+          data: [],
+          refetch: vi.fn(),
+          isLoading: false,
+        }),
+      },
+      updateStatus: {
+        useMutation: () => ({ mutate: vi.fn(), isPending: false, error: null }),
+      },
+    },
+    products: {
+      list: {
+        useQuery: () => ({ data: [], isLoading: false }),
+      },
+    },
+    useUtils: () => ({
+      orders: {
+        list: {
+          invalidate: mocks.invalidate,
+          cancel: vi.fn(),
+          getData: () => [],
+          setData: vi.fn(),
+        },
+      },
+      messageOrder: { list: { invalidate: vi.fn() } },
+    }),
   },
 }));
 

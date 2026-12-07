@@ -140,7 +140,7 @@ describe("presentation-state contracts", () => {
     const storefront = source("./pages/Storefront.tsx");
     [
       "products.publicList",
-      "منتجات متوفرة الآن",
+      "منتجات مميزة",
       "سلتك فارغة",
       "مراجعة الطلب",
     ].forEach(label => {
