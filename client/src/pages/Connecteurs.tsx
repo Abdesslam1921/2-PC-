@@ -1389,7 +1389,9 @@ export default function Connecteurs() {
                     ترقية
                   </span>
                   <div className="flex min-w-0 items-center gap-3">
-                    <h2 className="truncate">{card.title}</h2>
+                    <h2 className="truncate" dir="auto" title={card.title}>
+                      {card.title}
+                    </h2>
                     <span
                       className="grid size-10 shrink-0 place-items-center rounded-xl"
                       style={{
