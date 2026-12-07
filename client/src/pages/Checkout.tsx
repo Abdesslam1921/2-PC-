@@ -286,7 +286,7 @@ export default function Checkout() {
           <ArrowRight className="size-4" />
           العودة إلى السلة
         </button>
-        <div className="mt-6 grid gap-6 lg:grid-cols-[1fr_360px]">
+        <div className="mt-6 grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_360px]">
           <form
             onSubmit={submit}
             className="rounded-[28px] border border-[#E9E7DE] bg-white p-5 shadow-soft sm:p-8"
