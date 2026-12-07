@@ -1,6 +1,15 @@
 import { describe, expect, it } from "vitest";
 
-describe("Meta OAuth application credentials", () => {
+// External dependency: this contract validates real Meta OAuth app
+// credentials against graph.facebook.com. Without META_OAUTH_CLIENT_ID/SECRET
+// it cannot run, so it is skipped instead of failing locally/CI.
+const credentialsConfigured = Boolean(
+  process.env.META_OAUTH_CLIENT_ID && process.env.META_OAUTH_CLIENT_SECRET
+);
+
+describe.skipIf(!credentialsConfigured)(
+  "Meta OAuth application credentials (requires external credentials)",
+  () => {
   it("validates the OAuth app credentials against Meta", async () => {
     const appId = process.env.META_OAUTH_CLIENT_ID;
     const appSecret = process.env.META_OAUTH_CLIENT_SECRET;
