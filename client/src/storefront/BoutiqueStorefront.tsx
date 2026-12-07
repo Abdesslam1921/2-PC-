@@ -341,7 +341,7 @@ export function BoutiqueStorefront({
                           <button
                             type="button"
                             onClick={() => add(product)}
-                            className="mt-3 rounded-full border border-[var(--sf-color-accent-soft,#E9C77B)] px-[22px] py-2.5 text-[11.5px] uppercase tracking-[0.14em] text-[var(--sf-color-text,#2B211A)] transition hover:border-[var(--sf-color-primary,#2B211A)] hover:bg-[image:var(--sf-brand-fill,linear-gradient(var(--sf-color-primary),var(--sf-color-primary)))] bg-[var(--sf-color-primary,#2B211A)] hover:text-[var(--sf-color-primary-foreground,#FFFFFF)]"
+                            className="mt-3 rounded-full border border-[var(--sf-color-accent-soft,#E9C77B)] px-[22px] py-2.5 text-[11.5px] uppercase tracking-[0.14em] text-[var(--sf-color-text,#2B211A)] transition hover:border-[var(--sf-color-primary,#2B211A)] hover:bg-[image:var(--sf-brand-fill,linear-gradient(var(--sf-color-primary),var(--sf-color-primary)))] hover:text-[var(--sf-color-primary-foreground,#FFFFFF)]"
                           >
                             أضف إلى السلة
                           </button>

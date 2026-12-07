@@ -107,7 +107,7 @@ export function StorefrontOffers({
       body: "space-y-2 p-4",
       name: "text-[16px] font-black",
       itemLine: "text-[12px] font-semibold text-[var(--sf-color-text-muted,#576B66)]",
-      price: "text-[18px] font-black text-[var(--sf-color-primary,#F5B13D)]",
+      price: "text-[18px] font-black text-[color-mix(in_srgb,var(--sf-color-primary,#F5B13D)_50%,var(--sf-color-text,#0C2A26))]",
       old: "text-[12.5px] font-bold text-[var(--sf-color-text-muted,#576B66)] line-through",
       button:
         "mt-2 w-full border-[3px] border-[#0C2A26] bg-[var(--sf-color-primary,#F5B13D)] py-3 text-[13px] font-black text-[var(--sf-color-primary-foreground,#0C2A26)]",

@@ -293,7 +293,7 @@ export function BoldStorefront({
                   <h2 className="text-[26px] font-black tracking-[-0.02em] sm:text-[40px]">
                     {str(section.settings.title, "الأكثر مبيعًا")}
                   </h2>
-                  <span className="text-[13px] font-black uppercase text-[var(--sf-color-primary,#F5B13D)]">
+                  <span className="text-[13px] font-black uppercase text-[color-mix(in_srgb,var(--sf-color-primary,#F5B13D)_50%,var(--sf-color-text,#0C2A26))]">
                     {visible.length} منتجًا
                   </span>
                 </div>
@@ -351,8 +351,8 @@ export function BoldStorefront({
                               {product.collectionName ??
                                 (soldOut ? "غير متوفر حاليًا" : "متوفر")}
                             </span>
-                            <div className="flex items-baseline gap-2.5">
-                              <b className="text-[30px] font-black">
+                            <div className="flex flex-wrap items-baseline gap-x-2.5 gap-y-1">
+                              <b className="text-[26px] font-black sm:text-[30px]">
                                 {money(price)}
                               </b>
                               {compareAtPrice ? (
