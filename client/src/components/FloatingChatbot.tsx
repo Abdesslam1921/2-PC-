@@ -141,7 +141,7 @@ export default function FloatingChatbot({
         type="button"
         onClick={() => setOpen(value => !value)}
         className={cn(
-          "fixed bottom-5 left-4 z-[71] grid place-items-center transition duration-200 hover:-translate-y-1 active:scale-95 sm:bottom-6 sm:left-6",
+          "fixed bottom-24 left-4 z-[71] grid place-items-center transition duration-200 hover:-translate-y-1 active:scale-95 sm:bottom-24 sm:left-6",
           open
             ? "size-[60px] rounded-full bg-[#0B5D57] text-white shadow-cta"
             : "size-[76px] bg-transparent"

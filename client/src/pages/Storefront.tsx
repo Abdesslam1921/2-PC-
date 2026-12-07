@@ -1011,12 +1011,7 @@ export default function Storefront({
       </>
     );
   if (view === "checkout")
-    return (
-      <>
-        <Checkout />
-        <FloatingChatbot audience="buyer" />
-      </>
-    );
+    return <Checkout />;
   return (
     <>
       <CatalogView />

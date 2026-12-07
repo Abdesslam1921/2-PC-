@@ -1,5 +1,4 @@
 import { BrandLockup } from "@/components/BrandLockup";
-import FloatingChatbot from "@/components/FloatingChatbot";
 import { ThankYouPopup } from "@/components/ThankYouPopup";
 import { useCart } from "@/contexts/CartContext";
 import { trpc } from "@/lib/trpc";
@@ -549,7 +548,6 @@ export default function Checkout() {
           </aside>
         </div>
       </main>
-      <FloatingChatbot audience="buyer" />
     </div>
   );
 }
