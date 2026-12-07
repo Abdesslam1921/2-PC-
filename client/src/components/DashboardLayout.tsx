@@ -513,7 +513,7 @@ export default function DashboardLayout({
             <Sheet open={mobileOpen} onOpenChange={setMobileOpen}>
               <SheetTrigger asChild>
                 <button
-                  className="btn-press grid size-10 place-items-center rounded-xl border border-[#E5E6DE] bg-white text-[#5D6862] shadow-soft hover:border-[#C6D8CC] hover:text-[var(--brand)] lg:hidden"
+                  className="btn-press grid size-11 place-items-center rounded-xl border border-[#E5E6DE] bg-white text-[#5D6862] shadow-soft hover:border-[#C6D8CC] hover:text-[var(--brand)] lg:hidden"
                   aria-label="فتح القائمة"
                 >
                   <Menu className="size-5" />
@@ -521,7 +521,7 @@ export default function DashboardLayout({
               </SheetTrigger>
               <SheetContent side="right"
                 dir="rtl"
-                className="w-[min(88vw,340px)] max-w-none gap-0 border-l-0 p-0 [&>button]:hidden"
+                className="w-[min(88vw,340px)] max-w-none gap-0 border-l-0 p-0 pt-14 [&>button.right-4]:hidden"
               >
                 <SheetTitle className="sr-only">قائمة إدارة المتجر</SheetTitle>
                 <SheetDescription className="sr-only">
@@ -529,16 +529,20 @@ export default function DashboardLayout({
                 </SheetDescription>
                 <SheetClose asChild>
                   <button
-                    className="absolute left-4 top-4 z-10 grid size-9 place-items-center rounded-xl bg-[#F2F4EF] text-[#5D6862] transition hover:bg-[#E8EAE2]"
+                    className="absolute left-3 top-3 z-10 grid size-11 place-items-center rounded-xl bg-[#F2F4EF] text-[#5D6862] transition hover:bg-[#E8EAE2]"
                     aria-label="إغلاق القائمة"
                   >
                     <X className="size-4" />
                   </button>
                 </SheetClose>
-                <SidebarContent
-                  onNavigate={() => setMobileOpen(false)}
-                  mobile
-                />
+                <div className="dash-identity flex h-full min-h-0 flex-col">
+                  <aside className="flex h-full min-h-0 flex-col">
+                    <SidebarContent
+                      onNavigate={() => setMobileOpen(false)}
+                      mobile
+                    />
+                  </aside>
+                </div>
               </SheetContent>
             </Sheet>
             <div className="lg:hidden">

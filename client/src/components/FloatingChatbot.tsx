@@ -78,7 +78,7 @@ export default function FloatingChatbot({
     <>
       {open && (
         <div
-          className="fixed bottom-24 left-4 z-[70] w-[min(92vw,390px)] overflow-hidden rounded-[26px] border border-[#E3EDE7] bg-white shadow-lift sm:bottom-24 sm:left-6"
+          className="fixed bottom-24 left-4 z-40 w-[min(92vw,390px)] overflow-hidden rounded-[26px] border border-[#E3EDE7] bg-white shadow-lift sm:bottom-24 sm:left-6"
           dir="rtl"
         >
           <div className="flex items-center justify-between bg-[linear-gradient(135deg,#0F766E,#0B5D57)] px-4 py-3.5 text-white">
@@ -141,7 +141,7 @@ export default function FloatingChatbot({
         type="button"
         onClick={() => setOpen(value => !value)}
         className={cn(
-          "fixed bottom-24 left-4 z-[71] grid place-items-center transition duration-200 hover:-translate-y-1 active:scale-95 sm:bottom-24 sm:left-6",
+          "fixed bottom-24 left-4 z-[41] grid place-items-center transition duration-200 hover:-translate-y-1 active:scale-95 sm:bottom-24 sm:left-6",
           open
             ? "size-[60px] rounded-full bg-[#0B5D57] text-white shadow-cta"
             : "size-[76px] bg-transparent"
