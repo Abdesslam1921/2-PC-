@@ -212,10 +212,69 @@
 .dash-identity {
   --dash-sidebar: 232px;
   --dash-ink: #1f2a25;
-  --dash-muted: #6b756f;
+  --dash-muted: #5f6a64;
+  --dash-warm-ink: #92400e;
+  --dash-tap: 36px;
   --dash-line: rgba(15, 118, 110, 0.12);
   --dash-pill: #f4f6f4;
   background: #f3f5f4;
+}
+
+/* ---------------------------------------------------------------------------
+ * Dashboard token compatibility layer (approved P2).
+ * Page markup still uses legacy arbitrary colors in places; remap them here
+ * instead of editing each page. Unlayered CSS wins over Tailwind utilities.
+ * ------------------------------------------------------------------------- */
+.dash-identity .text-\[\#79837D\],
+.dash-identity .text-\[\#8A938D\],
+.dash-identity .text-\[\#A8B0AA\],
+.dash-identity .text-\[\#9AA49E\],
+.dash-identity .text-\[\#A7AFA9\],
+.dash-identity .text-\[\#5F7A6D\],
+.dash-identity .text-\[\#5C7A72\] {
+  color: var(--dash-muted);
+}
+
+.dash-identity .text-\[\#A8641F\],
+.dash-identity .text-\[\#B45309\],
+.dash-identity .text-\[\#A87B4A\],
+.dash-identity .text-\[var\(--warm\)\] {
+  color: var(--dash-warm-ink);
+}
+
+.dash-identity :where(button, [role="button"], select, a.btn-press) {
+  min-height: var(--dash-tap);
+}
+
+.dash-identity :where(button, [role="button"], select) {
+  min-width: var(--dash-tap);
+}
+
+.dash-identity .dash-tab,
+.dash-identity label:has(> input[type="checkbox"]),
+.dash-identity label:has(> input[type="radio"]) {
+  min-height: var(--dash-tap);
+}
+
+/* Legacy tables are replaced by the approved card/table mechanism later.
+ * Until then, do not let the tap-target width widen their cells and clip
+ * columns; height still gets the tap size. */
+@media (max-width: 1023px) {
+  .dash-identity main table :where(button, [role="button"], select) {
+    min-width: 0;
+  }
+}
+
+@media (max-width: 1023px) {
+  .dash-identity {
+    --dash-tap: 40px;
+  }
+}
+
+@media (max-width: 767px) {
+  .dash-identity {
+    --dash-tap: 44px;
+  }
 }
 
 .dash-identity .dash-aurora {
