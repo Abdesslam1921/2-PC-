@@ -53,6 +53,7 @@ export const TEMPLATE_DEFAULT_TOKENS: Record<string, Record<string, string>> = {
       "linear-gradient(var(--sf-color-primary,#F5B13D),var(--sf-color-primary,#F5B13D))",
     "--sf-accent-fill": "none",
     "--sf-color-primary": "#F5B13D",
+    "--sf-color-primary-ink": "#8A6100",
     "--sf-color-primary-hover": "#E0A22F",
     "--sf-color-primary-foreground": "#0C2A26",
     "--sf-color-background": "#FFFFFF",

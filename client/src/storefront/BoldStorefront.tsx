@@ -293,7 +293,7 @@ export function BoldStorefront({
                   <h2 className="text-[26px] font-black tracking-[-0.02em] sm:text-[40px]">
                     {str(section.settings.title, "الأكثر مبيعًا")}
                   </h2>
-                  <span className="text-[13px] font-black uppercase text-[color-mix(in_srgb,var(--sf-color-primary,#F5B13D)_50%,var(--sf-color-text,#0C2A26))]">
+                  <span className="text-[13px] font-black uppercase text-[var(--sf-color-primary-ink,#8A6100)]">
                     {visible.length} منتجًا
                   </span>
                 </div>
