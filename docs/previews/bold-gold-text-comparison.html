@@ -1,0 +1,257 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Bold — مقارنة ذهبي داكن للنص</title>
+    <style>
+      @font-face {
+        font-family: "Rubik";
+        font-style: normal;
+        font-weight: 300 900;
+        font-display: swap;
+        src: url("../../client/src/assets/fonts/rubik-arabic.woff2") format("woff2");
+      }
+      :root {
+        --gold: #f5b13d;
+        --dark: #0c2a26;
+        --warm-soft: #fbf1de;
+        --olive: #816e32;
+        --gold-a: #8a6100;
+        --gold-b: #8a6a00;
+        --muted: #576b66;
+      }
+      * { box-sizing: border-box; }
+      body {
+        margin: 0;
+        padding: 28px;
+        background: #f1f4f1;
+        color: var(--dark);
+        font-family: "Rubik", "Segoe UI", Tahoma, sans-serif;
+      }
+      .head { max-width: 1200px; margin: 0 auto 18px; }
+      .eyebrow {
+        margin: 0 0 4px;
+        color: #92610a;
+        font-size: 11px;
+        font-weight: 800;
+        letter-spacing: 0.12em;
+      }
+      h1 { margin: 0; font-size: 25px; font-weight: 900; }
+      .head p { margin: 8px 0 0; color: #4a5a52; font-size: 13px; line-height: 1.9; }
+      .grid {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 18px;
+        max-width: 1200px;
+        margin: 0 auto;
+      }
+      .option {
+        overflow: hidden;
+        border: 1px solid #dde4de;
+        border-radius: 22px;
+        background: #fff;
+        box-shadow: 0 18px 44px -30px rgba(12, 42, 38, 0.45);
+      }
+      .option-head {
+        padding: 14px 16px;
+        border-bottom: 1px solid #edf0ea;
+      }
+      .option-head b { display: block; font-size: 14px; font-weight: 900; }
+      .option-head span {
+        display: inline-flex;
+        margin-top: 5px;
+        padding: 3px 9px;
+        border-radius: 999px;
+        background: #f4f6f4;
+        color: #4a5a52;
+        font-size: 10px;
+        font-weight: 800;
+        direction: ltr;
+      }
+      .ratio {
+        margin-top: 5px;
+        color: #4a5a52;
+        font-size: 11px;
+        font-weight: 800;
+      }
+      .ratio.good { color: #0b5d57; }
+      .preview { padding: 18px 16px 16px; }
+      .card {
+        padding: 14px;
+        border: 1px solid #e9ece6;
+        border-radius: 16px;
+        background: #fff;
+      }
+      .card img {
+        display: block;
+        width: 100%;
+        height: 120px;
+        border-radius: 12px;
+        background:
+          radial-gradient(circle at 35% 30%, #d9caa8 0 24%, transparent 25%),
+          linear-gradient(135deg, #3d4a45, #171c1a);
+        object-fit: cover;
+      }
+      .card h3 {
+        margin: 10px 0 2px;
+        font-size: 12.5px;
+        font-weight: 900;
+        line-height: 1.7;
+      }
+      .muted { color: var(--muted); font-size: 10px; font-weight: 700; }
+      .count {
+        display: block;
+        margin: 10px 0 3px;
+        font-size: 13px;
+        font-weight: 900;
+        text-transform: uppercase;
+        letter-spacing: 0.04em;
+      }
+      .price {
+        display: block;
+        margin-top: 2px;
+        font-size: 28px;
+        font-weight: 900;
+        letter-spacing: -0.02em;
+      }
+      .old {
+        color: var(--olive);
+        font-size: 12px;
+        font-weight: 700;
+        text-decoration: line-through;
+        opacity: 0.85;
+      }
+      .cta {
+        display: flex;
+        width: 100%;
+        min-height: 48px;
+        margin-top: 12px;
+        align-items: center;
+        justify-content: center;
+        border: 3px solid var(--dark);
+        border-radius: 999px;
+        background: var(--gold);
+        color: var(--dark);
+        font: 900 13px "Rubik", sans-serif;
+      }
+      .offer {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+        margin-top: 10px;
+        padding: 9px 10px;
+        border-radius: 12px;
+        background: var(--warm-soft);
+        font-size: 10.5px;
+        font-weight: 800;
+      }
+      .offer b { font-size: 13px; }
+      .notes {
+        max-width: 1200px;
+        margin: 20px auto 0;
+        padding: 14px 18px;
+        border: 1px solid #d7e1db;
+        border-radius: 16px;
+        background: rgba(255, 255, 255, 0.75);
+        color: #3f4f47;
+        font-size: 12px;
+        line-height: 2;
+      }
+      .notes b { color: #0b5d57; }
+      @media (max-width: 900px) {
+        .grid { grid-template-columns: 1fr; }
+      }
+    </style>
+  </head>
+  <body>
+    <header class="head">
+      <p class="eyebrow">BOLD · TEXT GOLD OPTIONS</p>
+      <h1>ذهبي داكن للنص، والذهبي الأصلي يبقى للتعبئة</h1>
+      <p>
+        المعاينة ثابتة (لا بيانات حية). نفس سياق Bold: خلفية بيضاء، شارة عرض
+        على <code>#FBF1DE</code>، والأزرار تبقى <code>#F5B13D</code> مع نص
+        داكن <code>#0C2A26</code> (تباين 8.17). المطلوب ≥ 4.5 للنص.
+      </p>
+    </header>
+
+    <div class="grid">
+      <section class="option">
+        <div class="option-head">
+          <b>الحالي بعد الإصلاح</b>
+          <span>#816E32</span>
+          <p class="ratio">أبيض 4.99 · warm-soft 4.45</p>
+        </div>
+        <div class="preview">
+          <div class="card">
+            <img alt="" />
+            <h3>عباءة صيفية طويلة بتطريز يدوي فاخر</h3>
+            <span class="muted">ملابس نسائية</span>
+            <span class="count" style="color:#816E32">8 منتجًا</span>
+            <span class="price" style="color:#816E32">34.567,89 دج</span>
+            <span class="old">49.900,00 دج</span>
+          </div>
+          <div class="offer">
+            <span>سعر العرض</span>
+            <b style="color:#816E32">79.470 دج</b>
+          </div>
+          <div class="cta">أضف إلى السلة</div>
+        </div>
+      </section>
+
+      <section class="option" style="border-color:#d6c48e">
+        <div class="option-head">
+          <b>المقترح A — ذهبي داكن</b>
+          <span>#8A6100</span>
+          <p class="ratio good">أبيض 5.54 · warm-soft 4.94</p>
+        </div>
+        <div class="preview">
+          <div class="card">
+            <img alt="" />
+            <h3>عباءة صيفية طويلة بتطريز يدوي فاخر</h3>
+            <span class="muted">ملابس نسائية</span>
+            <span class="count" style="color:#8A6100">8 منتجًا</span>
+            <span class="price" style="color:#8A6100">34.567,89 دج</span>
+            <span class="old">49.900,00 دج</span>
+          </div>
+          <div class="offer">
+            <span>سعر العرض</span>
+            <b style="color:#8A6100">79.470 دج</b>
+          </div>
+          <div class="cta">أضف إلى السلة</div>
+        </div>
+      </section>
+
+      <section class="option">
+        <div class="option-head">
+          <b>البديل B — أدفأ</b>
+          <span>#8A6A00</span>
+          <p class="ratio">أبيض 5.07 · warm-soft 4.52</p>
+        </div>
+        <div class="preview">
+          <div class="card">
+            <img alt="" />
+            <h3>عباءة صيفية طويلة بتطريز يدوي فاخر</h3>
+            <span class="muted">ملابس نسائية</span>
+            <span class="count" style="color:#8A6A00">8 منتجًا</span>
+            <span class="price" style="color:#8A6A00">34.567,89 دج</span>
+            <span class="old">49.900,00 دج</span>
+          </div>
+          <div class="offer">
+            <span>سعر العرض</span>
+            <b style="color:#8A6A00">79.470 دج</b>
+          </div>
+          <div class="cta">أضف إلى السلة</div>
+        </div>
+      </section>
+    </div>
+
+    <section class="notes">
+      <b>ملاحظات:</b> كل الخيارات تمر AA على الأبيض. الخيار A (#8A6100) هو
+      الأقرب لطلبك وأعلى هامشًا على الخلفيات الدافئة. الذهبي الأصلي
+      <code>#F5B13D</code> يبقى لتعبئة الأزرار/الشارات مع نص داكن (8.17)، ولا
+      يُستخدم كنص على الأبيض. هذه معاينة فقط؛ لم يُعدّل كود الصفحات.
+    </section>
+  </body>
+</html>

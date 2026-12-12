@@ -308,6 +308,13 @@
         text-decoration: none;
         unicode-bidi: isolate;
       }
+      .order-date {
+        direction: ltr;
+        unicode-bidi: isolate;
+        color: var(--dash-muted);
+        font-size: 9.5px;
+        font-weight: 800;
+      }
       .order-no:hover {
         text-decoration: underline;
       }
@@ -458,6 +465,51 @@
         font-size: 10.5px;
         font-weight: 700;
       }
+      .address {
+        display: -webkit-box;
+        overflow: hidden;
+        -webkit-box-orient: vertical;
+        -webkit-line-clamp: 2;
+        margin: 3px 0 0;
+        color: var(--dash-muted);
+        font-size: 9.5px;
+        font-weight: 700;
+        line-height: 1.75;
+      }
+      .ship-line {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 5px 8px;
+        margin-top: 7px;
+        padding-top: 7px;
+        border-top: 1px dashed #e4e8e2;
+        color: var(--dash-muted);
+        font-size: 9.5px;
+        font-weight: 800;
+      }
+      .ship-badge {
+        display: inline-flex;
+        align-items: center;
+        min-height: 20px;
+        padding: 0 7px;
+        border-radius: 999px;
+        background: var(--green-soft);
+        color: var(--brand-strong);
+        font-size: 8.5px;
+        font-weight: 900;
+      }
+      .ship-badge.pending {
+        background: var(--dash-pill);
+        color: var(--dash-muted);
+      }
+      .tracking-inline {
+        direction: ltr;
+        unicode-bidi: isolate;
+        color: var(--dash-muted);
+        font-size: 9px;
+        font-weight: 800;
+      }
 
       .product-line {
         display: flex;
@@ -586,8 +638,8 @@
         white-space: nowrap;
       }
       tbody td {
-        height: 64px;
-        padding: 6px;
+        height: 80px;
+        padding: 5px 4px;
         border-bottom: 1px solid #f0f1ea;
         vertical-align: middle;
         font-size: 10.5px;
@@ -605,22 +657,25 @@
         background: #fafbf7;
       }
       .col-check {
-        width: 5%;
+        width: 7%;
       }
       .col-order {
-        width: 14%;
+        width: 15%;
       }
       .col-customer {
         width: 24%;
       }
       .col-product {
-        width: 24%;
+        width: 17%;
       }
       .col-total {
-        width: 12%;
+        width: 11%;
       }
       .col-status {
-        width: 14%;
+        width: 9%;
+      }
+      .col-shipping {
+        width: 10%;
       }
       .col-actions {
         width: 7%;
@@ -681,8 +736,8 @@
         text-align: center;
       }
       .cell-actions .icon-btn {
-        width: 40px;
-        height: 40px;
+        width: 44px;
+        height: 44px;
         border-color: transparent;
         background: transparent;
       }
@@ -732,8 +787,10 @@
         height: 60px;
       }
       .cell-date {
+        display: block;
+        margin-top: 1px;
         color: var(--dash-muted);
-        font-size: 9.5px;
+        font-size: 9px;
         font-weight: 800;
         white-space: nowrap;
       }
@@ -813,7 +870,7 @@
       <section class="device">
         <div class="device-label">
           <b>390px · بطاقة الطلب</b>
-          <span>كل الإجراءات في قائمة واحدة · لمس 44px</span>
+          <span>كل الإجراءات في قائمة واحدة · أزرارها 44px</span>
         </div>
         <div class="frame frame-390">
           <div class="sim-top">
@@ -856,6 +913,7 @@
                 </label>
                 <a class="order-no" href="#" dir="ltr">#ABD-1770040</a>
                 <span class="badge badge-new">جديد · قيد التحصيل</span>
+                <span class="order-date">07/12/2026</span>
                 <span class="icon-btn is-active" aria-label="إجراءات الطلب" role="button" tabindex="0">
                   <svg viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="5" r="1.9"/><circle cx="12" cy="12" r="1.9"/><circle cx="12" cy="19" r="1.9"/></svg>
                 </span>
@@ -893,6 +951,10 @@
                     </a>
                     <span class="wilaya">الجزائر · باب الوادي</span>
                   </div>
+                  <p class="address">
+                    شارع الجمهورية رقم 123، بجانب المسجد الكبير، باب الوادي،
+                    الجزائر العاصمة
+                  </p>
                 </div>
               </div>
 
@@ -903,6 +965,12 @@
                   <span>ملابس نسائية · مقاس M</span>
                 </div>
                 <span class="product-qty">×1</span>
+              </div>
+
+              <div class="ship-line">
+                <span class="ship-badge">تم الرفع</span>
+                <span>Ecotrack</span>
+                <span class="tracking-inline" dir="ltr">TRK-998877</span>
               </div>
 
               <div class="card-bottom">
@@ -931,6 +999,7 @@
                 </label>
                 <a class="order-no" href="#" dir="ltr">#ABD-1770041</a>
                 <span class="badge badge-confirmed">مؤكد</span>
+                <span class="order-date">07/12/2026</span>
                 <span class="icon-btn" aria-label="إجراءات الطلب" role="button" tabindex="0">
                   <svg viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="5" r="1.9"/><circle cx="12" cy="12" r="1.9"/><circle cx="12" cy="19" r="1.9"/></svg>
                 </span>
@@ -946,6 +1015,7 @@
                     </a>
                     <span class="wilaya">وهران · السانية</span>
                   </div>
+                  <p class="address">حي السانية، شارع 5 جويلية، وهران</p>
                 </div>
               </div>
               <div class="product-line">
@@ -955,6 +1025,9 @@
                   <span>إكسسوارات</span>
                 </div>
                 <span class="product-qty">×2</span>
+              </div>
+              <div class="ship-line">
+                <span class="ship-badge pending">لم يُرفع بعد</span>
               </div>
               <div class="card-bottom">
                 <div>
@@ -980,7 +1053,7 @@
       <section class="device">
         <div class="device-label">
           <b>768px · جدول مخفف</b>
-          <span>بدون التاريخ/العنوان/الشحن · بلا تمرير أفقي</span>
+          <span>تاريخ + عنوان + شحن مختصرون · بلا تمرير أفقي</span>
         </div>
         <div class="frame frame-768">
           <div class="sim-top">
@@ -1019,10 +1092,12 @@
                 <colgroup>
                   <col class="col-check" />
                   <col class="col-order" />
+                  
                   <col class="col-customer" />
                   <col class="col-product" />
                   <col class="col-total" />
                   <col class="col-status" />
+                  <col class="col-shipping" />
                   <col class="col-actions" />
                 </colgroup>
                 <thead>
@@ -1034,10 +1109,12 @@
                       </label>
                     </th>
                     <th>الطلب</th>
-                    <th>العميل والهاتف</th>
+                    
+                    <th>العميل</th>
                     <th>المنتج</th>
                     <th>الإجمالي</th>
                     <th>الحالة</th>
+                    <th>الشحن</th>
                     <th>إجراءات</th>
                   </tr>
                 </thead>
@@ -1049,17 +1126,23 @@
                         <i>✓</i>
                       </label>
                     </td>
-                    <td><span class="cell-order">#ABD-1770040</span></td>
+                    <td><span class="cell-order">#ABD-1770040</span><span class="cell-date">07/12/2026</span></td>
+                    
                     <td>
                       <span class="cell-name">اسم عميل طويل لاختبار القص</span>
                       <a class="cell-phone" href="tel:+213555123456" dir="ltr">
                         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M5 4h3l2 5-2 1a12 12 0 0 0 6 6l1-2 5 2v3a2 2 0 0 1-2 2C10 21 3 14 3 6a2 2 0 0 1 2-2"/></svg>
                         0555 12 34 56
                       </a>
+                      <span class="cell-address">الجزائر · باب الوادي · شارع الجمهورية 123</span>
                     </td>
                     <td><span class="cell-product">عباءة صيفية طويلة بتطريز يدوي فاخر للنساء — إصدار محدود</span></td>
                     <td><span class="cell-total">1.234.567,89 دج</span></td>
                     <td><span class="badge badge-new">جديد</span></td>
+                    <td>
+                      <span class="shipping-name">Ecotrack</span>
+                      <span class="tracking" dir="ltr">TRK-998877</span>
+                    </td>
                     <td class="cell-actions">
                       <span class="icon-btn" aria-label="إجراءات الطلب" role="button" tabindex="0">
                         <svg viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="5" r="1.9"/><circle cx="12" cy="12" r="1.9"/><circle cx="12" cy="19" r="1.9"/></svg>
@@ -1073,17 +1156,23 @@
                         <i>✓</i>
                       </label>
                     </td>
-                    <td><span class="cell-order">#ABD-1770041</span></td>
+                    <td><span class="cell-order">#ABD-1770041</span><span class="cell-date">07/12/2026</span></td>
+                    
                     <td>
                       <span class="cell-name">سارة ب.</span>
                       <a class="cell-phone" href="tel:+213661998877" dir="ltr">
                         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M5 4h3l2 5-2 1a12 12 0 0 0 6 6l1-2 5 2v3a2 2 0 0 1-2 2C10 21 3 14 3 6a2 2 0 0 1 2-2"/></svg>
                         0661 99 88 77
                       </a>
+                      <span class="cell-address">وهران · السانية · شارع 5 جويلية</span>
                     </td>
                     <td><span class="cell-product">حقيبة جلدية عملية</span></td>
                     <td><span class="cell-total">8.400,00 دج</span></td>
                     <td><span class="badge badge-confirmed">مؤكد</span></td>
+                    <td>
+                      <span class="shipping-name">Yalidine</span>
+                      <span class="tracking" dir="ltr">YLD-441209</span>
+                    </td>
                     <td class="cell-actions">
                       <span class="icon-btn" aria-label="إجراءات الطلب" role="button" tabindex="0">
                         <svg viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="5" r="1.9"/><circle cx="12" cy="12" r="1.9"/><circle cx="12" cy="19" r="1.9"/></svg>
@@ -1094,8 +1183,8 @@
               </table>
             </div>
             <p class="table-hint">
-              الأعمدة الثانوية (التاريخ، العنوان، الشحن/التتبع) لا تظهر على
-              التابلت. نفس قائمة الإجراءات تفتح من ⋮.
+              الولاية/البلدية والعنوان مختصرة داخل خلية العميل، والتاريخ
+              والشحن/التتبع ظاهران باختصار. نفس قائمة الإجراءات تفتح من ⋮.
             </p>
           </div>
         </div>
