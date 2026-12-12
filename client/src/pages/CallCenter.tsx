@@ -18,6 +18,8 @@ import {
 import { useLocation } from "wouter";
 import { EmptyState } from "@/components/EmptyState";
 import { Button } from "@/components/ui/button";
+import { EntityCard, PhoneLink } from "@/components/dashboard/EntityCard";
+import { ResponsiveView } from "@/components/dashboard/ResponsiveView";
 import { trpc } from "@/lib/trpc";
 import { toast } from "sonner";
 import AgentForShip from "./AgentForShip";
@@ -209,6 +211,118 @@ const editableAgentStatuses = [
   { value: "fake", label: "مزيفة" },
 ] as const;
 
+type AgentOrder = {
+  id: number;
+  orderNumber: string;
+  customerName: string;
+  customerPhone: string;
+  total: string;
+  fulfillmentStatus: string;
+};
+
+function AgentStatusSelect({
+  order,
+  disabled,
+  onChange,
+}: {
+  order: AgentOrder;
+  disabled?: boolean;
+  onChange: (status: string) => void;
+}) {
+  return (
+    <select
+      dir="rtl"
+      value={order.fulfillmentStatus}
+      disabled={disabled || ["delivered", "returned"].includes(order.fulfillmentStatus)}
+      onChange={event => onChange(event.target.value)}
+      aria-label={`تحديث حالة ${order.orderNumber}`}
+      className="h-11 w-full rounded-xl border border-[#E3E1D8] bg-white px-2 text-xs font-bold text-[#1F2A25] outline-none transition-shadow focus:border-[var(--brand)] disabled:cursor-not-allowed disabled:bg-[#F5F6F2]"
+    >
+      <option value={order.fulfillmentStatus} disabled>
+        {orderStatusLabels[order.fulfillmentStatus] ?? order.fulfillmentStatus}
+      </option>
+      {editableAgentStatuses
+        .filter(status => status.value !== order.fulfillmentStatus)
+        .map(status => (
+          <option key={status.value} value={status.value}>
+            {status.label}
+          </option>
+        ))}
+    </select>
+  );
+}
+
+function AgentOrderCard({
+  order,
+  disabled,
+  onStatus,
+}: {
+  order: AgentOrder;
+  disabled: boolean;
+  onStatus: (status: string) => void;
+}) {
+  const final = ["delivered", "returned"].includes(order.fulfillmentStatus);
+  const quick = [
+    { status: "confirmed", label: "تأكيد", tone: "bg-[var(--brand)] text-white" },
+    { status: "cancelled", label: "إلغاء", tone: "bg-[#A63D28] text-white" },
+    {
+      status: "customer_unresponsive",
+      label: "لم يرد",
+      tone: "bg-[var(--warm-soft)] text-[var(--warm)]",
+    },
+  ];
+  return (
+    <EntityCard testId="cc-order-card" className="space-y-3">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <p className="font-extrabold text-[var(--brand)]">{order.orderNumber}</p>
+        <span className="rounded-full bg-[#F4F6F2] px-2.5 py-1 text-[10px] font-extrabold text-[#4A5A52]">
+          {orderStatusLabels[order.fulfillmentStatus] ?? order.fulfillmentStatus}
+        </span>
+      </div>
+      <div>
+        <p className="flex items-center gap-1.5 text-sm font-extrabold text-[#1F2A25]">
+          <UserRound className="size-4 text-[var(--brand)]" />
+          {order.customerName}
+        </p>
+        <PhoneLink
+          phone={order.customerPhone}
+          ariaLabel={`اتصال بالعميل ${order.customerName}`}
+          className="mt-1"
+        />
+      </div>
+      <div className="flex items-center justify-between rounded-xl bg-[#FAF9F5] px-3 py-2">
+        <span className="text-xs font-bold text-[#79837D]">الإجمالي</span>
+        <b className="text-sm font-extrabold text-[#1F2A25]">
+          {order.total} دج
+        </b>
+      </div>
+      <div className="grid grid-cols-3 gap-2">
+        {quick.map(item => (
+          <button
+            key={item.status}
+            type="button"
+            disabled={disabled || final || order.fulfillmentStatus === item.status}
+            onClick={() => onStatus(item.status)}
+            aria-label={`${item.label} الطلب ${order.orderNumber}`}
+            className={`btn-press min-h-11 rounded-xl px-2 text-xs font-extrabold disabled:cursor-not-allowed disabled:opacity-50 ${item.tone}`}
+          >
+            {item.label}
+          </button>
+        ))}
+      </div>
+      <div>
+        <p className="mb-1 text-[10px] font-extrabold text-[#79837D]">
+          تغيير الحالة
+        </p>
+        <AgentStatusSelect
+          order={order}
+          disabled={disabled || final}
+          onChange={onStatus}
+        />
+      </div>
+    </EntityCard>
+  );
+}
 function AgentDashboard() {
   const [location, setLocation] = useLocation();
   const [token, setToken] = useState(
@@ -310,7 +424,7 @@ function AgentDashboard() {
             </Button>
           </div>
         </header>
-        <div className="mt-7 grid gap-4 sm:grid-cols-5">
+        <div className="mt-7 grid grid-cols-2 gap-3 sm:gap-4 sm:grid-cols-5">
           <Stat
             label="كل الطلبات"
             value={data?.stats.total ?? 0}
@@ -409,90 +523,116 @@ function AgentDashboard() {
                 />
               </label>
             </div>
-            <div>
-              <table className="w-full table-fixed text-right text-sm">
-                <thead className="bg-[#FAF9F5] text-xs font-extrabold text-[#8A938D]">
-                  <tr>
-                    <th className="p-4">رقم الطلب</th>
-                    <th className="p-4">الزبون</th>
-                    <th className="p-4">الهاتف</th>
-                    <th className="p-4">الإجمالي</th>
-                    <th className="p-4">الحالة</th>
-                    <th className="p-4">تغيير الحالة</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {filteredOrders.map(order => (
-                    <tr
-                      key={order.id}
-                      className="border-t border-[#F1F2EC] transition-colors duration-200 hover:bg-[#FAF9F5]"
-                    >
-                      <td className="p-4 font-extrabold text-[var(--brand)]">
-                        {order.orderNumber}
-                      </td>
-                      <td className="p-4 font-bold text-[#1F2A25]">
-                        {order.customerName}
-                      </td>
-                      <td className="p-4 text-[#5C665F]" dir="ltr">
-                        {order.customerPhone}
-                      </td>
-                      <td className="p-4 font-bold text-[#1F2A25]">
-                        {order.total} دج
-                      </td>
-                      <td className="p-4 text-xs font-bold text-[#79837D]">
-                        {orderStatusLabels[order.fulfillmentStatus] ??
-                          order.fulfillmentStatus}
-                      </td>
-                      <td className="p-4">
-                          <select
-                            dir="rtl"
-                            value={order.fulfillmentStatus}
-                            disabled={
-                              (updateStatus.isPending &&
-                                updateStatus.variables?.orderId === order.id) ||
-                              ["delivered", "returned"].includes(
-                                order.fulfillmentStatus
-                              )
-                            }
-                            onChange={event =>
-                              updateStatus.mutate({
-                                token,
-                                orderId: order.id,
-                                fulfillmentStatus: event
-                                  .target
-                                  .value as (typeof editableAgentStatuses)[number]["value"],
-                              })
-                            }
-                            className="h-9 rounded-xl border border-[#E3E1D8] bg-white px-2 text-xs font-bold text-[#1F2A25] outline-none transition-shadow focus:border-[var(--brand)] disabled:cursor-not-allowed disabled:bg-[#F5F6F2]"
-                          >
-                          <option value={order.fulfillmentStatus} disabled>
+            <ResponsiveView
+              cards={() => (
+                <div className="space-y-3 p-3" data-testid="cc-orders-cards">
+                  {filteredOrders.map(order => {
+                    const disabled =
+                      (updateStatus.isPending &&
+                        updateStatus.variables?.orderId === order.id) ||
+                      ["delivered", "returned"].includes(
+                        order.fulfillmentStatus
+                      );
+                    return (
+                      <AgentOrderCard
+                        key={order.id}
+                        order={order}
+                        disabled={disabled}
+                        onStatus={status =>
+                          updateStatus.mutate({
+                            token,
+                            orderId: order.id,
+                            fulfillmentStatus:
+                              status as (typeof editableAgentStatuses)[number]["value"],
+                          })
+                        }
+                      />
+                    );
+                  })}
+                  {!filteredOrders.length && (
+                    <EntityCard className="p-6 text-center text-sm text-[#8A938D]">
+                      لا توجد طلبات مطابقة.
+                    </EntityCard>
+                  )}
+                </div>
+              )}
+              table={() => (
+                <div data-testid="cc-orders-table">
+                  <table className="w-full table-fixed text-right text-sm">
+                    <thead className="bg-[#FAF9F5] text-xs font-extrabold text-[#8A938D]">
+                      <tr>
+                        <th className="p-4">رقم الطلب</th>
+                        <th className="p-4">الزبون</th>
+                        <th className="p-4">الهاتف</th>
+                        <th className="p-4">الإجمالي</th>
+                        <th className="p-4">الحالة</th>
+                        <th className="p-4">تغيير الحالة</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {filteredOrders.map(order => (
+                        <tr
+                          key={order.id}
+                          className="border-t border-[#F1F2EC] transition-colors duration-200 hover:bg-[#FAF9F5]"
+                        >
+                          <td className="p-4 font-extrabold text-[var(--brand)]">
+                            {order.orderNumber}
+                          </td>
+                          <td className="p-4 font-bold text-[#1F2A25]">
+                            {order.customerName}
+                          </td>
+                          <td className="p-4">
+                            <PhoneLink
+                              phone={order.customerPhone}
+                              compact
+                              ariaLabel={`اتصال بالعميل ${order.customerName}`}
+                            />
+                          </td>
+                          <td className="p-4 font-bold text-[#1F2A25]">
+                            {order.total} دج
+                          </td>
+                          <td className="p-4 text-xs font-bold text-[#79837D]">
                             {orderStatusLabels[order.fulfillmentStatus] ??
                               order.fulfillmentStatus}
-                          </option>
-                          {editableAgentStatuses
-                            .filter(
-                              status =>
-                                status.value !== order.fulfillmentStatus
-                            )
-                            .map(status => (
-                              <option key={status.value} value={status.value}>
-                                {status.label}
-                              </option>
-                            ))}
-                        </select>
-                      </td>
-                    </tr>
-                  ))}
-                  {!filteredOrders.length && (
-                    <tr>
-                      <td colSpan={6} className="p-8 text-center text-sm text-[#8A938D]">
-                        لا توجد طلبات مطابقة.
-                      </td>
-                    </tr>
-                  )}
-                </tbody>
-              </table>
-            </div>
+                          </td>
+                          <td className="p-4">
+                            <AgentStatusSelect
+                              order={order}
+                              disabled={
+                                (updateStatus.isPending &&
+                                  updateStatus.variables?.orderId ===
+                                    order.id) ||
+                                ["delivered", "returned"].includes(
+                                  order.fulfillmentStatus
+                                )
+                              }
+                              onChange={status =>
+                                updateStatus.mutate({
+                                  token,
+                                  orderId: order.id,
+                                  fulfillmentStatus:
+                                    status as (typeof editableAgentStatuses)[number]["value"],
+                                })
+                              }
+                            />
+                          </td>
+                        </tr>
+                      ))}
+                      {!filteredOrders.length && (
+                        <tr>
+                          <td
+                            colSpan={6}
+                            className="p-8 text-center text-sm text-[#8A938D]"
+                          >
+                            لا توجد طلبات مطابقة.
+                          </td>
+                        </tr>
+                      )}
+                    </tbody>
+                  </table>
+                </div>
+              )}
+            />
           </section>
         ) : (
           <section className="mt-4">
