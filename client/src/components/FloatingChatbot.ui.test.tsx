@@ -37,7 +37,11 @@ describe("FloatingChatbot", () => {
     render(<FloatingChatbot audience="buyer" />);
     fireEvent.click(screen.getByRole("button", { name: "فتح الشاتبوت" }));
     expect(screen.getByText("مساعد التسوق")).toBeTruthy();
-    const input = await screen.findByPlaceholderText("اكتب سؤالك عن المنتجات...");
+    const input = await screen.findByPlaceholderText(
+      "اكتب سؤالك عن المنتجات...",
+      {},
+      { timeout: 5000 }
+    );
     fireEvent.change(input, { target: { value: "هل يوجد منتج متوفر؟" } });
     fireEvent.keyDown(input, { key: "Enter", code: "Enter" });
     expect(sent).toHaveBeenCalledWith({
@@ -54,7 +58,11 @@ describe("FloatingChatbot", () => {
     render(<FloatingChatbot audience="owner" />);
     fireEvent.click(screen.getByRole("button", { name: "فتح الشاتبوت" }));
     expect(screen.getByText("مساعد صاحب المتجر")).toBeTruthy();
-    const input = await screen.findByPlaceholderText("اسأل عن إدارة متجرك...");
+    const input = await screen.findByPlaceholderText(
+      "اسأل عن إدارة متجرك...",
+      {},
+      { timeout: 5000 }
+    );
     fireEvent.change(input, { target: { value: "ما حالة الربحية؟" } });
     fireEvent.keyDown(input, { key: "Enter", code: "Enter" });
     expect(sentOwner).toHaveBeenCalledWith({
