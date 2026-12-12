@@ -21,6 +21,8 @@ import { useEffect, useMemo, useState } from "react";
 import { createPortal } from "react-dom";
 import { EmptyState } from "@/components/EmptyState";
 import { PageIntro } from "@/components/PageIntro";
+import { EntityCard, PhoneLink } from "@/components/dashboard/EntityCard";
+import { ResponsiveView } from "@/components/dashboard/ResponsiveView";
 import { Button } from "@/components/ui/button";
 import { trpc } from "@/lib/trpc";
 import { toast } from "sonner";
@@ -141,6 +143,546 @@ function stockWarningFor(order: { appliedOffers?: unknown }): StockWarning | nul
   return (entry as StockWarning | undefined) ?? null;
 }
 
+type Order = {
+  id: number;
+  orderNumber: string;
+  customerName: string;
+  customerPhone: string;
+  wilaya: string;
+  municipality?: string | null;
+  address: string;
+  total: string;
+  fulfillmentStatus: keyof typeof statuses;
+  createdAt: string | Date;
+  carrierTracking?: string | null;
+  carrierStatus?: string | null;
+  shippingLabelUrl?: string | null;
+  appliedOffers?: unknown;
+  items: Array<{ id: number; productId: number | null; title: string }>;
+};
+
+const shortDate = (value: string | Date) =>
+  new Intl.DateTimeFormat("ar-DZ", {
+    day: "2-digit",
+    month: "2-digit",
+    year: "numeric",
+  }).format(new Date(value));
+
+const statusOptions = [
+  { value: "review", label: "مراجعة OrderClean" },
+  { value: "confirmed", label: "مؤكد" },
+  { value: "processing", label: "قيد التحضير" },
+  { value: "at_carrier", label: "عند شركة التوصيل" },
+  { value: "shipped", label: "تم الشحن" },
+  { value: "delivered", label: "كوموند ليفري · تم التسليم" },
+  { value: "returned", label: "كوموند روتور · تم الإرجاع" },
+  { value: "cancelled", label: "ملغى" },
+  { value: "customer_unresponsive", label: "الزبون لا يرد" },
+  { value: "phone_cancelled", label: "الهاتف ملغى" },
+  { value: "fake", label: "مزيفة" },
+  { value: "abandoned", label: "متروك" },
+] as const;
+
+function OrderStatusBadge({
+  status,
+  compact = false,
+}: {
+  status: keyof typeof statuses;
+  compact?: boolean;
+}) {
+  const current = statuses[status] ?? statuses.new;
+  const StatusIcon = current.icon;
+  const label = compact ? current.label.split(" · ")[0] : current.label;
+  return (
+    <span
+      className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 font-extrabold ${compact ? "text-[10px]" : "text-[11px]"} ${current.className}`}
+    >
+      <StatusIcon
+        className={`size-3.5 ${status === "processing" ? "animate-spin" : ""}`}
+      />
+      {label}
+    </span>
+  );
+}
+
+function OrderStatusSelect({
+  order,
+  disabled,
+  onChange,
+  compact = false,
+  className = "",
+}: {
+  order: Order;
+  disabled?: boolean;
+  onChange: (status: EditableStatus) => void;
+  compact?: boolean;
+  className?: string;
+}) {
+  return (
+    <select
+      disabled={
+        disabled ||
+        ["delivered", "returned"].includes(order.fulfillmentStatus)
+      }
+      value={order.fulfillmentStatus}
+      onChange={event => onChange(event.target.value as EditableStatus)}
+      aria-label={`تحديث حالة ${order.orderNumber}`}
+      className={`${compact ? "h-9 text-[10px]" : "h-9 text-[11px]"} w-full max-w-full rounded-xl border border-[#E3E1D8] bg-white px-2 font-extrabold text-[#1F2A25] outline-none transition focus:border-[var(--brand)] focus:ring-4 focus:ring-[var(--brand)]/10 disabled:cursor-not-allowed disabled:bg-[#F5F6F2] ${className}`}
+    >
+      <option value="new" disabled>
+        جديد
+      </option>
+      {statusOptions.map(option => (
+        <option key={option.value} value={option.value}>
+          {option.label}
+        </option>
+      ))}
+    </select>
+  );
+}
+
+function OrderEditButton({
+  order,
+  onEdit,
+  card = false,
+}: {
+  order: Order;
+  onEdit: () => void;
+  card?: boolean;
+}) {
+  return (
+    <button
+      type="button"
+      onClick={onEdit}
+      aria-label={`تعديل ${order.orderNumber}`}
+      className={`btn-press grid place-items-center rounded-lg border border-[#E3E1D8] bg-white text-[var(--brand)] transition-colors duration-200 hover:border-[var(--brand)] hover:bg-[var(--brand-soft)] ${
+        card ? "size-11" : "size-8"
+      }`}
+    >
+      <Pencil className="size-4" />
+    </button>
+  );
+}
+
+function OrderLabelActions({
+  order,
+  onLabel,
+  pending,
+  compact = false,
+}: {
+  order: Order;
+  onLabel: () => void;
+  pending: boolean;
+  compact?: boolean;
+}) {
+  const label = order.shippingLabelUrl
+    ? "إعادة تنزيل البوليصة"
+    : "إنشاء بوليصة";
+  return (
+    <div className={`flex flex-col items-start ${compact ? "gap-0.5" : "gap-1.5"}`}>
+      <button
+        type="button"
+        onClick={onLabel}
+        disabled={pending}
+        aria-label={label}
+        className={`btn-press inline-flex h-9 items-center gap-1.5 rounded-xl border border-[#D8E4DC] bg-[var(--brand-soft)] px-3 text-xs font-extrabold text-[var(--brand-strong)] transition hover:bg-[#DDEAE2] disabled:opacity-50 ${
+          compact ? "px-2" : ""
+        }`}
+      >
+        <FileText className="size-3.5" />
+        {compact ? <span className="sr-only">{label}</span> : label}
+      </button>
+      {order.carrierTracking && (
+        <span
+          className={`max-w-full truncate font-bold text-[#79837D] ${
+            compact ? "text-[9px]" : "text-[10px]"
+          }`}
+        >
+          تتبع: {order.carrierTracking}
+        </span>
+      )}
+      {!compact && order.carrierStatus && (
+        <span
+          className={`font-bold text-[#79837D] ${
+            compact ? "text-[9px]" : "text-[10px]"
+          }`}
+        >
+          حالة الشركة: {order.carrierStatus}
+        </span>
+      )}
+      {order.shippingLabelUrl && (
+        <a
+          href={order.shippingLabelUrl}
+          target="_blank"
+          rel="noreferrer"
+          className="text-[10px] font-extrabold text-[var(--brand)] underline-offset-2 hover:underline"
+        >
+          {compact ? "PDF" : "تنزيل PDF المحفوظ"}
+        </a>
+      )}
+    </div>
+  );
+}
+
+function OrderCard({
+  order,
+  selected,
+  selectable,
+  onToggle,
+  onStatus,
+  onLabel,
+  onEdit,
+  onProduct,
+  statusPending,
+  labelPending,
+}: {
+  order: Order;
+  selected: boolean;
+  selectable: boolean;
+  onToggle: () => void;
+  onStatus: (status: EditableStatus) => void;
+  onLabel: () => void;
+  onEdit: () => void;
+  onProduct: (productId: number) => void;
+  statusPending: boolean;
+  labelPending: boolean;
+}) {
+  const warning = stockWarningFor(order);
+  return (
+    <EntityCard testId="order-card" selected={selected} className="space-y-3">
+      <div className="flex items-start gap-2">
+        <label className="grid size-11 shrink-0 place-items-center">
+          <input
+            type="checkbox"
+            aria-label={`تحديد ${order.orderNumber}`}
+            checked={selected}
+            disabled={!selectable}
+            onChange={onToggle}
+            className="size-4 accent-[var(--brand)]"
+          />
+        </label>
+        <div className="min-w-0 flex-1">
+          <div className="flex flex-wrap items-center gap-2">
+            <p className="font-extrabold text-[var(--brand)]">
+              {order.orderNumber}
+            </p>
+            <span className="text-[10px] font-bold text-[#79837D]">
+              {shortDate(order.createdAt)}
+            </span>
+            {order.fulfillmentStatus === "abandoned" && (
+              <span className="inline-flex rounded-full bg-[#A63D28] px-2.5 py-0.5 text-[10px] font-black text-white">
+                متروك
+              </span>
+            )}
+            <OrderStatusBadge status={order.fulfillmentStatus} />
+          </div>
+          <p className="mt-2 flex items-center gap-1.5 text-[13px] font-extrabold text-[#1F2A25]">
+            <UserRound className="size-3.5 shrink-0 text-[var(--brand)]" />
+            {order.customerName}
+          </p>
+          <PhoneLink
+            phone={order.customerPhone}
+            ariaLabel={`اتصال بالعميل ${order.customerName}`}
+          />
+          <p className="flex items-center gap-1.5 text-xs font-bold text-[#4A5A52]">
+            <MapPin className="size-3.5 shrink-0 text-[var(--brand)]" />
+            {order.wilaya}
+            {order.municipality ? ` · ${order.municipality}` : ""}
+          </p>
+          <p className="mt-1 line-clamp-2 text-xs leading-6 text-[#79837D]">
+            {order.address}
+          </p>
+          {warning && (
+            <p
+              title={(warning.lines ?? [])
+                .map(
+                  line =>
+                    `${line.title ?? ""}: مطلوب ${line.requested ?? "?"} / متاح ${line.available ?? "غير معروف"}`
+                )
+                .join("\n")}
+              className="mt-1.5 flex items-start gap-1 rounded-lg bg-[#FCE8E4] px-2 py-1 text-[10px] font-bold leading-4 text-[#A63D28]"
+            >
+              <AlertCircle className="mt-0.5 size-3 shrink-0" />
+              فرق مخزون:{" "}
+              {(warning.lines ?? [])
+                .map(line => line.title)
+                .filter(Boolean)
+                .join("، ") || "راجع الطلب"}
+            </p>
+          )}
+        </div>
+      </div>
+
+      <div className="rounded-xl bg-[#FAFAF7] p-3">
+        <p className="text-[10px] font-extrabold text-[#79837D]">المنتجات</p>
+        <div className="mt-1.5 flex flex-col gap-1">
+          {order.items.map(item => (
+            <button
+              key={item.id}
+              type="button"
+              onClick={() => item.productId && onProduct(item.productId)}
+              className="truncate text-right text-xs font-extrabold text-[var(--brand)] transition-colors hover:text-[var(--brand-strong)]"
+            >
+              {item.title}
+            </button>
+          ))}
+        </div>
+      </div>
+
+      <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[#F0F1EA] pt-3">
+        <div>
+          <p className="text-[10px] font-extrabold text-[#79837D]">الإجمالي</p>
+          <p className="text-base font-extrabold text-[#1F2A25]">
+            {formatPrice(order.total)}
+          </p>
+        </div>
+        <OrderLabelActions
+          order={order}
+          onLabel={onLabel}
+          pending={labelPending}
+        />
+      </div>
+
+      <div className="flex flex-wrap items-center gap-2 border-t border-[#F0F1EA] pt-3">
+        <div className="min-w-48 flex-1">
+          <OrderStatusSelect
+            order={order}
+            disabled={statusPending}
+            onChange={onStatus}
+          />
+        </div>
+        <OrderEditButton order={order} onEdit={onEdit} card />
+      </div>
+    </EntityCard>
+  );
+}
+
+function OrdersTable({
+  orders,
+  mode,
+  selectedIds,
+  allSelected,
+  onToggleAll,
+  toggleOrder,
+  onStatus,
+  statusPending,
+  onLabel,
+  labelPending,
+  onEdit,
+  onProduct,
+}: {
+  orders: Order[];
+  mode: "tablet" | "desktop";
+  selectedIds: number[];
+  allSelected: boolean;
+  onToggleAll: () => void;
+  toggleOrder: (id: number) => void;
+  onStatus: (orderId: number, status: EditableStatus) => void;
+  statusPending: boolean;
+  onLabel: (order: Order) => void;
+  labelPending: boolean;
+  onEdit: (order: Order) => void;
+  onProduct: (productId: number) => void;
+}) {
+  const compact = mode === "tablet";
+  const cell = compact ? "px-2 py-3 align-top" : "px-5 py-4";
+  const head = compact
+    ? "border-b border-[#EEEFE8] bg-[#FAFAF7] text-[10px] font-extrabold text-[#8A938D]"
+    : "border-b border-[#EEEFE8] bg-[#FAFAF7] text-xs font-extrabold text-[#8A938D]";
+  const selectable = (order: Order) =>
+    !["cancelled", "fake", "phone_cancelled", "review"].includes(
+      order.fulfillmentStatus
+    );
+  return (
+    <div className="home-card overflow-hidden" data-testid="orders-table">
+      <table className="w-full table-fixed text-right">
+        {compact && (
+          <colgroup>
+            <col className="w-[6%]" />
+            <col className="w-[16%]" />
+            <col className="w-[23%]" />
+            <col className="w-[13%]" />
+            <col className="w-[13%]" />
+            <col className="w-[12%]" />
+            <col className="w-[10%]" />
+            <col className="w-[7%]" />
+          </colgroup>
+        )}
+        <thead className={head}>
+          <tr>
+            <th className={cell}>
+              <label className="grid min-h-11 place-items-center">
+                <input
+                  type="checkbox"
+                  aria-label="تحديد كل الطلبات في الجدول"
+                  checked={allSelected}
+                  onChange={onToggleAll}
+                  className="size-4 accent-[var(--brand)]"
+                />
+              </label>
+            </th>
+            <th className={cell}>الطلب</th>
+            <th className={cell}>العميل</th>
+            {!compact && <th className={cell}>العنوان</th>}
+            <th className={cell}>المنتج</th>
+            <th className={cell}>الإجمالي</th>
+            <th className={cell}>الحالة</th>
+            {!compact && <th className={cell}>تحديث الحالة</th>}
+            <th className={cell}>الشحن</th>
+            <th className={cell}>{compact ? "إجراء" : "إجراءات"}</th>
+          </tr>
+        </thead>
+        <tbody>
+          {orders.map(order => {
+            const warning = stockWarningFor(order);
+            return (
+              <tr
+                key={order.id}
+                className="border-b border-[#F0F1EA] transition-colors duration-200 last:border-0 hover:bg-[#FAFBF7]"
+                data-testid="order-row"
+              >
+                <td className={cell}>
+                  <label className="grid min-h-11 place-items-center">
+                    <input
+                      type="checkbox"
+                      aria-label={`تحديد ${order.orderNumber}`}
+                      checked={selectedIds.includes(order.id)}
+                      disabled={!selectable(order)}
+                      onChange={() => toggleOrder(order.id)}
+                      className="size-4 accent-[var(--brand)]"
+                    />
+                  </label>
+                </td>
+                <td className={cell}>
+                  {order.fulfillmentStatus === "abandoned" && (
+                    <span className="mb-1.5 inline-flex rounded-full bg-[#A63D28] px-2.5 py-0.5 text-[10px] font-black text-white">
+                      متروك
+                    </span>
+                  )}
+                  <p className="font-extrabold text-[var(--brand)]">
+                    {order.orderNumber}
+                  </p>
+                  {warning && (
+                    <p
+                      title={(warning.lines ?? [])
+                        .map(
+                          line =>
+                            `${line.title ?? ""}: مطلوب ${line.requested ?? "?"} / متاح ${line.available ?? "غير معروف"}`
+                        )
+                        .join("\n")}
+                      className="mt-1.5 flex items-start gap-1 rounded-lg bg-[#FCE8E4] px-2 py-1 text-[10px] font-bold leading-4 text-[#A63D28]"
+                    >
+                      <AlertCircle className="mt-0.5 size-3 shrink-0" />
+                      فرق مخزون:{" "}
+                      {(warning.lines ?? [])
+                        .map(line => line.title)
+                        .filter(Boolean)
+                        .join("، ") || "راجع الطلب"}
+                    </p>
+                  )}
+                  <p className="mt-1 text-[11px] text-[#8A938D]">
+                    {shortDate(order.createdAt)}
+                  </p>
+                </td>
+                <td className={compact ? cell : "px-5 py-4"}>
+                  <p className="flex items-center gap-1.5 text-[12.5px] font-extrabold text-[#1F2A25]">
+                    <UserRound className="size-3.5 shrink-0 text-[var(--brand)]" />
+                    {order.customerName}
+                  </p>
+                  <PhoneLink
+                    phone={order.customerPhone}
+                    compact
+                    ariaLabel={`اتصال بالعميل ${order.customerName}`}
+                    className="mt-1"
+                  />
+                  {compact && (
+                    <>
+                      <p className="mt-1 flex items-center gap-1 text-[10px] font-bold text-[#4A5A52]">
+                        <MapPin className="size-3 shrink-0 text-[var(--brand)]" />
+                        {order.wilaya}
+                        {order.municipality ? ` · ${order.municipality}` : ""}
+                      </p>
+                      <p className="mt-0.5 line-clamp-2 text-[10px] leading-5 text-[#8A938D]">
+                        {order.address}
+                      </p>
+                    </>
+                  )}
+                </td>
+                {!compact && (
+                  <td className="max-w-64 px-5 py-4">
+                    <p className="flex items-center gap-1.5 text-xs font-bold text-[#4A5A52]">
+                      <MapPin className="size-3.5 text-[var(--brand)]" />
+                      {order.wilaya}
+                      {order.municipality ? ` · ${order.municipality}` : ""}
+                    </p>
+                    <p className="mt-1 truncate text-xs text-[#8A938D]">
+                      {order.address}
+                    </p>
+                  </td>
+                )}
+                <td className={compact ? cell : "px-5 py-4"}>
+                  <div className={compact ? "flex flex-col gap-0.5" : "flex max-w-56 flex-col gap-1"}>
+                    {order.items.map(item => (
+                      <button
+                        key={item.id}
+                        type="button"
+                        onClick={() => item.productId && onProduct(item.productId)}
+                        className={`truncate text-left font-extrabold text-[var(--brand)] transition-colors duration-200 hover:text-[var(--brand-strong)] ${
+                          compact ? "text-[10px]" : "text-xs"
+                        }`}
+                      >
+                        {item.title}
+                      </button>
+                    ))}
+                  </div>
+                </td>
+                <td className={`${cell} ${compact ? "whitespace-nowrap text-[10px]" : "text-sm"} font-extrabold text-[#1F2A25]`}>
+                  {formatPrice(order.total)}
+                </td>
+                <td className={cell}>
+                  <OrderStatusBadge status={order.fulfillmentStatus} compact={compact} />
+                  {compact && (
+                    <div className="mt-1.5">
+                      <OrderStatusSelect
+                        order={order}
+                        compact
+                        disabled={statusPending}
+                        onChange={status => onStatus(order.id, status)}
+                      />
+                    </div>
+                  )}
+                </td>
+                {!compact && (
+                  <td className="px-5 py-4">
+                    <OrderStatusSelect
+                      order={order}
+                      disabled={statusPending}
+                      onChange={status => onStatus(order.id, status)}
+                    />
+                  </td>
+                )}
+                <td className={cell}>
+                  <OrderLabelActions
+                    order={order}
+                    onLabel={() => onLabel(order)}
+                    pending={labelPending}
+                    compact={compact}
+                  />
+                </td>
+                <td className={cell}>
+                  <OrderEditButton
+                    order={order}
+                    onEdit={() => onEdit(order)}
+                  />
+                </td>
+              </tr>
+            );
+          })}
+        </tbody>
+      </table>
+    </div>
+  );
+}
 export default function Orders() {
   const [, setLocation] = useLocation();
   const [search, setSearch] = useState("");
@@ -299,7 +841,7 @@ export default function Orders() {
       return toast.error("أضف حساب Ecotrack ومكّنه أولًا.");
     bulkUpload.mutate({ orderIds: selectedIds, connectionId });
   };
-  const createLabel = (order: (typeof orders)[number]) => {
+  const createLabel = (order: Order) => {
     if (!order.carrierTracking)
       return toast.error(
         "ارفع الطلب إلى Ecotrack أولًا للحصول على رقم التتبع."
@@ -530,231 +1072,55 @@ export default function Orders() {
           <Loader2 className="size-7 animate-spin text-[var(--brand)]" />
         </div>
       ) : orders.length ? (
-        <div className="home-card overflow-hidden">
-          <div>
-            <table className="w-full table-fixed text-right">
-              <thead className="border-b border-[#EEEFE8] bg-[#FAFAF7] text-xs font-extrabold text-[#8A938D]">
-                <tr>
-                  <th className="px-5 py-4">رفع</th>
-                  <th className="px-5 py-4">الطلب</th>
-                  <th className="px-5 py-4">العميل</th>
-                  <th className="px-5 py-4">العنوان</th>
-                  <th className="px-5 py-4">المنتج</th>
-                  <th className="px-5 py-4">الإجمالي</th>
-                  <th className="px-5 py-4">الحالة</th>
-                  <th className="px-5 py-4">تحديث الحالة</th>
-                  <th className="px-5 py-4">الشحن</th>
-                  <th className="px-5 py-4">إجراءات</th>
-                </tr>
-              </thead>
-              <tbody>
-                {orders.map(order => {
-                  const current = statuses[order.fulfillmentStatus];
-                  const StatusIcon = current.icon;
-                  const selectable = ![
-                    "cancelled",
-                    "fake",
-                    "phone_cancelled",
-                    "review",
-                  ].includes(order.fulfillmentStatus);
-                  return (
-                    <tr
-                      key={order.id}
-                      className="border-b border-[#F0F1EA] transition-colors duration-200 last:border-0 hover:bg-[#FAFBF7]"
-                    >
-                      <td className="px-5 py-4">
-                        <input
-                          type="checkbox"
-                          aria-label={`تحديد ${order.orderNumber}`}
-                          checked={selectedIds.includes(order.id)}
-                          disabled={!selectable}
-                          onChange={() => toggleOrder(order.id)}
-                          className="size-4 accent-[var(--brand)]"
-                        />
-                      </td>
-                      <td className="px-5 py-4">
-                        {order.fulfillmentStatus === "abandoned" ? (
-                          <span className="mb-1.5 inline-flex rounded-full bg-[#A63D28] px-2.5 py-0.5 text-[10px] font-black text-white">
-                            متروك
-                          </span>
-                        ) : null}
-                        <p className="font-extrabold text-[var(--brand)]">
-                          {order.orderNumber}
-                        </p>
-                        {(() => {
-                          const warning = stockWarningFor(order);
-                          if (!warning) return null;
-                          const titles = (warning.lines ?? [])
-                            .map(line => line.title)
-                            .filter(Boolean)
-                            .join("، ");
-                          return (
-                            <p
-                              title={(warning.lines ?? [])
-                                .map(
-                                  line =>
-                                    `${line.title ?? ""}: مطلوب ${line.requested ?? "?"} / متاح ${line.available ?? "غير معروف"}`
-                                )
-                                .join("\n")}
-                              className="mt-1.5 flex items-start gap-1 rounded-lg bg-[#FCE8E4] px-2 py-1 text-[10px] font-bold leading-4 text-[#A63D28]"
-                            >
-                              <AlertCircle className="mt-0.5 size-3 shrink-0" />
-                              فرق مخزون: {titles || "راجع الطلب"}
-                            </p>
-                          );
-                        })()}
-                        <p className="mt-1 text-[11px] text-[#8A938D]">
-                          {new Date(order.createdAt).toLocaleDateString(
-                            "ar-DZ"
-                          )}
-                        </p>
-                      </td>
-                      <td className="px-5 py-4">
-                        <p className="flex items-center gap-1.5 text-[12.5px] font-extrabold text-[#1F2A25]">
-                          <UserRound className="size-3.5 shrink-0 text-[var(--brand)]" />
-                          {order.customerName}
-                        </p>
-                        <p
-                          dir="ltr"
-                          className={`dash-orders-phone mt-1 text-[#79837D] ${
-                            order.fulfillmentStatus === "abandoned"
-                              ? "is-abandoned"
-                              : ""
-                          }`}
-                        >
-                          <Phone className="size-3.5 shrink-0" />
-                          {order.customerPhone}
-                        </p>
-                      </td>
-                      <td className="max-w-64 px-5 py-4">
-                        <p className="flex items-center gap-1.5 text-xs font-bold text-[#4A5A52]">
-                          <MapPin className="size-3.5 text-[var(--brand)]" />
-                          {order.wilaya}
-                        </p>
-                        <p className="mt-1 truncate text-xs text-[#8A938D]">
-                          {order.address}
-                        </p>
-                      </td>
-                      <td className="px-5 py-4">
-                        <div className="flex max-w-56 flex-col gap-1">
-                          {order.items.map(item => (
-                            <button
-                              key={item.id}
-                              onClick={() =>
-                                setLocation(`/products/${item.productId}/edit`)
-                              }
-                              className="truncate text-left text-xs font-extrabold text-[var(--brand)] transition-colors duration-200 hover:text-[var(--brand-strong)]"
-                            >
-                              {item.title}
-                            </button>
-                          ))}
-                        </div>
-                      </td>
-                      <td className="px-5 py-4 text-sm font-extrabold text-[#1F2A25]">
-                        {formatPrice(order.total)}
-                      </td>
-                      <td className="px-5 py-4">
-                        <span
-                          className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[11px] font-extrabold ${current.className}`}
-                        >
-                          <StatusIcon
-                            className={`size-3.5 ${order.fulfillmentStatus === "processing" ? "animate-spin" : ""}`}
-                          />
-                          {current.label}
-                        </span>
-                      </td>
-                      <td className="px-5 py-4">
-                        <select
-                          disabled={
-                            updateStatus.isPending ||
-                            ["delivered", "returned"].includes(
-                              order.fulfillmentStatus
-                            )
-                          }
-                          value={order.fulfillmentStatus}
-                          onChange={event =>
-                            setStatus(
-                              order.id,
-                              event.target.value as EditableStatus
-                            )
-                          }
-                          aria-label={`تحديث حالة ${order.orderNumber}`}
-                          className="h-9 w-full max-w-full rounded-xl border border-[#E3E1D8] bg-white px-2 text-[11px] font-extrabold text-[#1F2A25] outline-none transition focus:border-[var(--brand)] focus:ring-4 focus:ring-[var(--brand)]/10 disabled:cursor-not-allowed disabled:bg-[#F5F6F2]"
-                        >
-                          <option value="new" disabled>
-                            جديد
-                          </option>
-                          <option value="review">مراجعة OrderClean</option>
-                          <option value="confirmed">مؤكد</option>
-                          <option value="processing">قيد التحضير</option>
-                          <option value="at_carrier">عند شركة التوصيل</option>
-                          <option value="shipped">تم الشحن</option>
-                          <option value="delivered">
-                            كوموند ليفري · تم التسليم
-                          </option>
-                          <option value="returned">
-                            كوموند روتور · تم الإرجاع
-                          </option>
-                          <option value="cancelled">ملغى</option>
-                          <option value="customer_unresponsive">
-                            الزبون لا يرد
-                          </option>
-                          <option value="phone_cancelled">الهاتف ملغى</option>
-                          <option value="fake">مزيفة</option>
-                          <option value="abandoned">متروك</option>
-                        </select>
-                      </td>
-                      <td className="px-5 py-4">
-                        <div className="flex flex-col items-start gap-1.5">
-                          <button
-                            onClick={() => createLabel(order)}
-                            disabled={createShippingLabel.isPending}
-                            className="btn-press inline-flex h-9 items-center gap-1.5 rounded-xl border border-[#D8E4DC] bg-[var(--brand-soft)] px-3 text-xs font-extrabold text-[var(--brand-strong)] transition hover:bg-[#DDEAE2] disabled:opacity-50"
-                          >
-                            <FileText className="size-3.5" />
-                            {order.shippingLabelUrl
-                              ? "إعادة تنزيل البوليصة"
-                              : "إنشاء بوليصة"}
-                          </button>
-                          {order.carrierTracking && (
-                            <span className="max-w-full truncate text-[10px] font-bold text-[#79837D]">
-                              تتبع: {order.carrierTracking}
-                            </span>
-                          )}
-                          {order.carrierStatus && (
-                            <span className="text-[10px] font-bold text-[#79837D]">
-                              حالة الشركة: {order.carrierStatus}
-                            </span>
-                          )}
-                          {order.shippingLabelUrl && (
-                            <a
-                              href={order.shippingLabelUrl}
-                              target="_blank"
-                              rel="noreferrer"
-                              className="text-[10px] font-extrabold text-[var(--brand)] underline-offset-2 hover:underline"
-                            >
-                              تنزيل PDF المحفوظ
-                            </a>
-                          )}
-                        </div>
-                      </td>
-                      <td className="px-5 py-4">
-                        <button
-                          onClick={() =>
-                            setLocation(`/orders/${order.id}/edit`)
-                          }
-                          className="btn-press grid size-8 place-items-center rounded-lg border border-[#E3E1D8] bg-white text-[var(--brand)] transition-colors duration-200 hover:border-[var(--brand)] hover:bg-[var(--brand-soft)]"
-                        >
-                          <Pencil className="size-4" />
-                        </button>
-                      </td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-          </div>
-        </div>
+        <ResponsiveView
+          cards={() => (
+            <div className="space-y-3" data-testid="orders-cards">
+              {orders.map(order => {
+                const selectable = ![
+                  "cancelled",
+                  "fake",
+                  "phone_cancelled",
+                  "review",
+                ].includes(order.fulfillmentStatus);
+                return (
+                  <OrderCard
+                    key={order.id}
+                    order={order}
+                    selected={selectedIds.includes(order.id)}
+                    selectable={selectable}
+                    onToggle={() => toggleOrder(order.id)}
+                    onStatus={status => setStatus(order.id, status)}
+                    onLabel={() => createLabel(order)}
+                    onEdit={() => setLocation(`/orders/${order.id}/edit`)}
+                    onProduct={productId =>
+                      setLocation(`/products/${productId}/edit`)
+                    }
+                    statusPending={updateStatus.isPending}
+                    labelPending={createShippingLabel.isPending}
+                  />
+                );
+              })}
+            </div>
+          )}
+          table={mode => (
+            <OrdersTable
+              orders={orders}
+              mode={mode}
+              selectedIds={selectedIds}
+              allSelected={allSelected}
+              onToggleAll={() => setSelectedIds(allSelected ? [] : selectableIds)}
+              toggleOrder={toggleOrder}
+              onStatus={setStatus}
+              statusPending={updateStatus.isPending}
+              onLabel={createLabel}
+              labelPending={createShippingLabel.isPending}
+              onEdit={order => setLocation(`/orders/${order.id}/edit`)}
+              onProduct={productId =>
+                setLocation(`/products/${productId}/edit`)
+              }
+            />
+          )}
+        />
       ) : (
         <EmptyState
           icon={ClipboardList}
