@@ -274,12 +274,16 @@ type QuickStatusAction = {
 
 function AgentOrderCard({
   order,
+  token,
   disabled,
   onStatus,
+  onFlushed,
 }: {
   order: AgentOrder;
+  token: string;
   disabled: boolean;
   onStatus: (status: string) => void;
+  onFlushed: () => void;
 }) {
   const final = ["delivered", "returned"].includes(order.fulfillmentStatus);
   const quick: QuickStatusAction[] = [
@@ -311,8 +315,13 @@ function AgentOrderCard({
   } | null>(null);
   const timeoutRef = useRef<number | null>(null);
   const intervalRef = useRef<number | null>(null);
+  const pendingRef = useRef<QuickStatusAction | null>(null);
+  const unmountedRef = useRef(false);
+  const flushPendingRef = useRef<() => void>(() => {});
   const onStatusRef = useRef(onStatus);
   onStatusRef.current = onStatus;
+  const onFlushedRef = useRef(onFlushed);
+  onFlushedRef.current = onFlushed;
 
   const clearTimers = () => {
     if (timeoutRef.current !== null) {
@@ -325,10 +334,66 @@ function AgentOrderCard({
     }
   };
 
-  useEffect(() => clearTimers, []);
+  const flushPending = () => {
+    const action = pendingRef.current;
+    if (!action) return;
+    pendingRef.current = null;
+    clearTimers();
+    if (!unmountedRef.current) setPending(null);
+    try {
+      void fetch("/api/trpc/callCenter.updateOrderStatus", {
+        method: "POST",
+        credentials: "include",
+        keepalive: true,
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({
+          json: {
+            token,
+            orderId: order.id,
+            fulfillmentStatus: action.status,
+          },
+        }),
+      })
+        .then(response => {
+          if (response.ok) {
+            if (!unmountedRef.current) onFlushedRef.current();
+            return;
+          }
+          if (!unmountedRef.current && document.visibilityState === "visible") {
+            toast.error("تعذّر إرسال تغيير الحالة. أعد المحاولة.");
+          }
+        })
+        .catch(() => {
+          if (!unmountedRef.current && document.visibilityState === "visible") {
+            toast.error("تعذّر إرسال تغيير الحالة. أعد المحاولة.");
+          }
+        });
+    } catch {
+      if (!unmountedRef.current && document.visibilityState === "visible") {
+        toast.error("تعذّر إرسال تغيير الحالة. أعد المحاولة.");
+      }
+    }
+  };
+  flushPendingRef.current = flushPending;
+
+  useEffect(() => {
+    const flush = () => flushPendingRef.current();
+    const onVisibilityChange = () => {
+      if (document.visibilityState === "hidden") flush();
+    };
+    window.addEventListener("pagehide", flush);
+    document.addEventListener("visibilitychange", onVisibilityChange);
+    return () => {
+      window.removeEventListener("pagehide", flush);
+      document.removeEventListener("visibilitychange", onVisibilityChange);
+      unmountedRef.current = true;
+      flush();
+    };
+  }, []);
 
   const schedule = (action: QuickStatusAction) => {
     clearTimers();
+    pendingRef.current = action;
     const deadline = Date.now() + QUICK_STATUS_UNDO_MS;
     setPending({ action, secondsLeft: Math.ceil(QUICK_STATUS_UNDO_MS / 1000) });
     intervalRef.current = window.setInterval(() => {
@@ -343,13 +408,17 @@ function AgentOrderCard({
       );
     }, 1000);
     timeoutRef.current = window.setTimeout(() => {
+      const current = pendingRef.current;
+      if (!current) return;
+      pendingRef.current = null;
       clearTimers();
       setPending(null);
-      onStatusRef.current(action.status);
+      onStatusRef.current(current.status);
     }, QUICK_STATUS_UNDO_MS);
   };
 
   const undo = () => {
+    pendingRef.current = null;
     clearTimers();
     setPending(null);
   };
@@ -404,8 +473,8 @@ function AgentOrderCard({
           className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[#F1D6A8] bg-[#FFF7E8] px-3 py-2"
         >
           <p className="text-xs font-bold text-[#8A6100]">
-            سيُطبَّق «{pending.action.label}» خلال {pending.secondsLeft} ثانية ·
-            يمكنك التراجع الآن.
+            سيُطبَّق «{pending.action.label}» خلال {pending.secondsLeft} ثانية —
+            سيُرسَل فورًا عند مغادرة الصفحة.
           </p>
           <button
             type="button"
@@ -438,7 +507,7 @@ function AgentOrderCard({
             <AlertDialogTitle>تأكيد الإجراء</AlertDialogTitle>
             <AlertDialogDescription>
               {confirmTarget
-                ? `سيُطبَّق «${confirmTarget.label}» على الطلب ${order.orderNumber}. ${confirmTarget.consequence} لديك 10 ثوانٍ للتراجع بعد التأكيد.`
+                ? `سيُطبَّق «${confirmTarget.label}» على الطلب ${order.orderNumber}. ${confirmTarget.consequence} لديك 10 ثوانٍ للتراجع بعد التأكيد، وسيُرسَل فورًا إذا غادرت الصفحة.`
                 : null}
             </AlertDialogDescription>
           </AlertDialogHeader>
@@ -681,6 +750,7 @@ function AgentDashboard() {
                       <AgentOrderCard
                         key={order.id}
                         order={order}
+                        token={token}
                         disabled={disabled}
                         onStatus={status =>
                           updateStatus.mutate({
@@ -690,6 +760,7 @@ function AgentDashboard() {
                               status as (typeof editableAgentStatuses)[number]["value"],
                           })
                         }
+                        onFlushed={refetchDashboard}
                       />
                     );
                   })}
