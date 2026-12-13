@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import {
   AlertCircle,
   Link2,
@@ -12,12 +12,23 @@ import {
   Shuffle,
   Trash2,
   Truck,
+  Undo2,
   UserRound,
   UsersRound,
 } from "lucide-react";
 import { useLocation } from "wouter";
 import { EmptyState } from "@/components/EmptyState";
 import { Button } from "@/components/ui/button";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
 import { EntityCard, PhoneLink } from "@/components/dashboard/EntityCard";
 import { ResponsiveView } from "@/components/dashboard/ResponsiveView";
 import { trpc } from "@/lib/trpc";
@@ -252,6 +263,15 @@ function AgentStatusSelect({
   );
 }
 
+const QUICK_STATUS_UNDO_MS = 10_000;
+
+type QuickStatusAction = {
+  status: string;
+  label: string;
+  tone: string;
+  consequence: string;
+};
+
 function AgentOrderCard({
   order,
   disabled,
@@ -262,15 +282,78 @@ function AgentOrderCard({
   onStatus: (status: string) => void;
 }) {
   const final = ["delivered", "returned"].includes(order.fulfillmentStatus);
-  const quick = [
-    { status: "confirmed", label: "تأكيد", tone: "bg-[var(--brand)] text-white" },
-    { status: "cancelled", label: "إلغاء", tone: "bg-[#A63D28] text-white" },
+  const quick: QuickStatusAction[] = [
+    {
+      status: "confirmed",
+      label: "تأكيد",
+      tone: "bg-[var(--brand)] text-white",
+      consequence:
+        "سيُخصم المخزون ويُسجَّل تعويض الموظف إن كان مستحقًا.",
+    },
+    {
+      status: "cancelled",
+      label: "إلغاء",
+      tone: "bg-[#A63D28] text-white",
+      consequence: "سيُلغى الطلب.",
+    },
     {
       status: "customer_unresponsive",
       label: "لم يرد",
       tone: "bg-[var(--warm-soft)] text-[var(--warm)]",
+      consequence: "سيُغلق الطلب بحالة «الزبون لا يرد».",
     },
   ];
+  const [confirmTarget, setConfirmTarget] =
+    useState<QuickStatusAction | null>(null);
+  const [pending, setPending] = useState<{
+    action: QuickStatusAction;
+    secondsLeft: number;
+  } | null>(null);
+  const timeoutRef = useRef<number | null>(null);
+  const intervalRef = useRef<number | null>(null);
+  const onStatusRef = useRef(onStatus);
+  onStatusRef.current = onStatus;
+
+  const clearTimers = () => {
+    if (timeoutRef.current !== null) {
+      window.clearTimeout(timeoutRef.current);
+      timeoutRef.current = null;
+    }
+    if (intervalRef.current !== null) {
+      window.clearInterval(intervalRef.current);
+      intervalRef.current = null;
+    }
+  };
+
+  useEffect(() => clearTimers, []);
+
+  const schedule = (action: QuickStatusAction) => {
+    clearTimers();
+    const deadline = Date.now() + QUICK_STATUS_UNDO_MS;
+    setPending({ action, secondsLeft: Math.ceil(QUICK_STATUS_UNDO_MS / 1000) });
+    intervalRef.current = window.setInterval(() => {
+      const secondsLeft = Math.max(
+        0,
+        Math.ceil((deadline - Date.now()) / 1000)
+      );
+      setPending(current =>
+        current && current.action.status === action.status
+          ? { ...current, secondsLeft }
+          : current
+      );
+    }, 1000);
+    timeoutRef.current = window.setTimeout(() => {
+      clearTimers();
+      setPending(null);
+      onStatusRef.current(action.status);
+    }, QUICK_STATUS_UNDO_MS);
+  };
+
+  const undo = () => {
+    clearTimers();
+    setPending(null);
+  };
+
   return (
     <EntityCard testId="cc-order-card" className="space-y-3">
       <div className="flex flex-wrap items-center justify-between gap-2">
@@ -301,8 +384,13 @@ function AgentOrderCard({
           <button
             key={item.status}
             type="button"
-            disabled={disabled || final || order.fulfillmentStatus === item.status}
-            onClick={() => onStatus(item.status)}
+            disabled={
+              disabled ||
+              final ||
+              pending !== null ||
+              order.fulfillmentStatus === item.status
+            }
+            onClick={() => setConfirmTarget(item)}
             aria-label={`${item.label} الطلب ${order.orderNumber}`}
             className={`btn-press min-h-11 rounded-xl px-2 text-xs font-extrabold disabled:cursor-not-allowed disabled:opacity-50 ${item.tone}`}
           >
@@ -310,16 +398,72 @@ function AgentOrderCard({
           </button>
         ))}
       </div>
+      {pending ? (
+        <div
+          role="status"
+          className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[#F1D6A8] bg-[#FFF7E8] px-3 py-2"
+        >
+          <p className="text-xs font-bold text-[#8A6100]">
+            سيُطبَّق «{pending.action.label}» خلال {pending.secondsLeft} ثانية ·
+            يمكنك التراجع الآن.
+          </p>
+          <button
+            type="button"
+            onClick={undo}
+            className="btn-press inline-flex min-h-9 items-center gap-1 rounded-lg border border-[#E3C98F] bg-white px-2.5 text-xs font-extrabold text-[#8A6100] hover:bg-[#FFF1D2]"
+          >
+            <Undo2 className="size-4" />
+            تراجع
+          </button>
+        </div>
+      ) : null}
       <div>
         <p className="mb-1 text-[10px] font-extrabold text-[#79837D]">
           تغيير الحالة
         </p>
         <AgentStatusSelect
           order={order}
-          disabled={disabled || final}
+          disabled={disabled || final || pending !== null}
           onChange={onStatus}
         />
       </div>
+      <AlertDialog
+        open={confirmTarget !== null}
+        onOpenChange={open => {
+          if (!open) setConfirmTarget(null);
+        }}
+      >
+        <AlertDialogContent dir="rtl" className="max-w-md rounded-2xl">
+          <AlertDialogHeader>
+            <AlertDialogTitle>تأكيد الإجراء</AlertDialogTitle>
+            <AlertDialogDescription>
+              {confirmTarget
+                ? `سيُطبَّق «${confirmTarget.label}» على الطلب ${order.orderNumber}. ${confirmTarget.consequence} لديك 10 ثوانٍ للتراجع بعد التأكيد.`
+                : null}
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter className="sm:justify-start">
+            <AlertDialogCancel className="rounded-xl">رجوع</AlertDialogCancel>
+            <AlertDialogAction
+              className={
+                confirmTarget?.status === "confirmed"
+                  ? "rounded-xl bg-[var(--brand)] text-white hover:bg-[var(--brand-strong)]"
+                  : confirmTarget?.status === "cancelled"
+                    ? "rounded-xl bg-[#A63D28] text-white hover:bg-[#8F3221]"
+                    : "rounded-xl bg-[var(--warm)] text-white hover:bg-[var(--warm)]/90"
+              }
+              onClick={() => {
+                if (!confirmTarget) return;
+                const action = confirmTarget;
+                setConfirmTarget(null);
+                schedule(action);
+              }}
+            >
+              نعم، {confirmTarget?.label}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </EntityCard>
   );
 }

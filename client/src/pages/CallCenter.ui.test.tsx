@@ -1,6 +1,12 @@
 /* @vitest-environment jsdom */
 
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import {
+  act,
+  cleanup,
+  fireEvent,
+  render,
+  screen,
+} from "@testing-library/react";
 import React from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import CallCenter from "./CallCenter";
@@ -100,9 +106,10 @@ describe("Call Center agent orders", () => {
   afterEach(() => {
     cleanup();
     localStorage.clear();
+    vi.useRealTimers();
   });
 
-  it("mobile renders cards with tel and quick confirm/cancel/no-answer", () => {
+  it("mobile quick actions ask for confirmation and defer the change for 10 seconds", () => {
     setViewport(390);
     render(<CallCenter />);
     expect(screen.getByTestId("cc-orders-cards")).toBeTruthy();
@@ -116,28 +123,26 @@ describe("Call Center agent orders", () => {
     fireEvent.click(
       screen.getByRole("button", { name: "تأكيد الطلب ABD-000007" })
     );
+    expect(screen.getByRole("alertdialog")).toBeTruthy();
+    expect(mocks.update).not.toHaveBeenCalled();
+
+    vi.useFakeTimers();
+    fireEvent.click(screen.getByRole("button", { name: "نعم، تأكيد" }));
+    expect(screen.getByRole("status").textContent).toContain("تأكيد");
+    expect(mocks.update).not.toHaveBeenCalled();
+
+    act(() => {
+      vi.advanceTimersByTime(9_000);
+    });
+    expect(mocks.update).not.toHaveBeenCalled();
+
+    act(() => {
+      vi.advanceTimersByTime(1_000);
+    });
     expect(mocks.update).toHaveBeenLastCalledWith({
       token,
       orderId: 7,
       fulfillmentStatus: "confirmed",
-    });
-
-    fireEvent.click(
-      screen.getByRole("button", { name: "إلغاء الطلب ABD-000007" })
-    );
-    expect(mocks.update).toHaveBeenLastCalledWith({
-      token,
-      orderId: 7,
-      fulfillmentStatus: "cancelled",
-    });
-
-    fireEvent.click(
-      screen.getByRole("button", { name: "لم يرد الطلب ABD-000007" })
-    );
-    expect(mocks.update).toHaveBeenLastCalledWith({
-      token,
-      orderId: 7,
-      fulfillmentStatus: "customer_unresponsive",
     });
 
     fireEvent.change(screen.getByLabelText("تحديث حالة ABD-000007"), {
@@ -148,6 +153,49 @@ describe("Call Center agent orders", () => {
       orderId: 7,
       fulfillmentStatus: "processing",
     });
+  });
+
+  it("cancel and no-answer quick actions require confirmation too", () => {
+    setViewport(390);
+    render(<CallCenter />);
+
+    fireEvent.click(
+      screen.getByRole("button", { name: "إلغاء الطلب ABD-000007" })
+    );
+    expect(screen.getByRole("alertdialog").textContent).toContain(
+      "سيُلغى الطلب"
+    );
+    expect(mocks.update).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole("button", { name: "رجوع" }));
+    expect(screen.queryByRole("alertdialog")).toBeNull();
+
+    fireEvent.click(
+      screen.getByRole("button", { name: "لم يرد الطلب ABD-000007" })
+    );
+    expect(screen.getByRole("alertdialog").textContent).toContain(
+      "الزبون لا يرد"
+    );
+    expect(mocks.update).not.toHaveBeenCalled();
+  });
+
+  it("undo cancels the scheduled quick action", () => {
+    setViewport(390);
+    render(<CallCenter />);
+
+    fireEvent.click(
+      screen.getByRole("button", { name: "إلغاء الطلب ABD-000007" })
+    );
+    vi.useFakeTimers();
+    fireEvent.click(screen.getByRole("button", { name: "نعم، إلغاء" }));
+    expect(screen.getByRole("status").textContent).toContain("إلغاء");
+
+    fireEvent.click(screen.getByRole("button", { name: "تراجع" }));
+    expect(screen.queryByRole("status")).toBeNull();
+
+    act(() => {
+      vi.advanceTimersByTime(10_000);
+    });
+    expect(mocks.update).not.toHaveBeenCalled();
   });
 
   it("desktop renders only the table and updates through the status select", () => {
