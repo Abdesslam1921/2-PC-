@@ -1065,6 +1065,14 @@ CREATE TABLE stock_movements (
   - `pnpm check` → **0 أخطاء**.
   - `pnpm test` → **667 ناجح · 5 متخطّى · 0 فاشل (672)** — 97 ملفًا ناجحًا، 4 متخطاة (101).
   - `pnpm build` → **ناجح** (`dist/index.js` 876.2 kB؛ تحذير chunks كسولة >500 kB فقط).
-  - السكربتات الحية: versions **12/12** · concurrency **13/13** · checkout-pricing **6/6** · digital-file **6/6** · orders-concurrency **41/41** · SEO **9/9** · public-payload **11/11** = **98/98 PASS**؛ snapshots-audit: متجر واحد/41 نسخة strict-valid/0 drops.
+  - السكربتات الحية: versions **12/12** · concurrency **13/13** · checkout-pricing **6/6** · digital-file **6/6** · orders-concurrency **41/41** · SEO **9/9** · public-payload **11/11** · call-center-flush **7/7** = **105/105 PASS**؛ snapshots-audit: متجر واحد/41 نسخة strict-valid/0 drops.
 - **المتخطاة (5):** Google OAuth · Meta OAuth credentials · Meta MCP credentials · Meta user token · Shopify smoke — كلها تحتاج اعتمادات/endpoints خارجية.
 - **لا migration، ولا tag.** الملفات غير المتعقبة لم تُمَس.
+
+---
+
+## متابعة البند 7 — تكامل flush الحي + توثيق outbox (16-12-2026)
+
+- **اختبار التكامل الحي:** `scripts/call-center-flush-check.ts` → **7/7 PASS**؛ سيرفر Express+tRPC فعلي على `appRouter` (superjson)، يرسل نفس جسم الـflush `{json:{token,orderId,fulfillmentStatus}}` إلى `/api/trpc/callCenter.updateOrderStatus` ويثبت في DB: `confirmed` يغيّر الحالة ويخصم المخزون 10→9، و`cancelled` يغيّر الحالة بلا مسّ المخزون، مع حذف كل صفوف probe والتحقق من 0 بقايا.
+- **التوثيق (بلا تنفيذ):** سُجّل أن إجراءات Call Center المعلقة عند المغادرة **best-effort بلا outbox**، والمقترح: تخزين الإجراء محليًا وإعادة المحاولة أو تنبيه عند العودة — في `docs/phase6-final-report.md` و`docs/pre-launch-checklist.md` (قسم 8 + صف P1).
+- **التحقق:** `pnpm check` 0 أخطاء؛ `pnpm test` 667/5/0 (لم يتغير عدد الاختبارات)؛ السكربت الحي الجديد 7/7. لا tag.

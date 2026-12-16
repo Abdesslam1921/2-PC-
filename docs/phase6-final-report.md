@@ -4,6 +4,7 @@
 **نقطة التحقق قبل الكتابة:** `main == origin/main` عند `a6a257b`  
 **آخر كوميت وظيفي قبل هذا التحديث:** `a6a257b` — تأكيد + تراجع 10 ثوانٍ لأزرار Call Center السريعة  
 **تحديث لاحق:** إرسال فوري بـ`fetch keepalive` عند pagehide/visibility hidden/unmount (بدل إلغاء الإجراء)، مع اختبارات إضافية.  
+**تحديث 2026-12-16:** اختبار تكامل حي للـflush ضد `appRouter` الحقيقي + توثيق مخاطر best-effort بلا outbox (بلا تنفيذ).  
 **الفرع:** `main` · **لا tag أُنشئ**
 
 ---
@@ -18,7 +19,7 @@
 6. SEO صار يخدم metadata/OG/JSON-LD/robots/sitemap لكل متجر في أول HTML، بأصل موثوق، مع `noindex` للمسارات الخاصة و404/503 للكيانات/المضيفات غير المحلولة.
 7. الأداء تحسّن بوضوح: LCP الرئيسية 20.55s → 2.86s داخل بند الأداء، ثم Perf 89 وCLS 0.000 بعد استضافة الخطوط ذاتيًا؛ المنتج 25.72s → 6.19s ثم LCP 6.17s.
 8. RTL/Responsive: الطلبات وCall Center يعملان بعرض واحد في DOM (بطاقات/جدول مخفف/جدول كامل)، مع إصلاح 6 مشاكل RTL/تباين/لمس.
-9. الاختبارات النهائية: **667 ناجح · 5 متخطّى · 0 فاشل**؛ `pnpm check` 0 أخطاء؛ `pnpm build` ناجح؛ السكربتات الحية **98/98 PASS** + تدقيق 41 نسخة صالحة.
+9. الاختبارات النهائية: **667 ناجح · 5 متخطّى · 0 فاشل**؛ `pnpm check` 0 أخطاء؛ `pnpm build` ناجح؛ السكربتات الحية **105/105 PASS** + تدقيق 41 نسخة صالحة.
 10. التطبيق **ليس جاهزًا للإنتاج بعد**: قاعدة/سيرفر إنتاج مستقلان، تخزين/CDN مستقلان عن Manus، ضبط `NODE_ENV=production` وحذف `dev_owner_001`، خط أنابيب الصور، ثيم الصفحات الداخلية، وجداول المنتجات/ProShip المتبقية.
 
 ---
@@ -32,7 +33,7 @@
 | **3) التزامن + سباقات الطلبات** | 3أ: CAS للمسودة، autosave 1s بلا نشر، retry لأرقام الإصدارات، تسلسل نشر/تراجع، تعارض صريح بلا last-write-wins. 3ب: خصم المخزون عند التأكيد مرة واحدة، أرقام طلبات فريدة، Round-robin داخل `FOR UPDATE`، منع الإرسال المزدوج بقفل هاتف، استرجاع idempotent، ويب هوك بلا رفض بسبب نقص المخزون | `65dcaa6`·`82533f5`·`16034e8`·`72bb1fa`·`1e7da97` | `server/db.ts` · `server/callCenterDb.ts` · `server/orderConcurrency.ts` · `server/routers/orders.ts` · `server/storefrontDb.ts` · `client/src/storefront/editor/useStoreDraft.ts` · `client/src/storefront/{builder/BuilderPage,builder/ThemeEditorPage}.tsx` · اختبارات `orderConcurrency`/`orderRaceGuards`/`orders`/`storefrontDb` | **لا migration.** **API/سلوك:** المخزون يُخصم عند أول انتقال للتأكيد بدل الإنشاء؛ الإرسال المزدوج يعيد نفس الطلب (`deduplicated:true`)؛ النشر/التراجع يتسلسلان؛ تغيير حالة آلية لا يُرفض بسبب نقص المخزون | **آلية:** `orderConcurrency` 8 · `orderRaceGuards` 11 · `orders` 12 · `storefrontDb` 10 · `useStoreDraft` 6 · `publishContract` 2. **حية:** storefront-concurrency 13/13 · orders-concurrency 41/41 (بما فيها المخزون/العروض/الويب هوك/قفل الهاتف/التنظيف). **يدوية:** لا شيء | `createManualOrder`/`upsertAbandonedOrder` تحت تزامن عالٍ؛ سلوك TiDB الإنتاجي؛ مهلة `GET_LOCK` تحت ضغط شديد؛ شركات توصيل حقيقية |
 | **4) SEO** | metadata/description/canonical/OG/Twitter/JSON-LD في أول HTML، WebSite/Product/BreadcrumbList/CollectionPage/ItemList، robots/sitemap لكل متجر، noindex للخاص/السلة/الدفع/المحرر/المعاينة، 404 للكيانات المفقودة، 503 للمضيف غير المحلول، شرط `isActive`، أصل موثوق `https://<slug>.<APP_BASE_DOMAIN>`, إصلاح روابط البريد/WhatsApp | `b0bd3b7`·`89dd699`·`667c215`·`6b45cf6`·`c4df266`·`2273a5f`·`d8b3175`·`08a186d`·`cccf47b`·`a154b0b` | `server/seo.ts` · `server/seoRoutes.ts` · `server/publicOrigin.ts` · `server/_core/vite.ts` · `server/_core/index.ts` · `server/db.ts` · `server/routers/digital.ts` | **لا migration.** **API/HTTP:** `/robots.txt` و`/sitemap.xml` لكل مضيف مع `Vary: Host` + `X-Store-Id`؛ ترويسات `X-Robots-Tag` وmeta noindex؛ `publicConfig` بلا تغيير جوهري؛ روابط التنزيل/البريد لا تقبل `baseUrl` من الكليان | **آلية:** `seo` 19 · `seoRoutes` 16 · `offers` 19 · `categories` 15 · `publicOrigin` 5. **حية:** seo-check 9/9. **يدوية:** دليل HTTP محلي موثّق (سلة/لوحة noindex، `/p/999` 404، مضيف غير محلول 503، Host مزور لا يغيّر canonical) | فهرسة Google الحقيقية؛ DNS/TLS الإنتاجي؛ نطاق مخصص؛ `hreflang`؛ sitemap على بيانات إنتاج؛ قاعدة/سيرفر إنتاج |
 | **5) الأداء الفعلي** | gzip/br، تقسيم مسارات/قوالب، vendor chunks، تخطي حل المتجر للملفات الثابتة، إزالة N+1، كاش publicConfig 15s + إبطال عند النشر، assets immutable/HTML no-store، تحميل markdown/mermaid عند الحاجة، إزالة debug/umami، استضافة الخطوط ذاتيًا | `e42f3b4`·`dab2fb8`·`4a52b77`·`4845db7`·`b704657`·`9909aca`·`31f6240`·`e6d8453`·`a5765c6`·`550f3f5`·`b716112`·`705fb74`·`65104c1`·`3add71f`·`3df92bc`·`fc9285e`·`31dd1b7` | `server/_core/index.ts` · `client/vite.config.ts` · `server/db.ts` · `server/routers/storefront.ts` · `client/index.html` · `client/src/index.css` · `client/src/assets/fonts/*` · `client/src/components/FloatingChatbot.tsx` · `client/src/lib/chunkLoadRecovery.ts` | **لا migration.** **API/سلوك:** كاش `publicConfig` داخلي 15s مع إبطال عند النشر؛ ترويسات كاش HTML/assets؛ لا تغيير عقد API عدا حذف مراجع الملفات الرقمية من الحمولة العامة (`705fb74`) | **آلية:** `storefrontPublicConfigCache` 2 · `chatbot` 3 · `chunkLoadRecovery` 3. **حية:** SEO 9/9 · versions 12/12 · concurrency 13/13 · public-payload 11/11. **قياس:** Lighthouse قبل/بعد (أدناه) + لقطات بايت-ببايت. **يدوية:** فحص بصري 412×915 | TTFB/CDN الإنتاجي؛ INP الميداني (CrUX/RUM)؛ Forge 307؛ صور التاجر الثقيلة؛ أجهزة هاتف حقيقية؛ إعادة قياس الباقة/الفئة بعد الخطوط النهائية |
-| **6) RTL / Responsive** | إصلاح 6 مشاكل RTL/تباين/لمس، `.dash-identity` P2، بطاقات الطلبات وCall Center بـ`ResponsiveView` (عرض واحد في DOM)، أزرار `tel:`، Bold `#8A6100`، Boutique، درج اللوحة، الشات، Connecteurs، وتأكيد+تراجع لأزرار Call Center السريعة | `8c1a888`·`6876142`·`b136b00`·`b13b98c`·`cfc11a8`·`7d22540`·`3743052`·`60f9b68`·`b1bbcfd`·`c2f238c`·`d11a9c1`·`5ab4b74`·`12eae81`·`388e68b`·`4ac7e76`·`a6a257b` | `client/src/components/DashboardLayout.tsx` · `FloatingChatbot.tsx` · `dashboard/{EntityCard,ResponsiveView}.tsx` · `pages/{Orders,CallCenter,Checkout,StoreCategory,Storefront}.tsx` · `storefront/templates/{Modern,Minimal,Bold,Boutique}*` · `styles/dashboard-chrome.css` · `docs/audit/phase6-rtl/*` | **لا migration.** **API:** لا تغيير؛ `callCenter.updateOrderStatus` بقي كما هو. **UI:** Quick actions الآن: تأكيد داخل نافذة، ثم مهلة تراجع 10s قبل الإرسال؛ وعند pagehide/visibility hidden/unmount يُرسَل المعلق فورًا بـ`fetch keepalive` | **آلية:** `Orders.ui` 4 · `CallCenter.ui` 9 (تأكيد/تراجع/flush/pagehide/hidden/unmount/عزل طلبات) · `SectionSettingsDialog.ui` 4 · `PublishedHealthBanner.ui` 4. **يدوية:** 34 مسارًا × 4 عروض = 136 لقطة/قياس + فحص تفاعلي (درج/نافذة/COD/Tab). **حية:** لا شيء إضافي | المنتجات/ProShip/بقية الجداول؛ ثيم الصفحات الداخلية (منتج/باقة/فئة/سلة/دفع/شكر)؛ تباين الصفحات القديمة؛ أهداف اللمس في القوالب/المحرر؛ Safari/Firefox وأجهزة حقيقية |
+| **6) RTL / Responsive** | إصلاح 6 مشاكل RTL/تباين/لمس، `.dash-identity` P2، بطاقات الطلبات وCall Center بـ`ResponsiveView` (عرض واحد في DOM)، أزرار `tel:`، Bold `#8A6100`، Boutique، درج اللوحة، الشات، Connecteurs، وتأكيد+تراجع لأزرار Call Center السريعة | `8c1a888`·`6876142`·`b136b00`·`b13b98c`·`cfc11a8`·`7d22540`·`3743052`·`60f9b68`·`b1bbcfd`·`c2f238c`·`d11a9c1`·`5ab4b74`·`12eae81`·`388e68b`·`4ac7e76`·`a6a257b` | `client/src/components/DashboardLayout.tsx` · `FloatingChatbot.tsx` · `dashboard/{EntityCard,ResponsiveView}.tsx` · `pages/{Orders,CallCenter,Checkout,StoreCategory,Storefront}.tsx` · `storefront/templates/{Modern,Minimal,Bold,Boutique}*` · `styles/dashboard-chrome.css` · `docs/audit/phase6-rtl/*` | **لا migration.** **API:** لا تغيير؛ `callCenter.updateOrderStatus` بقي كما هو. **UI:** Quick actions الآن: تأكيد داخل نافذة، ثم مهلة تراجع 10s قبل الإرسال؛ وعند pagehide/visibility hidden/unmount يُرسَل المعلق فورًا بـ`fetch keepalive` | **آلية:** `Orders.ui` 4 · `CallCenter.ui` 9 (تأكيد/تراجع/flush/pagehide/hidden/unmount/عزل طلبات) · `SectionSettingsDialog.ui` 4 · `PublishedHealthBanner.ui` 4. **يدوية:** 34 مسارًا × 4 عروض = 136 لقطة/قياس + فحص تفاعلي (درج/نافذة/COD/Tab). **حية:** call-center-flush 7/7 (HTTP فعلي + DB) | المنتجات/ProShip/بقية الجداول؛ ثيم الصفحات الداخلية (منتج/باقة/فئة/سلة/دفع/شكر)؛ تباين الصفحات القديمة؛ أهداف اللمس في القوالب/المحرر؛ Safari/Firefox وأجهزة حقيقية |
 
 ---
 
@@ -130,7 +131,7 @@
 | `pnpm check` | **0 أخطاء** |
 | `pnpm test` | **667 ناجح · 5 متخطّى · 0 فاشل (672 اختبارًا)** — **97 ملفًا ناجحًا · 4 متخطاة (101)** |
 | `pnpm build` | **ناجح** — `dist/index.js` 876.2 kB؛ تحذير Rollup عن chunks >500 kB (shiki/mermaid كسولة، ليست في الحزمة الأولية للمتجر) |
-| سكربتات التحقق الحية | **98/98 PASS** + تدقيق لقطات (أدناه) |
+| سكربتات التحقق الحية | **105/105 PASS** + تدقيق لقطات (أدناه) |
 | مزامنة Git | `main == origin/main` عند `a6a257b` قبل كتابة التقرير |
 
 ### 5.2 الاختبارات المتخطاة (5) وأسبابها
@@ -156,9 +157,12 @@
 | `orders-concurrency-check.ts` | **41/41 PASS** | خصم مرة واحدة، ندرة مخزون، أرقام فريدة، Round-robin 4/4، إرسال مزدوج، عروض كمية، ويب هوك مكرر، قفل الهاتف، تنظيف 0 |
 | `seo-check.ts` | **9/9 PASS** | metadata/canonical/OG/JSON-LD/Breadcrumb/sitemap/robots/noindex/404/تنظيف |
 | `public-payload-check.ts` | **11/11 PASS** | عزل متجرين، حذف حقول التكلفة/الملفات الرقمية، منتج متجر آخر لا يُحَل، تنظيف |
+| `call-center-flush-check.ts` | **7/7 PASS** | سيرفر اختبار Express+tRPC بـ`appRouter` الحقيقي وsuperjson: نفس جسم flush `{json:{token,orderId,fulfillmentStatus}}` → HTTP 200، `confirmed` يغيّر DB ويخصم المخزون 10→9، `cancelled` يغيّر DB بلا مسّ المخزون، تنظيف 0 |
 | `storefront-snapshots-audit.ts` | **متجر واحد · 41 نسخة strict-valid · 0 drops** | قراءة فقط |
 
 **اختبار الخطوة الصغيرة الجديدة (Call Center):** `client/src/pages/CallCenter.ui.test.tsx` → **9/9** تشمل: فتح تأكيد قبل الإجراء، عدم الإرسال قبل انتهاء العشر ثوانٍ، الإرسال بعدها، اشتراط التأكيد لـ«إلغاء» و«لم يرد»، «تراجع» يلغي الإرسال، pagehide يرسل مرة واحدة فقط، hidden يرسل فورًا، unmount يرسل، وطلبان مختلفان لا يتداخلان. **لم تُختبر يدويًا على هاتف فعلي.**
+
+**اختبار تكامل الـflush (HTTP فعلي + DB):** `scripts/call-center-flush-check.ts` → **7/7 PASS**؛ يرفع سيرفر Express+tRPC حقيقياً على `appRouter` (superjson) ويرسل نفس جسم `fetch keepalive` إلى `/api/trpc/callCenter.updateOrderStatus`، ويثبت تبدّل الحالة فعلاً في DB: `confirmed` (مع خصم المخزون 10→9 مرة واحدة) و`cancelled` (بلا خصم)، ثم حذف كل صفوف probe والتحقق من صفر بقايا.
 
 ---
 
@@ -175,6 +179,7 @@
 - **`JWT_SECRET` مفتاح واحد** لتوقيع الجلسة وتشفير أسرار الشركات/Connecteurs وروابط `/api/media`؛ تدويره يكسر القراءة.
 - **`trust proxy` غير مضبوط:** `req.ip` قد يكون عنوان البروكسي؛ حد IP أرضية عالية فقط.
 - **Call Center Quick Actions:** التأكيد والتراجع في الواجهة فقط (client-side). التراجع نافذة 10s تُلغي الإرسال قبل تنفيذه. عند pagehide/visibility hidden/unmount يُرسَل المعلق **فورًا** عبر `fetch` بـ`keepalive: true` (وليس إلغاءً)، مع حارس يمنع الإرسال المزدوج. لا يوجد تراجع سيرفري بعد الإرسال، وفشل الشبكة أثناء الإرسال قد يمنع التطبيق (تظهر رسالة إن كانت الصفحة مرئية). جدول سطح المكتب/المحدد `select` ما زال يغيّر الحالة فورًا؛ التغيير يستهدف أزرار الهاتف السريعة فقط.
+- **إجراءات Call Center المعلقة عند المغادرة best-effort بلا outbox:** الإرسال عند pagehide/visibility hidden/unmount يعتمد على `fetch keepalive` فقط بلا تأكيد تسليم؛ انقطاع الإنترنت وقت المغادرة قد يفقد الإجراء بصمت والموظف يظن أنه تأكد/أُلغي. المقترح (غير منفّذ): تخزين الإجراء محليًا (localStorage/IndexedDB) وإعادة المحاولة عند العودة أو تنبيه واضح للمستخدم.
 - **بناء الإنتاج** يضم chunks كبيرة (shiki/mermaid) رغم أنها كسولة؛ تحذير Rollup فقط، لا يمس الحزمة الأولية.
 - **`.env` المحلي** يحتوي `dev_owner_001` و`VITE_FRONTEND_FORGE_API_URL` لخدمة Manus؛ ليس اتصال DB لكنه يعني بقاء اعتماد تخزين/AI خارجي.
 - **لا Admin override، وإشعارات Call Center لكل الموظفين** بدل المعيَّن (بنود مفتوحة).
@@ -200,6 +205,7 @@
 | **P1** | Admin override + مراجعة الأدوار/الصلاحيات السيرفرية | متوسط | متوسط | لا يوجد override حاليًا |
 | **P1** | التحقق من CDN/edge cache وإبطال النشر على تعدد النسخ | متوسط | **عالٍ** | اختبار multi-instance لم يُجرَ |
 | **P1** | إشعارات Call Center للمعيَّن فقط | صغير | منخفض | بدل إرسالها لكل الموظفين |
+| **P1** | Outbox لإجراءات Call Center المعلقة عند المغادرة (تخزين محلي + إعادة محاولة أو تنبيه عند العودة) | متوسط | متوسط | حاليًا best-effort بلا تأكيد تسليم؛ انقطاع الإنترنت عند المغادرة قد يفقد الإجراء |
 | **P1** | تنفيذ احتفاظ `storefront_versions` (dry-run → تقرير → موافقة → سجل تدقيق) | متوسط | متوسط | 200 نسخة/50 أرضية؛ لا حذف الآن |
 | **P1** | سياسة تنظيف الطلبات المتروكة + استبعادها من الإحصاءات/الربحية | صغير/متوسط | متوسط | تدقيق + اختبار صريح |
 | **P1** | توحيد توكنات الصفحات القديمة (تباين AA) | متوسط | متوسط | دون تغيير هوية القوالب |
@@ -231,7 +237,7 @@
 - **التراجع الفعلي للاحتفاظ:** سياسة 200/50 لم تُنفّذ حذفًا، ولم يُختبر كسر مراجع التدقيق عند حذف نسخة.
 - **تعدد النسخ (multi-instance):** كاش `publicConfig` 15s وسلوك التعارض لم يُختبرا على أكثر من عملية.
 - **الدفع/البريد الرقمي:** لم تُختبر دورة بريد التنزيل/الدفع الحقيقية end-to-end.
-- **الواجهة الجديدة:** تأكيد/تراجع Call Center اختُبر آليًا (jsdom) فقط، لا يدويًا على هاتف.
+- **الواجهة الجديدة:** تأكيد/تراجع Call Center اختُبر آليًا (jsdom) + تكامل HTTP حي، لا يدويًا على هاتف؛ وسلوك الإرسال عند المغادرة مع انقطاع الشبكة (best-effort بلا outbox) لم يُختبر ميدانيًا.
 
 ---
 
