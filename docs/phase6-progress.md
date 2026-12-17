@@ -1076,3 +1076,14 @@ CREATE TABLE stock_movements (
 - **اختبار التكامل الحي:** `scripts/call-center-flush-check.ts` → **7/7 PASS**؛ سيرفر Express+tRPC فعلي على `appRouter` (superjson)، يرسل نفس جسم الـflush `{json:{token,orderId,fulfillmentStatus}}` إلى `/api/trpc/callCenter.updateOrderStatus` ويثبت في DB: `confirmed` يغيّر الحالة ويخصم المخزون 10→9، و`cancelled` يغيّر الحالة بلا مسّ المخزون، مع حذف كل صفوف probe والتحقق من 0 بقايا.
 - **التوثيق (بلا تنفيذ):** سُجّل أن إجراءات Call Center المعلقة عند المغادرة **best-effort بلا outbox**، والمقترح: تخزين الإجراء محليًا وإعادة المحاولة أو تنبيه عند العودة — في `docs/phase6-final-report.md` و`docs/pre-launch-checklist.md` (قسم 8 + صف P1).
 - **التحقق:** `pnpm check` 0 أخطاء؛ `pnpm test` 667/5/0 (لم يتغير عدد الاختبارات)؛ السكربت الحي الجديد 7/7. لا tag.
+
+---
+
+## إغلاق ما قبل الوسم (17-12-2026)
+
+- **حارس بيئة الإنتاج (`1a8de3d`):** `assertProductionEnv()` قبل التطبيق/البدء؛ يرفض production إذا `JWT_SECRET` غائب/أقصر من 32/يساوي fallback، أو `DATABASE_URL`/`APP_BASE_DOMAIN` غير صالحين؛ أُزيل الـfallback الثابت من `secureSecrets.ts` و`mediaSignature.ts` بلا تغيير المفتاح الحالي أو إعادة تشفير.
+- **اختبارات الحارس:** `productionEnvGuard.test.ts` 7/7 (production بلا سر/سر ضعيف/fallback/URL أو نطاق غير صالح يرفض؛ development يبقى يخدم؛ إنتاج مكتمل يُقبل؛ فحص مصدر عدم وجود fallback ووصله بالبدء).
+- **التقرير:** `docs/phase6-final-report.md` — رأس «التحقق عند الكوميت: `1a8de3d...`»، تسمية فحوص headless «فحص بصري آلي»، سطر صريح بعدم إجراء أي اختبار بشري على جهاز حقيقي (بوابة إلزامية)، تصحيح «قد يمنع تطبيق الإجراء»، تحديث المخاطر/الأداء/SEO/الاختبارات/قائمة ما قبل الإطلاق.
+- **قائمة ما قبل الإطلاق:** قسم 9 جديد (staging، مراقبة/تنبيهات/uptime، بريد معاملات SPF/DKIM، نسخ احتياطي تلقائي + تمرين استرجاع، اختبار أجهزة حقيقية كبوابة، امتثال قانون 18-07) — بلا تنفيذ، يحتاج مختصًا.
+- **التحقق النهائي:** `pnpm check` 0 أخطاء؛ `pnpm test` **674 ناجح · 5 متخطّى · 0 فاشل (679)** — 98 ملفًا ناجحًا، 4 متخطاة (102).
+- **الوسم:** `phase-6-complete` على كوميت التوثيق النهائي بعد push.
