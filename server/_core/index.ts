@@ -20,6 +20,7 @@ import { handleCarrierWebhook } from "../forshipWebhook";
 import { syncAllStoresEcotrackStatuses } from "../ecotrackSync";
 import { serveStatic, setupVite } from "./vite";
 import { ENV } from "./env";
+import { assertProductionEnv } from "./productionEnvGuard";
 import * as db from "../db";
 import { sdk } from "./sdk";
 import { COOKIE_NAME, ONE_YEAR_MS } from "@shared/const";
@@ -266,5 +267,6 @@ function startEcotrackAutoSync() {
   setInterval(() => void run(), intervalMs);
 }
 
+assertProductionEnv();
 startEcotrackAutoSync();
 startServer().catch(console.error);

@@ -3,7 +3,7 @@ import { ENV } from "./_core/env";
 
 const key = crypto
   .createHash("sha256")
-  .update(ENV.cookieSecret || "abdou-store-local-secret")
+  .update(ENV.cookieSecret)
   .digest();
 
 export function encryptSecret(value: string) {

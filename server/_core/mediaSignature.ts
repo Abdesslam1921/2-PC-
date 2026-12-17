@@ -24,7 +24,7 @@ export function isProtectedStorageKey(key: string): boolean {
 }
 
 function mediaSecret(): string {
-  const base = ENV.cookieSecret || "abdou-store-media-local-secret";
+  const base = ENV.cookieSecret;
   return crypto
     .createHmac("sha256", base)
     .update("local-media-sign-v1")
