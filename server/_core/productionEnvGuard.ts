@@ -11,6 +11,11 @@ function keyByteLength(value: string): number {
   return Buffer.byteLength(value, "utf8");
 }
 
+function isWeakKey(value: string): boolean {
+  if (new Set(value).size < 4) return true;
+  return /^(.{1,8})\1+$/.test(value);
+}
+
 function checkRequiredKey(
   env: EnvLike,
   name: string,
@@ -21,6 +26,8 @@ function checkRequiredKey(
     errors.push(`${name} is required in production`);
   } else if (keyByteLength(value) < MIN_SECRET_KEY_BYTES) {
     errors.push(`${name} must be at least ${MIN_SECRET_KEY_BYTES} bytes`);
+  } else if (isWeakKey(value)) {
+    errors.push(`${name} is too weak (repeated or low-variety key)`);
   }
   return value;
 }

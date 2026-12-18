@@ -9,9 +9,9 @@ import {
 
 const validProduction = {
   NODE_ENV: "production",
-  JWT_SECRET: "s".repeat(43),
-  SECRETS_ENCRYPTION_KEY: "e".repeat(43),
-  MEDIA_SIGNING_KEY: "m".repeat(43),
+  JWT_SECRET: "jwt-valid-production-secret-key-0123456789",
+  SECRETS_ENCRYPTION_KEY: "enc-valid-production-secret-key-9876543210",
+  MEDIA_SIGNING_KEY: "med-valid-production-secret-key-5555555555",
   DATABASE_URL: "mysql://user:pass@db.example.com/app",
   APP_BASE_DOMAIN: "abdou-store.com",
 };
@@ -71,8 +71,26 @@ describe("production environment guard", () => {
     ).toThrow(/MEDIA_SIGNING_KEY must be at least 32 bytes/);
   });
 
+  it("refuses production with repeated-character weak keys", () => {
+    for (const field of [
+      "JWT_SECRET",
+      "SECRETS_ENCRYPTION_KEY",
+      "MEDIA_SIGNING_KEY",
+    ] as const) {
+      expect(() =>
+        assertProductionEnv({ ...validProduction, [field]: "a".repeat(32) })
+      ).toThrow(new RegExp(`${field} is too weak`));
+      expect(() =>
+        assertProductionEnv({
+          ...validProduction,
+          [field]: "abcd".repeat(8),
+        })
+      ).toThrow(new RegExp(`${field} is too weak`));
+    }
+  });
+
   it("refuses production when any two keys are identical", () => {
-    const shared = "k".repeat(43);
+    const shared = "shared-distinct-key-material-1234567890-abcdef";
     expect(() =>
       assertProductionEnv({
         ...validProduction,
