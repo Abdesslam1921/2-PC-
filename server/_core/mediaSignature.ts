@@ -10,8 +10,9 @@ import { ENV } from "./env";
  * through `/api/downloads/:token` (which consumes a one-time DB token) and then,
  * in local mode, through `/api/media?...` with an HMAC signature + `exp`.
  *
- * The signing key is derived from the app secret with a distinct label so it is
- * domain-separated from session/JWT signing.
+ * Signing uses the dedicated MEDIA_SIGNING_KEY. In non-production only, when
+ * that key is absent, it falls back to the legacy JWT-derived key so local
+ * development/tests keep working; production refuses to boot without it.
  */
 export const PROTECTED_STORAGE_PREFIX = "digital-products/";
 
@@ -24,9 +25,13 @@ export function isProtectedStorageKey(key: string): boolean {
 }
 
 function mediaSecret(): string {
-  const base = ENV.cookieSecret;
+  const dedicated = (process.env.MEDIA_SIGNING_KEY ?? "").trim();
+  if (dedicated) return dedicated;
+  if (process.env.NODE_ENV === "production") {
+    throw new Error("MEDIA_SIGNING_KEY is not configured");
+  }
   return crypto
-    .createHmac("sha256", base)
+    .createHmac("sha256", ENV.cookieSecret)
     .update("local-media-sign-v1")
     .digest("hex");
 }

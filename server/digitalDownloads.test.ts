@@ -51,6 +51,25 @@ describe("mediaSignature — HMAC + expiry", () => {
     expect(ttlMs).toBeLessThanOrEqual(5 * 60 * 1000);
   });
 
+  it("uses the dedicated MEDIA_SIGNING_KEY when it is configured", () => {
+    const previous = process.env.MEDIA_SIGNING_KEY;
+    process.env.MEDIA_SIGNING_KEY = "m".repeat(48);
+    try {
+      const url = signMediaUrl(DIGITAL_KEY);
+      const params = new URLSearchParams(url.split("?")[1]);
+      expect(
+        verifyMediaSignature(
+          params.get("key")!,
+          params.get("exp"),
+          params.get("sig")
+        )
+      ).toBe(true);
+    } finally {
+      if (previous === undefined) delete process.env.MEDIA_SIGNING_KEY;
+      else process.env.MEDIA_SIGNING_KEY = previous;
+    }
+  });
+
   it("rejects a tampered signature and a tampered key", () => {
     const url = signMediaUrl(DIGITAL_KEY);
     const params = new URLSearchParams(url.split("?")[1]);

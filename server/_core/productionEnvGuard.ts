@@ -1,25 +1,59 @@
 export const FALLBACK_JWT_SECRET = "abdou-store-local-secret";
-export const MIN_JWT_SECRET_LENGTH = 32;
+export const MIN_SECRET_KEY_BYTES = 32;
+export const MIN_JWT_SECRET_LENGTH = MIN_SECRET_KEY_BYTES;
 
 type EnvLike = Record<string, string | undefined>;
 
 const HOST_PATTERN =
   /^[a-z0-9](?:[a-z0-9.-]*[a-z0-9])?(?::\d{1,5})?$/;
 
+function keyByteLength(value: string): number {
+  return Buffer.byteLength(value, "utf8");
+}
+
+function checkRequiredKey(
+  env: EnvLike,
+  name: string,
+  errors: string[]
+): string {
+  const value = (env[name] ?? "").trim();
+  if (!value) {
+    errors.push(`${name} is required in production`);
+  } else if (keyByteLength(value) < MIN_SECRET_KEY_BYTES) {
+    errors.push(`${name} must be at least ${MIN_SECRET_KEY_BYTES} bytes`);
+  }
+  return value;
+}
+
 export function validateProductionEnv(env: EnvLike = process.env): string[] {
   if (env.NODE_ENV !== "production") return [];
 
   const errors: string[] = [];
 
-  const jwt = (env.JWT_SECRET ?? "").trim();
-  if (!jwt) {
-    errors.push("JWT_SECRET is required in production");
-  } else if (jwt === FALLBACK_JWT_SECRET) {
+  const jwt = checkRequiredKey(env, "JWT_SECRET", errors);
+  if (jwt === FALLBACK_JWT_SECRET) {
     errors.push("JWT_SECRET must not use the development fallback value");
-  } else if (jwt.length < MIN_JWT_SECRET_LENGTH) {
-    errors.push(
-      `JWT_SECRET must be at least ${MIN_JWT_SECRET_LENGTH} characters`
-    );
+  }
+
+  const encryptionKey = checkRequiredKey(
+    env,
+    "SECRETS_ENCRYPTION_KEY",
+    errors
+  );
+  const mediaSigningKey = checkRequiredKey(env, "MEDIA_SIGNING_KEY", errors);
+
+  if (jwt && encryptionKey && jwt === encryptionKey) {
+    errors.push("SECRETS_ENCRYPTION_KEY must differ from JWT_SECRET");
+  }
+  if (jwt && mediaSigningKey && jwt === mediaSigningKey) {
+    errors.push("MEDIA_SIGNING_KEY must differ from JWT_SECRET");
+  }
+  if (
+    encryptionKey &&
+    mediaSigningKey &&
+    encryptionKey === mediaSigningKey
+  ) {
+    errors.push("MEDIA_SIGNING_KEY must differ from SECRETS_ENCRYPTION_KEY");
   }
 
   const databaseUrl = (env.DATABASE_URL ?? "").trim();

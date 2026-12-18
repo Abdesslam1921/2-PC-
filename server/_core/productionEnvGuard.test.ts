@@ -10,6 +10,8 @@ import {
 const validProduction = {
   NODE_ENV: "production",
   JWT_SECRET: "s".repeat(43),
+  SECRETS_ENCRYPTION_KEY: "e".repeat(43),
+  MEDIA_SIGNING_KEY: "m".repeat(43),
   DATABASE_URL: "mysql://user:pass@db.example.com/app",
   APP_BASE_DOMAIN: "abdou-store.com",
 };
@@ -27,10 +29,10 @@ describe("production environment guard", () => {
   it("refuses production with a weak JWT_SECRET", () => {
     expect(() =>
       assertProductionEnv({ ...validProduction, JWT_SECRET: "short-secret" })
-    ).toThrow(/at least 32 characters/);
+    ).toThrow(/JWT_SECRET must be at least 32 bytes/);
     expect(() =>
       assertProductionEnv({ ...validProduction, JWT_SECRET: "x".repeat(31) })
-    ).toThrow(/at least 32 characters/);
+    ).toThrow(/JWT_SECRET must be at least 32 bytes/);
   });
 
   it("refuses production with the fixed fallback JWT_SECRET", () => {
@@ -40,6 +42,58 @@ describe("production environment guard", () => {
         JWT_SECRET: FALLBACK_JWT_SECRET,
       })
     ).toThrow(/fallback/);
+  });
+
+  it("refuses production without SECRETS_ENCRYPTION_KEY or MEDIA_SIGNING_KEY", () => {
+    expect(() =>
+      assertProductionEnv({
+        ...validProduction,
+        SECRETS_ENCRYPTION_KEY: undefined,
+      })
+    ).toThrow(/SECRETS_ENCRYPTION_KEY is required/);
+    expect(() =>
+      assertProductionEnv({ ...validProduction, MEDIA_SIGNING_KEY: "   " })
+    ).toThrow(/MEDIA_SIGNING_KEY is required/);
+  });
+
+  it("refuses production with short encryption or media keys", () => {
+    expect(() =>
+      assertProductionEnv({
+        ...validProduction,
+        SECRETS_ENCRYPTION_KEY: "e".repeat(31),
+      })
+    ).toThrow(/SECRETS_ENCRYPTION_KEY must be at least 32 bytes/);
+    expect(() =>
+      assertProductionEnv({
+        ...validProduction,
+        MEDIA_SIGNING_KEY: "m".repeat(31),
+      })
+    ).toThrow(/MEDIA_SIGNING_KEY must be at least 32 bytes/);
+  });
+
+  it("refuses production when any two keys are identical", () => {
+    const shared = "k".repeat(43);
+    expect(() =>
+      assertProductionEnv({
+        ...validProduction,
+        JWT_SECRET: shared,
+        SECRETS_ENCRYPTION_KEY: shared,
+      })
+    ).toThrow(/SECRETS_ENCRYPTION_KEY must differ from JWT_SECRET/);
+    expect(() =>
+      assertProductionEnv({
+        ...validProduction,
+        JWT_SECRET: shared,
+        MEDIA_SIGNING_KEY: shared,
+      })
+    ).toThrow(/MEDIA_SIGNING_KEY must differ from JWT_SECRET/);
+    expect(() =>
+      assertProductionEnv({
+        ...validProduction,
+        SECRETS_ENCRYPTION_KEY: shared,
+        MEDIA_SIGNING_KEY: shared,
+      })
+    ).toThrow(/MEDIA_SIGNING_KEY must differ from SECRETS_ENCRYPTION_KEY/);
   });
 
   it("refuses production without valid DATABASE_URL and APP_BASE_DOMAIN", () => {
