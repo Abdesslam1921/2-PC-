@@ -78,10 +78,10 @@ export default function FloatingChatbot({
     <>
       {open && (
         <div
-          className="fixed bottom-24 left-4 z-40 w-[min(92vw,390px)] overflow-hidden rounded-[26px] border border-[#E3EDE7] bg-white shadow-lift sm:bottom-24 sm:left-6"
+          className="fixed bottom-24 left-4 z-40 w-[min(92vw,390px)] overflow-hidden rounded-[26px] border border-[var(--sf-color-border,#E3EDE7)] bg-[var(--sf-color-surface,#FFFFFF)] shadow-lift sm:bottom-24 sm:left-6"
           dir="rtl"
         >
-          <div className="flex items-center justify-between bg-[linear-gradient(135deg,#0F766E,#0B5D57)] px-4 py-3.5 text-white">
+          <div className="flex items-center justify-between bg-[linear-gradient(135deg,var(--sf-color-primary,#0F766E),var(--sf-color-primary-hover,#0B5D57))] px-4 py-3.5 text-[var(--sf-color-primary-foreground,#FFFFFF)]">
             <div className="flex items-center gap-3">
               <div className="grid size-10 place-items-center overflow-hidden rounded-2xl bg-white/20">
                 <img
@@ -92,7 +92,7 @@ export default function FloatingChatbot({
               </div>
               <div>
                 <p className="text-sm font-extrabold">مساعد عبدو ستور</p>
-                <p className="mt-0.5 text-[11px] text-white/75">
+                <p className="mt-0.5 text-[11px] text-[var(--sf-color-primary-foreground,#FFFFFF)] opacity-75">
                   {audience === "owner" ? "مساعد صاحب المتجر" : "مساعد التسوق"}
                 </p>
               </div>
@@ -101,21 +101,21 @@ export default function FloatingChatbot({
               variant="ghost"
               size="icon"
               onClick={() => setOpen(false)}
-              className="rounded-xl text-white hover:bg-white/15 hover:text-white"
+              className="rounded-xl text-[var(--sf-color-primary-foreground,#FFFFFF)] hover:bg-white/15 hover:text-[var(--sf-color-primary-foreground,#FFFFFF)]"
               aria-label="إغلاق الشاتبوت"
             >
               <X className="size-4" />
             </Button>
           </div>
-          <div className="flex items-center gap-2 border-b border-[#EAE8E0] bg-[#F7F6F1] px-4 py-2 text-[11px] font-bold text-[#66716B]">
-            <ShieldCheck className="size-3.5 text-[var(--brand)]" />
+          <div className="flex items-center gap-2 border-b border-[var(--sf-color-border,#EAE8E0)] bg-[var(--sf-color-surface-muted,#F7F6F1)] px-4 py-2 text-[11px] font-bold text-[var(--sf-color-text-muted,#66716B)]">
+            <ShieldCheck className="size-3.5 text-[var(--sf-color-primary-ink,var(--sf-color-primary,var(--brand)))]" />
             {audience === "owner"
               ? "بيانات المتجر الداخلية تبقى ضمن حسابك"
               : "أجيب من بيانات الكتالوج المتاحة فقط"}
           </div>
           <Suspense
             fallback={
-              <div className="grid h-[440px] place-items-center text-sm font-bold text-[#66716B]">
+              <div className="grid h-[440px] place-items-center text-sm font-bold text-[var(--sf-color-text-muted,#66716B)]">
                 جارٍ تحميل المساعد…
               </div>
             }
@@ -143,7 +143,7 @@ export default function FloatingChatbot({
         className={cn(
           "fixed bottom-24 left-4 z-[41] grid place-items-center transition duration-200 hover:-translate-y-1 active:scale-95 sm:bottom-24 sm:left-6",
           open
-            ? "size-[60px] rounded-full bg-[#0B5D57] text-white shadow-cta"
+            ? "size-[60px] rounded-full bg-[var(--sf-color-primary-hover,#0B5D57)] text-[var(--sf-color-primary-foreground,#FFFFFF)] shadow-cta"
             : "size-[76px] bg-transparent"
         )}
         aria-label={open ? "إغلاق الشاتبوت" : "فتح الشاتبوت"}

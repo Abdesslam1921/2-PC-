@@ -59,13 +59,13 @@ function parseDesignSystem(raw: string | null): DesignSystem {
   try {
     const value = JSON.parse(raw ?? "{}") as Partial<DesignSystem>;
     return {
-      primaryColor: value.primaryColor ?? "var(--brand)",
+      primaryColor: value.primaryColor ?? "var(--sf-color-primary,var(--brand))",
       secondaryColor: value.secondaryColor ?? "#182420",
       accentColor: value.accentColor ?? "#E7C671",
     };
   } catch {
     return {
-      primaryColor: "var(--brand)",
+      primaryColor: "var(--sf-color-primary,var(--brand))",
       secondaryColor: "#182420",
       accentColor: "#E7C671",
     };
@@ -192,21 +192,21 @@ export function CheckoutUpsellPopup({
       aria-label="عرض إضافي قبل تأكيد الطلب"
       dir="rtl"
     >
-      <div className="animate-check-pop relative flex max-h-[94vh] w-full max-w-xl flex-col overflow-hidden rounded-[30px] border border-white/70 bg-white shadow-lift">
+      <div className="animate-check-pop relative flex max-h-[94vh] w-full max-w-xl flex-col overflow-hidden rounded-[30px] border border-white/70 bg-[var(--sf-color-surface,#FFFFFF)] shadow-lift">
         <button
           type="button"
           onClick={onDecline}
           aria-label="إغلاق"
-          className="absolute left-4 top-4 z-20 grid size-9 place-items-center rounded-full bg-white/90 text-[#79837D] shadow-sm transition hover:bg-white active:scale-95"
+          className="absolute left-4 top-4 z-20 grid size-9 place-items-center rounded-full bg-white/90 text-[var(--sf-color-text-muted,#79837D)] shadow-sm transition hover:bg-[var(--sf-color-surface,#FFFFFF)] active:scale-95"
         >
           <X className="size-4" />
         </button>
 
-        <div className="border-b border-[#EFEDE5] bg-[linear-gradient(135deg,var(--brand-soft),#FBF6EC)] p-5 text-center">
-          <div className="mx-auto grid size-12 place-items-center rounded-2xl bg-[var(--warm-soft)] text-[var(--warm)]">
+        <div className="border-b border-[var(--sf-color-border,#EFEDE5)] bg-[linear-gradient(135deg,var(--sf-color-surface-muted,var(--brand-soft)),var(--sf-color-surface,#FBF6EC))] p-5 text-center">
+          <div className="mx-auto grid size-12 place-items-center rounded-2xl bg-[var(--sf-color-accent-soft,var(--warm-soft))] text-[var(--sf-color-primary-ink,var(--sf-color-accent,var(--warm)))]">
             <Gift className="size-6" />
           </div>
-          <p className="mt-3 text-xs font-extrabold tracking-[.1em] text-[var(--warm)]">
+          <p className="mt-3 text-xs font-extrabold tracking-[.1em] text-[var(--sf-color-primary-ink,var(--sf-color-accent,var(--warm)))]">
             ⏳ قبل تأكيد طلبك…
           </p>
         </div>
@@ -214,11 +214,11 @@ export function CheckoutUpsellPopup({
         <div className="flex-1 overflow-y-auto p-5">
           {showLandingPreview && landingQuery.isLoading && (
             <div className="grid min-h-40 place-items-center">
-              <Loader2 className="size-6 animate-spin text-[var(--brand)]" />
+              <Loader2 className="size-6 animate-spin text-[var(--sf-color-primary-ink,var(--sf-color-primary,var(--brand)))]" />
             </div>
           )}
           {showLandingPreview && !landingQuery.isLoading && landing && (
-            <div className="overflow-hidden rounded-2xl border border-[#E7E5DC] shadow-soft">
+            <div className="overflow-hidden rounded-2xl border border-[var(--sf-color-border,#E7E5DC)] shadow-soft">
               <main dir="rtl" className="max-h-[44vh] overflow-y-auto">
                 {landingSections.map(section => {
                   const scene = sectionScenes.get(section.id);
@@ -289,34 +289,34 @@ export function CheckoutUpsellPopup({
           )}
 
           {!showLandingPreview && (
-            <div className="overflow-hidden rounded-2xl border border-[#E7E5DC] shadow-soft">
+            <div className="overflow-hidden rounded-2xl border border-[var(--sf-color-border,#E7E5DC)] shadow-soft">
               {imageUrl ? (
-                <div className="relative aspect-[4/3] w-full overflow-hidden bg-[#F2F1EB]">
+                <div className="relative aspect-[4/3] w-full overflow-hidden bg-[var(--sf-color-surface-muted,#F2F1EB)]">
                   <img
                     src={imageUrl}
                     alt={product.title}
                     className="size-full object-cover"
                   />
                   {showSavings && (
-                    <span className="absolute right-3 top-3 rounded-full bg-[var(--warm)] px-3 py-1.5 text-xs font-black text-white shadow-lg">
+                    <span className="absolute right-3 top-3 rounded-full bg-[var(--sf-color-primary,var(--warm))] px-3 py-1.5 text-xs font-black text-[var(--sf-color-primary-foreground,#FFFFFF)] shadow-lg">
                       وفّر {formatPrice(offer.savings, currency)}
                     </span>
                   )}
                 </div>
               ) : (
-                <div className="grid aspect-[4/3] w-full place-items-center bg-[#F2F1EB]">
-                  <ShoppingBag className="size-12 text-[#9FB3A8]" />
+                <div className="grid aspect-[4/3] w-full place-items-center bg-[var(--sf-color-surface-muted,#F2F1EB)]">
+                  <ShoppingBag className="size-12 text-[var(--sf-color-text-muted,#9FB3A8)]" />
                 </div>
               )}
 
               {product.images.length > 1 && (
-                <div className="flex gap-2 overflow-x-auto border-t border-[#F0EEE6] bg-[#FAF9F5] px-4 py-3">
+                <div className="flex gap-2 overflow-x-auto border-t border-[var(--sf-color-border,#F0EEE6)] bg-[var(--sf-color-surface-muted,#FAF9F5)] px-4 py-3">
                   {product.images.slice(1, 6).map(image => (
                     <img
                       key={image.id}
                       src={image.url}
                       alt={product.title}
-                      className="h-16 w-16 shrink-0 rounded-xl border border-[#E7E5DC] object-cover"
+                      className="h-16 w-16 shrink-0 rounded-xl border border-[var(--sf-color-border,#E7E5DC)] object-cover"
                     />
                   ))}
                 </div>
@@ -325,23 +325,23 @@ export function CheckoutUpsellPopup({
               <div className="space-y-4 p-4 sm:p-5">
                 <div className="flex flex-wrap items-end justify-between gap-2">
                   <div className="min-w-0">
-                    <p className="text-sm font-extrabold text-[var(--brand)]">
+                    <p className="text-sm font-extrabold text-[var(--sf-color-primary-ink,var(--sf-color-primary,var(--brand)))]">
                       منتج إضافي بخصم خاص
                     </p>
-                    <h2 className="mt-1 text-lg font-extrabold leading-7 text-[var(--ink)]">
+                    <h2 className="mt-1 text-lg font-extrabold leading-7 text-[var(--sf-color-text,var(--ink))]">
                       {product.title}
                     </h2>
                     <div className="mt-2 flex flex-wrap items-baseline gap-x-2 gap-y-1">
                       {offer.compareAt && (
-                        <span className="text-sm text-[#9AA49E] line-through">
+                        <span className="text-sm text-[var(--sf-color-text-muted,#9AA49E)] line-through [font-family:var(--sf-font-price,var(--font-sans))]">
                           {formatPrice(offer.compareAt, currency)}
                         </span>
                       )}
-                      <span className="text-2xl font-black text-[var(--brand-strong)]">
+                      <span className="text-2xl font-black text-[var(--sf-color-primary-ink,var(--sf-color-primary-hover,var(--brand-strong)))] [font-family:var(--sf-font-price,var(--font-sans))]">
                         {formatPrice(offer.priceOverride, currency)}
                       </span>
                       {showSavings && (
-                        <span className="rounded-full bg-[var(--warm-soft)] px-2 py-0.5 text-[11px] font-extrabold text-[var(--warm)]">
+                        <span className="rounded-full bg-[var(--sf-color-accent-soft,var(--warm-soft))] px-2 py-0.5 text-[11px] font-extrabold text-[var(--sf-color-primary-ink,var(--sf-color-accent,var(--warm)))]">
                           خصم {formatPrice(offer.savings, currency)}
                         </span>
                       )}
@@ -349,12 +349,12 @@ export function CheckoutUpsellPopup({
                   </div>
                 </div>
 
-                <div className="rounded-2xl border border-[#CBE5D6] bg-[var(--brand-soft)] p-3.5 text-center">
-                  <p className="text-sm font-extrabold text-[var(--brand-strong)]">
+                <div className="rounded-2xl border border-[var(--sf-color-border,#CBE5D6)] bg-[var(--sf-color-surface-muted,var(--brand-soft))] p-3.5 text-center">
+                  <p className="text-sm font-extrabold text-[var(--sf-color-primary-ink,var(--sf-color-primary-hover,var(--brand-strong)))]">
                     {offer.label}
                   </p>
                   {offer.subtitle && (
-                    <p className="mt-1 text-xs leading-5 text-[#5F7A6D]">
+                    <p className="mt-1 text-xs leading-5 text-[var(--sf-color-text-muted,#5F7A6D)]">
                       {offer.subtitle}
                     </p>
                   )}
@@ -368,10 +368,10 @@ export function CheckoutUpsellPopup({
                   ].map(feature => (
                     <div
                       key={feature.label}
-                      className="flex flex-col items-center gap-1.5 rounded-xl bg-[#FAF9F5] px-2 py-3"
+                      className="flex flex-col items-center gap-1.5 rounded-xl bg-[var(--sf-color-surface-muted,#FAF9F5)] px-2 py-3"
                     >
-                      <feature.icon className="size-4 text-[var(--brand)]" />
-                      <span className="text-[10px] font-extrabold leading-4 text-[#66716B]">
+                      <feature.icon className="size-4 text-[var(--sf-color-primary-ink,var(--sf-color-primary,var(--brand)))]" />
+                      <span className="text-[10px] font-extrabold leading-4 text-[var(--sf-color-text-muted,#66716B)]">
                         {feature.label}
                       </span>
                     </div>
@@ -379,12 +379,12 @@ export function CheckoutUpsellPopup({
                 </div>
 
                 {product.description && (
-                  <div className="border-t border-[#F0EEE6] pt-3">
-                    <h3 className="flex items-center gap-1.5 text-sm font-extrabold text-[#2E3833]">
-                      <Star className="size-4 text-[var(--warm)]" />
+                  <div className="border-t border-[var(--sf-color-border,#F0EEE6)] pt-3">
+                    <h3 className="flex items-center gap-1.5 text-sm font-extrabold text-[var(--sf-color-text,#2E3833)]">
+                      <Star className="size-4 text-[var(--sf-color-primary-ink,var(--sf-color-accent,var(--warm)))]" />
                       عن المنتج
                     </h3>
-                    <p className="mt-2 whitespace-pre-wrap text-sm leading-7 text-[#66716B]">
+                    <p className="mt-2 whitespace-pre-wrap text-sm leading-7 text-[var(--sf-color-text-muted,#66716B)]">
                       {product.description}
                     </p>
                   </div>
@@ -394,12 +394,12 @@ export function CheckoutUpsellPopup({
           )}
         </div>
 
-        <div className="border-t border-[#EFEDE5] bg-white p-5">
+        <div className="border-t border-[var(--sf-color-border,#EFEDE5)] bg-[var(--sf-color-surface,#FFFFFF)] p-5">
           <div className="grid gap-3">
             <button
               type="button"
               onClick={onAccept}
-              className="btn-press animate-cta-pulse flex h-13 w-full items-center justify-center gap-2 rounded-2xl bg-[var(--brand)] text-sm font-extrabold text-white shadow-cta"
+              className="btn-press animate-cta-pulse flex h-13 w-full items-center justify-center gap-2 rounded-2xl bg-[var(--sf-color-primary,var(--brand))] text-sm font-extrabold text-[var(--sf-color-primary-foreground,#FFFFFF)] shadow-cta"
             >
               <Banknote className="size-4" />
               نعم، أضفه لطلبي
@@ -407,12 +407,12 @@ export function CheckoutUpsellPopup({
             <button
               type="button"
               onClick={onDecline}
-              className="btn-press text-sm font-bold text-[#8A938D] underline underline-offset-4"
+              className="btn-press text-sm font-bold text-[var(--sf-color-text-muted,#8A938D)] underline underline-offset-4"
             >
               لا شكرًا، أكمل الطلب الحالي
             </button>
           </div>
-          <p className="mt-3 flex items-center justify-center gap-1.5 text-center text-[11px] font-bold text-[#9AA49E]">
+          <p className="mt-3 flex items-center justify-center gap-1.5 text-center text-[11px] font-bold text-[var(--sf-color-text-muted,#9AA49E)]">
             <RotateCcw className="size-3.5" />
             يمكنك رفض العرض والاستمرار في طلبك الحالي دون أي تغيير.
           </p>

@@ -125,8 +125,8 @@ const money = (price?: string | null) =>
     : "يُؤكد السعر عند الطلب";
 
 const fieldClass =
-  "mt-2 h-12 w-full rounded-2xl border border-[#E3E1D8] bg-white px-3.5 text-sm font-semibold text-[#242E29] outline-none transition duration-200 placeholder:font-medium placeholder:text-[#A7AFA9] focus:border-[var(--brand)] focus:ring-4 focus:ring-[var(--brand)]/10";
-const labelClass = "text-right text-sm font-extrabold text-[#2E3833]";
+  "mt-2 h-12 w-full rounded-2xl border border-[var(--sf-color-border,#E3E1D8)] bg-[var(--sf-color-surface,#FFFFFF)] px-3.5 text-sm font-semibold text-[var(--sf-color-text,#242E29)] outline-none transition duration-200 placeholder:font-medium placeholder:text-[var(--sf-color-text-muted,#A7AFA9)] focus:border-[var(--sf-color-primary,var(--brand))] focus:ring-4 focus:ring-[var(--sf-color-primary,var(--brand))]/10";
+const labelClass = "text-right text-sm font-extrabold text-[var(--sf-color-text,#2E3833)]";
 
 const humanInvalid =
   (messages: { valueMissing?: string; patternMismatch?: string }) =>
@@ -150,7 +150,7 @@ export function DirectCodOrderForm({
   price,
   productImageUrl,
   formId = "cod-order-form",
-  accentColor = "var(--brand)",
+  accentColor = "var(--sf-color-primary,var(--brand))",
   className = "",
   maxQuantity = 50,
   pixelIds = {},
@@ -654,27 +654,27 @@ export function DirectCodOrderForm({
       <section
         id={formId}
         dir="rtl"
-        className={`scroll-mt-24 rounded-[28px] border border-[#CBE5D6] bg-white p-6 text-center shadow-lift sm:p-8 ${className}`}
+        className={`scroll-mt-24 rounded-[28px] border border-[var(--sf-color-border,#CBE5D6)] bg-[var(--sf-color-surface,#FFFFFF)] p-6 text-center shadow-lift sm:p-8 ${className}`}
       >
-        <div className="animate-check-pop mx-auto grid size-16 place-items-center rounded-full bg-[var(--brand-soft)] text-[var(--brand)]">
+        <div className="animate-check-pop mx-auto grid size-16 place-items-center rounded-full bg-[var(--sf-color-surface-muted,var(--brand-soft))] text-[var(--sf-color-primary-ink,var(--sf-color-primary,var(--brand)))]">
           <CheckCircle2 className="size-9" />
         </div>
-        <p className="mt-5 text-sm font-extrabold text-[var(--brand)]">
+        <p className="mt-5 text-sm font-extrabold text-[var(--sf-color-primary-ink,var(--sf-color-primary,var(--brand)))]">
           تم تسجيل طلبك بنجاح
         </p>
-        <h2 className="mt-2 text-2xl font-extrabold tracking-[-.02em] text-[var(--ink)]">
+        <h2 className="mt-2 text-2xl font-extrabold tracking-[-.02em] text-[var(--sf-color-text,var(--ink))]">
           شكرًا لثقتك في عبدو ستور
         </h2>
-        <p className="mt-3 text-sm leading-7 text-[#66716B]">
+        <p className="mt-3 text-sm leading-7 text-[var(--sf-color-text-muted,#66716B)]">
           سنتصل بك قريبًا على رقمك لتأكيد الطلب. الدفع نقدًا عند الاستلام — لا
           تحتاج أي بطاقة.
         </p>
-        <div className="mt-6 rounded-2xl border border-[#E3EDE7] bg-[var(--brand-soft)] p-4">
-          <p className="text-xs font-bold text-[#5F7A6D]">رقم الطلب</p>
-          <p className="mt-1 text-xl font-extrabold tracking-wide text-[var(--brand-strong)]">
+        <div className="mt-6 rounded-2xl border border-[var(--sf-color-border,#E3EDE7)] bg-[var(--sf-color-surface-muted,var(--brand-soft))] p-4">
+          <p className="text-xs font-bold text-[var(--sf-color-text-muted,#5F7A6D)]">رقم الطلب</p>
+          <p className="mt-1 text-xl font-extrabold tracking-wide text-[var(--sf-color-primary-ink,var(--sf-color-primary-hover,var(--brand-strong)))]">
             {confirmed.orderNumber}
           </p>
-          <p className="mt-1.5 text-sm font-extrabold text-[#2E3833]">
+          <p className="mt-1.5 text-sm font-extrabold text-[var(--sf-color-text,#2E3833)] [font-family:var(--sf-font-price,var(--font-sans))]">
             الإجمالي: {money(confirmed.total)}
           </p>
         </div>
@@ -706,12 +706,12 @@ export function DirectCodOrderForm({
     <section
       id={formId}
       dir="rtl"
-      className={`scroll-mt-24 overflow-hidden rounded-[28px] border border-[#E7E5DC] bg-white shadow-lift ${className}`}
+      className={`scroll-mt-24 overflow-hidden rounded-[28px] border border-[var(--sf-color-border,#E7E5DC)] bg-[var(--sf-color-surface,#FFFFFF)] shadow-lift ${className}`}
     >
-      <div className="border-b border-[#EFEDE5] bg-[linear-gradient(135deg,var(--brand-soft),#FBF6EC)] p-5 sm:p-6">
+      <div className="border-b border-[var(--sf-color-border,#EFEDE5)] bg-[linear-gradient(135deg,var(--sf-color-surface-muted,var(--brand-soft)),var(--sf-color-surface,#FBF6EC))] p-5 sm:p-6">
         <div className="flex items-start gap-3">
           <div
-            className="grid size-12 shrink-0 place-items-center overflow-hidden rounded-2xl border border-white/70 bg-white shadow-soft"
+            className="grid size-12 shrink-0 place-items-center overflow-hidden rounded-2xl border border-white/70 bg-[var(--sf-color-surface,#FFFFFF)] shadow-soft"
             style={{ color: accentColor }}
           >
             {productImageUrl ? (
@@ -725,14 +725,14 @@ export function DirectCodOrderForm({
             )}
           </div>
           <div className="min-w-0">
-            <span className="inline-flex items-center gap-1.5 rounded-full bg-[var(--brand)] px-2.5 py-1 text-[10px] font-extrabold text-white">
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-[var(--sf-color-primary,var(--brand))] px-2.5 py-1 text-[10px] font-extrabold text-[var(--sf-color-primary-foreground,#FFFFFF)]">
               <Banknote className="size-3" />
               الدفع عند الاستلام
             </span>
-            <h2 className="mt-2 text-xl font-extrabold tracking-[-.02em] text-[var(--ink)]">
+            <h2 className="mt-2 text-xl font-extrabold tracking-[-.02em] text-[var(--sf-color-text,var(--ink))]">
               اطلب {productTitle} الآن
             </h2>
-            <p className="mt-1 text-sm font-extrabold text-[#2E3833]">
+            <p className="mt-1 text-sm font-extrabold text-[var(--sf-color-text,#2E3833)] [font-family:var(--sf-font-price,var(--font-sans))]">
               {money(effectivePrice)}
               {activeDiscountPercent > 0 && (
                 <span className="mr-2 rounded-full bg-[#FCE8E4] px-2 py-0.5 text-[11px] font-extrabold text-[#C0492F]">
@@ -742,19 +742,19 @@ export function DirectCodOrderForm({
             </p>
           </div>
           {upsellLine && (
-            <div className="mt-3 flex items-center gap-3 rounded-xl border border-[#E3EDE7] bg-[var(--warm-soft)] px-3 py-2.5">
-              <div className="grid size-8 shrink-0 place-items-center rounded-lg bg-[var(--warm-soft)] text-[var(--warm)]">
+            <div className="mt-3 flex items-center gap-3 rounded-xl border border-[var(--sf-color-border,#E3EDE7)] bg-[var(--sf-color-accent-soft,var(--warm-soft))] px-3 py-2.5">
+              <div className="grid size-8 shrink-0 place-items-center rounded-lg bg-[var(--sf-color-accent-soft,var(--warm-soft))] text-[var(--sf-color-primary-ink,var(--sf-color-accent,var(--warm)))]">
                 <Gift className="size-4" />
               </div>
               <div className="min-w-0">
-                <p className="text-xs font-extrabold text-[#3F3A32]">
+                <p className="text-xs font-extrabold text-[var(--sf-color-text,#3F3A32)]">
                   {upsellLine.title ?? "منتج إضافي"}
                 </p>
-                <p className="mt-0.5 text-xs font-bold text-[#8A7B66]">
+                <p className="mt-0.5 text-xs font-bold text-[var(--sf-color-text,#8A7B66)]">
                   مُضاف إلى طلبك
                 </p>
               </div>
-              <div className="shrink-0 text-xs font-extrabold text-[var(--warm)]">
+              <div className="shrink-0 text-xs font-extrabold text-[var(--sf-color-primary-ink,var(--sf-color-accent,var(--warm)))]">
                 {upsellLine.priceOverride
                   ? `${new Intl.NumberFormat("ar-DZ", { maximumFractionDigits: 2 }).format(Number(upsellLine.priceOverride))} دج`
                   : "—"}
@@ -773,7 +773,7 @@ export function DirectCodOrderForm({
         <div className="grid gap-4 sm:grid-cols-2">
           <label className={labelClass}>
             <span className="flex items-center gap-1.5">
-              <UserRound className="size-4" style={{ color: accentColor }} />
+              <UserRound className="size-4 text-[var(--sf-color-primary-ink,var(--sf-color-primary,var(--brand)))]" />
               الاسم الكامل
             </span>
             <input
@@ -792,7 +792,7 @@ export function DirectCodOrderForm({
           </label>
           <label className={labelClass}>
             <span className="flex items-center gap-1.5">
-              <Phone className="size-4" style={{ color: accentColor }} />
+              <Phone className="size-4 text-[var(--sf-color-primary-ink,var(--sf-color-primary,var(--brand)))]" />
               رقم الهاتف
             </span>
             <input
@@ -821,7 +821,7 @@ export function DirectCodOrderForm({
           </label>
           <label className={`relative ${labelClass}`}>
             <span className="flex items-center gap-1.5">
-              <MapPin className="size-4" style={{ color: accentColor }} />
+              <MapPin className="size-4 text-[var(--sf-color-primary-ink,var(--sf-color-primary,var(--brand)))]" />
               الولاية
             </span>
             <select
@@ -847,18 +847,18 @@ export function DirectCodOrderForm({
                 </option>
               ))}
             </select>
-            <ChevronDown className="pointer-events-none absolute bottom-3.5 left-3.5 size-4 text-[#8A938D]" />
+            <ChevronDown className="pointer-events-none absolute bottom-3.5 left-3.5 size-4 text-[var(--sf-color-text-muted,#8A938D)]" />
             {form.wilaya &&
               wilayaCountQuery?.data?.count !== undefined &&
               wilayaCountQuery.data.count > 0 && (
-                <p className="mt-2 text-xs font-bold text-[var(--brand-strong)]">
+                <p className="mt-2 text-xs font-bold text-[var(--sf-color-primary-ink,var(--sf-color-primary-hover,var(--brand-strong)))]">
                   🛡️ {wilayaCountQuery.data.count} أشخاص من {form.wilaya} طلبوا هذا المنتج اليوم
                 </p>
               )}
           </label>
           <label className={`relative ${labelClass}`}>
             <span className="flex items-center gap-1.5">
-              <MapPin className="size-4" style={{ color: accentColor }} />
+              <MapPin className="size-4 text-[var(--sf-color-primary-ink,var(--sf-color-primary,var(--brand)))]" />
               البلدية
             </span>
             <select
@@ -873,7 +873,7 @@ export function DirectCodOrderForm({
                 update("municipality", event.target.value);
               }}
               disabled={!form.wilaya || !municipalities.length}
-              className={`${fieldClass} appearance-none disabled:cursor-not-allowed disabled:bg-[#F6F5F0]`}
+              className={`${fieldClass} appearance-none disabled:cursor-not-allowed disabled:bg-[var(--sf-color-surface-muted,#F6F5F0)]`}
             >
               <option value="">
                 {form.wilaya ? "اختر البلدية" : "اختر الولاية أولًا"}
@@ -887,7 +887,7 @@ export function DirectCodOrderForm({
                 </option>
               ))}
             </select>
-            <ChevronDown className="pointer-events-none absolute bottom-3.5 left-3.5 size-4 text-[#8A938D]" />
+            <ChevronDown className="pointer-events-none absolute bottom-3.5 left-3.5 size-4 text-[var(--sf-color-text-muted,#8A938D)]" />
           </label>
         </div>
         {carrierOptions.data?.allowCustomerChoice &&
@@ -920,14 +920,14 @@ export function DirectCodOrderForm({
             </label>
           )}
         <fieldset className="mt-5">
-          <legend className="mb-2.5 text-sm font-extrabold text-[#2E3833]">
+          <legend className="mb-2.5 text-sm font-extrabold text-[var(--sf-color-text,#2E3833)]">
             طريقة التوصيل
           </legend>
-          <div className="grid grid-cols-2 gap-2 rounded-2xl border border-[#E7E5DC] bg-[#F6F5F0] p-1.5">
+          <div className="grid grid-cols-2 gap-2 rounded-2xl border border-[var(--sf-color-border,#E7E5DC)] bg-[var(--sf-color-surface-muted,#F6F5F0)] p-1.5">
             <button
               type="button"
               onClick={() => setDeliveryMethod("home")}
-              className={`btn-press flex items-center justify-center gap-2 rounded-xl px-3 py-2.5 text-sm font-extrabold ${deliveryMethod === "home" ? "bg-white text-[var(--brand)] shadow-soft" : "text-[#79837D] hover:text-[#4A554F]"}`}
+              className={`btn-press flex items-center justify-center gap-2 rounded-xl px-3 py-2.5 text-sm font-extrabold ${deliveryMethod === "home" ? "bg-[var(--sf-color-surface,#FFFFFF)] text-[var(--sf-color-primary-ink,var(--sf-color-primary,var(--brand)))] shadow-soft" : "text-[var(--sf-color-text-muted,#79837D)] hover:text-[var(--sf-color-text-muted,#4A554F)]"}`}
             >
               <Truck className="size-4" />
               إلى المنزل
@@ -935,7 +935,7 @@ export function DirectCodOrderForm({
             <button
               type="button"
               onClick={() => setDeliveryMethod("office")}
-              className={`btn-press flex items-center justify-center gap-2 rounded-xl px-3 py-2.5 text-sm font-extrabold ${deliveryMethod === "office" ? "bg-white text-[var(--brand)] shadow-soft" : "text-[#79837D] hover:text-[#4A554F]"}`}
+              className={`btn-press flex items-center justify-center gap-2 rounded-xl px-3 py-2.5 text-sm font-extrabold ${deliveryMethod === "office" ? "bg-[var(--sf-color-surface,#FFFFFF)] text-[var(--sf-color-primary-ink,var(--sf-color-primary,var(--brand)))] shadow-soft" : "text-[var(--sf-color-text-muted,#79837D)] hover:text-[var(--sf-color-text-muted,#4A554F)]"}`}
             >
               <MapPin className="size-4" />
               إلى المكتب
@@ -957,7 +957,7 @@ export function DirectCodOrderForm({
                 setSelectedBureau(event.target.value);
               }}
               disabled={!form.wilayaCode || !availableBureaux.length}
-              className={`${fieldClass} disabled:bg-[#F6F5F0]`}
+              className={`${fieldClass} disabled:bg-[var(--sf-color-surface-muted,#F6F5F0)]`}
             >
               <option value="">
                 {availableBureaux.length
@@ -976,14 +976,14 @@ export function DirectCodOrderForm({
           </label>
         )}
         {offerTiers && offerTiers.length > 0 && (
-          <div className="mt-5 rounded-2xl border border-[#F0E3CF] bg-[var(--warm-soft)] p-4">
+          <div className="mt-5 rounded-2xl border border-[var(--sf-color-border,#F0E3CF)] bg-[var(--sf-color-accent-soft,var(--warm-soft))] p-4">
             <div className="flex items-center gap-2">
-              <BadgePercent className="size-5 text-[var(--warm)]" />
+              <BadgePercent className="size-5 text-[var(--sf-color-primary-ink,var(--sf-color-accent,var(--warm)))]" />
               <div>
-                <p className="text-sm font-extrabold text-[#3A352E]">
+                <p className="text-sm font-extrabold text-[var(--sf-color-text,#3A352E)]">
                   وفّر أكثر
                 </p>
-                <p className="mt-1 text-xs text-[#8A7B66]">
+                <p className="mt-1 text-xs text-[var(--sf-color-text,#8A7B66)]">
                   اختر العرض المناسب وسيُطبق سعره تلقائيًا في الطلب.
                 </p>
               </div>
@@ -997,19 +997,19 @@ export function DirectCodOrderForm({
                     type="button"
                     aria-pressed={active}
                     onClick={() => onSelectOffer?.(active ? undefined : tier.id)}
-                    className={`btn-press flex items-center justify-between gap-3 rounded-2xl border p-3 text-right ${active ? "border-[var(--warm)] bg-white shadow-warm" : "border-[#EDE4D4] bg-white hover:border-[#E3C9A4]"}`}
+                    className={`btn-press flex items-center justify-between gap-3 rounded-2xl border p-3 text-right ${active ? "border-[var(--sf-color-primary,var(--warm))] bg-[var(--sf-color-surface,#FFFFFF)] shadow-warm" : "border-[var(--sf-color-border,#EDE4D4)] bg-[var(--sf-color-surface,#FFFFFF)] hover:border-[var(--sf-color-border,#E3C9A4)]"}`}
                   >
                     <span className="flex min-w-0 items-center gap-2">
                       <span
-                        className={`grid size-5 shrink-0 place-items-center rounded-full border ${active ? "border-[var(--warm)] bg-[var(--warm)] text-white" : "border-[#D9CDB8] bg-white text-transparent"}`}
+                        className={`grid size-5 shrink-0 place-items-center rounded-full border ${active ? "border-[var(--sf-color-primary,var(--warm))] bg-[var(--sf-color-primary,var(--warm))] text-[var(--sf-color-primary-foreground,#FFFFFF)]" : "border-[var(--sf-color-border,#D9CDB8)] bg-[var(--sf-color-surface,#FFFFFF)] text-transparent"}`}
                       >
                         <Check className="size-3" />
                       </span>
                       <span className="min-w-0">
-                        <span className="block truncate text-xs font-extrabold text-[#3F3A32]">
+                        <span className="block truncate text-xs font-extrabold text-[var(--sf-color-text,#3F3A32)]">
                           {tier.description}
                         </span>
-                        <span className="mt-1 block text-[11px] font-bold text-[#8A7B66]">
+                        <span className="mt-1 block text-[11px] font-bold text-[var(--sf-color-text,#8A7B66)]">
                           {tier.quantity}{" "}
                           {tier.quantity === 1 ? "قطعة" : "قطع"} · متبقٍ{" "}
                           {tier.maxUses === 0
@@ -1028,17 +1028,17 @@ export function DirectCodOrderForm({
                       <span className="flex items-center gap-2">
                         {tier.compareAtPrice != null &&
                         Number(tier.compareAtPrice) > Number(tier.price) ? (
-                          <span className="text-[13px] font-bold text-[#5A5248] line-through decoration-2">
+                          <span className="text-[13px] font-bold text-[var(--sf-color-text,#5A5248)] line-through decoration-2 [font-family:var(--sf-font-price,var(--font-sans))]">
                             {money(tier.compareAtPrice)}
                           </span>
                         ) : null}
-                        <span className="text-[15px] font-extrabold text-[var(--warm)]">
+                        <span className="text-[15px] font-extrabold text-[var(--sf-color-primary-ink,var(--sf-color-accent,var(--warm)))] [font-family:var(--sf-font-price,var(--font-sans))]">
                           {money(tier.price)}
                         </span>
                       </span>
                       {tier.compareAtPrice != null &&
                       Number(tier.compareAtPrice) > Number(tier.price) ? (
-                        <span className="rounded-full bg-[#FDF1E3] px-2 py-0.5 text-[10px] font-extrabold text-[var(--warm)]">
+                        <span className="rounded-full bg-[var(--sf-color-accent-soft,#FDF1E3)] px-2 py-0.5 text-[10px] font-extrabold text-[var(--sf-color-primary-ink,var(--sf-color-accent,var(--warm)))]">
                           وفّر{" "}
                           {money(
                             String(
@@ -1054,29 +1054,29 @@ export function DirectCodOrderForm({
             </div>
           </div>
         )}
-        <div className="mt-5 rounded-2xl border border-[#E3EDE7] bg-[var(--brand-soft)] p-4">
+        <div className="mt-5 rounded-2xl border border-[var(--sf-color-border,#E3EDE7)] bg-[var(--sf-color-surface-muted,var(--brand-soft))] p-4">
           <div className="flex items-center justify-between gap-3">
             <div>
-              <p className="text-sm font-extrabold text-[#2E3833]">الكمية</p>
-              <p className="mt-1 text-xs text-[#66716B]">
+              <p className="text-sm font-extrabold text-[var(--sf-color-text,#2E3833)]">الكمية</p>
+              <p className="mt-1 text-xs text-[var(--sf-color-text-muted,#66716B)]">
                 {selectedTier
                   ? `${selectedTier.quantity} ${selectedTier.quantity === 1 ? "قطعة" : "قطع"} ضمن العرض المختار`
                   : `الحد المتاح: ${maxQuantity} قطعة`}
               </p>
             </div>
             {selectedTier ? null : (
-              <div className="flex h-11 items-center rounded-xl border border-[#CBE0D3] bg-white shadow-soft">
+              <div className="flex h-11 items-center rounded-xl border border-[var(--sf-color-border,#CBE0D3)] bg-[var(--sf-color-surface,#FFFFFF)] shadow-soft">
                 <button
                   type="button"
                   aria-label="تقليل الكمية"
                   onClick={() =>
                     setQuantity(current => Math.max(1, current - 1))
                   }
-                  className="grid size-11 place-items-center text-[var(--brand)] transition hover:bg-[var(--brand-soft)]"
+                  className="grid size-11 place-items-center text-[var(--sf-color-primary-ink,var(--sf-color-primary,var(--brand)))] transition hover:bg-[var(--sf-color-surface-muted,var(--brand-soft))]"
                 >
                   <Minus className="size-4" />
                 </button>
-                <span className="w-9 text-center text-sm font-extrabold text-[var(--ink)]">
+                <span className="w-9 text-center text-sm font-extrabold text-[var(--sf-color-text,var(--ink))]">
                   {quantity}
                 </span>
                 <button
@@ -1086,14 +1086,14 @@ export function DirectCodOrderForm({
                   onClick={() =>
                     setQuantity(current => Math.min(maxQuantity, current + 1))
                   }
-                  className="grid size-11 place-items-center text-[var(--brand)] transition hover:bg-[var(--brand-soft)] disabled:opacity-35"
+                  className="grid size-11 place-items-center text-[var(--sf-color-primary-ink,var(--sf-color-primary,var(--brand)))] transition hover:bg-[var(--sf-color-surface-muted,var(--brand-soft))] disabled:opacity-35"
                 >
                   <Plus className="size-4" />
                 </button>
               </div>
             )}
           </div>
-          <div className="mt-3.5 space-y-1.5 border-t border-[#D6E5DC] pt-3.5 text-sm font-bold text-[#4A554F]">
+          <div className="mt-3.5 space-y-1.5 border-t border-[var(--sf-color-border,#D6E5DC)] pt-3.5 text-sm font-bold text-[var(--sf-color-text-muted,#4A554F)]">
             <p className="flex items-center justify-between">
               <span>رسوم التوصيل</span>
               <span>
@@ -1104,7 +1104,7 @@ export function DirectCodOrderForm({
                     : money(deliveryFee)}
               </span>
             </p>
-            <p className="flex items-center justify-between text-base font-extrabold text-[var(--brand-strong)]">
+              <p className="flex items-center justify-between text-base font-extrabold text-[var(--sf-color-primary-ink,var(--sf-color-primary-hover,var(--brand-strong)))] [font-family:var(--sf-font-price,var(--font-sans))]">
               <span>الإجمالي</span>
               <span>
                 {totalWithDelivery
@@ -1117,7 +1117,7 @@ export function DirectCodOrderForm({
         {turnstileSiteKey && (
           <div className="mt-5 flex flex-col items-center gap-2">
             <div ref={turnstileRef} />
-            <p className="text-xs font-bold text-[#8A938D]">
+            <p className="text-xs font-bold text-[var(--sf-color-text-muted,#8A938D)]">
               تحقق أمني لحماية الطلب من الروبوتات
             </p>
             {turnstileError && (
@@ -1137,7 +1137,7 @@ export function DirectCodOrderForm({
         <button
           disabled={createOrder.isPending || !wilayas.length}
           type="submit"
-          className="btn-press animate-cta-pulse mt-6 flex h-14 w-full items-center justify-center gap-2 rounded-2xl text-base font-extrabold text-white disabled:cursor-not-allowed disabled:opacity-55 disabled:[animation:none]"
+          className="btn-press animate-cta-pulse mt-6 flex h-14 w-full items-center justify-center gap-2 rounded-2xl text-base font-extrabold text-[var(--sf-color-primary-foreground,#FFFFFF)] disabled:cursor-not-allowed disabled:opacity-55 disabled:[animation:none]"
           style={{ backgroundColor: accentColor }}
         >
           {createOrder.isPending ? (
@@ -1152,17 +1152,17 @@ export function DirectCodOrderForm({
             </>
           )}
         </button>
-        <div className="mt-4 flex items-center justify-center gap-4 text-[11px] font-bold text-[#79837D]">
+        <div className="mt-4 flex items-center justify-center gap-4 text-[11px] font-bold text-[var(--sf-color-text-muted,#79837D)]">
           <span className="inline-flex items-center gap-1">
-            <ShieldCheck className="size-3.5 text-[var(--brand)]" />
+            <ShieldCheck className="size-3.5 text-[var(--sf-color-primary-ink,var(--sf-color-primary,var(--brand)))]" />
             لا تحتاج بطاقة بنكية
           </span>
           <span className="inline-flex items-center gap-1">
-            <Phone className="size-3.5 text-[var(--brand)]" />
+            <Phone className="size-3.5 text-[var(--sf-color-primary-ink,var(--sf-color-primary,var(--brand)))]" />
             تأكيد هاتفي قبل الإرسال
           </span>
           <span className="inline-flex items-center gap-1">
-            <Truck className="size-3.5 text-[var(--brand)]" />
+            <Truck className="size-3.5 text-[var(--sf-color-primary-ink,var(--sf-color-primary,var(--brand)))]" />
             توصيل لـ 58 ولاية
           </span>
         </div>
@@ -1174,7 +1174,7 @@ export function DirectCodOrderForm({
 export function StickyCodCta({
   targetId = "cod-order-form",
   label = "اطلب الآن · الدفع عند الاستلام",
-  accentColor = "var(--brand)",
+  accentColor = "var(--sf-color-primary,var(--brand))",
   onClick,
 }: {
   targetId?: string;
@@ -1191,7 +1191,7 @@ export function StickyCodCta({
     <button
       type="button"
       onClick={handleClick}
-      className="btn-press animate-cta-pulse fixed inset-x-4 bottom-4 z-50 mx-auto flex h-14 max-w-md items-center justify-center gap-2 rounded-2xl px-5 text-sm font-extrabold text-white"
+      className="btn-press animate-cta-pulse fixed inset-x-4 bottom-4 z-50 mx-auto flex h-14 max-w-md items-center justify-center gap-2 rounded-2xl px-5 text-sm font-extrabold text-[var(--sf-color-primary-foreground,#FFFFFF)]"
       style={{ backgroundColor: accentColor }}
     >
       <Banknote className="size-5" />

@@ -84,7 +84,7 @@ export function ContactBar({ productId, surface }: ContactBarProps) {
           {showPhone && (
             <a
               href={`tel:+${phone}`}
-              className="flex min-h-12 flex-1 items-center justify-center gap-2 rounded-xl bg-[var(--brand-strong)] px-3 text-xs font-extrabold text-white transition hover:-translate-y-0.5 hover:bg-[#063528] active:scale-[.98]"
+              className="flex min-h-12 flex-1 items-center justify-center gap-2 rounded-xl bg-[var(--sf-color-primary-hover,var(--brand-strong))] px-3 text-xs font-extrabold text-[var(--sf-color-primary-foreground,#FFFFFF)] transition hover:-translate-y-0.5 hover:bg-[var(--sf-color-primary-hover,#063528)] active:scale-[.98]"
               aria-label="الاتصال بالمتجر"
             >
               <Phone className="size-4" />
@@ -107,7 +107,7 @@ export function ContactBar({ productId, surface }: ContactBarProps) {
         <button
           type="button"
           onClick={() => setDismissed(true)}
-          className="grid size-9 shrink-0 place-items-center rounded-xl text-[#8B909B] transition hover:bg-[#F2F3F5] hover:text-[#363D49]"
+          className="grid size-9 shrink-0 place-items-center rounded-xl text-[var(--sf-color-text-muted,#8B909B)] transition hover:bg-[var(--sf-color-surface-muted,#F2F3F5)] hover:text-[var(--sf-color-text,#363D49)]"
           aria-label="إخفاء شريط الاتصال"
         >
           <X className="size-4" />

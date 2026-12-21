@@ -231,41 +231,41 @@ export const SharkCodExitPopup = forwardRef<
           aria-label={settings.title}
           dir="rtl"
         >
-          <div className="animate-check-pop relative w-full max-w-md overflow-hidden rounded-[30px] border border-white/70 bg-white p-7 text-center shadow-lift">
+          <div className="animate-check-pop relative w-full max-w-md overflow-hidden rounded-[30px] border border-white/70 bg-[var(--sf-color-surface,#FFFFFF)] p-7 text-center shadow-lift">
             <button
               type="button"
               onClick={handleReject}
               aria-label="إغلاق"
-              className="absolute left-4 top-4 grid size-9 place-items-center rounded-full bg-[#F2F1EB] text-[#79837D] transition:hover:bg-[#E7E5DC] active:scale-95"
+              className="absolute left-4 top-4 grid size-9 place-items-center rounded-full bg-[var(--sf-color-surface-muted,#F2F1EB)] text-[var(--sf-color-text-muted,#79837D)] transition:hover:bg-[var(--sf-color-border,#E7E5DC)] active:scale-95"
             >
               <X className="size-4" />
             </button>
-            <div className="mx-auto grid size-14 place-items-center rounded-2xl bg-[var(--warm-soft)] text-[var(--warm)]">
+            <div className="mx-auto grid size-14 place-items-center rounded-2xl bg-[var(--sf-color-accent-soft,var(--warm-soft))] text-[var(--sf-color-primary-ink,var(--sf-color-accent,var(--warm)))]">
               <Gift className="size-7" />
             </div>
-            <h2 className="mt-5 text-2xl font-black text-[var(--ink)]">
+            <h2 className="mt-5 text-2xl font-black text-[var(--sf-color-text,var(--ink))]">
               {settings.title}
             </h2>
-            <p className="mt-3 text-base font-bold leading-8 text-[#4A554F]">
+            <p className="mt-3 text-base font-bold leading-8 text-[var(--sf-color-text-muted,#4A554F)]">
               {settings.descriptionBefore}
             </p>
-            <p className="mt-2 text-5xl font-black tracking-tight text-[var(--warm)]">
+            <p className="mt-2 text-5xl font-black tracking-tight text-[var(--sf-color-primary-ink,var(--sf-color-accent,var(--warm)))]">
               {settings.discountPercent}%
             </p>
-            <p className="mt-2 text-sm leading-7 text-[#66716B]">
+            <p className="mt-2 text-sm leading-7 text-[var(--sf-color-text-muted,#66716B)]">
               {settings.descriptionAfter}
             </p>
             <button
               type="button"
               onClick={handleAccept}
-              className="btn-press animate-cta-pulse mt-6 flex w-full items-center justify-center rounded-2xl bg-[var(--brand)] px-5 py-4 text-base font-black text-white"
+              className="btn-press animate-cta-pulse mt-6 flex w-full items-center justify-center rounded-2xl bg-[var(--sf-color-primary,var(--brand))] px-5 py-4 text-base font-black text-[var(--sf-color-primary-foreground,#FFFFFF)]"
             >
               {settings.buttonText}
             </button>
             <button
               type="button"
               onClick={handleReject}
-              className="mt-3 text-xs font-bold text-[#8A938D] underline underline-offset-4"
+              className="mt-3 text-xs font-bold text-[var(--sf-color-text-muted,#8A938D)] underline underline-offset-4"
             >
               لا، شكرًا
             </button>
@@ -281,11 +281,11 @@ export const SharkCodExitPopup = forwardRef<
           aria-label="لماذا تريد المغادرة؟"
           dir="rtl"
         >
-          <div className="animate-check-pop w-full max-w-md overflow-hidden rounded-[30px] border border-white/70 bg-white p-7 shadow-lift">
-            <h2 className="text-center text-xl font-black text-[var(--ink)]">
+          <div className="animate-check-pop w-full max-w-md overflow-hidden rounded-[30px] border border-white/70 bg-[var(--sf-color-surface,#FFFFFF)] p-7 shadow-lift">
+            <h2 className="text-center text-xl font-black text-[var(--sf-color-text,var(--ink))]">
               وش خلاك ما تكملش؟
             </h2>
-            <p className="mt-2 text-center text-xs text-[#8A938D]">
+            <p className="mt-2 text-center text-xs text-[var(--sf-color-text-muted,#8A938D)]">
               اختر السبب الأقرب — هذا يساعدنا في تحسين التجربة للجميع.
             </p>
             <div className="mt-5 space-y-2.5">
@@ -294,16 +294,16 @@ export const SharkCodExitPopup = forwardRef<
                   key={reason.value}
                   type="button"
                   onClick={() => handleSurveySubmit(reason.value)}
-                  className="btn-press flex w-full items-center gap-3 rounded-2xl border border-[#E7E9E2] bg-white px-4 py-3 text-right text-sm font-extrabold text-[#4A554F] shadow-soft transition:hover:border-[var(--brand)] hover:bg-[var(--brand-soft)]"
+                  className="btn-press flex w-full items-center gap-3 rounded-2xl border border-[var(--sf-color-border,#E7E9E2)] bg-[var(--sf-color-surface,#FFFFFF)] px-4 py-3 text-right text-sm font-extrabold text-[var(--sf-color-text-muted,#4A554F)] shadow-soft transition:hover:border-[var(--sf-color-primary,var(--brand))] hover:bg-[var(--sf-color-surface-muted,var(--brand-soft))]"
                 >
-                  <span className="grid size-6 shrink-0 place-items-center rounded-full bg-[var(--brand-soft)] text-[var(--brand)]">
+                  <span className="grid size-6 shrink-0 place-items-center rounded-full bg-[var(--sf-color-surface-muted,var(--brand-soft))] text-[var(--sf-color-primary-ink,var(--sf-color-primary,var(--brand)))]">
                     <span className="text-[10px] font-black">🔘</span>
                   </span>
                   {reason.label}
                 </button>
               ))}
             </div>
-            <p className="mt-4 text-center text-[11px] leading-6 text-[#9AA49E]">
+            <p className="mt-4 text-center text-[11px] leading-6 text-[var(--sf-color-text-muted,#9AA49E)]">
               🔥 بعدها المنصة تتعلم من آلاف العملاء. بعد شهر، التاجر يكتشف: 42%
               من abandonment سببه delivery price.
             </p>
@@ -314,7 +314,7 @@ export const SharkCodExitPopup = forwardRef<
                 setVisible(false);
                 onInteract?.();
               }}
-              className="mt-3 block w-full text-center text-xs font-bold text-[#8A938D] underline underline-offset-4"
+              className="mt-3 block w-full text-center text-xs font-bold text-[var(--sf-color-text-muted,#8A938D)] underline underline-offset-4"
             >
               إغلاق
             </button>

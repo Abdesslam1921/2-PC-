@@ -14,6 +14,10 @@ import ProductLanding from "./ProductLanding";
 const mocks = vi.hoisted(() => ({
   createOrder: vi.fn(),
   setLocation: vi.fn(),
+  publicConfig: null as null | {
+    templateKey: string;
+    config: { theme?: Record<string, unknown> };
+  },
 }));
 
 vi.mock("@/lib/trpc", () => ({
@@ -66,6 +70,14 @@ vi.mock("@/lib/trpc", () => ({
         useMutation: () => ({ mutate: vi.fn(), isPending: false, error: null }),
       },
     },
+    storefront: {
+      publicConfig: {
+        useQuery: () => ({
+          data: mocks.publicConfig,
+          isLoading: false,
+        }),
+      },
+    },
   },
 }));
 vi.mock("wouter", () => ({
@@ -74,7 +86,10 @@ vi.mock("wouter", () => ({
 }));
 
 describe("ProductLanding", () => {
-  beforeEach(() => vi.clearAllMocks());
+  beforeEach(() => {
+    vi.clearAllMocks();
+    mocks.publicConfig = null;
+  });
   afterEach(() => cleanup());
 
   it("submits the selected live variant through the direct COD form", async () => {
@@ -109,7 +124,8 @@ describe("ProductLanding", () => {
         });
       })
     );
-    render(<ProductLanding />);
+    const { container } = render(<ProductLanding />);
+    expect(container.querySelector("[data-sf-root]")).toBeNull();
     expect(screen.getByText("حقيبة عملية")).toBeTruthy();
     await waitFor(() =>
       expect(screen.getByRole("option", { name: /الجزائر/ })).toBeTruthy()
@@ -137,6 +153,27 @@ describe("ProductLanding", () => {
         address: "بئر مراد رايس",
         lines: [{ productId: 7, variantId: 11, quantity: 2 }],
       })
+    );
+  });
+
+  it("applies the published template theme tokens on the product page", () => {
+    mocks.publicConfig = {
+      templateKey: "bold",
+      config: { theme: {} },
+    };
+    const { container } = render(<ProductLanding />);
+    const root = container.querySelector("[data-sf-root]") as HTMLElement;
+    expect(root).toBeTruthy();
+    expect(root.getAttribute("data-sf-skin")).toBe("inner");
+    expect(root.style.getPropertyValue("--sf-color-primary")).toBe("#F5B13D");
+    expect(root.style.getPropertyValue("--sf-color-primary-foreground")).toBe(
+      "#0C2A26"
+    );
+    const submit = screen
+      .getAllByRole("button")
+      .find(button => button.getAttribute("type") === "submit")!;
+    expect(submit.className).toContain(
+      "text-[var(--sf-color-primary-foreground,#FFFFFF)]"
     );
   });
 });
