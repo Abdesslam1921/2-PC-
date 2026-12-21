@@ -139,3 +139,28 @@
    * from validated configuration; declaring none here avoids locking in an
    * unapproved look. */
 }
+
+/* Inner storefront pages (product / bundle / category / cart / checkout and
+ * their popups) inherit the selected template fonts from the shared root.
+ * Legacy pages never carry `data-sf-root`, so they keep Rubik untouched. */
+[data-sf-root][data-sf-skin="inner"] {
+  font-family: var(--sf-font-body, var(--font-sans));
+}
+
+[data-sf-root][data-sf-skin="inner"] :is(h1, h2, h3, h4) {
+  font-family: var(--sf-font-heading, var(--sf-font-body, var(--font-sans)));
+}
+
+[data-sf-root] .sf-product-ambient {
+  background-image:
+    radial-gradient(
+      circle at 88% 8%,
+      color-mix(in srgb, var(--sf-color-primary, #0b5b43) 9%, transparent),
+      transparent 30%
+    ),
+    radial-gradient(
+      circle at 6% 78%,
+      color-mix(in srgb, var(--sf-color-accent, #de7c2a) 10%, transparent),
+      transparent 28%
+    );
+}

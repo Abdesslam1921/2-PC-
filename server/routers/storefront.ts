@@ -20,11 +20,11 @@ import {
 import { evaluatePublishedSnapshots } from "../storefrontSnapshotHealth";
 import { logStorefrontNormalization } from "../storefrontNormalizationLog";
 import { isStorefrontVersionConflict } from "../storefrontConcurrency";
+import { invalidatePublicConfig } from "../storefrontPublicConfigCache";
 import {
-  getCachedPublicConfig,
-  invalidatePublicConfig,
-  setCachedPublicConfig,
-} from "../storefrontPublicConfigCache";
+  resolvePublicConfigForStore,
+  type PublicConfigPayload,
+} from "../storefrontPublic";
 import { storagePut } from "../storage";
 import { hasActiveBundle } from "../db";
 import {
@@ -40,17 +40,6 @@ import type { StorefrontNormalizationReport } from "../../shared/storefront/norm
 const TEMPLATE_DEFAULTS = TEMPLATE_DEFAULT_CONFIGS;
 
 type TemplateKey = (typeof STOREFRONT_TEMPLATE_KEYS)[number];
-
-type PublicConfigPayload = {
-  templateKey: string;
-  config: StorefrontConfig;
-  storeName: string;
-  versionNumber: number | null;
-  publishedAt: Date | string | null;
-  fallback: boolean;
-  fallbackReason: string | null;
-  latestVersionNumber: number | null;
-};
 
 /**
  * Seed config for a template.
@@ -206,63 +195,7 @@ export const storefrontRouter = router({
   /** Public: the live storefront reads the newest valid PUBLISHED config. */
   publicConfig: publicProcedure.query(async ({ ctx }) => {
     if (!ctx.store) return null;
-    const cached = getCachedPublicConfig<PublicConfigPayload>(ctx.store.id);
-    if (cached) return cached;
-    const versions = await listStorefrontVersionSnapshots(ctx.store.id);
-    // No published version at all → legacy coexistence (render the old store).
-    if (!versions.length) return null;
-
-    /**
-     * A corrupt or schema-invalid published snapshot must never take the live
-     * store down. Resolution order (read-only, nothing is written/deleted):
-     *   1. the newest valid version (after normalising old fields),
-     *   2. the newest EARLIER valid version (last good rollback),
-     *   3. only if no version is valid → the Modern default.
-     */
-    const {
-      config: validConfig,
-      servedVersion,
-      health,
-      normalization,
-    } = evaluatePublishedSnapshots(versions);
-    logStorefrontNormalization("publicConfig", ctx.store.id, normalization);
-    const servedFallback = !health.ok;
-    let config: StorefrontConfig;
-    if (validConfig) {
-      config = validConfig;
-    } else {
-      config = TEMPLATE_DEFAULTS.modern;
-    }
-    if (servedFallback) {
-      console.warn(
-        "[storefront] published snapshot corrupt/invalid — serving",
-        validConfig ? `last good v${servedVersion?.versionNumber}` : "Modern fallback",
-        ctx.store.id,
-        health.reason ?? ""
-      );
-    }
-
-    /**
-     * A bundle created AFTER the last publish must still surface its "الباقات"
-     * section. Inject it at read time (idempotent; the section renders nothing
-     * while no bundle is available), so the merchant is not forced to re-publish
-     * just to see newly created packs.
-     */
-    const resolved = (await hasActiveBundle(ctx.store.id))
-      ? ensureOffersSection(config)
-      : config;
-    const payload: PublicConfigPayload = {
-      templateKey: resolved.templateKey,
-      config: resolved,
-      storeName: ctx.store.name,
-      versionNumber: servedVersion?.versionNumber ?? health.latestVersionNumber,
-      publishedAt: servedVersion?.publishedAt ?? versions[0].publishedAt,
-      fallback: servedFallback,
-      fallbackReason: servedFallback ? health.reason : null,
-      latestVersionNumber: health.latestVersionNumber,
-    };
-    setCachedPublicConfig(ctx.store.id, payload);
-    return payload;
+    return resolvePublicConfigForStore(ctx.store);
   }),
 
   /** Owner: current draft + latest published + history. */

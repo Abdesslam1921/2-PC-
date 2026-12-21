@@ -3,6 +3,7 @@ import { RotateCcw } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { templateDefaultTokens } from "@/storefront/themeDefaults";
+import { applyThemeColorChange } from "@shared/storefront/themeResolve";
 import { ColorField } from "@/storefront/editor/ColorField";
 import type { StorefrontConfig } from "@shared/storefront/storefrontConfig";
 
@@ -271,7 +272,7 @@ export function ThemePanel({
   const patchTheme = (patch: Record<string, unknown>) =>
     onChange({ ...config, theme: { ...theme, ...patch } });
   const setColor = (token: string, value: string) =>
-    patchTheme({ colors: { ...colors, [token]: value } });
+    patchTheme({ colors: applyThemeColorChange(colors, token, value) });
   const setFont = (value: string) =>
     patchTheme({ fontFamilies: { ...fontFamilies, "--sf-font-heading": value } });
   const setToken = (group: string, token: string, value?: string) => {

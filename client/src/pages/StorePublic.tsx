@@ -1,6 +1,5 @@
 import { trpc } from "@/lib/trpc";
-import { buildStorefrontTokenOverrides } from "@shared/storefront/themeRuntime";
-import { templateDefaultTokens } from "@/storefront/themeDefaults";
+import { resolveStorefrontTokens } from "@shared/storefront/themeResolve";
 import { lazy, Suspense } from "react";
 import { Loader2 } from "lucide-react";
 import type { CSSProperties } from "react";
@@ -54,10 +53,10 @@ export default function StorePublic() {
   if (query.data) {
     const name = query.data.storeName || "المتجر";
     const themeStyle = {
-      ...templateDefaultTokens(query.data.config.templateKey),
-      ...buildStorefrontTokenOverrides(query.data.config.theme ?? {}),
-      // Applies the theme heading font; `revert-layer` keeps the template font
-      // unchanged when the merchant set no font token.
+      ...resolveStorefrontTokens(
+        query.data.config.templateKey,
+        query.data.config.theme ?? {}
+      ),
       fontFamily: "var(--sf-font-heading, revert-layer)",
     } as CSSProperties;
 

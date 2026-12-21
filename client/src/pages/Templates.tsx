@@ -10,8 +10,7 @@ import { ModernStorefront } from "@/storefront/ModernStorefront";
 import { MinimalStorefront } from "@/storefront/MinimalStorefront";
 import { BoldStorefront } from "@/storefront/BoldStorefront";
 import { BoutiqueStorefront } from "@/storefront/BoutiqueStorefront";
-import { templateDefaultTokens } from "@/storefront/themeDefaults";
-import { buildStorefrontTokenOverrides } from "@shared/storefront/themeRuntime";
+import { resolveStorefrontTokens } from "@shared/storefront/themeResolve";
 import type { StorefrontConfig } from "@shared/storefront/storefrontConfig";
 
 type TemplateKey = "modern" | "minimal" | "bold" | "boutique";
@@ -82,8 +81,7 @@ function LiveTemplatePreview({
   const themeStyle = useMemo(
     () =>
       ({
-        ...templateDefaultTokens(templateKey),
-        ...buildStorefrontTokenOverrides(config.theme ?? {}),
+        ...resolveStorefrontTokens(templateKey, config.theme ?? {}),
         fontFamily: "var(--sf-font-heading, revert-layer)",
       }) as CSSProperties,
     [templateKey, config]

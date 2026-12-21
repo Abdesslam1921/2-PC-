@@ -9,7 +9,10 @@ import { ModernStorefront } from "@/storefront/ModernStorefront";
 import { MinimalStorefront } from "@/storefront/MinimalStorefront";
 import { BoldStorefront } from "@/storefront/BoldStorefront";
 import { BoutiqueStorefront } from "@/storefront/BoutiqueStorefront";
-import { buildStorefrontTokenOverrides } from "@shared/storefront/themeRuntime";
+import {
+  applyThemeColorChange,
+  resolveStorefrontTokens,
+} from "@shared/storefront/themeResolve";
 import { validateStorefrontThemeConfig } from "@shared/storefront/themeSchema";
 import { templateDefaultTokens } from "@/storefront/themeDefaults";
 import type { StorefrontConfig } from "@shared/storefront/storefrontConfig";
@@ -149,8 +152,9 @@ export default function ThemeEditorPage() {
   const effective = (token: string) => colors[token] ?? defaults[token] ?? "#000000";
 
   const previewStyle = useMemo(
-    () => ({ ...defaults, ...buildStorefrontTokenOverrides(theme) }) as CSSProperties,
-    [defaults, theme]
+    () =>
+      resolveStorefrontTokens(templateKey, theme) as unknown as CSSProperties,
+    [templateKey, theme]
   );
 
   const patchTheme = (patch: Record<string, unknown>) => {
@@ -158,7 +162,7 @@ export default function ThemeEditorPage() {
     setDirty(true);
   };
   const setColor = (token: string, value: string) =>
-    patchTheme({ colors: { ...colors, [token]: value } });
+    patchTheme({ colors: applyThemeColorChange(colors, token, value) });
   const setRadius = (token: string, value: string) =>
     patchTheme({ radius: { ...radius, [token]: value } });
   const setFont = (value: string) =>

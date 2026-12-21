@@ -49,8 +49,7 @@ import { BoldStorefront } from "@/storefront/BoldStorefront";
 import { BoutiqueStorefront } from "@/storefront/BoutiqueStorefront";
 import { useDraftHistory } from "@/storefront/builder/useDraftHistory";
 import { BuilderSectionWrapper } from "@/storefront/builder/BuilderSectionWrapper";
-import { buildStorefrontTokenOverrides } from "@shared/storefront/themeRuntime";
-import { templateDefaultTokens } from "@/storefront/themeDefaults";
+import { resolveStorefrontTokens } from "@shared/storefront/themeResolve";
 import {
   ADDABLE_SECTION_TYPES,
   COMMON_STYLE_FIELDS,
@@ -424,8 +423,7 @@ export default function BuilderPage() {
       data-sf-root
       style={
         {
-          ...templateDefaultTokens(config.templateKey),
-          ...buildStorefrontTokenOverrides(config.theme ?? {}),
+          ...resolveStorefrontTokens(config.templateKey, config.theme ?? {}),
         } as CSSProperties
       }
       className={`overflow-hidden rounded-[18px] border border-[#e7e9e8] bg-white shadow-[0_24px_60px_-40px_rgba(12,42,38,0.5)] ${

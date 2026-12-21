@@ -18,9 +18,8 @@ import { ThemePanel } from "@/storefront/editor/ThemePanel";
 import { PublishedHealthBanner } from "@/storefront/editor/PublishedHealthBanner";
 import { useStoreDraft } from "@/storefront/editor/useStoreDraft";
 import { trpc } from "@/lib/trpc";
-import { buildStorefrontTokenOverrides } from "@shared/storefront/themeRuntime";
+import { resolveStorefrontTokens } from "@shared/storefront/themeResolve";
 import { templateDefaultSection } from "@shared/storefront/storefrontConfig";
-import { templateDefaultTokens } from "@/storefront/themeDefaults";
 
 type Rgb = { r: number; g: number; b: number; a: number };
 
@@ -182,8 +181,7 @@ export default function StoreEditorPage() {
   const previewStyle = useMemo(() => {
     if (!config) return {} as CSSProperties;
     return {
-      ...templateDefaultTokens(config.templateKey),
-      ...buildStorefrontTokenOverrides(config.theme ?? {}),
+      ...resolveStorefrontTokens(config.templateKey, config.theme ?? {}),
       fontFamily: "var(--sf-font-heading, revert-layer)",
     } as CSSProperties;
   }, [config]);

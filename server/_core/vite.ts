@@ -6,6 +6,7 @@ import path from "path";
 import { createServer as createViteServer } from "vite";
 import viteConfig from "../../vite.config";
 import { applySeoToHtml } from "../seoRoutes";
+import { applyStorefrontThemeToHtml } from "../storefrontThemeHtml";
 
 export async function setupVite(app: Express, server: Server) {
   const serverOptions = {
@@ -36,6 +37,12 @@ export async function setupVite(app: Express, server: Server) {
       // always reload the index.html file from disk incase it changes
       let template = await fs.promises.readFile(clientTemplate, "utf-8");
       template = await applySeoToHtml(req, template, res.locals.store ?? null);
+      template = await applyStorefrontThemeToHtml(
+        req,
+        template,
+        res.locals.store ?? null,
+        { nonce: res.locals.cspNonce }
+      );
       template = template.replace(
         `src="/src/main.tsx"`,
         `src="/src/main.tsx?v=${nanoid()}"`
@@ -88,7 +95,17 @@ export function serveStatic(app: Express) {
         path.resolve(distPath, "index.html"),
         "utf-8"
       );
-      const page = await applySeoToHtml(req, cachedHtml, res.locals.store ?? null);
+      const seoHtml = await applySeoToHtml(
+        req,
+        cachedHtml,
+        res.locals.store ?? null
+      );
+      const page = await applyStorefrontThemeToHtml(
+        req,
+        seoHtml,
+        res.locals.store ?? null,
+        { nonce: res.locals.cspNonce }
+      );
       // The HTML is per-store (title/canonical/OG): it must never be stored by
       // a shared cache unless the cache keys on Host.
       res.setHeader("Cache-Control", "no-store");
