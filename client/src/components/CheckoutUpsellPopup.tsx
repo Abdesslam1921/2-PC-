@@ -203,10 +203,10 @@ export function CheckoutUpsellPopup({
         </button>
 
         <div className="border-b border-[var(--sf-color-border,#EFEDE5)] bg-[linear-gradient(135deg,var(--sf-color-surface-muted,var(--brand-soft)),var(--sf-color-surface,#FBF6EC))] p-5 text-center">
-          <div className="mx-auto grid size-12 place-items-center rounded-2xl bg-[var(--sf-color-accent-soft,var(--warm-soft))] text-[var(--sf-color-primary-ink,var(--sf-color-accent,var(--warm)))]">
+          <div className="mx-auto grid size-12 place-items-center rounded-2xl bg-[var(--sf-color-accent-soft,var(--warm-soft))] text-[var(--sf-color-text,var(--sf-color-primary-ink,var(--sf-color-accent,var(--warm))))]">
             <Gift className="size-6" />
           </div>
-          <p className="mt-3 text-xs font-extrabold tracking-[.1em] text-[var(--sf-color-primary-ink,var(--sf-color-accent,var(--warm)))]">
+          <p className="mt-3 text-xs font-extrabold tracking-[.1em] text-[var(--sf-color-primary-ink,var(--sf-color-text,var(--warm)))]">
             ⏳ قبل تأكيد طلبك…
           </p>
         </div>
@@ -341,7 +341,7 @@ export function CheckoutUpsellPopup({
                         {formatPrice(offer.priceOverride, currency)}
                       </span>
                       {showSavings && (
-                        <span className="rounded-full bg-[var(--sf-color-accent-soft,var(--warm-soft))] px-2 py-0.5 text-[11px] font-extrabold text-[var(--sf-color-primary-ink,var(--sf-color-accent,var(--warm)))]">
+                        <span className="rounded-full bg-[var(--sf-color-accent-soft,var(--warm-soft))] px-2 py-0.5 text-[11px] font-extrabold text-[var(--sf-color-text,var(--sf-color-primary-ink,var(--sf-color-accent,var(--warm))))]">
                           خصم {formatPrice(offer.savings, currency)}
                         </span>
                       )}

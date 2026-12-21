@@ -743,7 +743,7 @@ export function DirectCodOrderForm({
           </div>
           {upsellLine && (
             <div className="mt-3 flex items-center gap-3 rounded-xl border border-[var(--sf-color-border,#E3EDE7)] bg-[var(--sf-color-accent-soft,var(--warm-soft))] px-3 py-2.5">
-              <div className="grid size-8 shrink-0 place-items-center rounded-lg bg-[var(--sf-color-accent-soft,var(--warm-soft))] text-[var(--sf-color-primary-ink,var(--sf-color-accent,var(--warm)))]">
+              <div className="grid size-8 shrink-0 place-items-center rounded-lg bg-[var(--sf-color-accent-soft,var(--warm-soft))] text-[var(--sf-color-text,var(--sf-color-primary-ink,var(--sf-color-accent,var(--warm))))]">
                 <Gift className="size-4" />
               </div>
               <div className="min-w-0">
@@ -978,7 +978,7 @@ export function DirectCodOrderForm({
         {offerTiers && offerTiers.length > 0 && (
           <div className="mt-5 rounded-2xl border border-[var(--sf-color-border,#F0E3CF)] bg-[var(--sf-color-accent-soft,var(--warm-soft))] p-4">
             <div className="flex items-center gap-2">
-              <BadgePercent className="size-5 text-[var(--sf-color-primary-ink,var(--sf-color-accent,var(--warm)))]" />
+              <BadgePercent className="size-5 text-[var(--sf-color-text,var(--sf-color-primary-ink,var(--sf-color-accent,var(--warm))))]" />
               <div>
                 <p className="text-sm font-extrabold text-[var(--sf-color-text,#3A352E)]">
                   وفّر أكثر
@@ -1032,13 +1032,13 @@ export function DirectCodOrderForm({
                             {money(tier.compareAtPrice)}
                           </span>
                         ) : null}
-                        <span className="text-[15px] font-extrabold text-[var(--sf-color-primary-ink,var(--sf-color-accent,var(--warm)))] [font-family:var(--sf-font-price,var(--font-sans))]">
+                        <span className="text-[15px] font-extrabold text-[var(--sf-color-text,var(--sf-color-primary-ink,var(--sf-color-accent,var(--warm))))] [font-family:var(--sf-font-price,var(--font-sans))]">
                           {money(tier.price)}
                         </span>
                       </span>
                       {tier.compareAtPrice != null &&
                       Number(tier.compareAtPrice) > Number(tier.price) ? (
-                        <span className="rounded-full bg-[var(--sf-color-accent-soft,#FDF1E3)] px-2 py-0.5 text-[10px] font-extrabold text-[var(--sf-color-primary-ink,var(--sf-color-accent,var(--warm)))]">
+                        <span className="rounded-full bg-[var(--sf-color-accent-soft,#FDF1E3)] px-2 py-0.5 text-[10px] font-extrabold text-[var(--sf-color-text,var(--sf-color-primary-ink,var(--sf-color-accent,var(--warm))))]">
                           وفّر{" "}
                           {money(
                             String(

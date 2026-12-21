@@ -240,7 +240,7 @@ export const SharkCodExitPopup = forwardRef<
             >
               <X className="size-4" />
             </button>
-            <div className="mx-auto grid size-14 place-items-center rounded-2xl bg-[var(--sf-color-accent-soft,var(--warm-soft))] text-[var(--sf-color-primary-ink,var(--sf-color-accent,var(--warm)))]">
+            <div className="mx-auto grid size-14 place-items-center rounded-2xl bg-[var(--sf-color-accent-soft,var(--warm-soft))] text-[var(--sf-color-text,var(--sf-color-primary-ink,var(--sf-color-accent,var(--warm))))]">
               <Gift className="size-7" />
             </div>
             <h2 className="mt-5 text-2xl font-black text-[var(--sf-color-text,var(--ink))]">
