@@ -85,3 +85,13 @@
 
 ### متبقٍ (7.2ب بعد الموافقة على اللقطات)
 - `/b/:slug`، `/store/category/:slug`، السلة (`CartView` + `StoreHeader/StoreFooter`)، `/store/checkout`، وربط الجذر المشترك بها، وتحديث اللقطات/التدقيق النهائي.
+
+### ملحق 7.2أ — لقطات الحالات التفاعلية + اختبارات المحرر (بانتظار الموافقة قبل 7.2ب)
+
+- لقطات حالات تفاعلية 390px لكل من Bold وBoutique والثيم الأحمر في `docs/previews/phase7-2a/states/`:
+  - `cod-validation` (خطأ تحقق خادمي حقيقي في نموذج COD مع رسالة الخطأ)، `upsell`، `exit`، `thankyou`، `chat`، `digital`.
+  - كل اللقطات WebP ≤ 20KB، وخالية من شريط المعاينة التطويري.
+- تدقيق تباين آلي جديد على كل الحالات (18 حالة): **0 مخالفات** (`states/audit.json`).
+- إصلاحات تباين ناتجة: نصوص/أيقونات فوق `accent-soft` تستعمل `--sf-color-text` (Bold `#8A6100` كان 2.96 على `#F5B13D`)، وتسمية نافذة الـupsell على التدرج الفاتح تستعمل `primary-ink → text`.
+- اختبار `ThemePanel.ui.test.tsx` (3): تغيير الأساسي يشتق hover، hover اليدوي يبقى، واسترجاع ثيم محفوظ قبل 7.2 به hover صريح لا يغيّره.
+- متاجر `probe72s-*` حُذفت بالكامل (`stores=0, users=0, versions=0, products=0, orders=0, shark=0`) ولم يُلمس `store-1`.

@@ -1,0 +1,272 @@
+[
+  {
+    "probe": "bold",
+    "state": "cod-validation",
+    "dialogLabel": "الكمية المطلوبة من «محفظة جلدية صغيرة — إضافة مثالية» غير متوفرة حاليًا.",
+    "file": "docs\\previews\\phase7-2a\\states\\bold-cod-validation.webp",
+    "bytes": 19938,
+    "checked": 84,
+    "violations": 0,
+    "issues": [],
+    "tokens": {
+      "primary": "#F5B13D",
+      "hover": "#E0A22F",
+      "foreground": "#0C2A26"
+    }
+  },
+  {
+    "probe": "bold",
+    "state": "upsell",
+    "dialogLabel": "عرض إضافي قبل تأكيد الطلب",
+    "file": "docs\\previews\\phase7-2a\\states\\bold-upsell.webp",
+    "bytes": 15270,
+    "checked": 99,
+    "violations": 0,
+    "issues": [],
+    "tokens": {
+      "primary": "#F5B13D",
+      "hover": "#E0A22F",
+      "foreground": "#0C2A26"
+    }
+  },
+  {
+    "probe": "bold",
+    "state": "exit",
+    "dialogLabel": "قبل خروجك",
+    "file": "docs\\previews\\phase7-2a\\states\\bold-exit.webp",
+    "bytes": 9140,
+    "checked": 88,
+    "violations": 0,
+    "issues": [],
+    "tokens": {
+      "primary": "#F5B13D",
+      "hover": "#E0A22F",
+      "foreground": "#0C2A26"
+    }
+  },
+  {
+    "probe": "bold",
+    "state": "thankyou",
+    "dialogLabel": "تم استلام طلبك",
+    "file": "docs\\previews\\phase7-2a\\states\\bold-thankyou.webp",
+    "bytes": 12022,
+    "checked": 74,
+    "violations": 0,
+    "issues": [],
+    "tokens": {
+      "primary": "#F5B13D",
+      "hover": "#E0A22F",
+      "foreground": "#0C2A26"
+    }
+  },
+  {
+    "probe": "bold",
+    "state": "chat",
+    "dialogLabel": "chat-open",
+    "file": "docs\\previews\\phase7-2a\\states\\bold-chat.webp",
+    "bytes": 11564,
+    "checked": 86,
+    "violations": 0,
+    "issues": [],
+    "tokens": {
+      "primary": "#F5B13D",
+      "hover": "#E0A22F",
+      "foreground": "#0C2A26"
+    }
+  },
+  {
+    "probe": "bold",
+    "state": "digital",
+    "dialogLabel": "digital-form",
+    "file": "docs\\previews\\phase7-2a\\states\\bold-digital.webp",
+    "bytes": 16798,
+    "checked": 66,
+    "violations": 0,
+    "issues": [],
+    "tokens": {
+      "primary": "#F5B13D",
+      "hover": "#E0A22F",
+      "foreground": "#0C2A26"
+    }
+  },
+  {
+    "probe": "boutique",
+    "state": "cod-validation",
+    "dialogLabel": "الكمية المطلوبة من «محفظة جلدية صغيرة — إضافة مثالية» غير متوفرة حاليًا.",
+    "file": "docs\\previews\\phase7-2a\\states\\boutique-cod-validation.webp",
+    "bytes": 18374,
+    "checked": 83,
+    "violations": 0,
+    "issues": [],
+    "tokens": {
+      "primary": "#2B211A",
+      "hover": "#1F1813",
+      "foreground": "#FFFFFF"
+    }
+  },
+  {
+    "probe": "boutique",
+    "state": "upsell",
+    "dialogLabel": "عرض إضافي قبل تأكيد الطلب",
+    "file": "docs\\previews\\phase7-2a\\states\\boutique-upsell.webp",
+    "bytes": 14066,
+    "checked": 99,
+    "violations": 0,
+    "issues": [],
+    "tokens": {
+      "primary": "#2B211A",
+      "hover": "#1F1813",
+      "foreground": "#FFFFFF"
+    }
+  },
+  {
+    "probe": "boutique",
+    "state": "exit",
+    "dialogLabel": "قبل خروجك",
+    "file": "docs\\previews\\phase7-2a\\states\\boutique-exit.webp",
+    "bytes": 8854,
+    "checked": 88,
+    "violations": 0,
+    "issues": [],
+    "tokens": {
+      "primary": "#2B211A",
+      "hover": "#1F1813",
+      "foreground": "#FFFFFF"
+    }
+  },
+  {
+    "probe": "boutique",
+    "state": "thankyou",
+    "dialogLabel": "تم استلام طلبك",
+    "file": "docs\\previews\\phase7-2a\\states\\boutique-thankyou.webp",
+    "bytes": 10966,
+    "checked": 74,
+    "violations": 0,
+    "issues": [],
+    "tokens": {
+      "primary": "#2B211A",
+      "hover": "#1F1813",
+      "foreground": "#FFFFFF"
+    }
+  },
+  {
+    "probe": "boutique",
+    "state": "chat",
+    "dialogLabel": "chat-open",
+    "file": "docs\\previews\\phase7-2a\\states\\boutique-chat.webp",
+    "bytes": 10664,
+    "checked": 86,
+    "violations": 0,
+    "issues": [],
+    "tokens": {
+      "primary": "#2B211A",
+      "hover": "#1F1813",
+      "foreground": "#FFFFFF"
+    }
+  },
+  {
+    "probe": "boutique",
+    "state": "digital",
+    "dialogLabel": "digital-form",
+    "file": "docs\\previews\\phase7-2a\\states\\boutique-digital.webp",
+    "bytes": 15606,
+    "checked": 66,
+    "violations": 0,
+    "issues": [],
+    "tokens": {
+      "primary": "#2B211A",
+      "hover": "#1F1813",
+      "foreground": "#FFFFFF"
+    }
+  },
+  {
+    "probe": "red",
+    "state": "cod-validation",
+    "dialogLabel": "الكمية المطلوبة من «محفظة جلدية صغيرة — إضافة مثالية» غير متوفرة حاليًا.",
+    "file": "docs\\previews\\phase7-2a\\states\\red-cod-validation.webp",
+    "bytes": 19102,
+    "checked": 83,
+    "violations": 0,
+    "issues": [],
+    "tokens": {
+      "primary": "#C81E1E",
+      "hover": "#A01818",
+      "foreground": "#FFFFFF"
+    }
+  },
+  {
+    "probe": "red",
+    "state": "upsell",
+    "dialogLabel": "عرض إضافي قبل تأكيد الطلب",
+    "file": "docs\\previews\\phase7-2a\\states\\red-upsell.webp",
+    "bytes": 14064,
+    "checked": 99,
+    "violations": 0,
+    "issues": [],
+    "tokens": {
+      "primary": "#C81E1E",
+      "hover": "#A01818",
+      "foreground": "#FFFFFF"
+    }
+  },
+  {
+    "probe": "red",
+    "state": "exit",
+    "dialogLabel": "قبل خروجك",
+    "file": "docs\\previews\\phase7-2a\\states\\red-exit.webp",
+    "bytes": 9476,
+    "checked": 88,
+    "violations": 0,
+    "issues": [],
+    "tokens": {
+      "primary": "#C81E1E",
+      "hover": "#A01818",
+      "foreground": "#FFFFFF"
+    }
+  },
+  {
+    "probe": "red",
+    "state": "thankyou",
+    "dialogLabel": "تم استلام طلبك",
+    "file": "docs\\previews\\phase7-2a\\states\\red-thankyou.webp",
+    "bytes": 11952,
+    "checked": 74,
+    "violations": 0,
+    "issues": [],
+    "tokens": {
+      "primary": "#C81E1E",
+      "hover": "#A01818",
+      "foreground": "#FFFFFF"
+    }
+  },
+  {
+    "probe": "red",
+    "state": "chat",
+    "dialogLabel": "chat-open",
+    "file": "docs\\previews\\phase7-2a\\states\\red-chat.webp",
+    "bytes": 11676,
+    "checked": 86,
+    "violations": 0,
+    "issues": [],
+    "tokens": {
+      "primary": "#C81E1E",
+      "hover": "#A01818",
+      "foreground": "#FFFFFF"
+    }
+  },
+  {
+    "probe": "red",
+    "state": "digital",
+    "dialogLabel": "digital-form",
+    "file": "docs\\previews\\phase7-2a\\states\\red-digital.webp",
+    "bytes": 15926,
+    "checked": 66,
+    "violations": 0,
+    "issues": [],
+    "tokens": {
+      "primary": "#C81E1E",
+      "hover": "#A01818",
+      "foreground": "#FFFFFF"
+    }
+  }
+]
