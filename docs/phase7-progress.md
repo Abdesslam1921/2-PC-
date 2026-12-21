@@ -7,7 +7,7 @@
 | البند | العنوان | الحالة |
 |---|---|---|
 | 7.1 | فصل المفاتيح (`JWT_SECRET` للجلسات · `SECRETS_ENCRYPTION_KEY` للتشفير · `MEDIA_SIGNING_KEY` لتوقيع `/api/media`) + نسخ v1/v2 + سكربت إعادة تشفير + حارس إنتاج | **مكتمل** |
-| 7.2 | ثيم الصفحات الداخلية (منتج/باقة/فئة/سلة/دفع/شكر) | لم يبدأ |
+| 7.2 | ثيم الصفحات الداخلية (منتج/باقة/فئة/سلة/دفع/شكر) | 7.2أ مكتمل — بانتظار الموافقة (الباقي 7.2ب) |
 | 7.3 | خط أنابيب الصور (ضغط + WebP/AVIF + أحجام + `srcset/sizes`) | لم يبدأ |
 | 7.4 | outbox إجراءات Call Center + إشعارات المعيَّن فقط | لم يبدأ |
 | 7.5 | الجداول المتبقية (المنتجات ← ProShip ← بقية اللوحة) عبر `ResponsiveView` | لم يبدأ |
@@ -58,3 +58,30 @@
 3. الاحتفاظ بـ`SECRETS_ENCRYPTION_KEY` و`MEDIA_SIGNING_KEY` في مدير أسرار الإنتاج ونسخته الاحتياطية منفصلًا عن قاعدة البيانات؛ فقدان مفتاح التشفير بعد apply يفقد القدرة على فك v2.
    - **تدوير `SECRETS_ENCRYPTION_KEY` مستقبلًا:** يحتاج خانة إصدار `v3` مع مفتاحين متزامنين للقراءة أثناء الترحيل (المفتاح القديم + الجديد) ثم إعادة تشفير ثم إسقاط القديم؛ هذا التصميم **غير مصمم/غير منفّذ بعد** ولا يُدوَّر المفتاح الحالي بدونه.
 4. لا migration جديدة في هذا البند (لم يُنشأ أي ملف هجرة).
+
+## سجل 7.2أ — ثيم المتجر على تدفق صفحة المنتج (مكتمل، بانتظار الموافقة)
+
+### الأساس المشترك
+- `shared/storefront/themeDefaults.ts` (نقل القيم الافتراضية + إضافة `--sf-font-heading/body/price` = Rubik لكل القوالب الأربعة؛ الخط الفعلي للرئيسية كان Rubik موروثاً والاختلاف في الأوزان فقط).
+- `shared/storefront/themeResolve.ts`: حل موحد للتوكنات (`templateDefaultTokens` ثم `buildStorefrontTokenOverrides`) + اشتقاق `--sf-color-primary-hover` (20% نحو الأسود) و`--sf-color-primary-foreground` (أسود/أبيض حسب luminosity) عند تخصيص الأساسي دون explicit override + `applyThemeColorChange` لمحرر الثيم (تحديث hover تلقائياً ويحترم hover اليدوي) + مولّد CSS آمن.
+- استعمال الحل الموحد في `StorePublic` و`StoreEditorPage` و`Templates` و`BuilderPage` و`ThemeEditorPage` و`ThemePanel` (لا تغيير في منطق المحرر غير اشتقاق hover).
+- `StorefrontThemeRoot` (`data-sf-root` + `data-sf-skin="inner"`) + قاعدة خطوط داخلية في `storefront.tokens.css`؛ Legacy لا يحصل على `data-sf-root` ولا حقن.
+- `server/storefrontPublic.ts`: استخراج حل `publicConfig` المشترك (نفس fallback/الكاش/tenant isolation).
+- `server/storefrontThemeHtml.ts`: حقن `<style id="sf-theme-tokens">` + `<meta name="sf-theme-active">` في `<head>` لمسارات المتجر العامة فقط (وليس الداشبورد/المحرر)، بقيم مُتحقق منها، مع دعم nonce جاهز لـCSP، idempotent، fallback آمن عند الخطأ؛ يستخدم نفس الكاش المُبطَل عند publish/rollback/template_select.
+
+### تدفق صفحة المنتج (7.2أ)
+- تحويل الألوان في: `ProductLanding`، `DirectCodOrderForm`، `DigitalOrderForm`، `ContactBar`، `MessageOrderWidget`، `SharkCodExitPopup`، `CheckoutUpsellPopup`، `ThankYouPopup`، `FloatingChatbot`، `BrandLockup` إلى توكنات `--sf-*` مع fallback مطابق للقيمة القديمة. نجاح/خطر/overlay بقيت دلالية ثابتة. ألوان WhatsApp/الشارات الدلالية بقيت ثابتة.
+- نص الأزرار فوق الأساسي = `--sf-color-primary-foreground`؛ نص/أيقونات الأساسي فوق الأسطح الفاتحة تستعمل `primary-ink` (Bold #8A6100) ثم primary.
+- خطوط: body = `--sf-font-body`، العناوين = `--sf-font-heading`، الأسعار = `--sf-font-price` (كلها fallback Rubik).
+- لا تغيير على منطق الأسعار/الطلبات/المخزون ولا migration ولا لمس صفحات الداشبورد/المحرر سوى اشتقاق hover.
+
+### التحقق
+- `pnpm check`: 0 أخطاء.
+- `pnpm test`: 102 ملف ناجح · 4 متخطى؛ 709 اختبار ناجح · 5 متخطى.
+- اختبارات جديدة: `themeResolve.test.ts` (8)، `server/storefrontThemeHtml.test.ts` (10)، `StorefrontThemeRoot.ui.test.tsx` (3) + تحديث `ProductLanding.ui.test.tsx`.
+- تدقيق تباين آلي على صفحة المنتج المرسومة كاملة (390/1440): 0 مخالفات للقوالب الأربعة + ثيم أحمر مخصص (#C81E1E يشتق hover #A01818 وforeground #FFFFFF)؛ Legacy بلا `data-sf-root` وبلا حقن وبنفس 20 ملاحظة baseline (بلا تغيير).
+- لقطات قبل/بعد WebP (< 92KB لكل لقطة) في `docs/previews/phase7-2a/` مع ملخص في `audit-summary.json`؛ متاجر `probe72a-*` حُذفت والتأكد 0 بقايا؛ لم يُلمس `store-1`.
+- سكربتات حية: `public-payload-check` 11/11، `storefront-versions-check` 12/12، `seo-check` 9/9. فحص HTML حي: متجر منشور فيه style/meta، Legacy بلا شيء، والأحمر يحمل hover/foreground المشتقين.
+
+### متبقٍ (7.2ب بعد الموافقة على اللقطات)
+- `/b/:slug`، `/store/category/:slug`، السلة (`CartView` + `StoreHeader/StoreFooter`)، `/store/checkout`، وربط الجذر المشترك بها، وتحديث اللقطات/التدقيق النهائي.

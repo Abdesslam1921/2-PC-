@@ -1,0 +1,284 @@
+{
+  "generatedAt": "2026-12-21T11:17:50.849Z",
+  "method": "Headless Chrome, full rendered product page, visible text/background pairs, WCAG AA (4.5 normal, 3.0 large)",
+  "widths": [
+    390,
+    1440
+  ],
+  "templates": [
+    "modern",
+    "minimal",
+    "bold",
+    "boutique",
+    "red-custom(#C81E1E)",
+    "legacy"
+  ],
+  "after": [
+    {
+      "name": "modern",
+      "width": 390,
+      "checked": 82,
+      "violations": 0,
+      "sfRoot": true,
+      "primary": "#0F766E",
+      "hover": "#0B5D57",
+      "foreground": "#FFFFFF",
+      "screenshotBytes": 77072
+    },
+    {
+      "name": "modern",
+      "width": 1440,
+      "checked": 81,
+      "violations": 0,
+      "sfRoot": true,
+      "primary": "#0F766E",
+      "hover": "#0B5D57",
+      "foreground": "#FFFFFF",
+      "screenshotBytes": 81964
+    },
+    {
+      "name": "minimal",
+      "width": 390,
+      "checked": 82,
+      "violations": 0,
+      "sfRoot": true,
+      "primary": "#0F766E",
+      "hover": "#0B5D57",
+      "foreground": "#FFFFFF",
+      "screenshotBytes": 76036
+    },
+    {
+      "name": "minimal",
+      "width": 1440,
+      "checked": 81,
+      "violations": 0,
+      "sfRoot": true,
+      "primary": "#0F766E",
+      "hover": "#0B5D57",
+      "foreground": "#FFFFFF",
+      "screenshotBytes": 81274
+    },
+    {
+      "name": "bold",
+      "width": 390,
+      "checked": 82,
+      "violations": 0,
+      "sfRoot": true,
+      "primary": "#F5B13D",
+      "hover": "#E0A22F",
+      "foreground": "#0C2A26",
+      "screenshotBytes": 85142
+    },
+    {
+      "name": "bold",
+      "width": 1440,
+      "checked": 81,
+      "violations": 0,
+      "sfRoot": true,
+      "primary": "#F5B13D",
+      "hover": "#E0A22F",
+      "foreground": "#0C2A26",
+      "screenshotBytes": 91404
+    },
+    {
+      "name": "boutique",
+      "width": 390,
+      "checked": 82,
+      "violations": 0,
+      "sfRoot": true,
+      "primary": "#2B211A",
+      "hover": "#1F1813",
+      "foreground": "#FFFFFF",
+      "screenshotBytes": 76738
+    },
+    {
+      "name": "boutique",
+      "width": 1440,
+      "checked": 81,
+      "violations": 0,
+      "sfRoot": true,
+      "primary": "#2B211A",
+      "hover": "#1F1813",
+      "foreground": "#FFFFFF",
+      "screenshotBytes": 82566
+    },
+    {
+      "name": "red",
+      "width": 390,
+      "checked": 82,
+      "violations": 0,
+      "sfRoot": true,
+      "primary": "#C81E1E",
+      "hover": "#A01818",
+      "foreground": "#FFFFFF",
+      "screenshotBytes": 79336
+    },
+    {
+      "name": "red",
+      "width": 1440,
+      "checked": 81,
+      "violations": 0,
+      "sfRoot": true,
+      "primary": "#C81E1E",
+      "hover": "#A01818",
+      "foreground": "#FFFFFF",
+      "screenshotBytes": 84674
+    },
+    {
+      "name": "legacy",
+      "width": 390,
+      "checked": 82,
+      "violations": 20,
+      "sfRoot": false,
+      "primary": null,
+      "hover": null,
+      "foreground": null,
+      "screenshotBytes": 74340
+    },
+    {
+      "name": "legacy",
+      "width": 1440,
+      "checked": 81,
+      "violations": 20,
+      "sfRoot": false,
+      "primary": null,
+      "hover": null,
+      "foreground": null,
+      "screenshotBytes": 79956
+    }
+  ],
+  "before": [
+    {
+      "name": "modern",
+      "width": 390,
+      "checked": 82,
+      "violations": 20,
+      "sfRoot": false,
+      "primary": null,
+      "hover": null,
+      "foreground": null,
+      "screenshotBytes": 74478
+    },
+    {
+      "name": "modern",
+      "width": 1440,
+      "checked": 81,
+      "violations": 20,
+      "sfRoot": false,
+      "primary": null,
+      "hover": null,
+      "foreground": null,
+      "screenshotBytes": 79968
+    },
+    {
+      "name": "minimal",
+      "width": 390,
+      "checked": 82,
+      "violations": 20,
+      "sfRoot": false,
+      "primary": null,
+      "hover": null,
+      "foreground": null,
+      "screenshotBytes": 74606
+    },
+    {
+      "name": "minimal",
+      "width": 1440,
+      "checked": 81,
+      "violations": 20,
+      "sfRoot": false,
+      "primary": null,
+      "hover": null,
+      "foreground": null,
+      "screenshotBytes": 80234
+    },
+    {
+      "name": "bold",
+      "width": 390,
+      "checked": 82,
+      "violations": 20,
+      "sfRoot": false,
+      "primary": null,
+      "hover": null,
+      "foreground": null,
+      "screenshotBytes": 75256
+    },
+    {
+      "name": "bold",
+      "width": 1440,
+      "checked": 81,
+      "violations": 20,
+      "sfRoot": false,
+      "primary": null,
+      "hover": null,
+      "foreground": null,
+      "screenshotBytes": 81430
+    },
+    {
+      "name": "boutique",
+      "width": 390,
+      "checked": 82,
+      "violations": 20,
+      "sfRoot": false,
+      "primary": null,
+      "hover": null,
+      "foreground": null,
+      "screenshotBytes": 74630
+    },
+    {
+      "name": "boutique",
+      "width": 1440,
+      "checked": 81,
+      "violations": 20,
+      "sfRoot": false,
+      "primary": null,
+      "hover": null,
+      "foreground": null,
+      "screenshotBytes": 80754
+    },
+    {
+      "name": "red",
+      "width": 390,
+      "checked": 82,
+      "violations": 20,
+      "sfRoot": false,
+      "primary": null,
+      "hover": null,
+      "foreground": null,
+      "screenshotBytes": 74830
+    },
+    {
+      "name": "red",
+      "width": 1440,
+      "checked": 81,
+      "violations": 20,
+      "sfRoot": false,
+      "primary": null,
+      "hover": null,
+      "foreground": null,
+      "screenshotBytes": 80644
+    },
+    {
+      "name": "legacy",
+      "width": 390,
+      "checked": 82,
+      "violations": 20,
+      "sfRoot": false,
+      "primary": null,
+      "hover": null,
+      "foreground": null,
+      "screenshotBytes": 74344
+    },
+    {
+      "name": "legacy",
+      "width": 1440,
+      "checked": 81,
+      "violations": 20,
+      "sfRoot": false,
+      "primary": null,
+      "hover": null,
+      "foreground": null,
+      "screenshotBytes": 79970
+    }
+  ]
+}
