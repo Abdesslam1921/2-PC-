@@ -3,6 +3,7 @@ import type { Request } from "express";
 import { and, asc, eq } from "drizzle-orm";
 import { stores, type Store } from "../../drizzle/schema";
 import { getDb } from "../db";
+import { createStoreWithDefaultStorefront } from "../storeCreation";
 
 export const ACTIVE_STORE_COOKIE = "active_store_id";
 
@@ -85,23 +86,13 @@ export async function createDefaultStoreForOwner(
     .limit(1);
   if (dup)
     slug = `${slug}-${ownerId}-${Math.random().toString(36).slice(2, 8)}`;
-  const [created] = await db
-    .insert(stores)
-    .values({
-      ownerId,
-      name: name || "متجري",
-      slug,
-      language: "dz-ar",
-      isActive: true,
-    });
-  const id = Number(created?.insertId);
-  if (!id) return null;
-  const [store] = await db
-    .select()
-    .from(stores)
-    .where(eq(stores.id, id))
-    .limit(1);
-  return store ?? null;
+  return createStoreWithDefaultStorefront({
+    ownerId,
+    name: name || "متجري",
+    slug,
+    language: "dz-ar",
+    isActive: true,
+  });
 }
 
 export async function getActiveStoreForUser(

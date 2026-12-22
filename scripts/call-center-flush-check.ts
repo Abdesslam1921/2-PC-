@@ -37,6 +37,9 @@ process.env.DATABASE_URL = process.env.DATABASE_URL || url;
 
 const { createCodOrder } = await import("../server/db");
 const { appRouter } = await import("../server/routers");
+const { createStoreWithDefaultStorefront } = await import(
+  "../server/storeCreation"
+);
 
 const PROBE_PREFIX = "probesccflush-";
 const RUN_ID = `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
@@ -107,13 +110,14 @@ try {
     [PROBE_OPEN_ID, PROBE_EMAIL]
   );
   probeOwnerId = Number(ownerRes.insertId);
-  const storeRes = await q(
-    connA,
-    `INSERT INTO stores (ownerId, name, slug, language, isActive)
-     VALUES (?, 'CallCenter Flush Probe Store', ?, 'dz-ar', 1)`,
-    [probeOwnerId, PROBE_SLUG]
-  );
-  probeStoreId = Number(storeRes.insertId);
+  const storeRow = await createStoreWithDefaultStorefront({
+    ownerId: probeOwnerId,
+    name: "CallCenter Flush Probe Store",
+    slug: PROBE_SLUG,
+    language: "dz-ar",
+    isActive: true,
+  });
+  probeStoreId = storeRow.id;
   check(
     "probe store is dedicated (never a real store)",
     await isProbeStore(),
@@ -320,6 +324,15 @@ try {
       probeStoreId,
     ]);
     await q(connA, "DELETE FROM call_center_settings WHERE storeId = ?", [
+      probeStoreId,
+    ]);
+    await q(connA, "DELETE FROM storefront_audit_logs WHERE storeId = ?", [
+      probeStoreId,
+    ]);
+    await q(connA, "DELETE FROM storefront_versions WHERE storeId = ?", [
+      probeStoreId,
+    ]);
+    await q(connA, "DELETE FROM storefront_drafts WHERE storeId = ?", [
       probeStoreId,
     ]);
     await q(connA, "DELETE FROM stores WHERE id = ? AND slug = ?", [

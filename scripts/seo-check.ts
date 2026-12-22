@@ -15,6 +15,7 @@ import { createConnection } from "mysql2/promise";
 import express from "express";
 import { applySeoToHtml, registerSeoRoutes } from "../server/seoRoutes";
 import { publicOriginForStore } from "../server/publicOrigin";
+import { createStoreWithDefaultStorefront } from "../server/storeCreation";
 
 const ROOT = process.cwd();
 const env = fs.readFileSync(path.join(ROOT, ".env"), "utf8");
@@ -87,12 +88,14 @@ try {
     [OWNER_OPEN_ID, OWNER_EMAIL]
   );
   ownerId = Number(ownerRes.insertId);
-  const storeRes = await q(
-    `INSERT INTO stores (ownerId, name, slug, language, isActive)
-     VALUES (?, 'متجر SEO التجريبي', ?, 'dz-ar', 1)`,
-    [ownerId, STORE_SLUG]
-  );
-  storeId = Number(storeRes.insertId);
+  const storeRow = await createStoreWithDefaultStorefront({
+    ownerId,
+    name: "متجر SEO التجريبي",
+    slug: STORE_SLUG,
+    language: "dz-ar",
+    isActive: true,
+  });
+  storeId = storeRow.id;
   const productRes = await q(
     `INSERT INTO store_products
        (ownerId, storeId, title, description, status, price, currency,
@@ -229,6 +232,9 @@ try {
       ]);
       await q("DELETE FROM offers WHERE storeId = ?", [storeId]);
       await q("DELETE FROM store_products WHERE storeId = ?", [storeId]);
+      await q("DELETE FROM storefront_audit_logs WHERE storeId = ?", [storeId]);
+      await q("DELETE FROM storefront_versions WHERE storeId = ?", [storeId]);
+      await q("DELETE FROM storefront_drafts WHERE storeId = ?", [storeId]);
       await q("DELETE FROM stores WHERE id = ? AND slug = ?", [
         storeId,
         STORE_SLUG,
@@ -241,9 +247,11 @@ try {
         `SELECT
            (SELECT COUNT(*) FROM store_products WHERE storeId = ?) products,
            (SELECT COUNT(*) FROM store_product_images WHERE id = ?) images,
+           (SELECT COUNT(*) FROM storefront_versions WHERE storeId = ?) versions,
+           (SELECT COUNT(*) FROM storefront_drafts WHERE storeId = ?) drafts,
            (SELECT COUNT(*) FROM stores WHERE id = ?) stores,
            (SELECT COUNT(*) FROM users WHERE id = ?) users`,
-        [storeId, imageId ?? 0, storeId, ownerId]
+        [storeId, imageId ?? 0, storeId, storeId, storeId, ownerId]
       );
       check(
         "zero probe SEO rows remain",

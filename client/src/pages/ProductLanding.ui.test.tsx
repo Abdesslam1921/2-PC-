@@ -18,7 +18,33 @@ const mocks = vi.hoisted(() => ({
     templateKey: string;
     config: { theme?: Record<string, unknown> };
   },
+  product: null as null | Record<string, unknown>,
 }));
+
+const sampleProduct = {
+  id: 7,
+  title: "حقيبة عملية",
+  description: "حقيبة يومية",
+  productType: "إكسسوارات",
+  collectionName: null,
+  price: "4200.00",
+  compareAtPrice: "5100.00",
+  inventory: 4,
+  trackInventory: true,
+  continueSelling: false,
+  images: [{ id: 1, url: "/bag.jpg", altText: "حقيبة عملية" }],
+  variants: [
+    {
+      id: 11,
+      color: "أسود",
+      size: "متوسط",
+      price: "4200.00",
+      compareAtPrice: "5100.00",
+      stock: 4,
+      available: true,
+    },
+  ],
+};
 
 vi.mock("@/lib/trpc", () => ({
   trpc: {
@@ -26,30 +52,7 @@ vi.mock("@/lib/trpc", () => ({
       publicGet: {
         useQuery: () => ({
           isLoading: false,
-          data: {
-            id: 7,
-            title: "حقيبة عملية",
-            description: "حقيبة يومية",
-            productType: "إكسسوارات",
-            collectionName: null,
-            price: "4200.00",
-            compareAtPrice: "5100.00",
-            inventory: 4,
-            trackInventory: true,
-            continueSelling: false,
-            images: [{ id: 1, url: "/bag.jpg", altText: "حقيبة عملية" }],
-            variants: [
-              {
-                id: 11,
-                color: "أسود",
-                size: "متوسط",
-                price: "4200.00",
-                compareAtPrice: "5100.00",
-                stock: 4,
-                available: true,
-              },
-            ],
-          },
+          data: mocks.product,
         }),
       },
     },
@@ -89,6 +92,7 @@ describe("ProductLanding", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     mocks.publicConfig = null;
+    mocks.product = sampleProduct;
   });
   afterEach(() => cleanup());
 
@@ -154,6 +158,15 @@ describe("ProductLanding", () => {
         lines: [{ productId: 7, variantId: 11, quantity: 2 }],
       })
     );
+  });
+
+  it("shows the not-available empty state when the product does not exist", () => {
+    mocks.product = null;
+    render(<ProductLanding />);
+    expect(screen.getByText("هذا المنتج لم يعد متاحًا")).toBeTruthy();
+    expect(
+      screen.getByText("ربما حُذف من الكتالوج أو توقف بيعه. تصفح بقية منتجات المتجر.")
+    ).toBeTruthy();
   });
 
   it("applies the published template theme tokens on the product page", () => {

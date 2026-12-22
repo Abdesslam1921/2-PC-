@@ -8,6 +8,7 @@ import {
   stores,
 } from "../../drizzle/schema";
 import { getDb } from "../db";
+import { createStoreWithDefaultStorefront } from "../storeCreation";
 import { verifyPassword } from "../_core/auth";
 import { getSessionCookieOptions } from "../_core/cookies";
 import { invokeLLM } from "../_core/llm";
@@ -74,37 +75,25 @@ export const storesRouter = router({
           message: "هذا الرابط مستخدم بالفعل.",
         });
 
-      const [created] = await db.insert(stores).values({
-        ownerId: ctx.user.id,
-        name: input.name.trim(),
-        slug: input.slug,
-        language: input.language,
-        templateId: input.templateId ?? null,
-        aiStyleConfig: input.aiStyleConfig
-          ? JSON.stringify(input.aiStyleConfig)
-          : null,
-        isActive: true,
-      });
-
-      const id = Number(created?.insertId);
-      if (!id)
+      try {
+        return await createStoreWithDefaultStorefront({
+          ownerId: ctx.user.id,
+          name: input.name.trim(),
+          slug: input.slug,
+          language: input.language,
+          templateId: input.templateId ?? null,
+          aiStyleConfig: input.aiStyleConfig
+            ? JSON.stringify(input.aiStyleConfig)
+            : null,
+          isActive: true,
+        });
+      } catch (error) {
+        console.error("[stores.create] failed:", error);
         throw new TRPCError({
           code: "INTERNAL_SERVER_ERROR",
           message: "تعذر إنشاء المتجر.",
         });
-
-      const [store] = await db
-        .select()
-        .from(stores)
-        .where(eq(stores.id, id))
-        .limit(1);
-      if (!store)
-        throw new TRPCError({
-          code: "INTERNAL_SERVER_ERROR",
-          message: "تعذر تحميل المتجر.",
-        });
-
-      return store;
+      }
     }),
 
   setActive: protectedProcedure

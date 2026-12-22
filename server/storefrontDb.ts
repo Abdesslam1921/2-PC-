@@ -12,8 +12,14 @@ import {
   storefrontAuditLogs,
   storefrontDrafts,
   storefrontVersions,
+  stores,
   type StorefrontVersion,
 } from "../drizzle/schema";
+import {
+  DEFAULT_MODERN_CONFIG,
+  validateStorefrontConfig,
+} from "../shared/storefront/storefrontConfig";
+import { invalidatePublicConfig } from "./storefrontPublicConfigCache";
 
 /** The drizzle handle used by the app, injectable for live concurrency checks. */
 export type StorefrontDb = NonNullable<Awaited<ReturnType<typeof getDb>>>;
@@ -253,21 +259,24 @@ export async function createStorefrontVersion(
   throw new StorefrontVersionConflictError();
 }
 
-export async function recordStorefrontAuditLog(input: {
-  storeId: number;
-  actorId: number;
-  actorRole: string;
-  isOverride?: boolean;
-  action: string;
-  entityType?: string | null;
-  entityId?: number | null;
-  fromVersion?: number | null;
-  toVersion?: number | null;
-  ip?: string | null;
-  userAgent?: string | null;
-  metadataJson?: string | null;
-}) {
-  const db = await getDb();
+export async function recordStorefrontAuditLog(
+  input: {
+    storeId: number;
+    actorId: number;
+    actorRole: string;
+    isOverride?: boolean;
+    action: string;
+    entityType?: string | null;
+    entityId?: number | null;
+    fromVersion?: number | null;
+    toVersion?: number | null;
+    ip?: string | null;
+    userAgent?: string | null;
+    metadataJson?: string | null;
+  },
+  executor?: StorefrontDb
+) {
+  const db = executor ?? (await getDb());
   if (!db) return;
   await db.insert(storefrontAuditLogs).values({
     storeId: input.storeId,
@@ -283,4 +292,209 @@ export async function recordStorefrontAuditLog(input: {
     userAgent: input.userAgent ?? null,
     metadataJson: input.metadataJson ?? null,
   });
+}
+
+export type EnsureDefaultStorefrontSource =
+  | "store_creation"
+  | "legacy_migration"
+  | "self_heal";
+
+export type EnsureDefaultStorefrontOptions = {
+  executor?: StorefrontDb;
+  source?: EnsureDefaultStorefrontSource;
+  note?: string | null;
+  actorId?: number | null;
+  actorRole?: string;
+  runId?: string | null;
+};
+
+export type EnsureDefaultStorefrontResult = {
+  created: boolean;
+  storeId: number;
+  versionNumber: number | null;
+  draftCreated: boolean;
+  note: string | null;
+};
+
+function defaultBootstrapNote(source: EnsureDefaultStorefrontSource): string {
+  if (source === "legacy_migration") return "legacy-migration:modern";
+  if (source === "self_heal") return "self-heal:modern";
+  return "bootstrap:modern";
+}
+
+/**
+ * Idempotently guarantee that a store has a published Modern storefront.
+ *
+ * - Store has >= 1 version: no write at all (returns created=false).
+ * - Store has no version: validate DEFAULT_MODERN_CONFIG, create a draft only
+ *   when absent (an existing draft is preserved untouched), append immutable
+ *   version v1, and write ONE audit row with action "publish" + bootstrap
+ *   metadata (no new audit enum values / no schema change).
+ *
+ * Used by every store-insert path (store creation / auto-create), the legacy
+ * migration script, and self-healing of anomalous stores without a version.
+ */
+export async function ensureDefaultStorefront(
+  storeId: number,
+  options: EnsureDefaultStorefrontOptions = {}
+): Promise<EnsureDefaultStorefrontResult> {
+  if (options.executor) {
+    return ensureDefaultStorefrontWithDb(options.executor, storeId, options);
+  }
+  const db = await getDb();
+  if (!db) throw new Error("Database unavailable");
+  const result = await db.transaction(async tx =>
+    ensureDefaultStorefrontWithDb(
+      tx as unknown as StorefrontDb,
+      storeId,
+      options
+    )
+  );
+  invalidatePublicConfig(storeId);
+  return result;
+}
+
+async function ensureDefaultStorefrontWithDb(
+  db: StorefrontDb,
+  storeId: number,
+  options: EnsureDefaultStorefrontOptions
+): Promise<EnsureDefaultStorefrontResult> {
+  const [store] = await db
+    .select({ id: stores.id, ownerId: stores.ownerId })
+    .from(stores)
+    .where(eq(stores.id, storeId))
+    .limit(1);
+  if (!store) throw new Error(`Store ${storeId} not found`);
+
+  const [latest] = await db
+    .select({ versionNumber: storefrontVersions.versionNumber })
+    .from(storefrontVersions)
+    .where(eq(storefrontVersions.storeId, storeId))
+    .orderBy(desc(storefrontVersions.versionNumber))
+    .limit(1);
+  if (latest) {
+    return {
+      created: false,
+      storeId,
+      versionNumber: latest.versionNumber,
+      draftCreated: false,
+      note: null,
+    };
+  }
+
+  const validated = validateStorefrontConfig(DEFAULT_MODERN_CONFIG);
+  if (!validated.ok) {
+    throw new Error(`Default Modern config invalid: ${validated.message}`);
+  }
+  const snapshotJson = JSON.stringify(validated.data);
+  const source = options.source ?? "self_heal";
+  const note = options.note ?? defaultBootstrapNote(source);
+  const actorId = options.actorId ?? store.ownerId;
+  const actorRole = options.actorRole ?? "owner";
+
+  const [existingDraft] = await db
+    .select({ concurrencyVersion: storefrontDrafts.concurrencyVersion })
+    .from(storefrontDrafts)
+    .where(eq(storefrontDrafts.storeId, storeId))
+    .limit(1);
+
+  let draftVersion = existingDraft?.concurrencyVersion ?? null;
+  let draftCreated = false;
+  if (!existingDraft) {
+    const saved = await saveStorefrontDraft(
+      {
+        ownerId: store.ownerId,
+        storeId,
+        configJson: snapshotJson,
+        expectedVersion: 0,
+        updatedBy: actorId,
+      },
+      db
+    );
+    if (!saved.conflict && saved.version) {
+      draftVersion = saved.version;
+      draftCreated = true;
+    } else {
+      const [racedDraft] = await db
+        .select({ concurrencyVersion: storefrontDrafts.concurrencyVersion })
+        .from(storefrontDrafts)
+        .where(eq(storefrontDrafts.storeId, storeId))
+        .limit(1);
+      draftVersion = racedDraft?.concurrencyVersion ?? 1;
+    }
+  }
+
+  const [latestAfterDraft] = await db
+    .select({ versionNumber: storefrontVersions.versionNumber })
+    .from(storefrontVersions)
+    .where(eq(storefrontVersions.storeId, storeId))
+    .orderBy(desc(storefrontVersions.versionNumber))
+    .limit(1);
+  if (latestAfterDraft) {
+    return {
+      created: false,
+      storeId,
+      versionNumber: latestAfterDraft.versionNumber,
+      draftCreated,
+      note: null,
+    };
+  }
+
+  try {
+    await db.insert(storefrontVersions).values({
+      ownerId: store.ownerId,
+      storeId,
+      versionNumber: 1,
+      snapshotJson,
+      sourceDraftVersion: draftCreated ? draftVersion : null,
+      note,
+      publishedBy: actorId,
+    });
+  } catch (error) {
+    if (!isDuplicateKeyError(error)) throw error;
+    const [winner] = await db
+      .select({ versionNumber: storefrontVersions.versionNumber })
+      .from(storefrontVersions)
+      .where(eq(storefrontVersions.storeId, storeId))
+      .orderBy(desc(storefrontVersions.versionNumber))
+      .limit(1);
+    return {
+      created: false,
+      storeId,
+      versionNumber: winner?.versionNumber ?? 1,
+      draftCreated,
+      note: null,
+    };
+  }
+
+  const metadata: Record<string, unknown> = {
+    source,
+    bootstrap: true,
+    templateKey: "modern",
+    draftCreated,
+    hadExistingDraft: Boolean(existingDraft),
+  };
+  if (options.runId) metadata.runId = options.runId;
+
+  await recordStorefrontAuditLog(
+    {
+      storeId,
+      actorId,
+      actorRole,
+      isOverride: false,
+      action: "publish",
+      entityType: "version",
+      toVersion: 1,
+      metadataJson: JSON.stringify(metadata),
+    },
+    db
+  );
+
+  return {
+    created: true,
+    storeId,
+    versionNumber: 1,
+    draftCreated,
+    note,
+  };
 }

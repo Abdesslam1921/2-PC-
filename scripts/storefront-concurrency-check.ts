@@ -40,6 +40,7 @@ import {
 } from "../server/storefrontDb";
 import { isStorefrontVersionConflict } from "../server/storefrontConcurrency";
 import { DEFAULT_MODERN_CONFIG } from "../shared/storefront/storefrontConfig";
+import { createStoreWithDefaultStorefront } from "../server/storeCreation";
 
 const ROOT = process.cwd();
 const env = fs.readFileSync(path.join(ROOT, ".env"), "utf8");
@@ -47,6 +48,7 @@ const url = env
   .match(/^\s*DATABASE_URL\s*=\s*(.+)\s*$/m)![1]
   .trim()
   .replace(/^['"]|['"]$/g, "");
+process.env.DATABASE_URL = process.env.DATABASE_URL || url;
 
 /** Dedicated-test prefix. No real store/user may match it. */
 const PROBE_PREFIX = "probesfconcurrency-";
@@ -137,12 +139,14 @@ try {
     [PROBE_OPEN_ID, PROBE_EMAIL]
   );
   probeOwnerId = Number(ownerInsert.insertId);
-  const [storeInsert]: any = await connA.query(
-    `INSERT INTO stores (ownerId, name, slug, language, isActive)
-     VALUES (?, 'Storefront Concurrency Probe Store', ?, 'dz-ar', 1)`,
-    [probeOwnerId, PROBE_SLUG]
-  );
-  probeStoreId = Number(storeInsert.insertId);
+  const storeRow = await createStoreWithDefaultStorefront({
+    ownerId: probeOwnerId,
+    name: "Storefront Concurrency Probe Store",
+    slug: PROBE_SLUG,
+    language: "dz-ar",
+    isActive: true,
+  });
+  probeStoreId = storeRow.id;
 
   check(
     "probe store is dedicated (never a real store)",
@@ -152,12 +156,11 @@ try {
     `storeId=${probeStoreId} ownerId=${probeOwnerId} slug=${PROBE_SLUG}`
   );
 
-  // Committed probe draft (the only row this script creates outside rollback).
+  // The store creation already seeded draft v1 + published v1; reuse that
+  // draft row (still concurrencyVersion=1) with the probe marker config.
   await connA.query(
-    `INSERT INTO storefront_drafts
-       (ownerId, storeId, configJson, concurrencyVersion, updatedBy)
-     VALUES (?, ?, ?, 1, ?)`,
-    [probeOwnerId, probeStoreId, config("PROBE INITIAL"), probeOwnerId]
+    "UPDATE storefront_drafts SET configJson = ? WHERE storeId = ?",
+    [config("PROBE INITIAL"), probeStoreId]
   );
   probeDraftCreated = true;
 
@@ -445,4 +448,4 @@ for (const r of results) {
   );
 }
 console.log(`${passed}/${results.length} PASS`);
-if (passed !== results.length) process.exit(1);
+process.exit(passed === results.length ? 0 : 1);

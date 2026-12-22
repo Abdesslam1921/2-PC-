@@ -88,6 +88,15 @@ describe("Storefront cart and checkout", () => {
     expect(mocks.removeItem).toHaveBeenCalledWith("7-11");
   });
 
+  it("shows a sane empty cart state when the store has no products in cart", () => {
+    cart.items = [];
+    cart.itemCount = 0;
+    cart.subtotal = 0;
+    render(<Storefront view="cart" />);
+    expect(screen.getByText("سلتك فارغة")).toBeTruthy();
+    expect(screen.getByRole("button", { name: /اكتشف المنتجات/ })).toBeTruthy();
+  });
+
   it("shows items and total in the checkout review", () => {
     render(<Storefront view="checkout" />);
     expect(screen.getByText("بيانات الاستلام")).toBeTruthy();

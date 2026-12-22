@@ -36,6 +36,7 @@ import { applyShipmentStatus } from "../server/forshipDb";
 import { normalizeAlgerianMobile } from "../server/phone";
 import { computeShipmentUpdate } from "../server/forshipCore";
 import { orderShipments } from "../drizzle/schema";
+import { createStoreWithDefaultStorefront } from "../server/storeCreation";
 
 const ROOT = process.cwd();
 const env = fs.readFileSync(path.join(ROOT, ".env"), "utf8");
@@ -212,13 +213,14 @@ try {
     [PROBE_OPEN_ID, PROBE_EMAIL]
   );
   probeOwnerId = Number(ownerRes.insertId);
-  const storeRes = await q(
-    connA,
-    `INSERT INTO stores (ownerId, name, slug, language, isActive)
-     VALUES (?, 'Orders Concurrency Probe Store', ?, 'dz-ar', 1)`,
-    [probeOwnerId, PROBE_SLUG]
-  );
-  probeStoreId = Number(storeRes.insertId);
+  const storeRow = await createStoreWithDefaultStorefront({
+    ownerId: probeOwnerId,
+    name: "Orders Concurrency Probe Store",
+    slug: PROBE_SLUG,
+    language: "dz-ar",
+    isActive: true,
+  });
+  probeStoreId = storeRow.id;
   check(
     "probe store is dedicated (never a real store)",
     await isProbeStore(),
@@ -852,6 +854,15 @@ try {
       probeStoreId,
     ]);
     await q(connA, "DELETE FROM call_center_settings WHERE storeId = ?", [
+      probeStoreId,
+    ]);
+    await q(connA, "DELETE FROM storefront_audit_logs WHERE storeId = ?", [
+      probeStoreId,
+    ]);
+    await q(connA, "DELETE FROM storefront_versions WHERE storeId = ?", [
+      probeStoreId,
+    ]);
+    await q(connA, "DELETE FROM storefront_drafts WHERE storeId = ?", [
       probeStoreId,
     ]);
     await q(connA, "DELETE FROM stores WHERE id = ? AND slug = ?", [
