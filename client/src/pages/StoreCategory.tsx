@@ -1,4 +1,5 @@
 import { ArrowRight, Loader2, PackageOpen, Search, ShoppingCart } from "lucide-react";
+import { StorefrontThemeRoot } from "@/components/StorefrontThemeRoot";
 import { useLocation, useRoute } from "wouter";
 import { trpc } from "@/lib/trpc";
 
@@ -31,101 +32,103 @@ export default function StoreCategory() {
   const notFound = !slug || query.isError;
 
   return (
-    <div dir="rtl" className="min-h-screen bg-[#FFFCF6] text-[#0C2A26]">
-      <header className="sticky top-0 z-30 flex items-center justify-between border-b border-[#E6EEEB] bg-white/95 px-4 py-3 backdrop-blur">
-        <button
-          type="button"
-          onClick={() => setLocation("/store")}
-          className="inline-flex items-center gap-1.5 text-[13px] font-extrabold text-[#0F766E]"
-        >
-          <ArrowRight className="size-4" /> رجوع للمتجر
-        </button>
-        <span className="text-[14px] font-black">
-          {store.data?.storeName ?? "المتجر"}
-        </span>
-        <button
-          type="button"
-          onClick={() => setLocation("/store/cart")}
-          className="grid size-9 place-items-center rounded-xl border border-[#E6EEEB] bg-white"
-          title="السلة"
-        >
-          <ShoppingCart className="size-4" />
-        </button>
-      </header>
+    <StorefrontThemeRoot>
+      <div dir="rtl" className="min-h-screen bg-[var(--sf-color-background,#FFFCF6)] text-[var(--sf-color-text,#0C2A26)]">
+        <header className="sticky top-0 z-30 flex items-center justify-between border-b border-[var(--sf-color-border,#E6EEEB)] bg-[color-mix(in_oklab,var(--sf-color-surface,#FFFFFF)_95%,transparent)] px-4 py-3 backdrop-blur">
+          <button
+            type="button"
+            onClick={() => setLocation("/store")}
+            className="inline-flex items-center gap-1.5 text-[13px] font-extrabold text-[var(--sf-color-primary-ink,var(--sf-color-primary,#0F766E))]"
+          >
+            <ArrowRight className="size-4" /> رجوع للمتجر
+          </button>
+          <span className="text-[14px] font-black">
+            {store.data?.storeName ?? "المتجر"}
+          </span>
+          <button
+            type="button"
+            onClick={() => setLocation("/store/cart")}
+            className="grid size-9 place-items-center rounded-xl border border-[var(--sf-color-border,#E6EEEB)] bg-[var(--sf-color-surface,#FFFFFF)]"
+            title="السلة"
+          >
+            <ShoppingCart className="size-4" />
+          </button>
+        </header>
 
-      <main className="mx-auto max-w-[1100px] px-4 py-8">
-        {query.isLoading ? (
-          <div className="grid place-items-center py-24">
-            <Loader2 className="size-7 animate-spin text-[#0F766E]" />
-          </div>
-        ) : notFound ? (
-          <div className="grid place-items-center gap-3 py-24 text-center">
-            <PackageOpen className="size-10 text-[#9aa39d]" />
-            <h1 className="text-lg font-black">الفئة غير متاحة</h1>
-            <p className="text-sm text-[#576B66]">
-              الرابط غير صحيح أو أن الفئة لم تعد منشورة في هذا المتجر.
-            </p>
-            <button
-              type="button"
-              onClick={() => setLocation("/store")}
-              className="rounded-full bg-[#0F766E] px-5 py-2.5 text-[13px] font-extrabold text-white"
-            >
-              تصفّح كل المنتجات
-            </button>
-          </div>
-        ) : (
-          <>
-            <div className="mb-6 flex items-center justify-between gap-3">
-              <div>
-                <h1 className="text-2xl font-black">{query.data?.category.name}</h1>
-                <p className="mt-1 text-[13px] text-[#576B66]">
-                  {query.data?.products.length ?? 0} منتج في هذه الفئة
-                </p>
-              </div>
+        <main className="mx-auto max-w-[1100px] px-4 py-8">
+          {query.isLoading ? (
+            <div className="grid place-items-center py-24">
+              <Loader2 className="size-7 animate-spin text-[var(--sf-color-primary-ink,var(--sf-color-primary,#0F766E))]" />
+            </div>
+          ) : notFound ? (
+            <div className="grid place-items-center gap-3 py-24 text-center">
+              <PackageOpen className="size-10 text-[var(--sf-color-text-muted,#9aa39d)]" />
+              <h1 className="text-lg font-black">الفئة غير متاحة</h1>
+              <p className="text-sm text-[var(--sf-color-text-muted,#576B66)]">
+                الرابط غير صحيح أو أن الفئة لم تعد منشورة في هذا المتجر.
+              </p>
               <button
                 type="button"
                 onClick={() => setLocation("/store")}
-                className="inline-flex items-center gap-1.5 rounded-full border border-[#E6EEEB] bg-white px-4 py-2 text-[12.5px] font-bold"
+                className="rounded-full bg-[var(--sf-color-primary,#0F766E)] px-5 py-2.5 text-[13px] font-extrabold text-[var(--sf-color-primary-foreground,#FFFFFF)]"
               >
-                <Search className="size-3.5" /> كل المنتجات
+                تصفّح كل المنتجات
               </button>
             </div>
+          ) : (
+            <>
+              <div className="mb-6 flex items-center justify-between gap-3">
+                <div>
+                  <h1 className="text-2xl font-black">{query.data?.category.name}</h1>
+                  <p className="mt-1 text-[13px] text-[var(--sf-color-text-muted,#576B66)]">
+                    {query.data?.products.length ?? 0} منتج في هذه الفئة
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setLocation("/store")}
+                  className="inline-flex items-center gap-1.5 rounded-full border border-[var(--sf-color-border,#E6EEEB)] bg-[var(--sf-color-surface,#FFFFFF)] px-4 py-2 text-[12.5px] font-bold"
+                >
+                  <Search className="size-3.5" /> كل المنتجات
+                </button>
+              </div>
 
-            {query.data?.products.length === 0 ? (
-              <div className="grid place-items-center gap-2 rounded-2xl border border-dashed border-[#CDE3DE] bg-white py-20 text-center">
-                <PackageOpen className="size-8 text-[#9aa39d]" />
-                <p className="text-sm font-bold">لا منتجات في هذه الفئة بعد.</p>
-              </div>
-            ) : (
-              <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4">
-                {query.data?.products.map(product => (
-                  <button
-                    key={product.id}
-                    type="button"
-                    onClick={() => setLocation(`/p/${product.id}`)}
-                    className="group overflow-hidden rounded-2xl border border-[#E6EEEB] bg-white text-right transition hover:-translate-y-0.5 hover:shadow-[0_18px_36px_-24px_rgba(12,42,38,0.45)]"
-                  >
-                    <span
-                      className="block h-36 w-full bg-[#F3F7F6] bg-cover bg-center"
-                      style={
-                        product.images?.[0]?.url
-                          ? { backgroundImage: `url(${product.images[0].url})` }
-                          : undefined
-                      }
-                    />
-                    <span className="block p-3">
-                      <b className="block line-clamp-2 text-[13px]">{product.title}</b>
-                      <span className="mt-1 block text-[12.5px] font-extrabold text-[#0F766E]">
-                        {formatPrice(product.price, product.currency)}
+              {query.data?.products.length === 0 ? (
+                <div className="grid place-items-center gap-2 rounded-2xl border border-dashed border-[var(--sf-color-border,#CDE3DE)] bg-[var(--sf-color-surface,#FFFFFF)] py-20 text-center">
+                  <PackageOpen className="size-8 text-[var(--sf-color-text-muted,#9aa39d)]" />
+                  <p className="text-sm font-bold">لا منتجات في هذه الفئة بعد.</p>
+                </div>
+              ) : (
+                <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4">
+                  {query.data?.products.map(product => (
+                    <button
+                      key={product.id}
+                      type="button"
+                      onClick={() => setLocation(`/p/${product.id}`)}
+                      className="group overflow-hidden rounded-2xl border border-[var(--sf-color-border,#E6EEEB)] bg-[var(--sf-color-surface,#FFFFFF)] text-right transition hover:-translate-y-0.5 hover:shadow-[0_18px_36px_-24px_rgba(12,42,38,0.45)]"
+                    >
+                      <span
+                        className="block h-36 w-full bg-[var(--sf-color-surface-muted,#F3F7F6)] bg-cover bg-center"
+                        style={
+                          product.images?.[0]?.url
+                            ? { backgroundImage: `url(${product.images[0].url})` }
+                            : undefined
+                        }
+                      />
+                      <span className="block p-3">
+                        <b className="block line-clamp-2 text-[13px]">{product.title}</b>
+                        <span className="mt-1 block text-[12.5px] font-extrabold text-[var(--sf-color-primary-ink,var(--sf-color-primary,#0F766E))] [font-family:var(--sf-font-price,var(--font-sans))]">
+                          {formatPrice(product.price, product.currency)}
+                        </span>
                       </span>
-                    </span>
-                  </button>
-                ))}
-              </div>
-            )}
-          </>
-        )}
-      </main>
-    </div>
+                    </button>
+                  ))}
+                </div>
+              )}
+            </>
+          )}
+        </main>
+      </div>
+    </StorefrontThemeRoot>
   );
 }
