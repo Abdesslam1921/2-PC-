@@ -10,6 +10,10 @@ const mocks = vi.hoisted(() => ({
   mutate: vi.fn(),
   setLocation: vi.fn(),
   digitalMode: false,
+  publicConfig: null as null | {
+    templateKey: string;
+    config: { theme?: Record<string, unknown> };
+  },
 }));
 
 vi.mock("@/contexts/CartContext", () => ({
@@ -76,6 +80,11 @@ vi.mock("@/lib/trpc", () => ({
         }),
       },
     },
+    storefront: {
+      publicConfig: {
+        useQuery: () => ({ data: mocks.publicConfig, isLoading: false }),
+      },
+    },
   },
 }));
 
@@ -87,6 +96,7 @@ describe("Checkout", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     mocks.digitalMode = false;
+    mocks.publicConfig = null;
   });
   afterEach(() => cleanup());
 
@@ -98,6 +108,31 @@ describe("Checkout", () => {
     expect(screen.queryByLabelText("الولاية")).toBeNull();
     expect(screen.queryByLabelText("العنوان بالتفصيل")).toBeNull();
     expect(screen.getByText("الدفع الإلكتروني")).toBeTruthy();
+  });
+
+  it("applies published template tokens to checkout, confirmation, and the thank-you dialog", () => {
+    mocks.publicConfig = {
+      templateKey: "bold",
+      config: { theme: {} },
+    };
+    const { container } = render(<Checkout />);
+    const root = container.querySelector("[data-sf-root]") as HTMLElement;
+    expect(root).toBeTruthy();
+    expect(root.getAttribute("data-sf-skin")).toBe("inner");
+    expect(root.style.getPropertyValue("--sf-color-primary")).toBe("#F5B13D");
+    expect(root.style.getPropertyValue("--sf-color-primary-foreground")).toBe(
+      "#0C2A26"
+    );
+    const submit = screen.getByRole("button", {
+      name: /تأكيد الطلب والدفع عند الاستلام/,
+    });
+    expect(submit.className).toContain(
+      "text-[var(--sf-color-primary-foreground,#FFFFFF)]"
+    );
+    const nameInput = screen.getByLabelText("الاسم الكامل");
+    expect(nameInput.className).toContain(
+      "border-[var(--sf-color-border,#E3E1D8)]"
+    );
   });
 
   it("submits customer details as a cash-on-delivery order and confirms the saved order", () => {

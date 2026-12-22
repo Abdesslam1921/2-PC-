@@ -1,4 +1,5 @@
 import { BrandLockup } from "@/components/BrandLockup";
+import { StorefrontThemeRoot } from "@/components/StorefrontThemeRoot";
 import { ThankYouPopup } from "@/components/ThankYouPopup";
 import { useCart } from "@/contexts/CartContext";
 import { trpc } from "@/lib/trpc";
@@ -32,8 +33,8 @@ type Confirmation = {
 };
 
 const fieldClass =
-  "mt-2 h-12 w-full rounded-2xl border border-[#E3E1D8] bg-white px-3.5 text-sm font-semibold text-[#242E29] outline-none transition duration-200 placeholder:font-medium placeholder:text-[#A7AFA9] focus:border-[var(--brand)] focus:ring-4 focus:ring-[var(--brand)]/10";
-const labelClass = "block text-sm font-extrabold text-[#2E3833]";
+  "mt-2 h-12 w-full rounded-2xl border border-[var(--sf-color-border,#E3E1D8)] bg-[var(--sf-color-surface,#FFFFFF)] px-3.5 text-sm font-semibold text-[var(--sf-color-text,#242E29)] outline-none transition duration-200 placeholder:font-medium placeholder:text-[var(--sf-color-text-muted,#A7AFA9)] focus:border-[var(--sf-color-primary,var(--brand))] focus:ring-4 focus:ring-[var(--sf-color-primary,var(--brand))]/10";
+const labelClass = "block text-sm font-extrabold text-[var(--sf-color-text,#2E3833)]";
 
 const humanInvalid =
   (messages: {
@@ -151,53 +152,54 @@ export default function Checkout() {
 
   if (confirmed)
     return (
+      <StorefrontThemeRoot>
       <div
         dir="rtl"
-        className="min-h-screen bg-[var(--paper)] text-[var(--ink)]"
+        className="min-h-screen bg-[var(--sf-color-background,var(--paper))] text-[var(--sf-color-text,var(--ink))]"
       >
-        <div className="bg-[var(--brand-strong)] px-4 py-2.5 text-center text-[11px] font-bold tracking-wide text-white">
+        <div className="bg-[var(--sf-color-primary-hover,var(--brand-strong))] px-4 py-2.5 text-center text-[11px] font-bold tracking-wide text-[var(--sf-color-primary-foreground,#FFFFFF)]">
           {confirmed.digital
             ? "تم تسجيل طلب المنتج الرقمي"
             : "تم تسجيل طلبك للدفع عند الاستلام"}
         </div>
-        <header className="border-b border-[#EAE8E0] bg-white px-4 py-3.5 sm:px-6">
+        <header className="border-b border-[var(--sf-color-border,#EAE8E0)] bg-[var(--sf-color-surface,#FFFFFF)] px-4 py-3.5 sm:px-6">
           <div className="mx-auto flex max-w-6xl items-center justify-between">
             <BrandLockup />
             <button
               onClick={() => setLocation("/store")}
-              className="text-xs font-extrabold text-[var(--brand)]"
+              className="text-xs font-extrabold text-[var(--sf-color-primary-ink,var(--sf-color-primary,var(--brand)))]"
             >
               العودة للمتجر
             </button>
           </div>
         </header>
         <main className="mx-auto grid min-h-[70vh] max-w-2xl place-items-center px-4 py-12 text-center">
-          <section className="w-full rounded-[30px] border border-[#E3EDE7] bg-white p-8 shadow-lift sm:p-12">
-            <div className="animate-check-pop mx-auto grid size-18 place-items-center rounded-full bg-[var(--brand-soft)] text-[var(--brand)]">
+          <section className="w-full rounded-[30px] border border-[var(--sf-color-border,#E3EDE7)] bg-[var(--sf-color-surface,#FFFFFF)] p-8 shadow-lift sm:p-12">
+            <div className="animate-check-pop mx-auto grid size-18 place-items-center rounded-full bg-[var(--sf-color-surface-muted,var(--brand-soft))] text-[var(--sf-color-primary-ink,var(--sf-color-primary,var(--brand)))]">
               <CheckCircle2 className="size-10" />
             </div>
-            <p className="mt-6 text-sm font-extrabold text-[var(--brand)]">
+            <p className="mt-6 text-sm font-extrabold text-[var(--sf-color-primary-ink,var(--sf-color-primary,var(--brand)))]">
               تم استلام الطلب
             </p>
-            <h1 className="mt-2 text-3xl font-extrabold tracking-[-.03em] text-[var(--ink)]">
+            <h1 className="mt-2 text-3xl font-extrabold tracking-[-.03em] text-[var(--sf-color-text,var(--ink))]">
               شكرًا لثقتك في عبدو ستور
             </h1>
-            <p className="mt-4 text-sm leading-7 text-[#66716B]">
+            <p className="mt-4 text-sm leading-7 text-[var(--sf-color-text-muted,#66716B)]">
               {confirmed.digital
                 ? "تم حفظ طلبك. بعد تأكيد الدفع من المتجر سيُنشأ رابط تنزيل آمن ومؤقت للملف ويرسل عبر البريد المرتبط بالطلب."
                 : "سيتواصل معك فريق المتجر لتأكيد الطلب والدفع عند الاستلام."}
             </p>
-            <div className="mt-7 rounded-2xl border border-[#E3EDE7] bg-[var(--brand-soft)] px-5 py-4">
-              <p className="text-xs font-bold text-[#5F7A6D]">رقم الطلب</p>
-              <p className="mt-1 text-xl font-extrabold tracking-wide text-[var(--brand-strong)]">
+            <div className="mt-7 rounded-2xl border border-[var(--sf-color-border,#E3EDE7)] bg-[var(--sf-color-surface-muted,var(--brand-soft))] px-5 py-4">
+              <p className="text-xs font-bold text-[var(--sf-color-text-muted,#5F7A6D)]">رقم الطلب</p>
+              <p className="mt-1 text-xl font-extrabold tracking-wide text-[var(--sf-color-primary-ink,var(--sf-color-primary,var(--brand-strong)))]">
                 {confirmed.orderNumber}
               </p>
-              <p className="mt-2 text-sm font-extrabold text-[#2E3833]">
+              <p className="mt-2 text-sm font-extrabold text-[var(--sf-color-text,#2E3833)]">
                 الإجمالي: {formatPrice(Number(confirmed.total))}
               </p>
             </div>
             {confirmed.digital ? (
-              <div className="mt-5 flex items-start gap-3 rounded-2xl border border-[#F0E3CF] bg-[var(--warm-soft)] p-4 text-right text-xs leading-6 text-[#8A6327]">
+              <div className="mt-5 flex items-start gap-3 rounded-2xl border border-[var(--sf-color-border,#F0E3CF)] bg-[var(--sf-color-accent-soft,var(--warm-soft))] p-4 text-right text-xs leading-6 text-[var(--sf-color-text,#8A6327)]">
                 <Download className="mt-1 size-4 shrink-0" />
                 <p>
                   رابط التنزيل لا يُفتح قبل تأكيد الدفع، وله مدة صلاحية وعدد
@@ -214,7 +216,7 @@ export default function Checkout() {
             )}
             <button
               onClick={() => setLocation("/store")}
-              className="btn-press mt-8 inline-flex h-12 items-center gap-2 rounded-2xl bg-[var(--brand)] px-6 text-sm font-extrabold text-white shadow-cta"
+              className="btn-press mt-8 inline-flex h-12 items-center gap-2 rounded-2xl bg-[var(--sf-color-primary,var(--brand))] px-6 text-sm font-extrabold text-[var(--sf-color-primary-foreground,#FFFFFF)] shadow-cta"
             >
               متابعة التسوق
               <ArrowLeft className="size-4" />
@@ -222,56 +224,60 @@ export default function Checkout() {
           </section>
         </main>
       </div>
+      </StorefrontThemeRoot>
     );
 
   if (!items.length)
     return <EmptyCheckout onBack={() => setLocation("/store")} />;
   if (isMixedCart)
     return (
+      <StorefrontThemeRoot>
       <div
         dir="rtl"
-        className="grid min-h-screen place-items-center bg-[var(--paper)] px-4 text-center"
+        className="grid min-h-screen place-items-center bg-[var(--sf-color-background,var(--paper))] px-4 text-center"
       >
-        <div className="animate-fade-up max-w-md rounded-[28px] border border-[#E9E7DE] bg-white p-8 shadow-lift">
-          <div className="mx-auto grid size-14 place-items-center rounded-2xl bg-[var(--warm-soft)] text-[var(--warm)]">
+        <div className="animate-fade-up max-w-md rounded-[28px] border border-[var(--sf-color-border,#E9E7DE)] bg-[var(--sf-color-surface,#FFFFFF)] p-8 shadow-lift">
+          <div className="mx-auto grid size-14 place-items-center rounded-2xl bg-[var(--sf-color-accent-soft,var(--warm-soft))] text-[var(--sf-color-text,var(--warm))]">
             <ShoppingBag className="size-7" />
           </div>
-          <h1 className="mt-5 text-2xl font-extrabold text-[var(--ink)]">
+          <h1 className="mt-5 text-2xl font-extrabold text-[var(--sf-color-text,var(--ink))]">
             افصل أنواع المنتجات
           </h1>
-          <p className="mt-3 text-sm leading-7 text-[#66716B]">
+          <p className="mt-3 text-sm leading-7 text-[var(--sf-color-text-muted,#66716B)]">
             لا يمكن جمع منتج مادي ومنتج رقمي في نفس الطلب، لأن المنتج الرقمي لا
             يحتاج معلومات توصيل. أتمم أحدهما أولًا ثم اطلب الآخر.
           </p>
           <button
             onClick={() => setLocation("/store/cart")}
-            className="btn-press mt-6 rounded-xl bg-[var(--brand)] px-5 py-3 text-sm font-extrabold text-white shadow-cta"
+            className="btn-press mt-6 rounded-xl bg-[var(--sf-color-primary,var(--brand))] px-5 py-3 text-sm font-extrabold text-[var(--sf-color-primary-foreground,#FFFFFF)] shadow-cta"
           >
             العودة إلى السلة
           </button>
         </div>
       </div>
+      </StorefrontThemeRoot>
     );
 
   return (
-    <div dir="rtl" className="min-h-screen bg-[var(--paper)] text-[var(--ink)]">
-      <div className="bg-[var(--brand-strong)] px-4 py-2.5 text-center text-[11px] font-bold tracking-wide text-white">
+    <StorefrontThemeRoot>
+    <div dir="rtl" className="min-h-screen bg-[var(--sf-color-background,var(--paper))] text-[var(--sf-color-text,var(--ink))]">
+      <div className="bg-[var(--sf-color-primary-hover,var(--brand-strong))] px-4 py-2.5 text-center text-[11px] font-bold tracking-wide text-[var(--sf-color-primary-foreground,#FFFFFF)]">
         {isDigitalCart
           ? "تسليم رقمي آمن بعد تأكيد الدفع"
           : "الدفع عند الاستلام متاح للطلبات المسجلة"}
       </div>
-      <header className="sticky top-0 z-30 border-b border-[#EAE8E0] bg-[color-mix(in_oklab,white_86%,transparent)] px-4 py-3.5 backdrop-blur-xl sm:px-6">
+      <header className="sticky top-0 z-30 border-b border-[var(--sf-color-border,#EAE8E0)] bg-[color-mix(in_oklab,var(--sf-color-surface,#FFFFFF)_86%,transparent)] px-4 py-3.5 backdrop-blur-xl sm:px-6">
         <div className="mx-auto flex max-w-6xl items-center justify-between gap-4">
           <button onClick={() => setLocation("/store")}>
             <BrandLockup />
           </button>
           <button
             onClick={() => setLocation("/store/cart")}
-            className="btn-press relative grid size-10 place-items-center rounded-xl border border-[#D9E5DD] bg-[var(--brand-soft)] text-[var(--brand)]"
+            className="btn-press relative grid size-10 place-items-center rounded-xl border border-[var(--sf-color-border,#D9E5DD)] bg-[var(--sf-color-surface-muted,var(--brand-soft))] text-[var(--sf-color-primary-ink,var(--sf-color-primary,var(--brand)))]"
             aria-label="السلة"
           >
             <ShoppingCart className="size-[19px]" />
-            <span className="absolute -left-1.5 -top-1.5 grid size-5 place-items-center rounded-full bg-[var(--brand)] text-[10px] font-extrabold text-white">
+            <span className="absolute -left-1.5 -top-1.5 grid size-5 place-items-center rounded-full bg-[var(--sf-color-primary,var(--brand))] text-[10px] font-extrabold text-[var(--sf-color-primary-foreground,#FFFFFF)]">
               {itemCount}
             </span>
           </button>
@@ -280,7 +286,7 @@ export default function Checkout() {
       <main className="mx-auto max-w-6xl px-4 py-8 sm:px-6 sm:py-12">
         <button
           onClick={() => setLocation("/store/cart")}
-          className="inline-flex items-center gap-2 text-sm font-extrabold text-[var(--brand)]"
+          className="inline-flex items-center gap-2 text-sm font-extrabold text-[var(--sf-color-primary-ink,var(--sf-color-primary,var(--brand)))]"
         >
           <ArrowRight className="size-4" />
           العودة إلى السلة
@@ -288,16 +294,16 @@ export default function Checkout() {
         <div className="mt-6 grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_360px]">
           <form
             onSubmit={submit}
-            className="rounded-[28px] border border-[#E9E7DE] bg-white p-5 shadow-soft sm:p-8"
+            className="rounded-[28px] border border-[var(--sf-color-border,#E9E7DE)] bg-[var(--sf-color-surface,#FFFFFF)] p-5 shadow-soft sm:p-8"
           >
-            <span className="inline-flex items-center gap-2 rounded-full bg-[var(--brand-soft)] px-3 py-1.5 text-xs font-extrabold text-[var(--brand)]">
+            <span className="inline-flex items-center gap-2 rounded-full bg-[var(--sf-color-surface-muted,var(--brand-soft))] px-3 py-1.5 text-xs font-extrabold text-[var(--sf-color-primary-ink,var(--sf-color-primary,var(--brand)))]">
               <ShieldCheck className="size-4" />
               إتمام الطلب
             </span>
-            <h1 className="mt-5 text-3xl font-extrabold tracking-[-.03em] text-[var(--ink)]">
+            <h1 className="mt-5 text-3xl font-extrabold tracking-[-.03em] text-[var(--sf-color-text,var(--ink))]">
               {isDigitalCart ? "بيانات التسليم الرقمي" : "بيانات الاستلام"}
             </h1>
-            <p className="mt-3 text-sm leading-7 text-[#66716B]">
+            <p className="mt-3 text-sm leading-7 text-[var(--sf-color-text-muted,#66716B)]">
               {isDigitalCart
                 ? "أدخل بريدًا إلكترونيًا صحيحًا ليستعمله المتجر لإرسال رابط التنزيل بعد تأكيد الدفع."
                 : "أدخل بياناتك بدقة لتأكيد الطلب والدفع نقدًا عند الاستلام."}
@@ -399,7 +405,7 @@ export default function Checkout() {
               )}
               <label className={`${labelClass} sm:col-span-2`}>
                 ملاحظات{" "}
-                <span className="font-medium text-[#9AA49E]">(اختياري)</span>
+                <span className="font-medium text-[var(--sf-color-text-muted,#9AA49E)]">(اختياري)</span>
                 <textarea
                   value={form.notes}
                   onChange={event => update("notes", event.target.value)}
@@ -408,9 +414,9 @@ export default function Checkout() {
                 />
               </label>
             </div>
-            <div className="mt-7 rounded-2xl border border-[#DDE8E1] bg-[var(--brand-soft)] p-4">
+            <div className="mt-7 rounded-2xl border border-[var(--sf-color-border,#DDE8E1)] bg-[var(--sf-color-surface-muted,var(--brand-soft))] p-4">
               <div className="flex items-start gap-3">
-                <div className="grid size-10 shrink-0 place-items-center rounded-xl bg-white text-[var(--brand)] shadow-soft">
+                <div className="grid size-10 shrink-0 place-items-center rounded-xl bg-[var(--sf-color-surface,#FFFFFF)] text-[var(--sf-color-primary-ink,var(--sf-color-primary,var(--brand)))] shadow-soft">
                   {isDigitalCart ? (
                     <Mail className="size-5" />
                   ) : (
@@ -418,10 +424,10 @@ export default function Checkout() {
                   )}
                 </div>
                 <div>
-                  <p className="text-sm font-extrabold text-[#2E3833]">
+                  <p className="text-sm font-extrabold text-[var(--sf-color-text,#2E3833)]">
                     {isDigitalCart ? "الدفع الإلكتروني" : "الدفع عند الاستلام"}
                   </p>
-                  <p className="mt-1 text-xs leading-6 text-[#66716B]">
+                  <p className="mt-1 text-xs leading-6 text-[var(--sf-color-text-muted,#66716B)]">
                     {isDigitalCart
                       ? "سيبقى الطلب قيد الانتظار حتى يؤكد صاحب المتجر الدفع، ثم يُنشأ الرابط الآمن."
                       : "لن يُطلب منك أي دفع إلكتروني الآن؛ تُدفع قيمة الطلب عند استلامه."}
@@ -439,7 +445,7 @@ export default function Checkout() {
             <button
               disabled={pending}
               type="submit"
-              className="btn-press animate-cta-pulse mt-7 flex h-14 w-full items-center justify-center gap-2 rounded-2xl bg-[var(--brand)] text-base font-extrabold text-white shadow-cta disabled:cursor-not-allowed disabled:opacity-55 disabled:[animation:none]"
+              className="btn-press animate-cta-pulse mt-7 flex h-14 w-full items-center justify-center gap-2 rounded-2xl bg-[var(--sf-color-primary,var(--brand))] text-base font-extrabold text-[var(--sf-color-primary-foreground,#FFFFFF)] shadow-cta disabled:cursor-not-allowed disabled:opacity-55 disabled:[animation:none]"
             >
               {pending ? (
                 <>
@@ -455,21 +461,21 @@ export default function Checkout() {
                 </>
               )}
             </button>
-            <p className="mt-4 flex items-center justify-center gap-1.5 text-center text-[11px] font-bold text-[#79837D]">
-              <ShieldCheck className="size-3.5 text-[var(--brand)]" />
+            <p className="mt-4 flex items-center justify-center gap-1.5 text-center text-[11px] font-bold text-[var(--sf-color-text-muted,#79837D)]">
+              <ShieldCheck className="size-3.5 text-[var(--sf-color-primary-ink,var(--sf-color-primary,var(--brand)))]" />
               {isDigitalCart
                 ? "بريدك يُستخدم فقط لإرسال رابط التنزيل"
                 : "الدفع عند الاستلام — لا تحتاج بطاقة بنكية"}
             </p>
           </form>
-          <aside className="h-fit rounded-[28px] border border-[#DDE8E1] bg-[var(--brand-soft)] p-5 sm:p-6">
-            <h2 className="text-lg font-extrabold text-[var(--ink)]">
+          <aside className="h-fit rounded-[28px] border border-[var(--sf-color-border,#DDE8E1)] bg-[var(--sf-color-surface-muted,var(--brand-soft))] p-5 sm:p-6">
+            <h2 className="text-lg font-extrabold text-[var(--sf-color-text,var(--ink))]">
               ملخص الطلب
             </h2>
             <div className="mt-5 space-y-4">
               {items.map(item => (
                 <div key={item.lineId} className="flex items-center gap-3">
-                  <div className="grid size-10 shrink-0 place-items-center overflow-hidden rounded-xl bg-white text-[#9DB4A9] shadow-soft">
+                  <div className="grid size-10 shrink-0 place-items-center overflow-hidden rounded-xl bg-[var(--sf-color-surface,#FFFFFF)] text-[var(--sf-color-text-muted,#9DB4A9)] shadow-soft">
                     {item.imageUrl ? (
                       <img
                         src={item.imageUrl}
@@ -481,10 +487,10 @@ export default function Checkout() {
                     )}
                   </div>
                   <div className="min-w-0 flex-1">
-                    <p className="truncate text-sm font-extrabold text-[#2E3833]">
+                    <p className="truncate text-sm font-extrabold text-[var(--sf-color-text,#2E3833)]">
                       {item.title}
                     </p>
-                    <p className="mt-0.5 text-xs font-semibold text-[#79837D]">
+                    <p className="mt-0.5 text-xs font-semibold text-[var(--sf-color-text-muted,#79837D)]">
                       {item.offerDescription
                         ? `${item.offerDescription} · `
                         : ""}
@@ -496,19 +502,19 @@ export default function Checkout() {
                       </p>
                     )}
                   </div>
-                  <span className="shrink-0 text-sm font-extrabold text-[var(--brand-strong)]">
+                  <span className="shrink-0 text-sm font-extrabold text-[var(--sf-color-primary-ink,var(--sf-color-primary,var(--brand-strong)))] [font-family:var(--sf-font-price,var(--font-sans))]">
                     {formatPrice(Number(item.price) * item.quantity)}
                   </span>
                 </div>
               ))}
             </div>
-            <div className="mt-6 space-y-3 border-t border-[#D3E2D9] pt-4 text-sm">
-              <div className="flex justify-between text-[#66716B]">
+            <div className="mt-6 space-y-3 border-t border-[var(--sf-color-border,#D3E2D9)] pt-4 text-sm">
+              <div className="flex justify-between text-[var(--sf-color-text-muted,#66716B)]">
                 <span>المنتجات</span>
                 <span>{formatPrice(subtotal)}</span>
               </div>
               {bundleDiscount > 0 ? (
-                <div className="flex justify-between font-bold text-[var(--brand-strong)]">
+                <div className="flex justify-between font-bold text-[var(--sf-color-primary-ink,var(--sf-color-primary,var(--brand-strong)))]">
                   <span>
                     خصم العروض
                     {bundles.length > 1 ? ` (${bundles.length})` : ""}
@@ -516,32 +522,32 @@ export default function Checkout() {
                   <span>−{formatPrice(bundleDiscount)}</span>
                 </div>
               ) : null}
-              <div className="flex justify-between text-[#66716B]">
+              <div className="flex justify-between text-[var(--sf-color-text-muted,#66716B)]">
                 <span>{isDigitalCart ? "التسليم" : "التوصيل"}</span>
                 <span>
                   {isDigitalCart ? "رابط آمن بعد الدفع" : "يُحدد عند التأكيد"}
                 </span>
               </div>
-              <div className="flex justify-between pt-1 text-base font-extrabold text-[var(--brand-strong)]">
+              <div className="flex justify-between pt-1 text-base font-extrabold text-[var(--sf-color-primary-ink,var(--sf-color-primary,var(--brand-strong)))]">
                 <span>الإجمالي</span>
                 <span>{formatPrice(total)}</span>
               </div>
             </div>
-            <p className="mt-5 flex gap-2 text-xs leading-6 text-[#66716B]">
-              <ShieldCheck className="mt-0.5 size-4 shrink-0 text-[var(--brand)]" />
+            <p className="mt-5 flex gap-2 text-xs leading-6 text-[var(--sf-color-text-muted,#66716B)]">
+              <ShieldCheck className="mt-0.5 size-4 shrink-0 text-[var(--sf-color-primary-ink,var(--sf-color-primary,var(--brand)))]" />
               {isDigitalCart
                 ? "لن يظهر الملف الأصلي في الكتالوج أو في رابط عام."
                 : "سيتم تأكيد تفاصيل التوصيل عبر رقم الهاتف المسجل."}
             </p>
             {!isDigitalCart && (
-              <p className="mt-3 flex gap-2 text-xs leading-6 text-[#66716B]">
-                <MapPin className="mt-0.5 size-4 shrink-0 text-[var(--brand)]" />
+              <p className="mt-3 flex gap-2 text-xs leading-6 text-[var(--sf-color-text-muted,#66716B)]">
+                <MapPin className="mt-0.5 size-4 shrink-0 text-[var(--sf-color-primary-ink,var(--sf-color-primary,var(--brand)))]" />
                 الطلب يحفظ مع حالة دفع «قيد التحصيل».
               </p>
             )}
             {isDigitalCart && (
-              <p className="mt-3 flex gap-2 text-xs leading-6 text-[#66716B]">
-                <Mail className="mt-0.5 size-4 shrink-0 text-[var(--brand)]" />
+              <p className="mt-3 flex gap-2 text-xs leading-6 text-[var(--sf-color-text-muted,#66716B)]">
+                <Mail className="mt-0.5 size-4 shrink-0 text-[var(--sf-color-primary-ink,var(--sf-color-primary,var(--brand)))]" />
                 سيُستخدم بريدك لإرسال رابط التنزيل عند تأكيد الدفع.
               </p>
             )}
@@ -549,34 +555,37 @@ export default function Checkout() {
         </div>
       </main>
     </div>
+    </StorefrontThemeRoot>
   );
 }
 
 function EmptyCheckout({ onBack }: { onBack: () => void }) {
   return (
+    <StorefrontThemeRoot>
     <div
       dir="rtl"
-      className="grid min-h-screen place-items-center bg-[var(--paper)] px-4 text-center"
+      className="grid min-h-screen place-items-center bg-[var(--sf-color-background,var(--paper))] px-4 text-center"
     >
       <div className="animate-fade-up">
-        <div className="mx-auto grid size-16 place-items-center rounded-2xl bg-[var(--brand-soft)] text-[var(--brand)]">
+        <div className="mx-auto grid size-16 place-items-center rounded-2xl bg-[var(--sf-color-surface-muted,var(--brand-soft))] text-[var(--sf-color-primary-ink,var(--sf-color-primary,var(--brand)))]">
           <ShoppingBag className="size-7" />
         </div>
-        <h1 className="mt-5 text-2xl font-extrabold text-[var(--ink)]">
+        <h1 className="mt-5 text-2xl font-extrabold text-[var(--sf-color-text,var(--ink))]">
           أضف منتجات قبل إتمام الطلب
         </h1>
-        <p className="mt-3 text-sm leading-7 text-[#79837D]">
+        <p className="mt-3 text-sm leading-7 text-[var(--sf-color-text-muted,#79837D)]">
           ستظهر بيانات التسليم أو البريد الإلكتروني بعد إضافة منتج متاح إلى
           السلة.
         </p>
         <button
           onClick={onBack}
-          className="btn-press mt-6 inline-flex h-11 items-center gap-2 rounded-xl bg-[var(--brand)] px-5 text-sm font-extrabold text-white shadow-cta"
+          className="btn-press mt-6 inline-flex h-11 items-center gap-2 rounded-xl bg-[var(--sf-color-primary,var(--brand))] px-5 text-sm font-extrabold text-[var(--sf-color-primary-foreground,#FFFFFF)] shadow-cta"
         >
           تصفح المنتجات
           <ArrowLeft className="size-4" />
         </button>
       </div>
     </div>
+    </StorefrontThemeRoot>
   );
 }
