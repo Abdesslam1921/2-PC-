@@ -9,6 +9,7 @@ import {
 } from "../../drizzle/schema";
 import { getDb } from "../db";
 import { createStoreWithDefaultStorefront } from "../storeCreation";
+import { selfHealStorefrontForOwner } from "../storefrontDb";
 import { verifyPassword } from "../_core/auth";
 import { getSessionCookieOptions } from "../_core/cookies";
 import { invokeLLM } from "../_core/llm";
@@ -27,7 +28,12 @@ const slugSchema = z
   );
 
 export const storesRouter = router({
-  active: protectedProcedure.query(({ ctx }) => ctx.store),
+  active: protectedProcedure.query(async ({ ctx }) => {
+    if (ctx.store) {
+      await selfHealStorefrontForOwner(ctx.store.id, ctx.user?.id);
+    }
+    return ctx.store;
+  }),
 
   listMine: protectedProcedure.query(({ ctx }) =>
     listStoresForOwner(ctx.user.id)

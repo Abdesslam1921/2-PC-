@@ -16,6 +16,7 @@ const mocks = vi.hoisted(() => ({
   createStorefrontVersion: vi.fn(),
   getStorefrontVersionByNumber: vi.fn(),
   recordStorefrontAuditLog: vi.fn(),
+  selfHealStorefrontForOwner: vi.fn(),
 }));
 
 vi.mock("../storefrontDb", () => ({
@@ -27,6 +28,7 @@ vi.mock("../storefrontDb", () => ({
   createStorefrontVersion: mocks.createStorefrontVersion,
   getStorefrontVersionByNumber: mocks.getStorefrontVersionByNumber,
   recordStorefrontAuditLog: mocks.recordStorefrontAuditLog,
+  selfHealStorefrontForOwner: mocks.selfHealStorefrontForOwner,
 }));
 
 import { appRouter } from "../routers";
@@ -184,6 +186,34 @@ describe("storefront.publicConfig tenant isolation", () => {
     expect(result?.config.templateKey).toBe("modern");
     // Read-time fallback never mutates or deletes the immutable versions.
     expect(mocks.createStorefrontVersion).not.toHaveBeenCalled();
+  });
+
+  it("serves Modern READ-ONLY + logs when the store has no published version (no write on public GET)", async () => {
+    mocks.listStorefrontVersionSnapshots.mockResolvedValueOnce([]);
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    const caller = appRouter.createCaller(makeContext(7));
+    const result = await caller.storefront.publicConfig();
+    expect(result).not.toBeNull();
+    expect(result?.templateKey).toBe("modern");
+    expect(result?.config.templateKey).toBe("modern");
+    expect(result?.fallback).toBe(true);
+    expect(result?.fallbackReason).toBe("no_published_version");
+    expect(result?.versionNumber).toBeNull();
+    expect(mocks.selfHealStorefrontForOwner).not.toHaveBeenCalled();
+    expect(mocks.saveStorefrontDraft).not.toHaveBeenCalled();
+    expect(mocks.createStorefrontVersion).not.toHaveBeenCalled();
+    expect(mocks.recordStorefrontAuditLog).not.toHaveBeenCalled();
+    expect(warn).toHaveBeenCalled();
+    warn.mockRestore();
+  });
+
+  it("owner dashboard path (stores.active) triggers self-heal, public GET never does", async () => {
+    mocks.listStorefrontVersionSnapshots.mockResolvedValueOnce([]);
+    const caller = appRouter.createCaller(makeOwnerContext(7, 42));
+    await caller.storefront.publicConfig();
+    expect(mocks.selfHealStorefrontForOwner).not.toHaveBeenCalled();
+    await caller.stores.active();
+    expect(mocks.selfHealStorefrontForOwner).toHaveBeenCalledWith(7, 42);
   });
 
   it("serves the real config (no fallback flag) when the newest snapshot is valid", async () => {
@@ -469,6 +499,7 @@ describe("storefront.managed — published health for the merchant banner", () =
     const caller = appRouter.createCaller(makeOwnerContext(7, 42));
     const result = await caller.storefront.managed();
 
+    expect(mocks.selfHealStorefrontForOwner).toHaveBeenCalledWith(7, 42);
     expect(result.publishedHealth.ok).toBe(false);
     expect(result.publishedHealth.latestVersionNumber).toBe(3);
     expect(result.publishedHealth.servedVersionNumber).toBe(2);

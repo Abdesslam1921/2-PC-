@@ -386,7 +386,13 @@ async function main() {
   }
 }
 
-main().catch(error => {
-  console.error("FAILED:", error instanceof Error ? error.message : error);
-  process.exit(1);
-});
+main()
+  .then(() => {
+    const code = process.exitCode ?? 0;
+    // Drizzle's internal pool is not exposed for closing; exit after flushing.
+    setTimeout(() => process.exit(code), 100);
+  })
+  .catch(error => {
+    console.error("FAILED:", error instanceof Error ? error.message : error);
+    process.exit(1);
+  });

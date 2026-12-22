@@ -294,6 +294,26 @@ export async function recordStorefrontAuditLog(
   });
 }
 
+/**
+ * Owner-path self-heal wrapper (dashboard/editor only — never public GETs).
+ * Best-effort: a failure is logged and never breaks the owner screen.
+ */
+export async function selfHealStorefrontForOwner(
+  storeId: number,
+  actorId?: number | null
+): Promise<EnsureDefaultStorefrontResult | null> {
+  try {
+    return await ensureDefaultStorefront(storeId, {
+      source: "self_heal",
+      actorId: actorId ?? undefined,
+      actorRole: "owner",
+    });
+  } catch (error) {
+    console.warn("[storefront] owner self-heal skipped:", storeId, error);
+    return null;
+  }
+}
+
 export type EnsureDefaultStorefrontSource =
   | "store_creation"
   | "legacy_migration"

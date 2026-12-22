@@ -18,6 +18,7 @@ import { publicOriginForStore } from "../server/publicOrigin";
 import { createStoreWithDefaultStorefront } from "../server/storeCreation";
 import { ensureDefaultStorefront } from "../server/storefrontDb";
 import { resolvePublicConfigForStore } from "../server/storefrontPublic";
+import { invalidatePublicConfig } from "../server/storefrontPublicConfigCache";
 import {
   getPublicStoreProduct,
   listPublicCategories,
@@ -264,6 +265,35 @@ try {
       healedVersions.length === 1 &&
       healedDrafts.length === 1 &&
       String(healedDrafts[0].configJson).includes("KEEP-DRAFT")
+  );
+
+  // Public GET on a truly anomalous store (no version, no draft): read-only
+  // Modern fallback + no DB writes (self-heal must NOT run from public read).
+  await q("DELETE FROM storefront_versions WHERE storeId = ?", [storeId]);
+  await q("DELETE FROM storefront_drafts WHERE storeId = ?", [storeId]);
+  await q("DELETE FROM storefront_audit_logs WHERE storeId = ?", [storeId]);
+  invalidatePublicConfig(storeId);
+  const publicFallback = await resolvePublicConfigForStore({
+    id: storeId,
+    name: store.name,
+  });
+  const afterPublicRead = await q(
+    `SELECT
+       (SELECT COUNT(*) FROM storefront_versions WHERE storeId = ?) versions,
+       (SELECT COUNT(*) FROM storefront_drafts WHERE storeId = ?) drafts,
+       (SELECT COUNT(*) FROM storefront_audit_logs WHERE storeId = ?) audits`,
+    [storeId, storeId, storeId]
+  );
+  check(
+    "public read serves read-only Modern fallback + writes nothing (no self-heal on public GET)",
+    publicFallback?.templateKey === "modern" &&
+      publicFallback.fallback === true &&
+      publicFallback.fallbackReason === "no_published_version" &&
+      publicFallback.versionNumber === null &&
+      Number(afterPublicRead[0].versions) === 0 &&
+      Number(afterPublicRead[0].drafts) === 0 &&
+      Number(afterPublicRead[0].audits) === 0,
+    JSON.stringify(afterPublicRead[0])
   );
 } catch (error) {
   check(

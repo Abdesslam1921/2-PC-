@@ -16,6 +16,7 @@ import {
   listStorefrontVersions,
   recordStorefrontAuditLog,
   saveStorefrontDraft,
+  selfHealStorefrontForOwner,
 } from "../storefrontDb";
 import { evaluatePublishedSnapshots } from "../storefrontSnapshotHealth";
 import { logStorefrontNormalization } from "../storefrontNormalizationLog";
@@ -201,6 +202,7 @@ export const storefrontRouter = router({
   /** Owner: current draft + latest published + history. */
   managed: protectedProcedure.query(async ({ ctx }) => {
     const { storeId, isOverride } = assertOwner(ctx);
+    await selfHealStorefrontForOwner(storeId, ctx.user?.id);
     const [draft, published, versions, snapshots] = await Promise.all([
       getStorefrontDraft(storeId),
       getPublishedStorefront(storeId),
@@ -518,6 +520,7 @@ export const storefrontRouter = router({
     .input(z.object({ templateKey: z.enum(STOREFRONT_TEMPLATE_KEYS) }))
     .mutation(async ({ ctx, input }) => {
       const { storeId, isOverride, userId, role } = assertOwner(ctx);
+      await selfHealStorefrontForOwner(storeId, userId);
       const existing = await getStorefrontDraft(storeId);
       let existingKey: string | null = null;
       let existingConfig: unknown = null;
