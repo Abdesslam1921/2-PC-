@@ -86,6 +86,11 @@ try {
 
   // (a) publish v1
   await insertVersion(storeA, base + 1, snapshot("V1 HERO"), "publish v1");
+  // Migrated/seeded stores may already have a draft row; everything here is
+  // inside the rolled-back transaction, so replacing it for the probe is safe.
+  await conn.query("DELETE FROM storefront_drafts WHERE storeId = ?", [
+    storeA,
+  ]);
   const [draftIns]: any = await conn.query(
     `INSERT INTO storefront_drafts (ownerId, storeId, configJson, concurrencyVersion, updatedBy)
      VALUES (?, ?, ?, 1, ?)`,
