@@ -195,7 +195,10 @@ export default function Checkout() {
                 {confirmed.orderNumber}
               </p>
               <p className="mt-2 text-sm font-extrabold text-[var(--sf-color-text,#2E3833)]">
-                الإجمالي: {formatPrice(Number(confirmed.total))}
+                الإجمالي:{" "}
+                <span className="[font-family:var(--sf-font-price,var(--font-sans))]">
+                  {formatPrice(Number(confirmed.total))}
+                </span>
               </p>
             </div>
             {confirmed.digital ? (
@@ -511,7 +514,9 @@ export default function Checkout() {
             <div className="mt-6 space-y-3 border-t border-[var(--sf-color-border,#D3E2D9)] pt-4 text-sm">
               <div className="flex justify-between text-[var(--sf-color-text-muted,#66716B)]">
                 <span>المنتجات</span>
-                <span>{formatPrice(subtotal)}</span>
+                <span className="[font-family:var(--sf-font-price,var(--font-sans))]">
+                  {formatPrice(subtotal)}
+                </span>
               </div>
               {bundleDiscount > 0 ? (
                 <div className="flex justify-between font-bold text-[var(--sf-color-primary-ink,var(--sf-color-primary,var(--brand-strong)))]">
@@ -519,7 +524,9 @@ export default function Checkout() {
                     خصم العروض
                     {bundles.length > 1 ? ` (${bundles.length})` : ""}
                   </span>
-                  <span>−{formatPrice(bundleDiscount)}</span>
+                  <span className="[font-family:var(--sf-font-price,var(--font-sans))]">
+                    −{formatPrice(bundleDiscount)}
+                  </span>
                 </div>
               ) : null}
               <div className="flex justify-between text-[var(--sf-color-text-muted,#66716B)]">
@@ -530,7 +537,9 @@ export default function Checkout() {
               </div>
               <div className="flex justify-between pt-1 text-base font-extrabold text-[var(--sf-color-primary-ink,var(--sf-color-primary,var(--brand-strong)))]">
                 <span>الإجمالي</span>
-                <span>{formatPrice(total)}</span>
+                <span className="[font-family:var(--sf-font-price,var(--font-sans))]">
+                  {formatPrice(total)}
+                </span>
               </div>
             </div>
             <p className="mt-5 flex gap-2 text-xs leading-6 text-[var(--sf-color-text-muted,#66716B)]">
