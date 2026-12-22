@@ -10,6 +10,10 @@ const mocks = vi.hoisted(() => ({
   removeItem: vi.fn(),
   clearCart: vi.fn(),
   setLocation: vi.fn(),
+  publicConfig: null as null | {
+    templateKey: string;
+    config: { theme?: Record<string, unknown> };
+  },
 }));
 const cart = {
   items: [
@@ -48,6 +52,11 @@ vi.mock("@/lib/trpc", () => ({
         useMutation: () => ({ mutate: vi.fn(), isPending: false, error: null }),
       },
     },
+    storefront: {
+      publicConfig: {
+        useQuery: () => ({ data: mocks.publicConfig, isLoading: false }),
+      },
+    },
   },
 }));
 vi.mock("wouter", () => ({
@@ -57,6 +66,7 @@ vi.mock("wouter", () => ({
 describe("Storefront cart and checkout", () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    mocks.publicConfig = null;
     cart.items = [
       {
         lineId: "7-11",
@@ -95,6 +105,33 @@ describe("Storefront cart and checkout", () => {
     render(<Storefront view="cart" />);
     expect(screen.getByText("سلتك فارغة")).toBeTruthy();
     expect(screen.getByRole("button", { name: /اكتشف المنتجات/ })).toBeTruthy();
+  });
+
+  it("applies published template tokens to the cart, header, and footer", () => {
+    mocks.publicConfig = {
+      templateKey: "bold",
+      config: { theme: {} },
+    };
+    const { container } = render(<Storefront view="cart" />);
+    const root = container.querySelector("[data-sf-root]") as HTMLElement;
+    expect(root).toBeTruthy();
+    expect(root.getAttribute("data-sf-skin")).toBe("inner");
+    expect(root.style.getPropertyValue("--sf-color-primary")).toBe("#F5B13D");
+    expect(root.style.getPropertyValue("--sf-color-primary-foreground")).toBe(
+      "#0C2A26"
+    );
+    const cartButton = screen.getByRole("button", { name: "سلة المشتريات" });
+    expect(cartButton.className).toContain(
+      "text-[var(--sf-color-primary-ink,var(--sf-color-primary,var(--brand)))]"
+    );
+    const badge = cartButton.querySelector("span");
+    expect(badge?.className).toContain(
+      "text-[var(--sf-color-primary-foreground,#FFFFFF)]"
+    );
+    const footer = container.querySelector("footer") as HTMLElement;
+    expect(footer.className).toContain(
+      "text-[var(--sf-color-text-muted,#8A938D)]"
+    );
   });
 
   it("shows items and total in the checkout review", () => {
