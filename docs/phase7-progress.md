@@ -95,3 +95,25 @@
 - إصلاحات تباين ناتجة: نصوص/أيقونات فوق `accent-soft` تستعمل `--sf-color-text` (Bold `#8A6100` كان 2.96 على `#F5B13D`)، وتسمية نافذة الـupsell على التدرج الفاتح تستعمل `primary-ink → text`.
 - اختبار `ThemePanel.ui.test.tsx` (3): تغيير الأساسي يشتق hover، hover اليدوي يبقى، واسترجاع ثيم محفوظ قبل 7.2 به hover صريح لا يغيّره.
 - متاجر `probe72s-*` حُذفت بالكامل (`stores=0, users=0, versions=0, products=0, orders=0, shark=0`) ولم يُلمس `store-1`.
+
+## سجل 7.2c — بذر Modern عند الإنشاء + أداة ترحيل Legacy (dry-run جاهز، بانتظار الموافقة على --apply)
+
+### قرار المالك المنفذ
+- الخيار A: كل متجر جديد يُنشئ Modern منشوراً (v1) + مسودة v1 داخل معاملة واحدة.
+- **لا kill-switch**: نقطة الرجوع هي tag `pre-7.2c` + `--rollback-run <runId>` + نشر الكود السابق؛ كود Legacy يبقى كما هو حتى 7.2d.
+- تأكيد الأعمدة الحية: `storefront_audit_logs.action` هو `VARCHAR(48)` و`note` هو `VARCHAR(255)` (ليست ENUM) → لا migration. رغم ذلك نستخدم القيمة الموجودة `action='publish'` مع علامة في `metadataJson` (`source`, `bootstrap`, `templateKey`, `runId`) والملاحظة `bootstrap:modern` / `legacy-migration:modern:<runId>` / `self-heal:modern`.
+
+### التنفيذ
+- `server/storefrontDb.ts`: دالة DB-layer واحدة idempotent `ensureDefaultStorefront(storeId, options)` — تتخطى المتاجر التي لها إصدار، وتنشئ مسودة v1 فقط إن لم توجد (تحافظ على المسودة القائمة)، تنشر Modern v1، تكتب سجل تدقيق `publish`، وتصلح المتاجر الشاذة بلا إصدار.
+- `server/storeCreation.ts`: نقطة الإدراج الوحيدة في `stores` (`createStoreWithDefaultStorefront`) داخل transaction مع `ensureDefaultStorefront`؛ `server/routers/stores.ts` و`server/_core/stores.ts` (الإنشاء التلقائي) يستعملانها.
+- سكربتات الفحص (`seo-check`, `call-center-flush-check`, `orders-concurrency-check`, `storefront-concurrency-check`) حُوّلت لاستعمال نفس دالة الإنشاء وتنظف صفوف storefront.
+- اختبار حارس `server/storeCreation.test.ts`: يفشل إذا ظهر أي `insert(stores)`/`INSERT INTO stores` خارج `server/storeCreation.ts`، + اختبارات idempotency/self-heal/حفظ المسودة/عدم لمس المنشور.
+- اختبارات فراغ متجر جديد: `ModernStorefront.empty.ui.test.tsx`، حالة السلة الفارغة، حالة المنتج غير الموجود، وسكربت حي `storefront-empty-store-check.ts` (11/11: v1 منشور، publicConfig، كتالوج فارغ، HTML الرئيسية/المنتج 404/السلة، sitemap بعنوان واحد، robots، self-heal).
+- أداة الترحيل `scripts/storefront-legacy-migrate.ts`: dry-run افتراضي (SELECT فقط)، حماية `store-1` (id 30001/slug)، يتخطى أي متجر له إصدارات، تنفيذ `--apply` يتطلب `--backup` ويطابق checksum لـstore-1 قبل/بعد، و`--rollback-run` يحذف فقط صفوف runId بشرط عدم تغيّر التاريخ/المسودة.
+- tag `pre-7.2c` على `c1aef64` مدفوع لـorigin؛ نسخة احتياطية دائمة: `C:\dev\abdou-store-backups\abdou-backup-2026-12-22T11-14-53-970Z.sql` (356210 bytes).
+
+### نتيجة dry-run (لم يُطبّق --apply بعد)
+- المرشحون الخمسة: ids `1, 90002, 180001, 240001, 240002` (كلهم 0 إصدارات، 0 مسودات).
+- `store-1` (id 30001): `skip_protected` — Bold v41، 41 إصدار، مسودة v546، checksum `86ca3eb30444ce0db2dc639c0acbd5c710976ff3148793c3da16737d987ffcbf` ثابت قبل/بعد.
+- `pnpm check` سليم؛ `pnpm test`: 105 ملف ناجح/4 متخطى، 721 اختبار ناجح/5 متخطى.
+- سكربتات حية: `storefront-empty-store-check` 11/11، `seo-check` 9/9، `public-payload-check` 11/11، `call-center-flush-check` 7/7، `orders-concurrency-check` 41/41، `storefront-concurrency-check` 13/13.
