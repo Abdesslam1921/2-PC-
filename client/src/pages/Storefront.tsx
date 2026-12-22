@@ -1,4 +1,7 @@
 import { BrandLockup } from "@/components/BrandLockup";
+import { StoreFooter } from "@/components/StoreFooter";
+import CartView from "@/pages/CartView";
+import { formatPrice } from "@/storefront/format";
 import FloatingChatbot from "@/components/FloatingChatbot";
 import { ContactBar } from "@/components/ContactBar";
 import { ContentGuard } from "@/components/ContentGuard";
@@ -7,27 +10,13 @@ import Checkout from "@/pages/Checkout";
 import { useCart } from "@/contexts/CartContext";
 import { trpc } from "@/lib/trpc";
 import {
-  ArrowLeft,
-  BadgePercent,
-  ArrowRight,
-  Banknote,
   Check,
-  ChevronLeft,
   Heart,
   Loader2,
-  Minus,
-  PackageOpen,
-  Plus,
-  RotateCcw,
   Search,
-  ShieldCheck,
   ShoppingBag,
   ShoppingCart,
-  Sparkles,
-  Star,
-  Trash2,
   Truck,
-  UserRound,
   X,
   Clock,
   Shield,
@@ -35,7 +24,7 @@ import {
 import { useMemo, useState } from "react";
 import type { CSSProperties } from "react";
 import { toast } from "sonner";
-import { useLocation, type RouteComponentProps } from "wouter";
+import { useLocation } from "wouter";
 
 type StorefrontView = "catalog" | "cart" | "checkout";
 
@@ -66,11 +55,6 @@ type CatalogProduct = {
   }>;
 };
 
-const formatPrice = (value: string | null | undefined) =>
-  value
-    ? `${new Intl.NumberFormat("ar-DZ", { maximumFractionDigits: 2 }).format(Number(value))} دج`
-    : "السعر غير محدد";
-
 function getPrice(product: CatalogProduct) {
   const variant =
     product.variants.find(item => item.price !== null) ?? product.variants[0];
@@ -96,104 +80,6 @@ function discountPercent(product: CatalogProduct) {
   return compareAtPrice && price && base > current
     ? Math.round(((base - current) / base) * 100)
     : null;
-}
-
-function StoreHeader({
-  search,
-  onSearch,
-}: {
-  search?: string;
-  onSearch?: (value: string) => void;
-}) {
-  const [, setLocation] = useLocation();
-  const { itemCount } = useCart();
-  return (
-    <>
-      <div className="bg-[var(--brand-strong)] px-4 py-2.5 text-center text-[11px] font-bold tracking-wide text-white sm:text-xs">
-        الدفع عند الاستلام · توصيل سريع لكل ولايات الوطن
-      </div>
-      <header className="sticky top-0 z-40 border-b border-[#EAE8E0] bg-[color-mix(in_oklab,white_86%,transparent)] px-4 py-3.5 backdrop-blur-xl sm:px-6">
-        <div className="mx-auto flex max-w-7xl items-center justify-between gap-3">
-          <button
-            onClick={() => setLocation("/store")}
-            className="shrink-0"
-            aria-label="الصفحة الرئيسية للمتجر"
-          >
-            <BrandLockup />
-          </button>
-          <nav className="hidden items-center gap-6 text-sm font-extrabold text-[#55605A] lg:flex">
-            <button
-              onClick={() => setLocation("/store")}
-              className="transition hover:text-[var(--brand)]"
-            >
-              الرئيسية
-            </button>
-            <button
-              onClick={() =>
-                document
-                  .getElementById("products")
-                  ?.scrollIntoView({ behavior: "smooth" })
-              }
-              className="transition hover:text-[var(--brand)]"
-            >
-              المنتجات
-            </button>
-            <button
-              onClick={() =>
-                document
-                  .getElementById("categories")
-                  ?.scrollIntoView({ behavior: "smooth" })
-              }
-              className="transition hover:text-[var(--brand)]"
-            >
-              التصنيفات
-            </button>
-          </nav>
-          <div className="flex min-w-0 items-center gap-2 sm:gap-3">
-            {onSearch && (
-              <label className="hidden w-[min(26vw,280px)] items-center gap-2 rounded-2xl border border-[#E5E3DA] bg-[#F7F6F1] px-3 py-2.5 text-[#8A938D] transition focus-within:border-[var(--brand)] focus-within:bg-white focus-within:ring-4 focus-within:ring-[var(--brand)]/8 md:flex">
-                <Search className="size-4 shrink-0" />
-                <input
-                  value={search}
-                  onChange={event => onSearch(event.target.value)}
-                  placeholder="ابحث في المنتجات"
-                  className="min-w-0 flex-1 bg-transparent text-xs font-semibold text-[#2E3833] outline-none placeholder:text-[#A7AFA9]"
-                />
-              </label>
-            )}
-            <button
-              onClick={() =>
-                toast.info("حسابات العملاء ستظهر هنا عند تفعيل نظام الحسابات.")
-              }
-              className="hidden grid size-10 place-items-center rounded-xl text-[#66716B] transition hover:bg-[#F1EFE8] sm:grid"
-              aria-label="حساب العميل"
-            >
-              <UserRound className="size-[19px]" />
-            </button>
-            <button
-              onClick={() => setLocation("/store/cart")}
-              className="btn-press relative grid size-10 place-items-center rounded-xl border border-[#D9E5DD] bg-[var(--brand-soft)] text-[var(--brand)] hover:-translate-y-0.5 hover:bg-[#E1EEE6]"
-              aria-label="سلة المشتريات"
-            >
-              <ShoppingCart className="size-[19px]" />
-              {itemCount > 0 && (
-                <span className="absolute -left-1.5 -top-1.5 grid min-w-5 h-5 place-items-center rounded-full bg-[var(--brand)] px-1 text-[10px] font-extrabold text-white">
-                  {itemCount}
-                </span>
-              )}
-            </button>
-            <button
-              onClick={() => setLocation("/dashboard")}
-              className="hidden items-center gap-1.5 rounded-xl px-2 py-2 text-xs font-extrabold text-[#66716B] transition hover:bg-[#F1EFE8] xl:inline-flex"
-            >
-              إدارة المتجر
-              <ArrowLeft className="size-3.5" />
-            </button>
-          </div>
-        </div>
-      </header>
-    </>
-  );
 }
 
 function ProductCard({
@@ -300,14 +186,6 @@ function ProductCard({
         </div>
       </div>
     </article>
-  );
-}
-
-function StoreFooter() {
-  return (
-    <footer className="border-t border-[#EAE8E0] bg-white px-4 py-10 text-center text-xs text-[#8A938D] sm:px-6">
-      © {new Date().getFullYear()} متجرك — الدفع عند الاستلام · توصيل 58 ولاية
-    </footer>
   );
 }
 
@@ -807,194 +685,6 @@ function CatalogView() {
       <StoreFooter />
       <FloatingChatbot audience="buyer" />
     </>
-  );
-}
-
-function CartView() {
-  const [, setLocation] = useLocation();
-  const {
-    items,
-    itemCount,
-    subtotal,
-    // Defaults keep partial test mocks working; the real provider always
-    // supplies these (no bundles → total = subtotal).
-    bundleDiscount = 0,
-    total = subtotal,
-    bundles = [],
-    incompleteBundles = [],
-    removeBundle,
-    updateQuantity,
-    removeItem,
-  } = useCart();
-  return (
-    <div dir="rtl" className="min-h-screen bg-[var(--paper)] text-[var(--ink)]">
-      <StoreHeader />
-      <main className="mx-auto max-w-7xl px-4 py-10 sm:px-6 sm:py-14">
-        <div className="flex items-end justify-between gap-4">
-          <div>
-            <p className="text-xs font-extrabold tracking-[.12em] text-[var(--warm)]">
-              سلة المشتريات
-            </p>
-            <h1 className="mt-2 text-3xl font-extrabold tracking-[-.03em] text-[var(--ink)]">
-              مشترياتك المختارة
-            </h1>
-          </div>
-          <button
-            onClick={() => setLocation("/store")}
-            className="inline-flex items-center gap-2 text-sm font-extrabold text-[var(--brand)]"
-          >
-            <ArrowRight className="size-4" />
-            متابعة التسوق
-          </button>
-        </div>
-        {items.length ? (
-          <div className="mt-8 grid gap-6 lg:grid-cols-[1fr_350px]">
-            <section className="overflow-hidden rounded-[26px] border border-[#E9E7DE] bg-white shadow-soft">
-              {items.map((item, index) => (
-                <div
-                  key={item.lineId}
-                  className={`flex gap-4 p-4 sm:gap-5 sm:p-5 ${index ? "border-t border-[#EFEDE6]" : ""}`}
-                >
-                  <div className="size-22 shrink-0 overflow-hidden rounded-2xl bg-[#F2F1EA]">
-                    {item.imageUrl ? (
-                      <img
-                        src={item.imageUrl}
-                        alt={item.title}
-                        className="size-full object-cover"
-                      />
-                    ) : (
-                      <div className="grid size-full place-items-center text-[#9DB4A9]">
-                        <ShoppingBag className="size-6" />
-                      </div>
-                    )}
-                  </div>
-                  <div className="min-w-0 flex-1">
-                    <p className="truncate text-sm font-extrabold text-[var(--ink)]">
-                      {item.title}
-                    </p>
-                    <p className="mt-1 text-sm font-extrabold text-[var(--brand)]">
-                      {formatPrice(item.price)}
-                    </p>
-                    <div className="mt-4 flex items-center justify-between gap-4">
-                      <div className="flex items-center rounded-xl border border-[#E5E3DA] bg-[#FAF9F5]">
-                        <button
-                          onClick={() =>
-                            updateQuantity(item.lineId, item.quantity - 1)
-                          }
-                          className="grid size-9 place-items-center text-[#66716B] transition hover:text-[var(--brand)]"
-                          aria-label={`تقليل كمية ${item.title}`}
-                        >
-                          <Minus className="size-3.5" />
-                        </button>
-                        <span className="w-8 text-center text-sm font-extrabold text-[#2E3833]">
-                          {item.quantity}
-                        </span>
-                        <button
-                          onClick={() =>
-                            updateQuantity(item.lineId, item.quantity + 1)
-                          }
-                          className="grid size-9 place-items-center text-[#66716B] transition hover:text-[var(--brand)]"
-                          aria-label={`زيادة كمية ${item.title}`}
-                        >
-                          <Plus className="size-3.5" />
-                        </button>
-                      </div>
-                      <button
-                        onClick={() => removeItem(item.lineId)}
-                        className="grid size-9 place-items-center rounded-lg text-[#9AA49E] transition hover:bg-[#FCE8E4] hover:text-[#C0492F]"
-                        aria-label={`حذف ${item.title}`}
-                      >
-                        <Trash2 className="size-4" />
-                      </button>
-                    </div>
-                  </div>
-                </div>
-              ))}
-            </section>
-            <aside className="h-fit rounded-[26px] border border-[#DDE8E1] bg-[var(--brand-soft)] p-5 sm:p-6">
-              <h2 className="text-lg font-extrabold text-[var(--ink)]">
-                ملخص السلة
-              </h2>
-              <div className="mt-6 flex justify-between border-b border-[#D3E2D9] pb-4 text-sm font-semibold text-[#55605A]">
-                <span>المنتجات ({itemCount})</span>
-                <span>{formatPrice(String(subtotal))}</span>
-              </div>
-              {bundles.length ? (
-                <div className="mt-3 space-y-2">
-                  {bundles.map(bundle => (
-                    <div
-                      key={bundle.offerId}
-                      className="flex items-center justify-between gap-2 text-sm font-bold text-[var(--brand-strong)]"
-                    >
-                      <span className="flex items-center gap-1.5">
-                        <BadgePercent className="size-3.5" />
-                        خصم الباقة «{bundle.name}»
-                        {bundle.times > 1 ? ` × ${bundle.times}` : ""}
-                      </span>
-                      <span className="flex items-center gap-2">
-                        −{formatPrice(String(bundle.unitAmount * bundle.times))}
-                        <button
-                          type="button"
-                          onClick={() => removeBundle(bundle.offerId)}
-                          className="text-xs font-bold text-[#b03a2e]"
-                          title="إزالة خصم الباقة"
-                        >
-                          إزالة
-                        </button>
-                      </span>
-                    </div>
-                  ))}
-                </div>
-              ) : null}
-              {incompleteBundles.length ? (
-                <p className="mt-3 rounded-xl bg-[#FDF1DC] p-3 text-[11.5px] font-bold leading-6 text-[#B45309]">
-                  باقة غير مكتملة: كميات منتجاتها في السلة أقل من المطلوب. أعد
-                  إضافة الباقة أو أصلح الكميات — الطلب لن يُقبل إلا بعد ذلك.
-                </p>
-              ) : null}
-              <div className="mt-4 flex justify-between text-base font-extrabold text-[var(--brand-strong)]">
-                <span>المجموع</span>
-                <span>{formatPrice(String(total))}</span>
-              </div>
-              <button
-                onClick={() => setLocation("/store/checkout")}
-                className="btn-press mt-6 flex h-12 w-full items-center justify-center gap-2 rounded-2xl bg-[var(--brand)] text-sm font-extrabold text-white shadow-cta"
-              >
-                مراجعة الطلب
-                <ArrowLeft className="size-4" />
-              </button>
-              <p className="mt-4 flex gap-2 text-xs leading-5 text-[#66716B]">
-                <Banknote className="mt-0.5 size-4 shrink-0 text-[var(--brand)]" />
-                الدفع عند الاستلام — لا تدفع شيئًا الآن، فقط أكمل بياناتك في
-                الخطوة التالية.
-              </p>
-            </aside>
-          </div>
-        ) : (
-          <section className="mt-8 grid min-h-80 place-items-center rounded-[28px] border border-dashed border-[#D8D5C9] bg-white p-8 text-center">
-            <div className="animate-fade-up">
-              <div className="mx-auto grid size-16 place-items-center rounded-2xl bg-[var(--brand-soft)] text-[var(--brand)]">
-                <ShoppingCart className="size-7" />
-              </div>
-              <h2 className="mt-5 text-xl font-extrabold text-[var(--ink)]">
-                سلتك فارغة
-              </h2>
-              <p className="mt-2 text-sm leading-7 text-[#79837D]">
-                ابدأ بتصفح المنتجات وأضف ما يناسبك — الدفع عند الاستلام.
-              </p>
-              <button
-                onClick={() => setLocation("/store")}
-                className="btn-press mt-6 inline-flex h-11 items-center gap-2 rounded-xl bg-[var(--brand)] px-5 text-sm font-extrabold text-white shadow-cta"
-              >
-                اكتشف المنتجات
-                <ArrowLeft className="size-4" />
-              </button>
-            </div>
-          </section>
-        )}
-      </main>
-      <StoreFooter />
-    </div>
   );
 }
 
