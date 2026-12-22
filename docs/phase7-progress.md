@@ -7,7 +7,7 @@
 | البند | العنوان | الحالة |
 |---|---|---|
 | 7.1 | فصل المفاتيح (`JWT_SECRET` للجلسات · `SECRETS_ENCRYPTION_KEY` للتشفير · `MEDIA_SIGNING_KEY` لتوقيع `/api/media`) + نسخ v1/v2 + سكربت إعادة تشفير + حارس إنتاج | **مكتمل** |
-| 7.2 | ثيم الصفحات الداخلية (منتج/باقة/فئة/سلة/دفع/شكر) | 7.2أ مكتمل — بانتظار الموافقة (الباقي 7.2ب) |
+| 7.2 | ثيم الصفحات الداخلية (منتج/باقة/فئة/سلة/دفع/شكر) | 7.2أ + 7.2ب مكتملان — بانتظار الموافقة |
 | 7.3 | خط أنابيب الصور (ضغط + WebP/AVIF + أحجام + `srcset/sizes`) | لم يبدأ |
 | 7.4 | outbox إجراءات Call Center + إشعارات المعيَّن فقط | لم يبدأ |
 | 7.5 | الجداول المتبقية (المنتجات ← ProShip ← بقية اللوحة) عبر `ResponsiveView` | لم يبدأ |
@@ -131,3 +131,33 @@
 - **سكربت الترحيل:** أُصلح خروجه (كان ينتظر pool الخاص بـDrizzle) ليعمل `--rollback-run` بدون تعليق.
 - **ملاحظة اختبارات UI:** الاختبارات الثقيلة مثل `ProductCreate.ui.test.tsx` تحتاج مهلة أكبر عند تشغيلها ضمن الجولة الكاملة المتوازية (قد تنتهي مهلة Vitest الافتراضية تحت التزاحم؛ تنجح منفردة).
 - السكربتات الحية بعد التطبيق: `seo-check` 9/9، `public-payload-check` 11/11، `storefront-empty-store-check` 12/12، `call-center-flush-check` 7/7، `orders-concurrency-check` 41/41، `storefront-concurrency-check` 13/13.
+
+## سجل 7.2ب — ثيم الصفحات الداخلية المتبقية (مكتمل، بانتظار الموافقة)
+
+### الترتيب المنفذ (commit لكل خطوة)
+- `ed5f7ad`: خطوة تمهيدية بلا تغيير سلوك — استخراج `CartView` و`StoreHeader` و`StoreFooter` (و`formatPrice` المشترك) من `Storefront.tsx` إلى ملفات مستقلة (`client/src/pages/CartView.tsx` · `client/src/components/StoreHeader.tsx` · `client/src/components/StoreFooter.tsx` · `client/src/storefront/format.ts`). الاختبارات القائمة تمر بلا تعديل.
+- `9b3ce30`: `/b/:slug` (`BundleLanding`) — تغليف بـ`StorefrontThemeRoot` في حالات التحميل/الخطأ/المحتوى وتحويل كل الألوان/الحدود/الأسطح/الأسعار إلى توكنات `--sf-*` مع fallback مطابق للقديم. شارات `accent-soft` تستعمل `--sf-color-text` (إصلاح تباين Bold/Boutique). الاختبار الجديد `BundleLanding.ui.test.tsx` (3).
+- `d27f6f4`: `/store/category/:slug` (`StoreCategory`) — `StorefrontThemeRoot` + توكنات؛ fallback الأساسي `#0F766E` بالضبط، مع fallback مطابق لبقية القيم القديمة. الاختبار الجديد `StoreCategory.ui.test.tsx` (3).
+- `1393119`: السلة — `CartView` + `StoreHeader` + `StoreFooter` بجذر الثيم والتوكنات (شارة السلة والتنبيه والنصوص فوق الأساسي، footer بـ`text-muted`). تحديث `StorefrontCart.ui.test.tsx` (+1).
+- `9bd654d` + `d605a26`: `/store/checkout` (النموذج/الخطأ/حالة التأكيد/نافذة الشكر المثيمة سابقاً) — توكنات كاملة مع fallback مطابق، نصوص فوق الأساسي بـ`primary-foreground`، الألوان الدلالية (نجاح/خطر/تحذير) ثابتة، وخط السعر على الإجماليات. تحديث `Checkout.ui.test.tsx` (+1).
+- `a021852`: تحديث عقد `ui.contract.test.ts` لقراءة `CartView.tsx` بعد الاستخراج + إصلاح `storefront-versions-check.ts` (يحذف المسودة القائمة داخل معاملة تُرجع للخلف قبل زرع مسودة probe، حتى يعمل مع المتاجر المزروعة/المهاجَرة في 7.2c).
+
+### القواعد المطبقة
+- fallback مطابق للقيمة الحالية لكل توكن؛ لا تغيير بصري في Legacy (بلا `data-sf-root`).
+- النص/الأيقونات فوق الأساسي = `--sf-color-primary-foreground` (Bold `#0C2A26`)، والنص النحاسي على الأسطح الفاتحة = `--sf-color-primary-ink` ثم primary.
+- hover مشتق من الأساسي (الأحمر `#C81E1E` → `#A01818`، foreground `#FFFFFF`)، والخطوط body/heading/price، والألوان الدلالية ثابتة.
+- لا تغيير في منطق الأسعار/الطلبات/المخزون، ولا migration، ولا API changes، ولا لمس `store-1`.
+
+### التحقق
+- `pnpm check`: 0 أخطاء.
+- `pnpm test`: **107 ملف ناجح · 4 متخطى؛ 731 اختبار ناجح · 5 متخطى**.
+- لقطات قبل/بعد WebP (390 و1440) في `docs/previews/phase7-2b/{before,after}/`: 8 حالات × 4 قوالب/ثيمات × عرضين × مرحلتين = **128 لقطة** (أقصى حجم 45KB، خالية من شريط المعاينة التطويري):
+  - `bundle`, `category`, `cart-empty`, `cart-items`, `checkout-normal`, `checkout-error` (خطأ تحقق خادمي حقيقي)، `checkout-confirm`, `checkout-thankyou`.
+  - القوالب/الثيمات: Modern وBold وBoutique والأحمر (#C81E1E).
+- تدقيق تباين آلي على كل اللقطات المرسومة (64 حالة بعد): **0 مخالفات** (`after-audit.json`)؛ خط الأساس قبل: 64 حالة بـ440 مخالفة (`before-audit.json`) وكلها `sfRoot=false` قبل و`sfRoot=true, skin=inner` بعد.
+- متاجر `probe72b-*` المؤقتة (4 متاجر + 4 مالكين + 8 منتجات + 4 تصنيفات + 4 عروض + 8 إصدارات + 105 طلبات) حُذفت بالكامل والتأكد 0 بقايا؛ `store-1` لم يُلمس: checksum `86ca3eb30444ce0db2dc639c0acbd5c710976ff3148793c3da16737d987ffcbf` ثابت (Bold v41 · 41 إصدار · مسودة v546).
+- سكربتات حية: `public-payload-check` 11/11، `storefront-versions-check` 12/12، `seo-check` 9/9، `storefront-empty-store-check` 12/12، `storefront-snapshots-audit` (6 متاجر strict-valid، 46 إصدار strict-valid)، `storefront-legacy-migrate` dry-run: candidates=0 وstore-1 stable.
+
+### ملاحظات معروفة
+- في حالة خطأ الدفع الخادمي تظهر رسالة tRPC الخام كما هي (سلوك قائم سابقاً، لم يُغيَّر).
+- `checkout-confirm` لقطة صفحة التأكيد بعد إخفاء نافذة الشكر؛ `checkout-thankyou` لقطة النافذة فوق نفس الحالة.
