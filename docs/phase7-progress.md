@@ -117,3 +117,17 @@
 - `store-1` (id 30001): `skip_protected` — Bold v41، 41 إصدار، مسودة v546، checksum `86ca3eb30444ce0db2dc639c0acbd5c710976ff3148793c3da16737d987ffcbf` ثابت قبل/بعد.
 - `pnpm check` سليم؛ `pnpm test`: 105 ملف ناجح/4 متخطى، 721 اختبار ناجح/5 متخطى.
 - سكربتات حية: `storefront-empty-store-check` 11/11، `seo-check` 9/9، `public-payload-check` 11/11، `call-center-flush-check` 7/7، `orders-concurrency-check` 41/41، `storefront-concurrency-check` 13/13.
+
+### ملحق 7.2c — تنفيذ --apply والتحقق + تصحيح self-heal + ملاحظة مهلة اختبارات UI
+
+- **تنفيذ الترحيل:** `--apply --backup "C:\dev\abdou-store-backups\abdou-backup-2026-12-22T11-14-53-970Z.sql"` نجح.
+  - **runId للتراجع:** `legacy-2026-12-22T16-53-56-715Z` (التقرير في `C:\dev\abdou-store-backups\legacy-modern-apply-report.json`).
+  - المتاجر الخمسة (1, 90002, 180001, 240001, 240002): Modern v1 منشور + مسودة v1 + تدقيق `publish` بعلامة `{"source":"legacy_migration","bootstrap":true,"runId":"legacy-2026-12-22T16-53-56-715Z"}`.
+  - **store-1:** checksum قبل/بعد `86ca3eb30444ce0db2dc639c0acbd5c710976ff3148793c3da16737d987ffcbf` ثابت، Bold v41، 41 إصدار، مسودة v546، 0 سجلات migration.
+  - إعادة dry-run بعد التطبيق: `candidates=0` وكل الخمسة `skip_has_versions` مع checksum ثابت.
+  - حقن `<head>` تحقق للخمسة (`sf-theme-tokens` + `--sf-color-primary:#0F766E` + canonical) ولقطة Modern في `docs/previews/phase7-2c/migrated-dev-home-{390,1440}.webp`.
+  - أُعيد تشغيل سيرفر التطوير بعد التطبيق (كاش publicConfig نظيف).
+- **تصحيح self-heal:** `ensureDefaultStorefront` لا يُستدعى من `publicConfig`/أي GET عام. القراءة العامة للمتجر بلا إصدار تخدم **Modern قراءة فقط** (`fallback:true`, `fallbackReason:"no_published_version"`, `versionNumber:null`) + تحذير log + كاش، بلا أي كتابة. الـself-heal يُستدعى في مسارات المالك فقط: الإنشاء (`createStoreWithDefaultStorefront`)، لوحة المالك (`stores.active`)، ومحرر القالب (`storefront.managed` و`startEditing`) عبر `selfHealStorefrontForOwner` (idempotent، best-effort). اختبارات: public read لا يكتب ولا يستدعي self-heal، وowner paths تستدعيه، إضافة لاختبار حي في `storefront-empty-store-check` (12/12).
+- **سكربت الترحيل:** أُصلح خروجه (كان ينتظر pool الخاص بـDrizzle) ليعمل `--rollback-run` بدون تعليق.
+- **ملاحظة اختبارات UI:** الاختبارات الثقيلة مثل `ProductCreate.ui.test.tsx` تحتاج مهلة أكبر عند تشغيلها ضمن الجولة الكاملة المتوازية (قد تنتهي مهلة Vitest الافتراضية تحت التزاحم؛ تنجح منفردة).
+- السكربتات الحية بعد التطبيق: `seo-check` 9/9، `public-payload-check` 11/11، `storefront-empty-store-check` 12/12، `call-center-flush-check` 7/7، `orders-concurrency-check` 41/41، `storefront-concurrency-check` 13/13.
