@@ -1,5 +1,6 @@
 import { useMemo, useState } from "react";
 import { ResponsiveImage } from "@/components/ResponsiveImage";
+import { LCP_FETCH_PRIORITY } from "@/lib/perfFlags";
 import { StorefrontOffers } from "@/storefront/OfferSection";
 import { useLocation } from "wouter";
 import { toast } from "sonner";
@@ -307,7 +308,7 @@ export function ModernStorefront({
                     alt=""
                     sizes="100vw"
                     loading="eager"
-                    fetchPriority="high"
+                    fetchPriority={LCP_FETCH_PRIORITY}
                     decoding="async"
                     className="absolute inset-0 size-full object-cover"
                   />

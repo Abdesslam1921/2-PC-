@@ -1,5 +1,6 @@
 import { BrandLockup } from "@/components/BrandLockup";
 import { ResponsiveImage } from "@/components/ResponsiveImage";
+import { LCP_FETCH_PRIORITY } from "@/lib/perfFlags";
 import { StorefrontThemeRoot } from "@/components/StorefrontThemeRoot";
 import FloatingChatbot from "@/components/FloatingChatbot";
 import { ContactBar } from "@/components/ContactBar";
@@ -260,7 +261,7 @@ export default function ProductLanding() {
                     width={1024}
                     height={1024}
                     loading="eager"
-                    fetchPriority="high"
+                    fetchPriority={LCP_FETCH_PRIORITY}
                     decoding="async"
                     className="aspect-square w-full object-cover"
                   />

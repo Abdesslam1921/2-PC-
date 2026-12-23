@@ -4,6 +4,7 @@ import { useRoute } from "wouter";
 import { trpc } from "@/lib/trpc";
 import { DirectCodOrderForm } from "@/components/DirectCodOrderForm";
 import { ResponsiveImage } from "@/components/ResponsiveImage";
+import { LCP_FETCH_PRIORITY } from "@/lib/perfFlags";
 
 const formatPrice = (value: number | string | null | undefined, currency = "DZD") =>
   value == null
@@ -81,7 +82,7 @@ export default function BundleLanding() {
                   alt={offer.name}
                   sizes="(max-width: 1024px) 100vw, 600px"
                   loading="eager"
-                  fetchPriority="high"
+                  fetchPriority={LCP_FETCH_PRIORITY}
                   decoding="async"
                   className="h-64 w-full object-cover sm:h-80"
                 />

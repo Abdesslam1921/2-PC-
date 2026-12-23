@@ -133,6 +133,9 @@ describe("ProductLanding", () => {
     expect(root).toBeTruthy();
     expect(root.getAttribute("data-sf-skin")).toBe("inner");
     expect(root.style.getPropertyValue("--sf-color-primary")).toBe("#0F766E");
+    const mainImage = container.querySelector('img[alt="حقيبة عملية"]');
+    expect(mainImage?.getAttribute("loading")).toBe("eager");
+    expect(mainImage?.getAttribute("fetchpriority")).toBeNull();
     expect(screen.getByText("حقيبة عملية")).toBeTruthy();
     await waitFor(() =>
       expect(screen.getByRole("option", { name: /الجزائر/ })).toBeTruthy()
