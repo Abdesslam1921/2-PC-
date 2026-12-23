@@ -9,13 +9,14 @@ function readServerThemeHint() {
 }
 
 /**
- * Shared storefront theme root for internal (inner) storefront pages.
+ * Shared storefront theme root for inner storefront pages.
  *
- * - Published storefront: renders `[data-sf-root][data-sf-skin="inner"]` with
- *   the resolved template + merchant tokens. The same tokens are also injected
- *   server-side in `<head>` so the first paint is already themed (no FOUC).
- * - Legacy store (no published storefront): renders children WITHOUT
- *   `data-sf-root`, keeping every legacy fallback value untouched.
+ * Every storefront page renders inside `[data-sf-root][data-sf-skin="inner"]`.
+ * A published storefront uses its resolved template + merchant tokens; an
+ * anomalous store without a published version uses the Modern fallback tokens
+ * (matching the server's read-only Modern fallback). When the server already
+ * injected the theme in `<head>`, no inline style is set while the query is
+ * loading, so the first paint keeps the server theme without a flash.
  */
 export function StorefrontThemeRoot({
   children,
@@ -31,22 +32,21 @@ export function StorefrontThemeRoot({
       refetchOnWindowFocus: false,
     }) ?? { data: undefined, isLoading: false };
   const payload = query.data;
-  const hasPublished = Boolean(payload);
-  const themed = hasPublished || (serverThemed && payload !== null);
 
-  if (!themed) {
-    return className ? <div className={className}>{children}</div> : <>{children}</>;
-  }
-
-  const style = hasPublished
+  const style = payload
     ? ({
         ...resolveStorefrontTokens(
-          payload!.templateKey,
-          payload!.config?.theme ?? {}
+          payload.templateKey,
+          payload.config?.theme ?? {}
         ),
         fontFamily: "var(--sf-font-body, var(--font-sans))",
       } as CSSProperties)
-    : undefined;
+    : serverThemed && payload === undefined
+      ? undefined
+      : ({
+          ...resolveStorefrontTokens("modern", {}),
+          fontFamily: "var(--sf-font-body, var(--font-sans))",
+        } as CSSProperties);
 
   return (
     <div

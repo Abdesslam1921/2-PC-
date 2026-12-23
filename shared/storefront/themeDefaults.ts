@@ -8,7 +8,8 @@
  *
  * Fonts: the four approved templates all render with the global Rubik stack
  * (their identity is expressed through weights/sizes via Tailwind classes, not
- * fixed font families). Legacy stores keep inheriting `--font-sans` directly.
+ * fixed font families). The Modern fallback uses the same stack for anomalous
+ * stores without a published version.
  */
 export const STOREFRONT_RUBIK_STACK =
   '"Rubik", "Rubik Fallback", "Tajawal", ui-sans-serif, system-ui, sans-serif';

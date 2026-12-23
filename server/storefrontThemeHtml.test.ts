@@ -54,15 +54,17 @@ describe("storefront <head> theme injection", () => {
     expect(out).toContain("--sf-color-primary-foreground:#FFFFFF");
   });
 
-  it("injects nothing for a legacy store (no published version)", async () => {
+  it("injects Modern fallback tokens when the store has no published version", async () => {
     const out = await applyStorefrontThemeToHtml(
       req("/p/12"),
       html,
       { id: 7, name: "Store" },
       { resolve: async () => null }
     );
-    expect(out).not.toContain("sf-theme-tokens");
-    expect(out).not.toContain("sf-theme-active");
+    expect(out).toContain('<meta name="sf-theme-active" content="1">');
+    expect(out).toContain('<style id="sf-theme-tokens">');
+    expect(out).toContain("--sf-color-primary:#0F766E");
+    expect(out).not.toContain("data-sf-version");
   });
 
   it("never injects on dashboard or editor routes", async () => {

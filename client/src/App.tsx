@@ -45,7 +45,7 @@ const AiAnalytics = lazy(() => import("@/pages/AiAnalytics"));
 const StoreCreate = lazy(() => import("@/pages/StoreCreate"));
 const Templates = lazy(() => import("@/pages/Templates"));
 const TemplateAi = lazy(() => import("@/pages/TemplateAi"));
-const Storefront = lazy(() => import("@/pages/Storefront"));
+const StoreCart = lazy(() => import("@/pages/StoreCart"));
 const BuilderPage = lazy(() => import("@/storefront/builder/BuilderPage"));
 const ThemeEditorPage = lazy(
   () => import("@/storefront/builder/ThemeEditorPage")
@@ -339,7 +339,7 @@ function Router() {
         {/* Legacy editors kept reachable as a backup until the unified one is validated. */}
         <Route path="/store/builder-legacy" component={BuilderPage} />
         <Route path="/store/theme-legacy" component={ThemeEditorPage} />
-        <Route path="/store/cart">{() => <Storefront view="cart" />}</Route>
+        <Route path="/store/cart" component={StoreCart} />
         <Route path="/store/checkout" component={Checkout} />
         <Route path="/404" component={NotFound} />
         <Route component={NotFound} />

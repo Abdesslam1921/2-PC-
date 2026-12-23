@@ -93,7 +93,10 @@ describe("BundleLanding", () => {
     expect(screen.getAllByText("باقة العناية").length).toBeGreaterThan(0);
     expect(screen.getByText("حقيبة عملية")).toBeTruthy();
     expect(screen.getByText("ساعة أنيقة")).toBeTruthy();
-    expect(container.querySelector("[data-sf-root]")).toBeNull();
+    const root = container.querySelector("[data-sf-root]") as HTMLElement;
+    expect(root).toBeTruthy();
+    expect(root.getAttribute("data-sf-skin")).toBe("inner");
+    expect(root.style.getPropertyValue("--sf-color-primary")).toBe("#0F766E");
   });
 
   it("applies published template tokens without changing the order form logic", () => {

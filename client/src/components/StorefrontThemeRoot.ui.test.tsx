@@ -57,15 +57,21 @@ describe("StorefrontThemeRoot", () => {
     expect(screen.getByText("منتج")).toBeTruthy();
   });
 
-  it("renders no theme root for a legacy store (no published storefront)", () => {
+  it("renders the scoped inner root with Modern fallback tokens when no published storefront exists", () => {
     mocks.publicConfig = null;
     const { container } = render(
       <StorefrontThemeRoot>
-        <h1>منتج قديم</h1>
+        <h1>منتج</h1>
       </StorefrontThemeRoot>
     );
-    expect(container.querySelector("[data-sf-root]")).toBeNull();
-    expect(screen.getByText("منتج قديم")).toBeTruthy();
+    const root = container.querySelector("[data-sf-root]") as HTMLElement;
+    expect(root).toBeTruthy();
+    expect(root.getAttribute("data-sf-skin")).toBe("inner");
+    expect(root.style.getPropertyValue("--sf-color-primary")).toBe("#0F766E");
+    expect(root.style.getPropertyValue("--sf-color-primary-foreground")).toBe(
+      "#FFFFFF"
+    );
+    expect(screen.getByText("منتج")).toBeTruthy();
   });
 
   it("applies the server theme hint before the query resolves", () => {

@@ -3,7 +3,8 @@
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import React from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import Storefront from "./Storefront";
+import StoreCart from "./StoreCart";
+import Checkout from "./Checkout";
 
 const mocks = vi.hoisted(() => ({
   updateQuantity: vi.fn(),
@@ -85,7 +86,7 @@ describe("Storefront cart and checkout", () => {
   afterEach(() => cleanup());
 
   it("updates quantities, removes an item, and displays the live cart summary", () => {
-    render(<Storefront view="cart" />);
+    render(<StoreCart />);
     expect(screen.getByText("حقيبة عملية")).toBeTruthy();
     expect(screen.getByText("ملخص السلة")).toBeTruthy();
     const total = `${new Intl.NumberFormat("ar-DZ", { maximumFractionDigits: 2 }).format(8400)} دج`;
@@ -102,7 +103,7 @@ describe("Storefront cart and checkout", () => {
     cart.items = [];
     cart.itemCount = 0;
     cart.subtotal = 0;
-    render(<Storefront view="cart" />);
+    render(<StoreCart />);
     expect(screen.getByText("سلتك فارغة")).toBeTruthy();
     expect(screen.getByRole("button", { name: /اكتشف المنتجات/ })).toBeTruthy();
   });
@@ -112,7 +113,7 @@ describe("Storefront cart and checkout", () => {
       templateKey: "bold",
       config: { theme: {} },
     };
-    const { container } = render(<Storefront view="cart" />);
+    const { container } = render(<StoreCart />);
     const root = container.querySelector("[data-sf-root]") as HTMLElement;
     expect(root).toBeTruthy();
     expect(root.getAttribute("data-sf-skin")).toBe("inner");
@@ -135,7 +136,7 @@ describe("Storefront cart and checkout", () => {
   });
 
   it("shows items and total in the checkout review", () => {
-    render(<Storefront view="checkout" />);
+    render(<Checkout />);
     expect(screen.getByText("بيانات الاستلام")).toBeTruthy();
     expect(screen.getByText("حقيبة عملية")).toBeTruthy();
     expect(screen.getByText("الكمية: 2")).toBeTruthy();

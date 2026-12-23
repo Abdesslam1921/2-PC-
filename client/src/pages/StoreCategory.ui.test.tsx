@@ -71,7 +71,10 @@ describe("StoreCategory", () => {
     const { container } = render(<StoreCategory />);
     expect(screen.getByText("إكسسوارات")).toBeTruthy();
     expect(screen.getByText("حقيبة عملية")).toBeTruthy();
-    expect(container.querySelector("[data-sf-root]")).toBeNull();
+    const root = container.querySelector("[data-sf-root]") as HTMLElement;
+    expect(root).toBeTruthy();
+    expect(root.getAttribute("data-sf-skin")).toBe("inner");
+    expect(root.style.getPropertyValue("--sf-color-primary")).toBe("#0F766E");
     const price = screen.getByText(/4.?200/);
     expect(price.className).toContain(
       "var(--sf-color-primary-ink,var(--sf-color-primary,#0F766E))"

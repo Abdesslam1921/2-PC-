@@ -142,7 +142,8 @@
 
 /* Inner storefront pages (product / bundle / category / cart / checkout and
  * their popups) inherit the selected template fonts from the shared root.
- * Legacy pages never carry `data-sf-root`, so they keep Rubik untouched. */
+ * Every storefront page carries `data-sf-root`; anomalous stores without a
+ * published version use the Modern fallback tokens. */
 [data-sf-root][data-sf-skin="inner"] {
   font-family: var(--sf-font-body, var(--font-sans));
 }

@@ -129,7 +129,10 @@ describe("ProductLanding", () => {
       })
     );
     const { container } = render(<ProductLanding />);
-    expect(container.querySelector("[data-sf-root]")).toBeNull();
+    const root = container.querySelector("[data-sf-root]") as HTMLElement;
+    expect(root).toBeTruthy();
+    expect(root.getAttribute("data-sf-skin")).toBe("inner");
+    expect(root.style.getPropertyValue("--sf-color-primary")).toBe("#0F766E");
     expect(screen.getByText("حقيبة عملية")).toBeTruthy();
     await waitFor(() =>
       expect(screen.getByRole("option", { name: /الجزائر/ })).toBeTruthy()

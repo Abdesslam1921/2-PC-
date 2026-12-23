@@ -42,17 +42,27 @@ export type StorefrontThemeHead = {
   version: number | null;
 };
 
-/** Build the scoped CSS + meta for a resolved published config (or none). */
+/**
+ * Build the scoped CSS + meta for a resolved published config. A null payload
+ * (anomalous store with no published version) falls back to Modern tokens with
+ * no version marker — matching the read-only Modern fallback served publicly.
+ */
 export function buildStorefrontThemeHead(input: {
   templateKey: string;
   theme: unknown;
   versionNumber?: number | null;
-} | null): StorefrontThemeHead | null {
-  if (!input) return null;
-  const { tokens } = resolveStorefrontThemeTokens(input.templateKey, input.theme);
+} | null): StorefrontThemeHead {
+  const source = input ?? {
+    templateKey: "modern",
+    theme: {},
+    versionNumber: null,
+  };
+  const { tokens } = resolveStorefrontThemeTokens(
+    source.templateKey,
+    source.theme
+  );
   const css = buildStorefrontThemeCss(tokens);
-  if (!css) return null;
-  return { css, version: input.versionNumber ?? null };
+  return { css, version: source.versionNumber ?? null };
 }
 
 function sanitizeNonce(value: unknown): string {
@@ -62,17 +72,16 @@ function sanitizeNonce(value: unknown): string {
 }
 
 /**
- * Inject the published storefront theme tokens into `<head>` before first
- * paint. Legacy stores (no published version) get nothing injected, so their
- * HTML stays byte-for-byte equivalent apart from this hook.
+ * Inject the storefront theme tokens into `<head>` before first paint.
+ * Always called with a head (published config or the Modern fallback), so
+ * storefront HTML never ships without its scoped theme tokens.
  */
 export function injectStorefrontThemeHtml(
   html: string,
-  head: StorefrontThemeHead | null,
+  head: StorefrontThemeHead,
   options: { nonce?: string } = {}
 ): string {
   const clean = stripStorefrontThemeTags(html);
-  if (!head) return clean;
   const nonce = sanitizeNonce(options.nonce);
   const versionAttr =
     head.version !== null ? ` data-sf-version="${Number(head.version)}"` : "";
@@ -115,12 +124,15 @@ export async function applyStorefrontThemeToHtml(
   try {
     const resolve = options.resolve ?? resolvePublicConfigForStore;
     const payload = await resolve({ id: store.id, name: store.name });
-    if (!payload) return stripStorefrontThemeTags(html);
-    const head = buildStorefrontThemeHead({
-      templateKey: payload.templateKey,
-      theme: payload.config?.theme ?? {},
-      versionNumber: payload.versionNumber ?? null,
-    });
+    const head = buildStorefrontThemeHead(
+      payload
+        ? {
+            templateKey: payload.templateKey,
+            theme: payload.config?.theme ?? {},
+            versionNumber: payload.versionNumber ?? null,
+          }
+        : null
+    );
     return injectStorefrontThemeHtml(html, head, { nonce: options.nonce });
   } catch (error) {
     console.warn("[storefront-theme] head injection failed:", error);

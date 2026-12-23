@@ -1,5 +1,6 @@
 import { trpc } from "@/lib/trpc";
 import { resolveStorefrontTokens } from "@shared/storefront/themeResolve";
+import { DEFAULT_MODERN_CONFIG } from "@shared/storefront/storefrontConfig";
 import { lazy, Suspense } from "react";
 import { Loader2 } from "lucide-react";
 import type { CSSProperties } from "react";
@@ -7,12 +8,11 @@ import type { CSSProperties } from "react";
 /**
  * Public storefront entry.
  *
- * Legacy coexistence: stores that never opted into the new template system
- * keep rendering the existing storefront. Only a store with a valid PUBLISHED
- * config renders a template. Each template is lazy-loaded so a visit ships
- * only the active template's chunk, never all four.
+ * Every store renders an approved template (Modern is the safe fallback for an
+ * anomalous store with no published version — the server resolves that as a
+ * read-only Modern payload). Each template is lazy-loaded so a visit ships only
+ * the active template's chunk, never all four.
  */
-const Storefront = lazy(() => import("@/pages/Storefront"));
 const ModernStorefront = lazy(() =>
   import("@/storefront/ModernStorefront").then(module => ({
     default: module.ModernStorefront,
@@ -50,41 +50,31 @@ export default function StorePublic() {
 
   if (query.isLoading) return <StorefrontFallback />;
 
-  if (query.data) {
-    const name = query.data.storeName || "المتجر";
-    const themeStyle = {
-      ...resolveStorefrontTokens(
-        query.data.config.templateKey,
-        query.data.config.theme ?? {}
-      ),
-      fontFamily: "var(--sf-font-heading, revert-layer)",
-    } as CSSProperties;
+  const payload = query.data;
+  const config = payload?.config ?? DEFAULT_MODERN_CONFIG;
+  const templateKey = payload?.templateKey ?? "modern";
+  const name = payload?.storeName || "المتجر";
+  const themeStyle = {
+    ...resolveStorefrontTokens(templateKey, config.theme ?? {}),
+    fontFamily: "var(--sf-font-heading, revert-layer)",
+  } as CSSProperties;
 
-    let template = null;
-    if (query.data.templateKey === "minimal") {
-      template = <MinimalStorefront config={query.data.config} storeName={name} />;
-    } else if (query.data.templateKey === "bold") {
-      template = <BoldStorefront config={query.data.config} storeName={name} />;
-    } else if (query.data.templateKey === "boutique") {
-      template = <BoutiqueStorefront config={query.data.config} storeName={name} />;
-    } else if (query.data.templateKey === "modern") {
-      template = <ModernStorefront config={query.data.config} storeName={name} />;
-    }
-
-    if (template) {
-      return (
-        <Suspense fallback={<StorefrontFallback />}>
-          <div data-sf-root style={themeStyle}>
-            {template}
-          </div>
-        </Suspense>
-      );
-    }
+  let template = null;
+  if (templateKey === "minimal") {
+    template = <MinimalStorefront config={config} storeName={name} />;
+  } else if (templateKey === "bold") {
+    template = <BoldStorefront config={config} storeName={name} />;
+  } else if (templateKey === "boutique") {
+    template = <BoutiqueStorefront config={config} storeName={name} />;
+  } else {
+    template = <ModernStorefront config={config} storeName={name} />;
   }
 
   return (
     <Suspense fallback={<StorefrontFallback />}>
-      <Storefront />
+      <div data-sf-root style={themeStyle}>
+        {template}
+      </div>
     </Suspense>
   );
 }

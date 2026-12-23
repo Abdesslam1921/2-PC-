@@ -138,7 +138,8 @@ describe("presentation-state contracts", () => {
 
   it("keeps the catalog, cart, and checkout connected to the independent storefront journey", () => {
     const storefront =
-      source("./pages/Storefront.tsx") + source("./pages/CartView.tsx");
+      source("./storefront/ModernStorefront.tsx") +
+      source("./pages/CartView.tsx");
     [
       "products.publicList",
       "منتجات مميزة",
