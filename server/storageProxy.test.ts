@@ -256,3 +256,134 @@ describe("GET /manus-storage/* — real files already on disk keep serving", () 
   });
 });
 
+describe("GET /manus-storage/* — safe content-type, nosniff and download policy", () => {
+  const server = express();
+  registerStorageProxy(server);
+  let listener: http.Server;
+  let port = 0;
+  const fixtures = [
+    "audit-safe.html",
+    "audit-safe.svg",
+    "audit-safe.js",
+    "audit-safe.xml",
+    "audit-safe.jpg",
+    "audit-safe.jpeg",
+    "audit-safe.png",
+    "audit-safe.webp",
+    "audit-safe.avif",
+    "audit-safe.pdf",
+  ];
+
+  beforeAll(async () => {
+    for (const name of fixtures) {
+      const abs = path.join(LOCAL_STORAGE_ROOT, name);
+      await fs.promises.mkdir(path.dirname(abs), { recursive: true });
+      await fs.promises.writeFile(abs, `<probe>${name}`);
+    }
+    await new Promise<void>(resolve => {
+      listener = server.listen(0, () => {
+        const address = listener.address();
+        port = typeof address === "object" && address ? address.port : 0;
+        resolve();
+      });
+    });
+  });
+
+  afterAll(async () => {
+    await new Promise<void>(resolve => listener.close(() => resolve()));
+    for (const name of fixtures) {
+      await fs.promises.rm(path.join(LOCAL_STORAGE_ROOT, name), { force: true });
+    }
+  });
+
+  function getWithHeaders(rawPath: string): Promise<{
+    status: number;
+    headers: http.IncomingHttpHeaders;
+    body: string;
+  }> {
+    return new Promise((resolve, reject) => {
+      http
+        .get({ host: "127.0.0.1", port, path: rawPath }, res => {
+          let body = "";
+          res.on("data", chunk => (body += chunk));
+          res.on("end", () =>
+            resolve({
+              status: res.statusCode ?? 0,
+              headers: res.headers,
+              body,
+            })
+          );
+        })
+        .on("error", reject);
+    });
+  }
+
+  it.each(["html", "svg", "js", "xml"])(
+    "never serves .%s inline: attachment + sandbox + octet-stream + nosniff",
+    async ext => {
+      const res = await getWithHeaders(`/manus-storage/audit-safe.${ext}`);
+      expect(res.status).toBe(200);
+      expect(res.headers["x-content-type-options"]).toBe("nosniff");
+      expect(res.headers["content-type"]).toBe("application/octet-stream");
+      expect(String(res.headers["content-disposition"])).toMatch(/^attachment;/);
+      expect(res.headers["content-security-policy"]).toBe("sandbox");
+    }
+  );
+
+  it.each([
+    ["jpg", "image/jpeg"],
+    ["jpeg", "image/jpeg"],
+    ["png", "image/png"],
+    ["webp", "image/webp"],
+    ["avif", "image/avif"],
+    ["pdf", "application/pdf"],
+  ])("serves .%s with allowlisted inline type and nosniff", async (ext, type) => {
+    const res = await getWithHeaders(`/manus-storage/audit-safe.${ext}`);
+    expect(res.status).toBe(200);
+    expect(res.headers["x-content-type-options"]).toBe("nosniff");
+    expect(res.headers["content-type"]).toBe(type);
+    expect(res.headers["content-disposition"]).toBeUndefined();
+    expect(res.headers["content-security-policy"]).toBeUndefined();
+  });
+
+  it("sets nosniff on error responses too", async () => {
+    const invalid = await getWithHeaders("/manus-storage/%2e%2e%2fpackage.json");
+    expect([400, 404]).toContain(invalid.status);
+    expect(invalid.headers["x-content-type-options"]).toBe("nosniff");
+    const missing = await getWithHeaders("/manus-storage/products/404/missing.png");
+    expect(missing.status).toBe(404);
+    expect(missing.headers["x-content-type-options"]).toBe("nosniff");
+  });
+
+  it("marks only uniquely-named pipeline variants as immutable", async () => {
+    const uniqueKey =
+      "products/42/abc-img-a1b2c3d4-e5f6a7-w640.webp";
+    const ogKey =
+      "storefront/7/abc-img-a1b2c3d4-e5f6a7-og-1200.jpg";
+    const genericKey = "products/42/old-image_w1.jpg";
+    for (const key of [uniqueKey, ogKey, genericKey]) {
+      const abs = path.join(LOCAL_STORAGE_ROOT, key);
+      await fs.promises.mkdir(path.dirname(abs), { recursive: true });
+      await fs.promises.writeFile(abs, "probe");
+    }
+    try {
+      const unique = await getWithHeaders(`/manus-storage/${uniqueKey}`);
+      expect(unique.headers["cache-control"]).toBe(
+        "public, max-age=31536000, immutable"
+      );
+      const og = await getWithHeaders(`/manus-storage/${ogKey}`);
+      expect(og.headers["cache-control"]).toBe(
+        "public, max-age=31536000, immutable"
+      );
+      const generic = await getWithHeaders(`/manus-storage/${genericKey}`);
+      expect(generic.headers["cache-control"]).toBe("public, max-age=0");
+    } finally {
+      for (const key of [uniqueKey, ogKey, genericKey]) {
+        await fs.promises.rm(path.join(LOCAL_STORAGE_ROOT, key), {
+          force: true,
+        });
+      }
+    }
+  });
+});
+

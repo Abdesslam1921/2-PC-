@@ -38,3 +38,15 @@ export function parseMasterVariantWidth(url: string): number | null {
 export function masterVariantBase(url: string): string | null {
   return parseMasterVariantWidth(url) === null ? null : url.replace(MASTER_VARIANT_RE, "");
 }
+
+const IMMUTABLE_VARIANT_KEY_RE =
+  /(?:^|\/)[^/]+-[a-f0-9]{8}-[a-f0-9]{6}-(?:w\d+\.webp|og-1200\.jpg)$/i;
+
+/**
+ * True only for keys created by the image pipeline (content hash + unique
+ * suffix + variant name). Such files are never overwritten, so they are safe to
+ * cache immutably.
+ */
+export function isImmutableImageVariantKey(key: string): boolean {
+  return IMMUTABLE_VARIANT_KEY_RE.test(key);
+}
