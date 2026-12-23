@@ -263,6 +263,7 @@ export function DirectCodOrderForm({
   const [turnstileToken, setTurnstileToken] = useState("");
   const [turnstileError, setTurnstileError] = useState(false);
   const turnstileRef = useRef<HTMLDivElement>(null);
+  const orderPlacedRef = useRef(false);
   const optionalOrderApi = trpc.orders as unknown as {
     saveAbandoned?: { useMutation: () => { mutate: (input: unknown) => void } };
   };
@@ -318,6 +319,7 @@ export function DirectCodOrderForm({
             phone: form.customerPhone,
           })
         );
+      orderPlacedRef.current = true;
       setConfirmed(nextConfirmation);
       onOrderSuccess?.();
     },
@@ -496,7 +498,15 @@ export function DirectCodOrderForm({
   useEffect(() => {
     // Record an abandoned order ONLY once a phone number exists: the list is
     // used by the call center for follow-up, so phone-less rows are noise.
-    if (!form.customerPhone.trim()) return;
+    // Never record after a real order was placed (or while it is submitting):
+    // a late debounce would recreate a phantom abandoned row for the same phone.
+    if (
+      orderPlacedRef.current ||
+      confirmed ||
+      createOrder.isPending ||
+      !form.customerPhone.trim()
+    )
+      return;
     const timer = window.setTimeout(
       () =>
         saveAbandoned.mutate({
@@ -519,6 +529,8 @@ export function DirectCodOrderForm({
     productId,
     quantity,
     sessionId,
+    confirmed,
+    createOrder.isPending,
   ]);
   const wilayas = useMemo(
     () =>
