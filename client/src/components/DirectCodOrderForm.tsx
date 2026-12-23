@@ -18,6 +18,7 @@ import {
 } from "lucide-react";
 import { FormEvent, useEffect, useMemo, useRef, useState } from "react";
 import { trpc } from "@/lib/trpc";
+import { parseOrderError } from "@/storefront/orderErrors";
 import { ThankYouPopup } from "@/components/ThankYouPopup";
 import { OrderTrackingBox } from "@/components/OrderTrackingBox";
 import { PixelIds, trackPixelEvent } from "@/lib/pixels";
@@ -141,6 +142,16 @@ const humanInvalid =
   };
 const clearInvalid = (event: FormEvent<HTMLInputElement | HTMLSelectElement>) =>
   event.currentTarget.setCustomValidity("");
+const fieldErrorClass = "mt-1.5 text-xs font-bold text-[#A63D28]";
+
+function FieldError({ id, message }: { id: string; message?: string }) {
+  if (!message) return null;
+  return (
+    <p id={id} role="alert" className={fieldErrorClass}>
+      {message}
+    </p>
+  );
+}
 
 export function DirectCodOrderForm({
   productId,
@@ -310,6 +321,9 @@ export function DirectCodOrderForm({
       onOrderSuccess?.();
     },
   });
+  const fieldErrors = parseOrderError(createOrder.error, "cod");
+  const generalError =
+    fieldErrors.form || fieldErrors.lines || fieldErrors.turnstile || null;
   const carrierOptionsApi = (
     trpc as unknown as {
       delivery?: {
@@ -779,6 +793,10 @@ export function DirectCodOrderForm({
             <input
               required
               value={form.customerName}
+              aria-invalid={Boolean(fieldErrors.customerName)}
+              aria-describedby={
+                fieldErrors.customerName ? "cod-name-error" : undefined
+              }
               onInvalid={humanInvalid({
                 valueMissing: "اكتب اسمك الكامل حتى نؤكد طلبك.",
               })}
@@ -789,6 +807,7 @@ export function DirectCodOrderForm({
               placeholder="الاسم واللقب"
               className={fieldClass}
             />
+            <FieldError id="cod-name-error" message={fieldErrors.customerName} />
           </label>
           <label className={labelClass}>
             <span className="flex items-center gap-1.5">
@@ -802,6 +821,10 @@ export function DirectCodOrderForm({
               minLength={10}
               maxLength={10}
               value={form.customerPhone}
+              aria-invalid={Boolean(fieldErrors.customerPhone)}
+              aria-describedby={
+                fieldErrors.customerPhone ? "cod-phone-error" : undefined
+              }
               onInvalid={humanInvalid({
                 valueMissing:
                   "أدخل رقم هاتفك — نحتاجه للاتصال بك وتأكيد الطلب.",
@@ -818,6 +841,7 @@ export function DirectCodOrderForm({
               placeholder="05xxxxxxxx"
               className={fieldClass}
             />
+            <FieldError id="cod-phone-error" message={fieldErrors.customerPhone} />
           </label>
           <label className={`relative ${labelClass}`}>
             <span className="flex items-center gap-1.5">
@@ -828,6 +852,10 @@ export function DirectCodOrderForm({
               aria-label="الولاية"
               required
               value={form.wilaya}
+              aria-invalid={Boolean(fieldErrors.wilaya)}
+              aria-describedby={
+                fieldErrors.wilaya ? "cod-wilaya-error" : undefined
+              }
               onInvalid={humanInvalid({
                 valueMissing: "اختر ولايتك من القائمة حتى نحسب رسوم التوصيل.",
               })}
@@ -848,6 +876,7 @@ export function DirectCodOrderForm({
               ))}
             </select>
             <ChevronDown className="pointer-events-none absolute bottom-3.5 left-3.5 size-4 text-[var(--sf-color-text-muted,#8A938D)]" />
+            <FieldError id="cod-wilaya-error" message={fieldErrors.wilaya} />
             {form.wilaya &&
               wilayaCountQuery?.data?.count !== undefined &&
               wilayaCountQuery.data.count > 0 && (
@@ -865,6 +894,14 @@ export function DirectCodOrderForm({
               aria-label="البلدية"
               required
               value={form.municipality}
+              aria-invalid={Boolean(
+                fieldErrors.municipality || fieldErrors.address
+              )}
+              aria-describedby={
+                fieldErrors.municipality || fieldErrors.address
+                  ? "cod-municipality-error"
+                  : undefined
+              }
               onInvalid={humanInvalid({
                 valueMissing: "اختر بلديتك حتى يصل طلبك للمكان الصحيح.",
               })}
@@ -888,6 +925,10 @@ export function DirectCodOrderForm({
               ))}
             </select>
             <ChevronDown className="pointer-events-none absolute bottom-3.5 left-3.5 size-4 text-[var(--sf-color-text-muted,#8A938D)]" />
+            <FieldError
+              id="cod-municipality-error"
+              message={fieldErrors.municipality || fieldErrors.address}
+            />
           </label>
         </div>
         {carrierOptions.data?.allowCustomerChoice &&
@@ -1113,6 +1154,14 @@ export function DirectCodOrderForm({
               </span>
             </p>
           </div>
+          {fieldErrors.quantity && (
+            <p
+              role="alert"
+              className="mt-3 rounded-xl bg-[#FCE8E4] px-3 py-2 text-xs font-bold leading-6 text-[#A63D28]"
+            >
+              {fieldErrors.quantity}
+            </p>
+          )}
         </div>
         {turnstileSiteKey && (
           <div className="mt-5 flex flex-col items-center gap-2">
@@ -1128,10 +1177,13 @@ export function DirectCodOrderForm({
             )}
           </div>
         )}
-        {createOrder.error && (
-          <div className="mt-4 flex items-start gap-2.5 rounded-2xl border border-[#F3D2CB] bg-[#FCE8E4] px-4 py-3 text-sm font-bold leading-6 text-[#A63D28]">
+        {generalError && (
+          <div
+            role="alert"
+            className="mt-4 flex items-start gap-2.5 rounded-2xl border border-[#F3D2CB] bg-[#FCE8E4] px-4 py-3 text-sm font-bold leading-6 text-[#A63D28]"
+          >
             <AlertCircle className="mt-0.5 size-4 shrink-0" />
-            {createOrder.error.message}
+            {generalError}
           </div>
         )}
         <button

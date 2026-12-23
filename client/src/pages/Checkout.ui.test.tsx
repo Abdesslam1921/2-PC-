@@ -10,6 +10,8 @@ const mocks = vi.hoisted(() => ({
   mutate: vi.fn(),
   setLocation: vi.fn(),
   digitalMode: false,
+  codError: null as unknown,
+  digitalError: null as unknown,
   publicConfig: null as null | {
     templateKey: string;
     config: { theme?: Record<string, unknown> };
@@ -56,16 +58,22 @@ vi.mock("@/lib/trpc", () => ({
         }) => ({
           mutate: (input: unknown) => {
             mocks.mutate(input);
-            onSuccess({ orderNumber: "ABD-000012", total: "8400.00" });
+            if (!mocks.codError) {
+              onSuccess({ orderNumber: "ABD-000012", total: "8400.00" });
+            }
           },
           isPending: false,
-          error: null,
+          error: mocks.codError,
         }),
       },
     },
     digital: {
       createOrder: {
-        useMutation: () => ({ mutate: vi.fn(), isPending: false, error: null }),
+        useMutation: () => ({
+          mutate: vi.fn(),
+          isPending: false,
+          error: mocks.digitalError,
+        }),
       },
     },
     thankYou: {
@@ -96,6 +104,8 @@ describe("Checkout", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     mocks.digitalMode = false;
+    mocks.codError = null;
+    mocks.digitalError = null;
     mocks.publicConfig = null;
   });
   afterEach(() => cleanup());
@@ -167,5 +177,61 @@ describe("Checkout", () => {
     expect(
       screen.getByRole("link", { name: "خروج" }).getAttribute("href")
     ).toBe("/");
+  });
+
+  it("shows an Arabic field error for an invalid phone without raw tRPC JSON", () => {
+    mocks.codError = {
+      message: JSON.stringify([
+        {
+          code: "custom",
+          path: ["customerPhone"],
+          message: "Invalid input: expected Algerian mobile number",
+        },
+      ]),
+    };
+    const { container } = render(<Checkout />);
+    const phone = screen.getByPlaceholderText("05xxxxxxxx") as HTMLInputElement;
+    expect(phone.getAttribute("aria-invalid")).toBe("true");
+    expect(screen.getByText(/رقم الهاتف غير صالح/)).toBeTruthy();
+    expect(container.textContent).not.toContain("customerPhone");
+    expect(container.textContent).not.toContain("Invalid input");
+    expect(container.textContent).not.toContain('"path"');
+  });
+
+  it("shows an Arabic quantity error when the cart quantity is unavailable", () => {
+    mocks.codError = {
+      message: JSON.stringify([
+        {
+          code: "too_big",
+          path: ["lines", 0, "quantity"],
+          message: "Number must be less than or equal to 50",
+        },
+      ]),
+    };
+    const { container } = render(<Checkout />);
+    expect(screen.getByText(/الكمية المطلوبة غير متوفرة/)).toBeTruthy();
+    expect(container.textContent).not.toContain("lines");
+    expect(container.textContent).not.toContain("too_big");
+  });
+
+  it("shows a field-level Arabic email error on digital checkout", () => {
+    mocks.digitalMode = true;
+    mocks.digitalError = {
+      message: JSON.stringify([
+        {
+          code: "invalid_format",
+          path: ["customerEmail"],
+          message: "Invalid email address",
+        },
+      ]),
+    };
+    const { container } = render(<Checkout />);
+    const email = screen.getByPlaceholderText(
+      "name@example.com"
+    ) as HTMLInputElement;
+    expect(email.getAttribute("aria-invalid")).toBe("true");
+    expect(screen.getByText(/البريد الإلكتروني غير صالح/)).toBeTruthy();
+    expect(container.textContent).not.toContain("customerEmail");
+    expect(container.textContent).not.toContain("Invalid email");
   });
 });

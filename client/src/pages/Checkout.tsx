@@ -3,6 +3,7 @@ import { StorefrontThemeRoot } from "@/components/StorefrontThemeRoot";
 import { ThankYouPopup } from "@/components/ThankYouPopup";
 import { useCart } from "@/contexts/CartContext";
 import { trpc } from "@/lib/trpc";
+import { parseOrderError } from "@/storefront/orderErrors";
 import {
   AlertCircle,
   ArrowLeft,
@@ -35,6 +36,16 @@ type Confirmation = {
 const fieldClass =
   "mt-2 h-12 w-full rounded-2xl border border-[var(--sf-color-border,#E3E1D8)] bg-[var(--sf-color-surface,#FFFFFF)] px-3.5 text-sm font-semibold text-[var(--sf-color-text,#242E29)] outline-none transition duration-200 placeholder:font-medium placeholder:text-[var(--sf-color-text-muted,#A7AFA9)] focus:border-[var(--sf-color-primary,var(--brand))] focus:ring-4 focus:ring-[var(--sf-color-primary,var(--brand))]/10";
 const labelClass = "block text-sm font-extrabold text-[var(--sf-color-text,#2E3833)]";
+const fieldErrorClass = "mt-1.5 text-xs font-bold text-[#A63D28]";
+
+function FieldError({ id, message }: { id: string; message?: string }) {
+  if (!message) return null;
+  return (
+    <p id={id} role="alert" className={fieldErrorClass}>
+      {message}
+    </p>
+  );
+}
 
 const humanInvalid =
   (messages: {
@@ -147,8 +158,12 @@ export default function Checkout() {
       });
   };
   const pending = createPhysicalOrder.isPending || createDigitalOrder.isPending;
-  const error =
-    createPhysicalOrder.error?.message || createDigitalOrder.error?.message;
+  const fieldErrors = parseOrderError(
+    createPhysicalOrder.error ?? createDigitalOrder.error,
+    isDigitalCart ? "digital" : "cod"
+  );
+  const generalError =
+    fieldErrors.form || fieldErrors.quantity || fieldErrors.lines || null;
 
   if (confirmed)
     return (
@@ -317,6 +332,10 @@ export default function Checkout() {
                 <input
                   required
                   value={form.customerName}
+                  aria-invalid={Boolean(fieldErrors.customerName)}
+                  aria-describedby={
+                    fieldErrors.customerName ? "checkout-name-error" : undefined
+                  }
                   onInvalid={humanInvalid({
                     valueMissing: "اكتب اسمك الكامل حتى نؤكد طلبك.",
                   })}
@@ -327,6 +346,10 @@ export default function Checkout() {
                   placeholder="الاسم واللقب"
                   className={fieldClass}
                 />
+                <FieldError
+                  id="checkout-name-error"
+                  message={fieldErrors.customerName}
+                />
               </label>
               {isDigitalCart ? (
                 <label className={labelClass}>
@@ -335,6 +358,12 @@ export default function Checkout() {
                     required
                     type="email"
                     value={form.customerEmail}
+                    aria-invalid={Boolean(fieldErrors.customerEmail)}
+                    aria-describedby={
+                      fieldErrors.customerEmail
+                        ? "checkout-email-error"
+                        : undefined
+                    }
                     onInvalid={humanInvalid({
                       valueMissing:
                         "أدخل بريدك الإلكتروني — سنرسل إليه رابط التنزيل.",
@@ -348,6 +377,10 @@ export default function Checkout() {
                     placeholder="name@example.com"
                     className={fieldClass}
                   />
+                  <FieldError
+                    id="checkout-email-error"
+                    message={fieldErrors.customerEmail}
+                  />
                 </label>
               ) : (
                 <label className={labelClass}>
@@ -356,6 +389,12 @@ export default function Checkout() {
                     required
                     inputMode="tel"
                     value={form.customerPhone}
+                    aria-invalid={Boolean(fieldErrors.customerPhone)}
+                    aria-describedby={
+                      fieldErrors.customerPhone
+                        ? "checkout-phone-error"
+                        : undefined
+                    }
                     onInvalid={humanInvalid({
                       valueMissing:
                         "أدخل رقم هاتفك — نحتاجه للاتصال بك وتأكيد الطلب.",
@@ -367,6 +406,10 @@ export default function Checkout() {
                     placeholder="05xxxxxxxx"
                     className={fieldClass}
                   />
+                  <FieldError
+                    id="checkout-phone-error"
+                    message={fieldErrors.customerPhone}
+                  />
                 </label>
               )}
               {!isDigitalCart && (
@@ -376,6 +419,10 @@ export default function Checkout() {
                     <input
                       required
                       value={form.wilaya}
+                      aria-invalid={Boolean(fieldErrors.wilaya)}
+                      aria-describedby={
+                        fieldErrors.wilaya ? "checkout-wilaya-error" : undefined
+                      }
                       onInvalid={humanInvalid({
                         valueMissing: "اكتب اسم ولايتك حتى نرتب التوصيل.",
                       })}
@@ -386,12 +433,22 @@ export default function Checkout() {
                       placeholder="مثال: الجزائر"
                       className={fieldClass}
                     />
+                    <FieldError
+                      id="checkout-wilaya-error"
+                      message={fieldErrors.wilaya}
+                    />
                   </label>
                   <label className={`${labelClass} sm:col-span-2`}>
                     العنوان بالتفصيل
                     <textarea
                       required
                       value={form.address}
+                      aria-invalid={Boolean(fieldErrors.address)}
+                      aria-describedby={
+                        fieldErrors.address
+                          ? "checkout-address-error"
+                          : undefined
+                      }
                       onInvalid={humanInvalid({
                         valueMissing:
                           "اكتب عنوانك بالتفصيل (الحي، الشارع، رقم المنزل) حتى يصلك الطلب.",
@@ -403,6 +460,10 @@ export default function Checkout() {
                       placeholder="الحي، الشارع، رقم المنزل"
                       className={`${fieldClass} min-h-25 resize-y py-3`}
                     />
+                    <FieldError
+                      id="checkout-address-error"
+                      message={fieldErrors.address}
+                    />
                   </label>
                 </>
               )}
@@ -411,9 +472,17 @@ export default function Checkout() {
                 <span className="font-medium text-[var(--sf-color-text-muted,#9AA49E)]">(اختياري)</span>
                 <textarea
                   value={form.notes}
+                  aria-invalid={Boolean(fieldErrors.notes)}
+                  aria-describedby={
+                    fieldErrors.notes ? "checkout-notes-error" : undefined
+                  }
                   onChange={event => update("notes", event.target.value)}
                   placeholder="أي تفاصيل إضافية"
                   className={`${fieldClass} min-h-20 resize-y py-3`}
+                />
+                <FieldError
+                  id="checkout-notes-error"
+                  message={fieldErrors.notes}
                 />
               </label>
             </div>
@@ -439,10 +508,13 @@ export default function Checkout() {
                 <CheckCircle2 className="mr-auto size-5 shrink-0 text-[#1E8F5F]" />
               </div>
             </div>
-            {error && (
-              <div className="mt-5 flex items-start gap-2.5 rounded-2xl border border-[#F3D2CB] bg-[#FCE8E4] px-4 py-3 text-sm font-bold leading-6 text-[#A63D28]">
+            {generalError && (
+              <div
+                role="alert"
+                className="mt-5 flex items-start gap-2.5 rounded-2xl border border-[#F3D2CB] bg-[#FCE8E4] px-4 py-3 text-sm font-bold leading-6 text-[#A63D28]"
+              >
                 <AlertCircle className="mt-0.5 size-4 shrink-0" />
-                {error}
+                {generalError}
               </div>
             )}
             <button

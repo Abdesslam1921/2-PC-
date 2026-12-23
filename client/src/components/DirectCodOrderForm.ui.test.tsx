@@ -11,7 +11,11 @@ import React from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { DirectCodOrderForm } from "./DirectCodOrderForm";
 
-const mocks = vi.hoisted(() => ({ open: vi.fn(), mutate: vi.fn() }));
+const mocks = vi.hoisted(() => ({
+  open: vi.fn(),
+  mutate: vi.fn(),
+  error: null as unknown,
+}));
 
 vi.mock("@/lib/trpc", () => ({
   trpc: {
@@ -22,10 +26,15 @@ vi.mock("@/lib/trpc", () => ({
         }) => ({
           mutate: (input: unknown) => {
             mocks.mutate(input);
-            options.onSuccess({ orderNumber: "ABD-000123", total: "4800.00" });
+            if (!mocks.error) {
+              options.onSuccess({
+                orderNumber: "ABD-000123",
+                total: "4800.00",
+              });
+            }
           },
           isPending: false,
-          error: null,
+          error: mocks.error,
         }),
       },
     },
@@ -47,6 +56,7 @@ vi.mock("@/lib/trpc", () => ({
 describe("DirectCodOrderForm", () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    mocks.error = null;
     vi.stubGlobal(
       "fetch",
       vi.fn((url: unknown) => {
@@ -222,5 +232,76 @@ describe("DirectCodOrderForm", () => {
     );
     expect(screen.getByText("2 قطع ضمن العرض المختار")).toBeTruthy();
     expect(screen.queryByRole("button", { name: "زيادة الكمية" })).toBeNull();
+  });
+
+  it("shows an Arabic phone field error instead of raw Zod/tRPC JSON", () => {
+    mocks.error = {
+      message: JSON.stringify([
+        {
+          code: "custom",
+          path: ["customerPhone"],
+          message: "Invalid input: expected Algerian mobile number",
+        },
+      ]),
+    };
+    const { container } = render(
+      <DirectCodOrderForm
+        productId={7}
+        productTitle="حقيبة"
+        price="2400.00"
+        maxQuantity={3}
+      />
+    );
+    const phone = screen.getByPlaceholderText("05xxxxxxxx");
+    expect(phone.getAttribute("aria-invalid")).toBe("true");
+    expect(screen.getByText(/رقم الهاتف غير صالح/)).toBeTruthy();
+    expect(container.textContent).not.toContain("customerPhone");
+    expect(container.textContent).not.toContain("Invalid input");
+    expect(container.textContent).not.toContain('"path"');
+  });
+
+  it("shows an Arabic quantity error instead of raw validation details", () => {
+    mocks.error = {
+      message: JSON.stringify([
+        {
+          code: "too_big",
+          path: ["lines", 0, "quantity"],
+          message: "Number must be less than or equal to 50",
+        },
+      ]),
+    };
+    const { container } = render(
+      <DirectCodOrderForm
+        productId={7}
+        productTitle="حقيبة"
+        price="2400.00"
+        maxQuantity={3}
+      />
+    );
+    expect(
+      screen.getByText("الكمية المطلوبة غير متوفرة. الحد الأقصى 50 قطعة.")
+    ).toBeTruthy();
+    expect(container.textContent).not.toContain("lines");
+    expect(container.textContent).not.toContain("too_big");
+  });
+
+  it("never leaks internal error details from the order mutation", () => {
+    mocks.error = {
+      message:
+        "ER_BAD_FIELD_ERROR: Unknown column 'store_orders.foo' in 'field list'",
+    };
+    const { container } = render(
+      <DirectCodOrderForm
+        productId={7}
+        productTitle="حقيبة"
+        price="2400.00"
+        maxQuantity={3}
+      />
+    );
+    expect(
+      screen.getByText("تعذر إتمام الطلب حاليًا. تحقق من بياناتك وحاول مرة أخرى.")
+    ).toBeTruthy();
+    expect(container.textContent).not.toContain("ER_BAD_FIELD_ERROR");
+    expect(container.textContent).not.toContain("store_orders");
   });
 });
