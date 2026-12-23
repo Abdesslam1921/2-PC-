@@ -91,6 +91,7 @@
     "drizzle-kit": "^0.31.4",
     "esbuild": "^0.25.0",
     "jsdom": "^30.0.1",
+    "playwright": "1.65.2",
     "pnpm": "^10.15.1",
     "postcss": "^8.4.47",
     "prettier": "^3.6.2",
@@ -113,7 +114,8 @@
     "format": "prettier --write .",
     "shopify:probe": "tsx scripts/shopify-probe.runner.ts",
     "start": "NODE_ENV=production node dist/index.js",
-    "test": "vitest run"
+    "test": "vitest run",
+    "e2e": "tsx e2e/run.ts"
   },
   "type": "module",
   "version": "1.0.0"

@@ -1,0 +1,1174 @@
+import fs from "node:fs";
+import path from "node:path";
+import type { Browser, BrowserContext, Page } from "playwright";
+import type { Pool } from "mysql2/promise";
+import {
+  ARTIFACTS_RUN_DIR,
+  E2E_BASE_URL,
+  E2E_DOMAIN,
+  E2E_PORT,
+  OWNER_EMAIL,
+  OWNER_NAME,
+  OWNER_OPEN_ID,
+  ROOT,
+  RUN_SHORT,
+  STOREFRONT_HOST,
+  ensureArtifactsDir,
+} from "./config";
+import {
+  createAgentFixture,
+  createOrderFixture,
+  createProductFixture,
+  createStoreFixture,
+  queryRows,
+  type E2eStore,
+} from "./db";
+import {
+  inspectStoredImage as inspectImage,
+  pathForKey,
+  type HeavyFixtures,
+} from "./fixtures";
+
+export type ScenarioResult = {
+  name: string;
+  ok: boolean;
+  durationMs: number;
+  details?: Record<string, unknown>;
+  error?: string;
+  artifacts?: { trace?: string; screenshot?: string; log?: string };
+};
+
+export type E2eContext = {
+  conn: Pool;
+  owner: { id: number; openId: string; name: string; email: string };
+  token: string;
+  ownerCookieHeader: string;
+  baseUrl: string;
+  browsers: Record<"chromium" | "webkit", Browser>;
+  fixtures: HeavyFixtures;
+  results: ScenarioResult[];
+};
+
+type PageRun = {
+  context: BrowserContext;
+  page: Page;
+  artifactsDir: string;
+  consoleErrors: string[];
+  pageErrors: string[];
+};
+
+function assert(condition: unknown, message: string): asserts condition {
+  if (!condition) throw new Error(message);
+}
+
+function ensureDir(dir: string) {
+  fs.mkdirSync(dir, { recursive: true });
+  return dir;
+}
+
+async function runPageScenario(
+  ctx: E2eContext,
+  name: string,
+  browser: Browser,
+  options: {
+    viewport?: { width: number; height: number };
+    contextOptions?: Parameters<Browser["newContext"]>[0];
+    timeoutMs?: number;
+  },
+  fn: (run: PageRun) => Promise<Record<string, unknown> | void>
+): Promise<ScenarioResult> {
+  const startedAt = Date.now();
+  const artifactsDir = ensureArtifactsDir("scenarios", name);
+  const artifacts: ScenarioResult["artifacts"] = {};
+  const consoleErrors: string[] = [];
+  const pageErrors: string[] = [];
+  let context: BrowserContext | undefined;
+  try {
+    context = await browser.newContext({
+      viewport: options.viewport ?? { width: 1440, height: 900 },
+      locale: "ar-DZ",
+      ...(options.contextOptions ?? {}),
+    });
+    await context.tracing.start({
+      screenshots: true,
+      snapshots: true,
+      sources: true,
+    });
+    const page = await context.newPage();
+    page.setDefaultTimeout(options.timeoutMs ?? 60_000);
+    page.setDefaultNavigationTimeout(90_000);
+    page.on("console", message => {
+      if (message.type() === "error") {
+        consoleErrors.push(message.text().slice(0, 500));
+      }
+    });
+    page.on("pageerror", error => {
+      pageErrors.push(error.message.slice(0, 500));
+    });
+    const details = await fn({
+      context,
+      page,
+      artifactsDir,
+      consoleErrors,
+      pageErrors,
+    });
+    await context.tracing.stop();
+    const result: ScenarioResult = {
+      name,
+      ok: true,
+      durationMs: Date.now() - startedAt,
+      details: {
+        ...(details ?? {}),
+        ...(consoleErrors.length ? { consoleErrors } : {}),
+        ...(pageErrors.length ? { pageErrors } : {}),
+      },
+    };
+    ctx.results.push(result);
+    return result;
+  } catch (error) {
+    const message = error instanceof Error ? error.message : String(error);
+    if (context) {
+      try {
+        const tracePath = path.join(artifactsDir, "trace.zip");
+        await context.tracing.stop({ path: tracePath });
+        artifacts.trace = tracePath;
+      } catch {
+        /* ignore */
+      }
+      try {
+        const pages = context.pages();
+        const page = pages[pages.length - 1];
+        if (page) {
+          const screenshotPath = path.join(artifactsDir, "failure.png");
+          await page.screenshot({ path: screenshotPath, fullPage: true });
+          artifacts.screenshot = screenshotPath;
+          const html = await page.content();
+          fs.writeFileSync(path.join(artifactsDir, "page.html"), html, "utf8");
+        }
+      } catch {
+        /* ignore */
+      }
+    }
+    const logPath = path.join(artifactsDir, "error.txt");
+    fs.writeFileSync(
+      logPath,
+      [
+        `Scenario: ${name}`,
+        `Error: ${error instanceof Error ? error.stack ?? error.message : message}`,
+        `Console errors:\n${consoleErrors.join("\n")}`,
+        `Page errors:\n${pageErrors.join("\n")}`,
+      ].join("\n"),
+      "utf8"
+    );
+    artifacts.log = logPath;
+    const result: ScenarioResult = {
+      name,
+      ok: false,
+      durationMs: Date.now() - startedAt,
+      error: error instanceof Error ? error.stack ?? message : message,
+      artifacts,
+    };
+    ctx.results.push(result);
+    return result;
+  } finally {
+    if (context) {
+      try {
+        await context.close();
+      } catch {
+        /* ignore */
+      }
+    }
+  }
+}
+
+async function addOwnerCookies(
+  context: BrowserContext,
+  token: string,
+  storeId?: number
+) {
+  await context.addCookies([
+    {
+      name: "app_session_id",
+      value: token,
+      domain: "localhost",
+      path: "/",
+      httpOnly: true,
+      sameSite: "Lax",
+    },
+    ...(storeId
+      ? [
+          {
+            name: "active_store_id",
+            value: String(storeId),
+            domain: "localhost",
+            path: "/",
+          },
+        ]
+      : []),
+  ]);
+}
+
+function cookieHeader(token: string, storeId: number) {
+  return `app_session_id=${token}; active_store_id=${storeId}`;
+}
+
+function normalizeTrpcResponse(body: any) {
+  const root = Array.isArray(body) ? body[0] : body;
+  const data = root?.result?.data;
+  if (data && typeof data === "object" && "json" in data) return data.json;
+  return data ?? root?.result ?? root;
+}
+
+function trpcErrorMessage(body: any): string {
+  const root = Array.isArray(body) ? body[0] : body;
+  const err = root?.error;
+  return (
+    err?.json?.message ??
+    err?.message ??
+    (typeof root?.error === "string" ? root.error : "") ??
+    ""
+  );
+}
+
+async function trpcCall(
+  ctx: E2eContext,
+  procedure: string,
+  storeId: number,
+  payload: unknown
+) {
+  const response = await fetch(`${ctx.baseUrl}/api/trpc/${procedure}`, {
+    method: "POST",
+    headers: {
+      "content-type": "application/json",
+      cookie: cookieHeader(ctx.token, storeId),
+    },
+    body: JSON.stringify({ json: payload }),
+  });
+  const text = await response.text();
+  let body: any = null;
+  try {
+    body = JSON.parse(text);
+  } catch {
+    body = text;
+  }
+  const root = Array.isArray(body) ? body[0] : body;
+  const ok = Boolean(root && !root.error && root.result !== undefined);
+  return { status: response.status, body, message: trpcErrorMessage(body), ok };
+}
+
+async function newStore(
+  ctx: E2eContext,
+  label: string,
+  name?: string
+): Promise<E2eStore> {
+  return createStoreFixture(ctx.conn, ctx.owner.id, label, name);
+}
+
+async function setCart(page: Page, url: string, item: Record<string, unknown>) {
+  await page.goto(`${url}/store`, { waitUntil: "domcontentloaded", timeout: 90_000 });
+  await page.evaluate(cartItem => {
+    localStorage.setItem("abdou-store:cart", JSON.stringify([cartItem]));
+  }, item);
+}
+
+async function scenarioA(ctx: E2eContext): Promise<ScenarioResult> {
+  return runPageScenario(
+    ctx,
+    "A-create-store-modern",
+    ctx.browsers.chromium,
+    {},
+    async ({ context, page }) => {
+      // Ensure the owner already has an e2e-* store so StoreSwitcher's
+      // stores.active does not auto-create a default "store-*" row.
+      await newStore(ctx, "a-anchor", "E2E A Anchor");
+      await addOwnerCookies(context, ctx.token);
+      const slug = `e2e-a-${RUN_SHORT}`;
+      await page.goto(`${ctx.baseUrl}/stores/new`, {
+        waitUntil: "domcontentloaded",
+      });
+      await page.getByRole("button", { name: /سوق شمالي/ }).click();
+      await page.getByPlaceholder("اسم المتجر").fill("E2E Store A");
+      await page.getByPlaceholder("storename").fill(slug);
+      await page.getByText("الرابط متاح").waitFor({ timeout: 30_000 });
+      await page.getByRole("button", { name: /إنشاء المتجر/ }).click();
+      await page.waitForURL(/\/dashboard/, { timeout: 90_000 });
+
+      const stores = await queryRows(
+        ctx.conn,
+        "SELECT id, ownerId, slug, name FROM stores WHERE slug = ?",
+        [slug]
+      );
+      assert(stores.length === 1, `Store ${slug} was not created via UI.`);
+      assert(
+        Number(stores[0].ownerId) === ctx.owner.id,
+        "Created store owner mismatch."
+      );
+      const storeId = Number(stores[0].id);
+      const versions = await queryRows(
+        ctx.conn,
+        "SELECT versionNumber, snapshotJson FROM storefront_versions WHERE storeId = ? ORDER BY versionNumber",
+        [storeId]
+      );
+      assert(versions.length === 1, `Expected exactly 1 published version, got ${versions.length}.`);
+      assert(
+        Number(versions[0].versionNumber) === 1,
+        `Expected published v1, got ${versions[0].versionNumber}.`
+      );
+      const snapshot = JSON.parse(versions[0].snapshotJson);
+      assert(
+        snapshot.templateKey === "modern",
+        `New store published template should be modern, got ${snapshot.templateKey}.`
+      );
+      const drafts = await queryRows(
+        ctx.conn,
+        "SELECT configJson, concurrencyVersion FROM storefront_drafts WHERE storeId = ?",
+        [storeId]
+      );
+      assert(drafts.length === 1, "Expected one draft row for new store.");
+      assert(
+        JSON.parse(drafts[0].configJson).templateKey === "modern",
+        "New store draft should be modern."
+      );
+
+      const storefrontUrl = STOREFRONT_HOST(slug);
+      const storefront = await context.newPage();
+      storefront.setDefaultTimeout(60_000);
+      const response = await storefront.goto(`${storefrontUrl}/`, {
+        waitUntil: "domcontentloaded",
+        timeout: 90_000,
+      });
+      assert(response?.status() === 200, `Storefront home status ${response?.status()}.`);
+      await storefront.locator("[data-sf-root]").waitFor({ timeout: 30_000 });
+      const headHtml = await storefront.locator("head").innerHTML();
+      assert(
+        headHtml.includes('name="sf-theme-active"') &&
+          headHtml.includes('id="sf-theme-tokens"') &&
+          headHtml.includes("--sf-color-primary"),
+        "Storefront head missing published theme v1 injection."
+      );
+      const themeMeta = await storefront
+        .locator('meta[name="sf-theme-active"]')
+        .getAttribute("data-sf-version");
+      assert(themeMeta === "1", `Expected data-sf-version=1, got ${themeMeta}.`);
+      const heroVisible = await storefront
+        .getByText("أناقة عملية لكل يوم")
+        .first()
+        .isVisible()
+        .catch(() => false);
+      assert(heroVisible, "Modern hero title not visible on new store home.");
+      return {
+        storeId,
+        slug,
+        publishedVersion: Number(versions[0].versionNumber),
+        templateKey: snapshot.templateKey,
+        homeStatus: response?.status(),
+        themeVersionAttr: themeMeta,
+      };
+    }
+  );
+}
+
+async function scenarioB(
+  ctx: E2eContext,
+  engine: "chromium" | "webkit"
+): Promise<ScenarioResult> {
+  return runPageScenario(
+    ctx,
+    `B-heavy-image-${engine}`,
+    ctx.browsers[engine],
+    { timeoutMs: 120_000 },
+    async ({ context, page }) => {
+      const store = await newStore(ctx, `b-${engine}`, `E2E B ${engine}`);
+      await addOwnerCookies(context, ctx.token, store.id);
+      const title = `E2E Heavy Image ${engine} ${RUN_SHORT}`;
+      assert(
+        ctx.fixtures.heavyPngBytes > 2_300_000 &&
+          ctx.fixtures.heavyPngBytes < 2_700_000,
+        `Heavy PNG fixture size is ${ctx.fixtures.heavyPngBytes}, expected ~2.4MB.`
+      );
+      await page.goto(`${ctx.baseUrl}/products/create`, {
+        waitUntil: "domcontentloaded",
+      });
+      await page
+        .getByPlaceholder("مثال: تيشيرت قطن أساسي")
+        .fill(title);
+      await page
+        .getByText("السعر بعد التخفيض", { exact: true })
+        .locator("xpath=..")
+        .locator("input")
+        .fill("2500");
+      await page
+        .getByText("الكمية المتاحة", { exact: true })
+        .locator("xpath=..")
+        .locator("input")
+        .fill("50");
+      await page.getByRole("button", { name: /جاهز للنشر/ }).click();
+      await page
+        .locator('input[type="file"][accept="image/*"]')
+        .setInputFiles([
+          ctx.fixtures.heavyPngPath,
+          ctx.fixtures.gpsJpegPath,
+        ]);
+      await page.locator('img[src^="blob:"]').nth(1).waitFor({ timeout: 30_000 });
+
+      const responsePromise = page.waitForResponse(
+        response =>
+          response.url().includes("/api/trpc/products.create") &&
+          response.request().method() === "POST",
+        { timeout: 180_000 }
+      );
+      await page
+        .getByRole("button", { name: /حفظ المنتج/ })
+        .last()
+        .click();
+      const response = await responsePromise;
+      assert(
+        response.status() === 200,
+        `products.create returned HTTP ${response.status()}.`
+      );
+      const body = await response.json();
+      const saved = normalizeTrpcResponse(body);
+      assert(
+        saved?.imageUpload?.images === 2,
+        `Expected imageUpload.images=2, got ${JSON.stringify(saved?.imageUpload)}.`
+      );
+      const toast = page.getByText(/تم ضغط الصورة: من/).first();
+      await toast.waitFor({ timeout: 60_000 });
+      const toastText = await toast.innerText();
+
+      const products = await queryRows(
+        ctx.conn,
+        "SELECT id, title, status FROM store_products WHERE storeId = ? AND title = ? ORDER BY id DESC LIMIT 1",
+        [store.id, title]
+      );
+      assert(products.length === 1, "Saved product not found in DB.");
+      const productId = Number(products[0].id);
+      assert(products[0].status === "active", "Saved product is not active.");
+      const images = await queryRows(
+        ctx.conn,
+        "SELECT id, storageKey, url FROM store_product_images WHERE productId = ? ORDER BY position, id",
+        [productId]
+      );
+      assert(images.length === 2, `Expected 2 product images, got ${images.length}.`);
+      const inspectedImages: Array<Record<string, unknown>> = [];
+      for (const image of images) {
+        assert(
+          /-w\d+\.webp$/.test(String(image.url)),
+          `Stored image URL is not a pipeline WebP master: ${image.url}`
+        );
+        const masterPath = pathForKey(String(image.storageKey));
+        assert(fs.existsSync(masterPath), `Missing stored master file ${image.storageKey}.`);
+        const masterInfo = await inspectImage(masterPath);
+        assert(masterInfo.format === "webp", `Master not WebP: ${masterInfo.format}.`);
+        assert(!masterInfo.hasExif, "Stored WebP still has EXIF metadata.");
+        assert(
+          !masterInfo.hasGpsMarker,
+          "Stored WebP still contains GPS marker strings."
+        );
+        inspectedImages.push({
+          url: image.url,
+          bytes: masterInfo.bytes,
+          format: masterInfo.format,
+          hasExif: masterInfo.hasExif,
+        });
+        const base = String(image.storageKey).replace(/-w\d+\.webp$/, "");
+        const dir = path.dirname(masterPath);
+        const baseName = path.basename(base);
+        for (const file of fs.readdirSync(dir)) {
+          if (!file.startsWith(baseName)) continue;
+          const info = await inspectImage(path.join(dir, file));
+          assert(!info.hasExif, `Stored variant ${file} still has EXIF.`);
+          assert(!info.hasGpsMarker, `Stored variant ${file} still has GPS marker.`);
+        }
+      }
+
+      const storefrontUrl = STOREFRONT_HOST(store.slug);
+      const productUrl = `${storefrontUrl}/p/${productId}`;
+      const productResponse = await page.goto(productUrl, {
+        waitUntil: "domcontentloaded",
+        timeout: 90_000,
+      });
+      assert(
+        productResponse?.status() === 200,
+        `Product page status ${productResponse?.status()}.`
+      );
+      const mainImage = page.locator("main img[srcset]").first();
+      await mainImage.waitFor({ timeout: 90_000 });
+      const imageInfo = await mainImage.evaluate(element => ({
+        src: element.getAttribute("src"),
+        srcset: element.getAttribute("srcset"),
+        sizes: element.getAttribute("sizes"),
+        loading: element.getAttribute("loading"),
+      }));
+      assert(
+        Boolean(imageInfo.srcset) &&
+          imageInfo.srcset!.split(",").length >= 2 &&
+          /-w320\.webp 320w/.test(imageInfo.srcset!),
+        `Main product image srcset missing/incorrect: ${JSON.stringify(imageInfo)}.`
+      );
+      assert(
+        Boolean(imageInfo.sizes),
+        "Main product image sizes attribute missing."
+      );
+      assert(
+        /-w\d+\.webp$/.test(imageInfo.src ?? ""),
+        `Main product image src is not WebP master: ${imageInfo.src}`
+      );
+
+      const direct = await trpcCall(ctx, "storefront.uploadAsset", store.id, {
+        fileName: "gps-raw.jpg",
+        dataUrl: `data:image/jpeg;base64,${ctx.fixtures.gpsJpegBuffer.toString("base64")}`,
+      });
+      assert(
+        direct.status === 200,
+        `Direct GPS JPEG upload failed (${direct.status}): ${direct.message}`
+      );
+      const directData = normalizeTrpcResponse(direct.body);
+      const directKey = String(directData?.url ?? "").replace(
+        /^\/manus-storage\//,
+        ""
+      );
+      assert(directKey, "uploadAsset did not return a URL.");
+      const directInfo = await inspectImage(pathForKey(directKey));
+      assert(directInfo.format === "webp", "uploadAsset result is not WebP.");
+      assert(!directInfo.hasExif, "uploadAsset result kept EXIF.");
+      assert(!directInfo.hasGpsMarker, "uploadAsset result kept GPS markers.");
+
+      return {
+        storeId: store.id,
+        productId,
+        toast: toastText,
+        imageUpload: saved.imageUpload,
+        images: inspectedImages,
+        mainImage: imageInfo,
+        productUrl,
+        directUpload: {
+          format: directInfo.format,
+          hasExif: directInfo.hasExif,
+          hasGpsMarker: directInfo.hasGpsMarker,
+          bytes: directInfo.bytes,
+        },
+      };
+    }
+  );
+}
+
+async function scenarioC(ctx: E2eContext): Promise<ScenarioResult> {
+  return runPageScenario(
+    ctx,
+    "C-cod-order-ar-errors",
+    ctx.browsers.chromium,
+    {},
+    async ({ page }) => {
+      const store = await newStore(ctx, "c", "E2E C COD");
+      const productId = await createProductFixture(ctx.conn, store, {
+        title: "E2E COD Product",
+        price: "3200.00",
+        inventory: 15,
+      });
+      const productUrl = `${STOREFRONT_HOST(store.slug)}/p/${productId}`;
+      const response = await page.goto(productUrl, {
+        waitUntil: "domcontentloaded",
+        timeout: 90_000,
+      });
+      assert(response?.status() === 200, `Product page status ${response?.status()}.`);
+      const form = page.locator("#product-order-form form");
+      await form.waitFor({ timeout: 30_000 });
+      const submit = form.locator('button[type="submit"]');
+      await page.waitForFunction(
+        () => {
+          const select = document.querySelector(
+            '#product-order-form select'
+          ) as HTMLSelectElement | null;
+          return Boolean(select && select.options.length > 1);
+        },
+        { timeout: 30_000 }
+      );
+
+      await form.evaluate(element => {
+        (element as HTMLFormElement).noValidate = true;
+      });
+      const errorResponsePromise = page.waitForResponse(
+        r => r.url().includes("/api/trpc/orders.createCod"),
+        { timeout: 60_000 }
+      );
+      await submit.click();
+      const errorResponse = await errorResponsePromise;
+      const errorBody = await errorResponse.json();
+      assert(
+        trpcErrorMessage(errorBody).length > 0,
+        "Empty COD submission did not return a tRPC error."
+      );
+      const errorIds = [
+        "#cod-name-error",
+        "#cod-phone-error",
+        "#cod-wilaya-error",
+        "#cod-municipality-error",
+      ];
+      const visibleErrors: Record<string, string> = {};
+      for (const selector of errorIds) {
+        const locator = page.locator(selector);
+        await locator.waitFor({ timeout: 20_000 });
+        const text = (await locator.innerText()).trim();
+        assert(
+          /[\u0600-\u06FF]/.test(text),
+          `Field error ${selector} is not Arabic: "${text}"`
+        );
+        assert(
+          !/[{}\[\]]|"code"|zod/i.test(text),
+          `Field error ${selector} leaked raw technical error: "${text}"`
+        );
+        visibleErrors[selector] = text;
+      }
+      assert(
+        !(await page.locator("body").innerText()).includes('"code":'),
+        "Raw JSON error leaked into the page."
+      );
+
+      await page
+        .getByPlaceholder("الاسم واللقب")
+        .fill("زبون اختبار E2E");
+      await page.getByPlaceholder("05xxxxxxxx").fill("0551234567");
+      const selects = form.locator("select");
+      await selects.nth(0).selectOption({ index: 1 });
+      await page.waitForFunction(
+        () => {
+          const all = Array.from(
+            document.querySelectorAll("#product-order-form select")
+          ) as HTMLSelectElement[];
+          return Boolean(all[1] && all[1].options.length > 1);
+        },
+        { timeout: 30_000 }
+      );
+      await selects.nth(1).selectOption({ index: 1 });
+
+      const createResponsePromise = page.waitForResponse(
+        r => r.url().includes("/api/trpc/orders.createCod"),
+        { timeout: 90_000 }
+      );
+      await submit.click();
+      const createResponse = await createResponsePromise;
+      assert(
+        createResponse.status() === 200,
+        `COD order failed with HTTP ${createResponse.status()}.`
+      );
+      await page
+        .getByText("تم تسجيل طلبك بنجاح")
+        .first()
+        .waitFor({ timeout: 30_000 });
+
+      const orders = await queryRows(
+        ctx.conn,
+        "SELECT id, orderNumber, customerName, customerPhone, fulfillmentStatus, paymentMethod, total FROM store_orders WHERE storeId = ? AND customerPhone = ? ORDER BY id DESC LIMIT 1",
+        [store.id, "0551234567"]
+      );
+      assert(orders.length === 1, "COD order not found in DB.");
+      assert(
+        orders[0].fulfillmentStatus === "new",
+        `Expected new order status, got ${orders[0].fulfillmentStatus}.`
+      );
+      assert(
+        orders[0].paymentMethod === "cod",
+        `Expected cod payment method, got ${orders[0].paymentMethod}.`
+      );
+      const items = await queryRows(
+        ctx.conn,
+        "SELECT productId, quantity FROM store_order_items WHERE orderId = ?",
+        [orders[0].id]
+      );
+      assert(
+        items.length === 1 &&
+          Number(items[0].productId) === productId &&
+          Number(items[0].quantity) === 1,
+        `Unexpected order items: ${JSON.stringify(items)}.`
+      );
+      return {
+        storeId: store.id,
+        productId,
+        orderId: Number(orders[0].id),
+        orderNumber: orders[0].orderNumber,
+        errorMessages: visibleErrors,
+      };
+    }
+  );
+}
+
+async function scenarioD(ctx: E2eContext): Promise<ScenarioResult> {
+  return runPageScenario(
+    ctx,
+    "D-callcenter-390-pagehide",
+    ctx.browsers.chromium,
+    { viewport: { width: 390, height: 844 } },
+    async ({ page }) => {
+      const store = await newStore(ctx, "d", "E2E D CallCenter");
+      const productId = await createProductFixture(ctx.conn, store, {
+        title: "E2E CC Product",
+        price: "1800.00",
+        inventory: 10,
+      });
+      const orderNumber = `E2E-CC-${RUN_SHORT}`;
+      const orderId = await createOrderFixture(ctx.conn, store, {
+        orderNumber,
+        productId,
+        productTitle: "E2E CC Product",
+        price: "1800.00",
+      });
+      const password = "E2ePass#12345";
+      const email = `e2e-cc-${RUN_SHORT}@e2e.invalid`;
+      await createAgentFixture(ctx.conn, store, {
+        name: "E2E Agent",
+        email,
+        password,
+      });
+
+      await page.goto(`${ctx.baseUrl}/call-center/login`, {
+        waitUntil: "domcontentloaded",
+        timeout: 90_000,
+      });
+      await page.getByPlaceholder("agent@example.com").fill(email);
+      await page.locator('input[type="password"]').fill(password);
+      const loginPromise = page.waitForResponse(
+        r => r.url().includes("/api/trpc/callCenter.login"),
+        { timeout: 60_000 }
+      );
+      await page.getByRole("button", { name: /تسجيل الدخول/ }).click();
+      const loginResponse = await loginPromise;
+      assert(
+        loginResponse.status() === 200,
+        `Call center login failed: HTTP ${loginResponse.status()}`
+      );
+      await page.waitForURL(/\/call-center\/agent/, { timeout: 60_000 });
+      await page
+        .locator('[data-testid="cc-orders-cards"]')
+        .waitFor({ timeout: 60_000 });
+      const confirmButton = page.getByRole("button", {
+        name: `تأكيد الطلب ${orderNumber}`,
+      });
+      await confirmButton.waitFor({ timeout: 30_000 });
+      await confirmButton.click();
+      await page.getByText("تأكيد الإجراء").waitFor({ timeout: 20_000 });
+      await page.getByRole("button", { name: /نعم، تأكيد/ }).click();
+      const pendingStatus = page.getByRole("status").filter({
+        hasText: "سيُطبَّق «تأكيد»",
+      });
+      await pendingStatus.waitFor({ timeout: 20_000 });
+      const pendingText = (await pendingStatus.innerText()).trim();
+
+      const beforeStatus = await queryRows(
+        ctx.conn,
+        "SELECT fulfillmentStatus FROM store_orders WHERE id = ?",
+        [orderId]
+      );
+      assert(
+        beforeStatus[0]?.fulfillmentStatus === "new",
+        `Order already changed before pagehide: ${beforeStatus[0]?.fulfillmentStatus}`
+      );
+
+      const navigatedAt = Date.now();
+      await page.goto("about:blank");
+      let statusAfter = "";
+      while (Date.now() - navigatedAt < 5_000) {
+        const rows = await queryRows(
+          ctx.conn,
+          "SELECT fulfillmentStatus FROM store_orders WHERE id = ?",
+          [orderId]
+        );
+        statusAfter = String(rows[0]?.fulfillmentStatus ?? "");
+        if (statusAfter === "confirmed") break;
+        await new Promise(resolve => setTimeout(resolve, 250));
+      }
+      const elapsedMs = Date.now() - navigatedAt;
+      assert(
+        statusAfter === "confirmed",
+        `Order status after pagehide is "${statusAfter}" after ${elapsedMs}ms (expected confirmed within 5s).`
+      );
+      const inventory = await queryRows(
+        ctx.conn,
+        "SELECT inventory FROM store_products WHERE id = ?",
+        [productId]
+      );
+      assert(
+        Number(inventory[0]?.inventory) === 9,
+        `Expected inventory 9 after confirmation, got ${inventory[0]?.inventory}.`
+      );
+      return {
+        storeId: store.id,
+        orderId,
+        orderNumber,
+        pendingText,
+        statusAfter,
+        flushElapsedMs: elapsedMs,
+        inventory: Number(inventory[0]?.inventory),
+      };
+    }
+  );
+}
+
+async function scenarioE(ctx: E2eContext): Promise<ScenarioResult> {
+  return runPageScenario(
+    ctx,
+    "E-ce-color-publish",
+    ctx.browsers.chromium,
+    {},
+    async ({ context, page }) => {
+      const store = await newStore(ctx, "e", "E2E E Theme");
+      const productId = await createProductFixture(ctx.conn, store, {
+        title: "E2E Color Product",
+        price: "2900.00",
+        inventory: 12,
+      });
+      await addOwnerCookies(context, ctx.token, store.id);
+      await page.goto(`${ctx.baseUrl}/store/editor`, {
+        waitUntil: "domcontentloaded",
+        timeout: 90_000,
+      });
+      await page
+        .locator('input[type="color"][aria-label="اللون الأساسي"]')
+        .waitFor({ timeout: 60_000 });
+      const colorText = page
+        .locator('input[type="color"][aria-label="اللون الأساسي"]')
+        .locator("xpath=..")
+        .locator('input[type="text"]');
+      const newColor = "#C81E1E";
+      await colorText.fill(newColor);
+      await page.getByText("غير محفوظ").waitFor({ timeout: 20_000 }).catch(() => {});
+      const publishPromise = page.waitForResponse(
+        r => r.url().includes("/api/trpc/storefront.publish"),
+        { timeout: 90_000 }
+      );
+      await page.getByRole("button", { name: "نشر", exact: true }).click();
+      const publishResponse = await publishPromise;
+      assert(
+        publishResponse.status() === 200,
+        `Publish failed with HTTP ${publishResponse.status()}.`
+      );
+      await page.getByText(/منشور: v2/).first().waitFor({ timeout: 30_000 });
+
+      const published = await queryRows(
+        ctx.conn,
+        "SELECT versionNumber, snapshotJson FROM storefront_versions WHERE storeId = ? ORDER BY versionNumber DESC LIMIT 1",
+        [store.id]
+      );
+      assert(
+        Number(published[0]?.versionNumber) === 2,
+        `Expected published v2, got ${published[0]?.versionNumber}.`
+      );
+      const snapshot = JSON.parse(published[0].snapshotJson);
+      assert(
+        String(snapshot?.theme?.colors?.["--sf-color-primary"] ?? "").toUpperCase() ===
+          newColor,
+        `Published primary color mismatch: ${JSON.stringify(snapshot?.theme)}`
+      );
+
+      const storefrontUrl = STOREFRONT_HOST(store.slug);
+      const productUrl = `${storefrontUrl}/p/${productId}`;
+      const productResponse = await page.goto(productUrl, {
+        waitUntil: "domcontentloaded",
+        timeout: 90_000,
+      });
+      assert(productResponse?.status() === 200, "Product page failed.");
+      await page.locator("[data-sf-root]").waitFor({ timeout: 30_000 });
+      const productSubmit = page.locator(
+        "#product-order-form button[type='submit']"
+      );
+      await productSubmit.waitFor({ timeout: 30_000 });
+      const productTheme = await page.evaluate(() => {
+        const root = document.querySelector("[data-sf-root]") as HTMLElement | null;
+        if (!root) return null;
+        const style = getComputedStyle(root);
+        const submit = document.querySelector(
+          "#product-order-form button[type='submit']"
+        ) as HTMLElement | null;
+        const price = document.querySelector("main p.text-3xl") as HTMLElement | null;
+        let primaryColorElements = 0;
+        let primaryBgElements = 0;
+        for (const element of Array.from(document.querySelectorAll("main *"))) {
+          const computed = getComputedStyle(element);
+          if (computed.color === "rgb(200, 30, 30)") primaryColorElements += 1;
+          if (computed.backgroundColor === "rgb(200, 30, 30)")
+            primaryBgElements += 1;
+        }
+        return {
+          varValue: style.getPropertyValue("--sf-color-primary").trim(),
+          hoverValue: style.getPropertyValue("--sf-color-primary-hover").trim(),
+          headStyle: document.getElementById("sf-theme-tokens")?.textContent ?? "",
+          submitBg: submit ? getComputedStyle(submit).backgroundColor : "",
+          priceColor: price ? getComputedStyle(price).color : "",
+          primaryColorElements,
+          primaryBgElements,
+        };
+      });
+      assert(productTheme, "Missing [data-sf-root] on product page.");
+      assert(
+        productTheme!.varValue.toUpperCase() === newColor,
+        `Product page primary var is "${productTheme!.varValue}".`
+      );
+      assert(
+        /--sf-color-primary\s*:\s*#c81e1e/i.test(productTheme!.headStyle),
+        "Server head style does not contain new primary color."
+      );
+      assert(
+        productTheme!.submitBg === "rgb(200, 30, 30)",
+        `Product page submit background is "${productTheme!.submitBg}" (priceColor="${productTheme!.priceColor}").`
+      );
+
+      const cartItem = {
+        lineId: `e2e-${productId}`,
+        productId,
+        productKind: "physical",
+        title: "E2E Color Product",
+        price: "2900.00",
+        maxQuantity: 12,
+        quantity: 1,
+      };
+      await setCart(page, storefrontUrl, cartItem);
+      await page.goto(`${storefrontUrl}/store/cart`, {
+        waitUntil: "domcontentloaded",
+        timeout: 90_000,
+      });
+      await page.getByRole("button", { name: /مراجعة الطلب/ }).waitFor({ timeout: 30_000 });
+      const cartTheme = await page.evaluate(() => {
+        const root = document.querySelector("[data-sf-root]") as HTMLElement | null;
+        const button = Array.from(document.querySelectorAll("button")).find(el =>
+          el.textContent?.includes("مراجعة الطلب")
+        ) as HTMLElement | null;
+        return {
+          varValue: root
+            ? getComputedStyle(root).getPropertyValue("--sf-color-primary").trim()
+            : "",
+          buttonBg: button ? getComputedStyle(button).backgroundColor : "",
+        };
+      });
+      assert(
+        cartTheme.varValue.toUpperCase() === newColor,
+        `Cart page primary var is "${cartTheme.varValue}".`
+      );
+      assert(
+        cartTheme.buttonBg === "rgb(200, 30, 30)",
+        `Cart primary button background is "${cartTheme.buttonBg}".`
+      );
+
+      await page.goto(`${storefrontUrl}/store/checkout`, {
+        waitUntil: "domcontentloaded",
+        timeout: 90_000,
+      });
+      const checkoutButton = page
+        .getByRole("button", { name: /تأكيد الطلب والدفع عند الاستلام/ })
+        .first();
+      await checkoutButton.waitFor({ timeout: 30_000 });
+      const checkoutTheme = await page.evaluate(() => {
+        const root = document.querySelector("[data-sf-root]") as HTMLElement | null;
+        const button = Array.from(document.querySelectorAll("button")).find(el =>
+          (el.textContent ?? "").includes("تأكيد الطلب والدفع عند الاستلام")
+        ) as HTMLElement | null;
+        return {
+          varValue: root
+            ? getComputedStyle(root).getPropertyValue("--sf-color-primary").trim()
+            : "",
+          buttonBg: button ? getComputedStyle(button).backgroundColor : "",
+        };
+      });
+      assert(
+        checkoutTheme.varValue.toUpperCase() === newColor,
+        `Checkout page primary var is "${checkoutTheme.varValue}".`
+      );
+      assert(
+        checkoutTheme.buttonBg === "rgb(200, 30, 30)",
+        `Checkout primary button background is "${checkoutTheme.buttonBg}".`
+      );
+
+      return {
+        storeId: store.id,
+        productId,
+        newColor,
+        publishedVersion: 2,
+        product: productTheme,
+        cart: cartTheme,
+        checkout: checkoutTheme,
+      };
+    }
+  );
+}
+
+async function scenarioF(ctx: E2eContext): Promise<ScenarioResult> {
+  return runPageScenario(
+    ctx,
+    "F-upload-reject-and-storage-headers",
+    ctx.browsers.chromium,
+    {},
+    async ({ page }) => {
+      const store = await newStore(ctx, "f", "E2E F Uploads");
+      const html = "<!doctype html><script>alert('xss')</script>";
+      const svg =
+        '<svg xmlns="http://www.w3.org/2000/svg" onload="alert(1)"><script>alert(2)</script></svg>';
+      const htmlDataUrl = `data:text/html;base64,${Buffer.from(html).toString("base64")}`;
+      const svgDataUrl = `data:image/svg+xml;base64,${Buffer.from(svg).toString("base64")}`;
+
+      const uploadHtml = await trpcCall(ctx, "storefront.uploadAsset", store.id, {
+        fileName: "evil.html",
+        dataUrl: htmlDataUrl,
+      });
+      assert(
+        !uploadHtml.ok,
+        "HTML upload was unexpectedly accepted by storefront.uploadAsset."
+      );
+      assert(
+        /[\u0600-\u06FF]/.test(uploadHtml.message),
+        `HTML uploadAsset error is not Arabic: "${uploadHtml.message}"`
+      );
+      const uploadSvg = await trpcCall(ctx, "storefront.uploadAsset", store.id, {
+        fileName: "evil.svg",
+        dataUrl: svgDataUrl,
+      });
+      assert(
+        !uploadSvg.ok,
+        "SVG upload was unexpectedly accepted by storefront.uploadAsset."
+      );
+      assert(
+        /[\u0600-\u06FF]/.test(uploadSvg.message),
+        `SVG uploadAsset error is not Arabic: "${uploadSvg.message}"`
+      );
+
+      const productBase = {
+        title: "E2E Rejected Upload",
+        description: "",
+        productKind: "physical",
+        currency: "DZD",
+        status: "draft",
+        price: "100.00",
+        compareAtPrice: "",
+        costPerItem: "",
+        inventory: 0,
+        lowStockThreshold: 0,
+        showStockThreshold: 0,
+        trackInventory: false,
+        continueSelling: false,
+        deliveryPricingMode: "manual",
+        variants: [],
+        upsellPrice: null,
+        upsellDiscountAmount: null,
+      };
+      const productHtml = await trpcCall(ctx, "products.create", store.id, {
+        ...productBase,
+        media: [
+          {
+            id: "m1",
+            fileName: "evil.html",
+            dataUrl: htmlDataUrl,
+          },
+        ],
+      });
+      assert(
+        !productHtml.ok,
+        "HTML upload was unexpectedly accepted by products.create."
+      );
+      const productSvg = await trpcCall(ctx, "products.create", store.id, {
+        ...productBase,
+        media: [
+          {
+            id: "m1",
+            fileName: "evil.svg",
+            dataUrl: svgDataUrl,
+          },
+        ],
+      });
+      assert(
+        !productSvg.ok,
+        "SVG upload was unexpectedly accepted by products.create."
+      );
+      const productCount = await queryRows(
+        ctx.conn,
+        "SELECT COUNT(*) AS c FROM store_products WHERE storeId = ?",
+        [store.id]
+      );
+      assert(
+        Number(productCount[0]?.c ?? 0) === 0,
+        "Rejected uploads created a product row."
+      );
+      const storefrontDir = path.join(
+        ROOT,
+        "file_storage",
+        "storefront",
+        String(store.id)
+      );
+      assert(
+        !fs.existsSync(storefrontDir) ||
+          fs.readdirSync(storefrontDir).length === 0,
+        "Rejected uploadAsset wrote files to storefront storage."
+      );
+
+      const probeDirName = `e2e-probe-${RUN_SHORT}`;
+      const probeDir = path.join(ROOT, "file_storage", probeDirName);
+      ensureDir(probeDir);
+      const htmlKey = `${probeDirName}/payload.html`;
+      const svgKey = `${probeDirName}/payload.svg`;
+      fs.writeFileSync(path.join(probeDir, "payload.html"), html, "utf8");
+      fs.writeFileSync(path.join(probeDir, "payload.svg"), svg, "utf8");
+      const headers: Record<string, Record<string, string>> = {};
+      try {
+        for (const key of [htmlKey, svgKey]) {
+          const response = await fetch(
+            `${ctx.baseUrl}/manus-storage/${key}`
+          );
+          assert(response.status === 200, `${key} returned ${response.status}.`);
+          const xContentTypeOptions =
+            response.headers.get("x-content-type-options") ?? "";
+          const contentDisposition =
+            response.headers.get("content-disposition") ?? "";
+          const contentType = response.headers.get("content-type") ?? "";
+          const csp = response.headers.get("content-security-policy") ?? "";
+          assert(
+            xContentTypeOptions.toLowerCase() === "nosniff",
+            `${key} missing nosniff (got "${xContentTypeOptions}").`
+          );
+          assert(
+            contentDisposition.toLowerCase().includes("attachment"),
+            `${key} not served as attachment (got "${contentDisposition}").`
+          );
+          headers[key] = {
+            contentType,
+            xContentTypeOptions,
+            contentDisposition,
+            csp,
+          };
+        }
+      } finally {
+        fs.rmSync(probeDir, { recursive: true, force: true });
+      }
+      return {
+        storeId: store.id,
+        uploadAsset: {
+          html: { status: uploadHtml.status, message: uploadHtml.message },
+          svg: { status: uploadSvg.status, message: uploadSvg.message },
+        },
+        productsCreate: {
+          html: { status: productHtml.status, message: productHtml.message },
+          svg: { status: productSvg.status, message: productSvg.message },
+        },
+        storageHeaders: headers,
+      };
+    }
+  );
+}
+
+export async function runAllScenarios(ctx: E2eContext) {
+  const only = (process.env.E2E_ONLY ?? "")
+    .split(",")
+    .map(part => part.trim().toLowerCase())
+    .filter(Boolean);
+  const enabled = (name: string) =>
+    !only.length || only.some(part => name.toLowerCase().includes(part));
+  const tasks: Array<[string, () => Promise<ScenarioResult>]> = [
+    ["A-create-store-modern", () => scenarioA(ctx)],
+    ["B-heavy-image-chromium", () => scenarioB(ctx, "chromium")],
+    ["B-heavy-image-webkit", () => scenarioB(ctx, "webkit")],
+    ["C-cod-order-ar-errors", () => scenarioC(ctx)],
+    ["D-callcenter-390-pagehide", () => scenarioD(ctx)],
+    ["E-ce-color-publish", () => scenarioE(ctx)],
+    ["F-upload-reject-and-storage-headers", () => scenarioF(ctx)],
+  ];
+  for (const [name, run] of tasks) {
+    if (enabled(name)) await run();
+  }
+  return ctx.results;
+}

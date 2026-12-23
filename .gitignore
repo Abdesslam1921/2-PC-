@@ -124,3 +124,4 @@ abdou-store-main/
 
 # Editor/agent runtime helper (environment-generated, not source)
 .kilo/run-script.ps1
+e2e-artifacts/
