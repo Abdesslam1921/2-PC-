@@ -20,6 +20,7 @@ import { FormEvent, useEffect, useMemo, useRef, useState } from "react";
 import { trpc } from "@/lib/trpc";
 import { parseOrderError } from "@/storefront/orderErrors";
 import { ThankYouPopup } from "@/components/ThankYouPopup";
+import { ResponsiveImage } from "@/components/ResponsiveImage";
 import { OrderTrackingBox } from "@/components/OrderTrackingBox";
 import { PixelIds, trackPixelEvent } from "@/lib/pixels";
 
@@ -729,9 +730,11 @@ export function DirectCodOrderForm({
             style={{ color: accentColor }}
           >
             {productImageUrl ? (
-              <img
+              <ResponsiveImage
                 src={productImageUrl}
                 alt=""
+                sizes="48px"
+                loading="lazy"
                 className="size-full object-cover"
               />
             ) : (

@@ -1,5 +1,6 @@
 import { ArrowRight, Loader2, PackageOpen, Search, ShoppingCart } from "lucide-react";
 import { StorefrontThemeRoot } from "@/components/StorefrontThemeRoot";
+import { ResponsiveImage } from "@/components/ResponsiveImage";
 import { useLocation, useRoute } from "wouter";
 import { trpc } from "@/lib/trpc";
 
@@ -107,14 +108,18 @@ export default function StoreCategory() {
                       onClick={() => setLocation(`/p/${product.id}`)}
                       className="group overflow-hidden rounded-2xl border border-[var(--sf-color-border,#E6EEEB)] bg-[var(--sf-color-surface,#FFFFFF)] text-right transition hover:-translate-y-0.5 hover:shadow-[0_18px_36px_-24px_rgba(12,42,38,0.45)]"
                     >
-                      <span
-                        className="block h-36 w-full bg-[var(--sf-color-surface-muted,#F3F7F6)] bg-cover bg-center"
-                        style={
-                          product.images?.[0]?.url
-                            ? { backgroundImage: `url(${product.images[0].url})` }
-                            : undefined
-                        }
-                      />
+                      <span className="relative block h-36 w-full overflow-hidden bg-[var(--sf-color-surface-muted,#F3F7F6)]">
+                        {product.images?.[0]?.url ? (
+                          <ResponsiveImage
+                            src={product.images[0].url}
+                            alt={product.images[0].altText ?? product.title}
+                            sizes="(max-width: 640px) 50vw, (max-width: 1024px) 33vw, 25vw"
+                            loading="lazy"
+                            decoding="async"
+                            className="absolute inset-0 size-full object-cover"
+                          />
+                        ) : null}
+                      </span>
                       <span className="block p-3">
                         <b className="block line-clamp-2 text-[13px]">{product.title}</b>
                         <span className="mt-1 block text-[12.5px] font-extrabold text-[var(--sf-color-primary-ink,var(--sf-color-primary,#0F766E))] [font-family:var(--sf-font-price,var(--font-sans))]">

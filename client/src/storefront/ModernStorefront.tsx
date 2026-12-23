@@ -1,4 +1,5 @@
 import { useMemo, useState } from "react";
+import { ResponsiveImage } from "@/components/ResponsiveImage";
 import { StorefrontOffers } from "@/storefront/OfferSection";
 import { useLocation } from "wouter";
 import { toast } from "sonner";
@@ -171,9 +172,10 @@ export function ModernStorefront({
               className="relative block h-44 w-full bg-[linear-gradient(135deg,var(--sf-color-surface-muted,#F3F7F6),color-mix(in_srgb,var(--sf-color-primary,#0F766E)_14%,var(--sf-color-surface-muted,#F3F7F6)))]"
             >
               {product.images[0]?.url ? (
-                <img
+                <ResponsiveImage
                   src={product.images[0].url}
                   alt={product.images[0].altText ?? product.title}
+                  sizes="(max-width: 640px) 50vw, (max-width: 1024px) 33vw, 25vw"
                   loading="lazy"
                   className="size-full object-cover"
                 />
@@ -300,11 +302,14 @@ export function ModernStorefront({
               >
                 {typeof section.settings.imageUrl === "string" &&
                 section.settings.imageUrl ? (
-                  <div
-                    className="absolute inset-0 bg-cover bg-center"
-                    style={{
-                      backgroundImage: `url(${section.settings.imageUrl})`,
-                    }}
+                  <ResponsiveImage
+                    src={section.settings.imageUrl}
+                    alt=""
+                    sizes="100vw"
+                    loading="eager"
+                    fetchPriority="high"
+                    decoding="async"
+                    className="absolute inset-0 size-full object-cover"
                   />
                 ) : null}
                 <div className="absolute inset-0 bg-[linear-gradient(0deg,rgba(6,23,26,0.55),transparent_55%)]" />
@@ -380,10 +385,10 @@ export function ModernStorefront({
                           ? setLocation(`/store/category/${item.slug}`)
                           : setSearch(item.name)
                       }
-                      className="flex min-h-[120px] items-end rounded-[var(--sf-radius-lg,22px)] bg-cover bg-center p-4 text-right font-black text-white"
+                      className="relative flex min-h-[120px] items-end overflow-hidden rounded-[var(--sf-radius-lg,22px)] bg-cover bg-center p-4 text-right font-black text-white"
                       style={
                         item.imageUrl
-                          ? { backgroundImage: `url(${item.imageUrl})` }
+                          ? undefined
                           : item.bg
                             ? { background: item.bg }
                             : {
@@ -396,7 +401,16 @@ export function ModernStorefront({
                               }
                       }
                     >
-                      {item.name}
+                      {item.imageUrl ? (
+                        <ResponsiveImage
+                          src={item.imageUrl}
+                          alt=""
+                          sizes="(max-width: 640px) 50vw, 25vw"
+                          loading="lazy"
+                          className="absolute inset-0 size-full object-cover"
+                        />
+                      ) : null}
+                      <span className="relative z-10">{item.name}</span>
                     </button>
                   ))}
                 </div>

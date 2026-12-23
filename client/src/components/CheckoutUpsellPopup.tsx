@@ -11,6 +11,7 @@ import {
 } from "lucide-react";
 import { useMemo } from "react";
 import { trpc } from "@/lib/trpc";
+import { ResponsiveImage } from "@/components/ResponsiveImage";
 
 type UpsellProduct = {
   id: number;
@@ -233,15 +234,19 @@ export function CheckoutUpsellPopup({
                       }}
                     >
                       {scene ? (
-                        <img
+                        <ResponsiveImage
                           src={scene}
                           alt={landing.title}
+                          sizes="(max-width: 640px) 100vw, 480px"
+                          loading="lazy"
                           className="absolute inset-0 -z-10 size-full object-cover"
                         />
                       ) : fallback ? (
-                        <img
+                        <ResponsiveImage
                           src={fallback}
                           alt={landing.title}
+                          sizes="(max-width: 640px) 100vw, 480px"
+                          loading="lazy"
                           className="absolute inset-0 -z-10 size-full object-contain p-8 opacity-90"
                         />
                       ) : null}
@@ -292,9 +297,11 @@ export function CheckoutUpsellPopup({
             <div className="overflow-hidden rounded-2xl border border-[var(--sf-color-border,#E7E5DC)] shadow-soft">
               {imageUrl ? (
                 <div className="relative aspect-[4/3] w-full overflow-hidden bg-[var(--sf-color-surface-muted,#F2F1EB)]">
-                  <img
+                  <ResponsiveImage
                     src={imageUrl}
                     alt={product.title}
+                    sizes="(max-width: 640px) 100vw, 480px"
+                    loading="lazy"
                     className="size-full object-cover"
                   />
                   {showSavings && (
@@ -312,10 +319,12 @@ export function CheckoutUpsellPopup({
               {product.images.length > 1 && (
                 <div className="flex gap-2 overflow-x-auto border-t border-[var(--sf-color-border,#F0EEE6)] bg-[var(--sf-color-surface-muted,#FAF9F5)] px-4 py-3">
                   {product.images.slice(1, 6).map(image => (
-                    <img
+                    <ResponsiveImage
                       key={image.id}
                       src={image.url}
                       alt={product.title}
+                      sizes="64px"
+                      loading="lazy"
                       className="h-16 w-16 shrink-0 rounded-xl border border-[var(--sf-color-border,#E7E5DC)] object-cover"
                     />
                   ))}

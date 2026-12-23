@@ -1,4 +1,5 @@
 import { useMemo, useState } from "react";
+import { ResponsiveImage } from "@/components/ResponsiveImage";
 import { StorefrontOffers } from "@/storefront/OfferSection";
 import { useLocation } from "wouter";
 import { toast } from "sonner";
@@ -275,9 +276,10 @@ export function MinimalStorefront({
                             className="block aspect-[4/5] w-full overflow-hidden rounded-[var(--sf-radius-lg,3px)] bg-[var(--sf-color-surface-muted,#F4F5F4)] transition group-hover:opacity-80"
                           >
                             {product.images[0]?.url ? (
-                              <img
+                              <ResponsiveImage
                                 src={product.images[0].url}
                                 alt={product.images[0].altText ?? product.title}
+                                sizes="(max-width: 640px) 50vw, (max-width: 1024px) 33vw, 25vw"
                                 loading="lazy"
                                 className="size-full object-cover"
                               />
@@ -505,15 +507,25 @@ export function MinimalStorefront({
                       className="group text-right"
                     >
                       <span
-                        className="block aspect-[4/5] w-full rounded-[var(--sf-radius-lg,3px)] border border-[var(--sf-color-border,#E7E9E8)] bg-[var(--sf-color-surface-muted,#F4F5F4)] bg-cover bg-center transition group-hover:opacity-80"
+                        className="relative block aspect-[4/5] w-full overflow-hidden rounded-[var(--sf-radius-lg,3px)] border border-[var(--sf-color-border,#E7E9E8)] bg-[var(--sf-color-surface-muted,#F4F5F4)] bg-cover bg-center transition group-hover:opacity-80"
                         style={
                           item.imageUrl
-                            ? { backgroundImage: `url(${item.imageUrl})` }
+                            ? undefined
                             : item.bg
                               ? { backgroundColor: item.bg }
                               : undefined
                         }
-                      />
+                      >
+                        {item.imageUrl ? (
+                          <ResponsiveImage
+                            src={item.imageUrl}
+                            alt=""
+                            sizes="(max-width: 640px) 50vw, 25vw"
+                            loading="lazy"
+                            className="absolute inset-0 size-full object-cover"
+                          />
+                        ) : null}
+                      </span>
                       <span className="mt-3 block text-[13.5px] font-medium">
                         {item.name}
                       </span>

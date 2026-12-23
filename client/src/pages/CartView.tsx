@@ -1,5 +1,6 @@
 import { StoreFooter } from "@/components/StoreFooter";
 import { StoreHeader } from "@/components/StoreHeader";
+import { ResponsiveImage } from "@/components/ResponsiveImage";
 import { StorefrontThemeRoot } from "@/components/StorefrontThemeRoot";
 import { useCart } from "@/contexts/CartContext";
 import { formatPrice } from "@/storefront/format";
@@ -64,9 +65,13 @@ export default function CartView() {
                   >
                     <div className="size-22 shrink-0 overflow-hidden rounded-2xl bg-[var(--sf-color-surface-muted,#F2F1EA)]">
                       {item.imageUrl ? (
-                        <img
+                        <ResponsiveImage
                           src={item.imageUrl}
                           alt={item.title}
+                          sizes="88px"
+                          width={176}
+                          height={176}
+                          loading="lazy"
                           className="size-full object-cover"
                         />
                       ) : (

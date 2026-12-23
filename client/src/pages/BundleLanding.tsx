@@ -3,6 +3,7 @@ import { StorefrontThemeRoot } from "@/components/StorefrontThemeRoot";
 import { useRoute } from "wouter";
 import { trpc } from "@/lib/trpc";
 import { DirectCodOrderForm } from "@/components/DirectCodOrderForm";
+import { ResponsiveImage } from "@/components/ResponsiveImage";
 
 const formatPrice = (value: number | string | null | undefined, currency = "DZD") =>
   value == null
@@ -75,9 +76,13 @@ export default function BundleLanding() {
           <div className="mt-5 grid gap-6 lg:grid-cols-[1.05fr_1fr]">
             <div className="overflow-hidden rounded-[28px] border border-[var(--sf-color-border,#E7E5DC)] bg-[var(--sf-color-surface,#FFFFFF)] shadow-soft">
               {image ? (
-                <img
+                <ResponsiveImage
                   src={image}
                   alt={offer.name}
+                  sizes="(max-width: 1024px) 100vw, 600px"
+                  loading="eager"
+                  fetchPriority="high"
+                  decoding="async"
                   className="h-64 w-full object-cover sm:h-80"
                 />
               ) : (
@@ -103,9 +108,13 @@ export default function BundleLanding() {
                       className="flex items-center gap-3 rounded-2xl border border-[var(--sf-color-border,#F1EFE7)] bg-[var(--sf-color-surface-muted,#FBFBF8)] p-2.5"
                     >
                       {item.imageUrl ? (
-                        <img
+                        <ResponsiveImage
                           src={item.imageUrl}
                           alt={item.title}
+                          sizes="56px"
+                          width={112}
+                          height={112}
+                          loading="lazy"
                           className="size-14 shrink-0 rounded-xl object-cover"
                         />
                       ) : (

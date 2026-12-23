@@ -1,4 +1,5 @@
 import { BrandLockup } from "@/components/BrandLockup";
+import { ResponsiveImage } from "@/components/ResponsiveImage";
 import { StorefrontThemeRoot } from "@/components/StorefrontThemeRoot";
 import { ThankYouPopup } from "@/components/ThankYouPopup";
 import { useCart } from "@/contexts/CartContext";
@@ -552,9 +553,13 @@ export default function Checkout() {
                 <div key={item.lineId} className="flex items-center gap-3">
                   <div className="grid size-10 shrink-0 place-items-center overflow-hidden rounded-xl bg-[var(--sf-color-surface,#FFFFFF)] text-[var(--sf-color-text-muted,#9DB4A9)] shadow-soft">
                     {item.imageUrl ? (
-                      <img
+                      <ResponsiveImage
                         src={item.imageUrl}
                         alt=""
+                        sizes="40px"
+                        width={80}
+                        height={80}
+                        loading="lazy"
                         className="size-full object-cover"
                       />
                     ) : (

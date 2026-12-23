@@ -1,4 +1,5 @@
 import { BrandLockup } from "@/components/BrandLockup";
+import { ResponsiveImage } from "@/components/ResponsiveImage";
 import { StorefrontThemeRoot } from "@/components/StorefrontThemeRoot";
 import FloatingChatbot from "@/components/FloatingChatbot";
 import { ContactBar } from "@/components/ContactBar";
@@ -252,9 +253,15 @@ export default function ProductLanding() {
             <div>
               <div className="relative overflow-hidden rounded-[28px] bg-[var(--sf-color-border,#EFEDE5)] shadow-soft">
                 {selectedImage ? (
-                  <img
+                  <ResponsiveImage
                     src={selectedImage.url}
                     alt={product.title}
+                    sizes="(max-width: 1024px) 100vw, 560px"
+                    width={1024}
+                    height={1024}
+                    loading="eager"
+                    fetchPriority="high"
+                    decoding="async"
                     className="aspect-square w-full object-cover"
                   />
                 ) : (
@@ -276,9 +283,13 @@ export default function ProductLanding() {
                       onClick={() => setImageIndex(index)}
                       className={`size-18 shrink-0 overflow-hidden rounded-2xl border-2 transition duration-200 ${index === imageIndex ? "border-[var(--sf-color-primary,var(--brand))]" : "border-transparent opacity-70 hover:opacity-100"}`}
                     >
-                      <img
+                      <ResponsiveImage
                         src={image.url}
                         alt=""
+                        sizes="72px"
+                        width={144}
+                        height={144}
+                        loading="lazy"
                         className="size-full object-cover"
                       />
                     </button>

@@ -1,5 +1,6 @@
 import { BadgePercent, ShoppingBag, Truck } from "lucide-react";
 import { useLocation } from "wouter";
+import { ResponsiveImage } from "@/components/ResponsiveImage";
 import { useCart } from "@/contexts/CartContext";
 import { offerCards, type PublicOffer } from "@/storefront/sectionData";
 import type { StorefrontConfig } from "@shared/storefront/storefrontConfig";
@@ -149,9 +150,10 @@ export function StorefrontOffers({
             className={`${tone.card} cursor-pointer transition hover:shadow-lift`}
           >
             {card.imageUrl ? (
-              <img
+              <ResponsiveImage
                 src={card.imageUrl}
                 alt={card.name}
+                sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw"
                 loading="lazy"
                 className={tone.image}
               />

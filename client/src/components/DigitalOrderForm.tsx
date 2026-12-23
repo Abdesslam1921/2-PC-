@@ -1,4 +1,5 @@
 import { trpc } from "@/lib/trpc";
+import { ResponsiveImage } from "@/components/ResponsiveImage";
 import {
   AlertCircle,
   CheckCircle2,
@@ -96,9 +97,11 @@ export function DigitalOrderForm({
       <div className="flex items-start gap-3">
         <div className="grid size-10 shrink-0 place-items-center overflow-hidden rounded-xl bg-[var(--sf-color-surface-muted,var(--brand-soft))] text-[var(--sf-color-primary-ink,var(--sf-color-primary,var(--brand)))]">
           {productImageUrl ? (
-            <img
+            <ResponsiveImage
               src={productImageUrl}
               alt=""
+              sizes="40px"
+              loading="lazy"
               className="size-full object-cover"
             />
           ) : (

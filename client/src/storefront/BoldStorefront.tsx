@@ -1,4 +1,5 @@
 import { useMemo, useState } from "react";
+import { ResponsiveImage } from "@/components/ResponsiveImage";
 import { StorefrontOffers } from "@/storefront/OfferSection";
 import { useLocation } from "wouter";
 import { toast } from "sonner";
@@ -240,11 +241,14 @@ export function BoldStorefront({
               >
                 {typeof section.settings.imageUrl === "string" &&
                 section.settings.imageUrl ? (
-                  <div
-                    className="absolute inset-0 bg-cover bg-center opacity-40"
-                    style={{
-                      backgroundImage: `url(${section.settings.imageUrl})`,
-                    }}
+                  <ResponsiveImage
+                    src={section.settings.imageUrl}
+                    alt=""
+                    sizes="100vw"
+                    loading="eager"
+                    fetchPriority="high"
+                    decoding="async"
+                    className="absolute inset-0 size-full object-cover opacity-40"
                   />
                 ) : null}
                 <div className={`relative ${WRAP} py-16 sm:py-28`}>
@@ -330,9 +334,10 @@ export function BoldStorefront({
                             className="relative min-h-[190px] bg-[linear-gradient(145deg,var(--sf-color-surface-muted,#DFF2EE),color-mix(in_srgb,var(--sf-color-primary,#F5B13D)_18%,var(--sf-color-surface-muted,#DFF2EE)))]"
                           >
                             {product.images[0]?.url ? (
-                              <img
+                              <ResponsiveImage
                                 src={product.images[0].url}
                                 alt={product.images[0].altText ?? product.title}
+                                sizes="(max-width: 640px) 50vw, (max-width: 1024px) 50vw, 40vw"
                                 loading="lazy"
                                 className="absolute inset-0 size-full object-cover"
                               />
@@ -550,16 +555,25 @@ export function BoldStorefront({
                           ? setLocation(`/store/category/${item.slug}`)
                           : setSearch(item.name)
                       }
-                      className="flex min-h-[120px] items-end rounded-[var(--sf-radius-lg,28px)] border-[3px] border-[var(--sf-color-border-strong,#0C2A26)] bg-[image:var(--sf-brand-fill,linear-gradient(135deg,#0F766E,#0B5D57))] bg-cover bg-center p-4 text-right text-[16px] font-black text-[var(--sf-color-text-inverted,#FFFFFF)] shadow-[8px_8px_0_0_#0C2A26]"
+                      className="relative flex min-h-[120px] items-end overflow-hidden rounded-[var(--sf-radius-lg,28px)] border-[3px] border-[var(--sf-color-border-strong,#0C2A26)] bg-[image:var(--sf-brand-fill,linear-gradient(135deg,#0F766E,#0B5D57))] bg-cover bg-center p-4 text-right text-[16px] font-black text-[var(--sf-color-text-inverted,#FFFFFF)] shadow-[8px_8px_0_0_#0C2A26]"
                       style={
                         item.imageUrl
-                          ? { backgroundImage: `url(${item.imageUrl})` }
+                          ? undefined
                           : item.bg
                             ? { background: item.bg }
                             : undefined
                       }
                     >
-                      {item.name}
+                      {item.imageUrl ? (
+                        <ResponsiveImage
+                          src={item.imageUrl}
+                          alt=""
+                          sizes="(max-width: 640px) 50vw, 25vw"
+                          loading="lazy"
+                          className="absolute inset-0 size-full object-cover"
+                        />
+                      ) : null}
+                      <span className="relative z-10">{item.name}</span>
                     </button>
                   ))}
                 </div>

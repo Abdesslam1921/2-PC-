@@ -1,4 +1,5 @@
 import { useMemo, useState } from "react";
+import { ResponsiveImage } from "@/components/ResponsiveImage";
 import { StorefrontOffers } from "@/storefront/OfferSection";
 import { useLocation } from "wouter";
 import { toast } from "sonner";
@@ -251,17 +252,20 @@ export function BoutiqueStorefront({
                   </div>
                   <div className="relative">
                     <div className="relative rounded-[var(--sf-radius-lg,26px)] border border-[var(--sf-color-accent-soft,#E9C77B)] bg-[var(--sf-color-surface,#FFFFFF)] p-3">
-                      <div
-                        className="h-[240px] rounded-[20px] bg-cover bg-center bg-[radial-gradient(90%_80%_at_25%_20%,rgba(233,199,123,0.55),transparent_60%),linear-gradient(150deg,var(--sf-color-surface-muted,#F6EFE2),color-mix(in_srgb,var(--sf-color-surface-muted,#F6EFE2)_78%,black))] sm:h-[400px]"
-                        style={
-                          typeof section.settings.imageUrl === "string" &&
-                          section.settings.imageUrl
-                            ? {
-                                backgroundImage: `url(${section.settings.imageUrl})`,
-                              }
-                            : undefined
-                        }
-                      />
+                      <div className="relative h-[240px] overflow-hidden rounded-[20px] bg-[radial-gradient(90%_80%_at_25%_20%,rgba(233,199,123,0.55),transparent_60%),linear-gradient(150deg,var(--sf-color-surface-muted,#F6EFE2),color-mix(in_srgb,var(--sf-color-surface-muted,#F6EFE2)_78%,black))] sm:h-[400px]">
+                        {typeof section.settings.imageUrl === "string" &&
+                        section.settings.imageUrl ? (
+                          <ResponsiveImage
+                            src={section.settings.imageUrl}
+                            alt=""
+                            sizes="(max-width: 1024px) 100vw, 560px"
+                            loading="eager"
+                            fetchPriority="high"
+                            decoding="async"
+                            className="absolute inset-0 size-full object-cover"
+                          />
+                        ) : null}
+                      </div>
                     </div>
                   </div>
                 </div>
@@ -309,9 +313,10 @@ export function BoutiqueStorefront({
                             className="relative block aspect-[4/5] w-full overflow-hidden rounded-[var(--sf-radius-lg,26px)] border border-[var(--sf-color-border,#EADFCE)] bg-[linear-gradient(145deg,var(--sf-color-surface-muted,#F6EFE2),color-mix(in_srgb,var(--sf-color-surface-muted,#F6EFE2)_80%,black))] transition duration-300 group-hover:-translate-y-1.5 group-hover:border-[var(--sf-color-accent-soft,#E9C77B)] group-hover:shadow-[0_20px_40px_-26px_rgba(43,33,26,0.45)]"
                           >
                             {product.images[0]?.url ? (
-                              <img
+                              <ResponsiveImage
                                 src={product.images[0].url}
                                 alt={product.images[0].altText ?? product.title}
+                                sizes="(max-width: 640px) 50vw, (max-width: 1024px) 33vw, 25vw"
                                 loading="lazy"
                                 className="absolute inset-0 size-full object-cover"
                               />
@@ -529,16 +534,25 @@ export function BoutiqueStorefront({
                           ? setLocation(`/store/category/${item.slug}`)
                           : setSearch(item.name)
                       }
-                      className="flex min-h-[120px] items-end rounded-[var(--sf-radius-lg,26px)] border border-[var(--sf-color-accent-soft,#E9C77B)] bg-[linear-gradient(145deg,var(--sf-color-surface-muted,#F6EFE2),color-mix(in_srgb,var(--sf-color-surface-muted,#F6EFE2)_80%,black))] bg-cover bg-center p-4 text-right font-semibold text-[var(--sf-color-text,#2B211A)]"
+                      className="relative flex min-h-[120px] items-end overflow-hidden rounded-[var(--sf-radius-lg,26px)] border border-[var(--sf-color-accent-soft,#E9C77B)] bg-[linear-gradient(145deg,var(--sf-color-surface-muted,#F6EFE2),color-mix(in_srgb,var(--sf-color-surface-muted,#F6EFE2)_80%,black))] bg-cover bg-center p-4 text-right font-semibold text-[var(--sf-color-text,#2B211A)]"
                       style={
                         item.imageUrl
-                          ? { backgroundImage: `url(${item.imageUrl})` }
+                          ? undefined
                           : item.bg
                             ? { background: item.bg }
                             : undefined
                       }
                     >
-                      {item.name}
+                      {item.imageUrl ? (
+                        <ResponsiveImage
+                          src={item.imageUrl}
+                          alt=""
+                          sizes="(max-width: 640px) 50vw, 25vw"
+                          loading="lazy"
+                          className="absolute inset-0 size-full object-cover"
+                        />
+                      ) : null}
+                      <span className="relative z-10">{item.name}</span>
                     </button>
                   ))}
                 </div>
