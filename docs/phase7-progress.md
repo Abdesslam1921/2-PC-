@@ -8,10 +8,11 @@
 |---|---|---|
 | 7.1 | فصل المفاتيح (`JWT_SECRET` للجلسات · `SECRETS_ENCRYPTION_KEY` للتشفير · `MEDIA_SIGNING_KEY` لتوقيع `/api/media`) + نسخ v1/v2 + سكربت إعادة تشفير + حارس إنتاج | **مكتمل** |
 | 7.2 | ثيم الصفحات الداخلية (منتج/باقة/فئة/سلة/دفع/شكر) | **مكتمل** — وسم `phase-7.2-complete` (أدلة آلية؛ الفحص اليدوي أجّله المالك للنهاية) |
-| 7.3 | خط أنابيب الصور (ضغط + WebP/AVIF + أحجام + `srcset/sizes`) | دفعات 0 + 1 + إصلاح الأمن + الدفعة 2 **مكتملة** — الدفعة 3 (Lighthouse) متبقية |
+| 7.3 | خط أنابيب الصور (ضغط + WebP/AVIF + أحجام + `srcset/sizes`) | **مكتمل** — وسم `phase-7.3-complete` (الدفعة 3 المستبدلة انتقلت لـ7.7) |
 | 7.4 | outbox إجراءات Call Center + إشعارات المعيَّن فقط | لم يبدأ |
 | 7.5 | الجداول المتبقية (المنتجات ← ProShip ← بقية اللوحة) عبر `ResponsiveView` | لم يبدأ |
 | 7.6 | بنود صغيرة (تباين، أهداف لمس، `trust proxy`، إلخ) | لم يبدأ — البند الأمني العالي (رفع واتساب + `/manus-storage`) أُصلح مبكراً في 7.3؛ سُجّل فـ`docs/defect-log.md` |
+| 7.7 | قياس الأداء (Lighthouse قبل/بعد على باقة وفئة بصورة PNG 2.36MB عبر متجر probe + قياس أثر `fetchPriority` على LCP) | لم يبدأ — انتقل إليه بند القياس المستبدل من 7.3 |
 
 ## سجل 7.1 — فصل المفاتيح (مكتمل)
 
@@ -305,10 +306,10 @@
 
 ### الدفعة 2 — ResponsiveImage + OG + LCP + كاش
 - `client/src/components/ResponsiveImage.tsx`: `buildResponsiveSrcSet` يصدر `srcset` **فقط** إذا طابق الرابط نمط `-w<W>.webp` (الأحجام = القياسية الأصغر + W نفسها)؛ الروابط القديمة تعود `<img>` عادي بلا `srcset/sizes`. يدعم `sizes/width/height/loading/decoding/fetchpriority`.
-- ربط المكوّن: قوالب Modern/Minimal/Bold/Boutique (بطاقات المنتجات، الهيرو، بطاقات الفئات)، `OfferSection`، `ProductLanding` (الصورة الرئيسية eager + fetchPriority=high + decoding=async + width/height، والمصغرات lazy)، `BundleLanding` (الرئيسية eager/high + عناصر الباقة)، `StoreCategory`، `CartView`، `Checkout`، `CheckoutUpsellPopup`، `DirectCodOrderForm`، `DigitalOrderForm`.
+- ربط المكوّن: قوالب Modern/Minimal/Bold/Boutique (بطاقات المنتجات، الهيرو، بطاقات الفئات)، `OfferSection`، `ProductLanding` (الصورة الرئيسية eager + decoding=async + width/height، والمصغرات lazy)، `BundleLanding` (الرئيسية eager + عناصر الباقة)، `StoreCategory`، `CartView`، `Checkout`، `CheckoutUpsellPopup`، `DirectCodOrderForm`، `DigitalOrderForm`.
 - **OG في `server/seo.ts`**: `ogImageUrl(url)` يحوّل master المعالج إلى `<base>-og-1200.jpg`؛ طُبّق على `SeoModel.image` (og:image/twitter:image) للمنتج/الباقة/الفئة بينما JSON-LD يحتفظ بروابط master؛ الروابط القديمة لا تتغير.
 - **كاش immutable**: مطبق ومختبر فـ`/manus-storage` للأحجام ذات الاسم الفريد فقط.
-- **LCP**: صور المنتج/الباقة الرئيسية وعناوين الهيرو `loading="eager" fetchPriority="high" decoding="async"`؛ بقية الصور lazy.
+- **LCP**: صور المنتج/الباقة الرئيسية والهيرو `loading="eager" decoding="async"`؛ `fetchPriority` خلف مفتاح واحد معطّل افتراضياً (انظر الملحق أدناه)؛ بقية الصور lazy.
 - اختبارات: `ResponsiveImage.ui.test.tsx` (4)، `seo.test.ts` (+1 لعقد OG)، وتحديثات UI tests القائمة (12 ملفاً/49 اختباراً ناجحاً).
 
 ### التحقق النهائي
@@ -316,4 +317,55 @@
 - `pnpm test`: **117 ملف ناجح · 4 متخطى؛ 801 اختبار ناجح · 5 متخطى · 0 فاشل**.
 - `scripts/scan-storage-dangerous-extensions.ts`: 0 ملفات خطرة.
 - لا migration ولا تعديل schema؛ لم يُلمس `store-1`.
-- **الدفعة 3 (المستبدلة)**: قياس Lighthouse قبل/بعد على باقة وفئة بصورة PNG 2.36MB مرفوعة عبر الخط الجديد بمتجر probe — لم تُنفَّذ بعد (توقفنا عند تقرير الأمن + الدفعة 2).
+- **الدفعة 3 (المستبدلة)**: قياس Lighthouse قبل/بعد على باقة وفئة بصورة PNG 2.36MB مرفوعة عبر الخط الجديد بمتجر probe — **انتقلت لـ7.7** ولم تُنفَّذ في 7.3.
+
+## ملحق 7.3 — التعديلات النهائية قبل وسم `phase-7.3-complete`
+
+### `/manus-storage` — `res.sendFile` مع Range/ETag/HEAD/304
+- أُعيد خدمة الملفات المحلية عبر `res.sendFile` مع ضبط `Content-Type`/`Cache-Control`/`nosniff`/attachment/CSP **قبله**؛ Express `send` يحافظ على الترويسات المضبوطة مسبقاً ويضيف `Content-Length` و`Accept-Ranges` و`Range` (206/416) و`ETag`/`Last-Modified` (304) ودعم `HEAD`.
+- وضع Forge يمرَّر عبر التطبيق بنفس الترويسات مع تمرير `Range` و`206`/`Content-Range`/`Accept-Ranges`/`ETag`/`Last-Modified` من الأعلى (بلا redirect قد يفتح HTML بتوقيع S3).
+- allowlist الخدمة أُضيف لها `.mp4 → video/mp4` و`.webm → video/webm` (فيديو واتساب المتحقق منه بالـmagic bytes والمخزن تحت `whatsapp-media/`) مع `nosniff` ودعم Range.
+- اختبارات `storageProxy.test.ts` (44): Content-Length/HEAD/ETag/Last-Modified/304/If-Modified-Since/Range 206 لفيديو mp4، Content-Type/accept-ranges لـwebm، وبقاء HTML/SVG attachment+sandbox+nosniff.
+
+### حد البث 413 — إغلاق الاتصال
+- `parseFormData` عند التجاوز يزيل المستمعين و`pause()` بلا `resume()`/تخزين الباقي.
+- مسارا رفع واتساب يردّان 413 مع `Connection: close` ثم `req.destroy()` بعد `finish`؛ اختبار HTTP تكاملي في `server/fileUpload.test.ts` يثبت 413 + `connection: close` مع جسم 8KB وحد 1KB.
+
+### `fetchPriority="high"` — مفتاح واحد معطّل افتراضياً
+- `client/src/lib/perfFlags.ts`: `ENABLE_LCP_FETCH_PRIORITY_HIGH = import.meta.env.VITE_LCP_FETCH_PRIORITY_HIGH === "1"` و`LCP_FETCH_PRIORITY` المشتق منه؛ الافتراضي `undefined`.
+- استُبدل `fetchPriority="high"` في `ProductLanding` و`BundleLanding` وهيرو القوالب الأربعة بـ`fetchPriority={LCP_FETCH_PRIORITY}`؛ القياس السابق (6.28→8.21s) يمنع اعتباره افتراضياً قبل قياس 7.7.
+- اختبارات: `perfFlags.test.ts` (المفتاح معطّل افتراضياً) + `ProductLanding.ui.test.tsx` (صورة المنتج الرئيسية `loading="eager"` وبلا `fetchpriority` افتراضياً).
+
+### جدول `sizes` لكل مكان استعمال مع التبرير
+
+| المكان | قيمة `sizes` | التبرير |
+|---|---|---|
+| `ProductLanding` الصورة الرئيسية | `(max-width: 1024px) 100vw, 560px` | عمود الشبكة الأيمن ~560px على lg، وعرض كامل تحته؛ `width/height=1024` يطابق `aspect-square` |
+| `ProductLanding` المصغرات | `72px` | مربع `size-18` = 72px |
+| `BundleLanding` الصورة الرئيسية | `(max-width: 1024px) 100vw, 600px` | عمود البطاقة ~600px على lg وبعرض كامل على الموبايل |
+| `BundleLanding` مصغرات العناصر | `56px` | مربع `size-14` = 56px |
+| `ModernStorefront` بطاقة منتج | `(max-width: 640px) 50vw, (max-width: 1024px) 33vw, 25vw` | شبكة 2/3/4 أعمدة |
+| `ModernStorefront` هيرو | `100vw` | صورة خلفية بعرض الشاشة |
+| `ModernStorefront` بطاقة فئة | `(max-width: 640px) 50vw, 25vw` | شبكة فئات 2 موبايل / 4 سطح |
+| `MinimalStorefront` بطاقة منتج | `(max-width: 640px) 50vw, (max-width: 1024px) 33vw, 25vw` | شبكة 2/3/4 أعمدة |
+| `MinimalStorefront` بطاقة فئة | `(max-width: 640px) 50vw, 25vw` | شبكة فئات 2/4 |
+| `BoldStorefront` هيرو | `100vw` | صورة خلفية بعرض الشاشة |
+| `BoldStorefront` بطاقة منتج | `(max-width: 640px) 50vw, (max-width: 1024px) 50vw, 40vw` | بطاقة أفقية بعمود/عمودين، الصورة ~44% من البطاقة (تقديري متحفظ) |
+| `BoldStorefront` بطاقة فئة | `(max-width: 640px) 50vw, 25vw` | شبكة فئات 2/4 |
+| `BoutiqueStorefront` صورة الهيرو | `(max-width: 1024px) 100vw, 560px` | عمود الهيرو الأيمن ~560px على lg |
+| `BoutiqueStorefront` بطاقة منتج | `(max-width: 640px) 50vw, (max-width: 1024px) 33vw, 25vw` | شبكة 2/3/4 أعمدة |
+| `BoutiqueStorefront` بطاقة فئة | `(max-width: 640px) 50vw, 25vw` | شبكة فئات 2/4 |
+| `OfferSection` بطاقة باقة | `(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw` | بطاقات باقات 1/2/3 أعمدة |
+| `StoreCategory` بطاقة منتج | `(max-width: 640px) 50vw, (max-width: 1024px) 33vw, 25vw` | شبكة 2/3/4 أعمدة |
+| `CartView` صورة السطر | `88px` | مربع `size-22` = 88px |
+| `Checkout` ملخص الطلب | `40px` | مربع `size-10` = 40px |
+| `CheckoutUpsellPopup` صورة/خلفية العرض | `(max-width: 640px) 100vw, 480px` | مودال أقصى عرض ~480px |
+| `CheckoutUpsellPopup` مصغرات | `64px` | `h-16 w-16` = 64px |
+| `DirectCodOrderForm` أيقونة المنتج | `48px` | `size-12` = 48px |
+| `DigitalOrderForm` أيقونة المنتج | `40px` | `size-10` = 40px |
+
+### مخاطر/إغلاق
+- سُجّل في `docs/pre-launch-checklist.md`: (أ) وسائط الإنتاج من أصل منفصل بلا كوكيز مع `nosniff`/`Content-Disposition` على الكائن وCDN؛ (ب) تدقيق التبعيات (72 تحذيراً: 11 low · 30 moderate · 24 high · 7 critical؛ 22 إنتاج) مع تصنيف قابلية وصول ومعايير إغلاق.
+- `docs/defect-log.md` حُدّث: ملاحظة فيديو واتساب أُغلقت بـ`mp4/webm`+Range؛ بند `pnpm audit` يبقى مفتوحاً بأولوية عالية منفصلة.
+- التحقق بعد التعديلات النهائية: `pnpm check` 0 أخطاء؛ `pnpm test`: **119 ملف ناجح · 4 متخطى؛ 807 اختبار ناجح · 5 متخطى · 0 فاشل**.
+- tag `phase-7.3-complete` يُنشأ بعد هذا الـcommit ويُرفع؛ قياس الأداء (Lighthouse + أثر fetchPriority) انتقل رسمياً لـ7.7.
