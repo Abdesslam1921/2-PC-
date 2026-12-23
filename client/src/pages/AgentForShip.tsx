@@ -417,7 +417,7 @@ export default function AgentForShip({
                               onFileSelect={file =>
                                 handleFileSelect(order.id, file)
                               }
-                              accept="image/*,video/*"
+                              accept="image/jpeg,image/png,image/webp,video/mp4,video/webm"
                               label="ارفع صورة أو فيديو"
                             />
                             {uploadingFiles[order.id] && (

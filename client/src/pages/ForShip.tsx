@@ -500,7 +500,7 @@ export default function ForShip() {
                         <div className="w-full max-w-xs">
                           <FileUpload
                             onFileSelect={(file) => handleFileSelect(order.id, file)}
-                            accept="image/*,video/*"
+                            accept="image/jpeg,image/png,image/webp,video/mp4,video/webm"
                             label="ارفع صورة أو فيديو"
                           />
                           

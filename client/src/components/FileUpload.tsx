@@ -11,7 +11,7 @@ interface FileUploadProps {
 
 export function FileUpload({ 
   onFileSelect, 
-  accept = "image/*,video/*", 
+  accept = "image/jpeg,image/png,image/webp,video/mp4,video/webm", 
   multiple = false, 
   disabled = false, 
   label = "اختر ملفًا أو اسحبه هنا" 
@@ -92,7 +92,7 @@ export function FileUpload({
         </p>
         
         <p className="text-xs text-[#8A938D] mb-3">
-          {fileName ? 'انقر لتغيير الملف' : 'PNG, JPG, GIF, MP4 مدعومة'}
+          {fileName ? 'انقر لتغيير الملف' : 'PNG, JPG, WebP, MP4 مدعومة'}
         </p>
         
         <Button 

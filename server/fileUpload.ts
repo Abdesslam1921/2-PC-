@@ -1,8 +1,9 @@
 // Minimal, dependency-free multipart/form-data parser used by the WhatsApp
-// media upload routes. It streams the raw request into memory and splits it on
-// the form boundary so we never depend on formidable/busboy being installed.
+// media upload routes. It streams the raw request into memory with a hard byte
+// cap enforced WHILE reading, so oversized uploads are rejected before the full
+// body can be buffered. It never trusts the client-declared MIME type; callers
+// validate magic bytes separately.
 
-import { storagePut } from "./storage";
 import type { IncomingMessage } from "http";
 
 export interface UploadedFile {
@@ -18,11 +19,21 @@ export interface ParsedForm {
   files: Record<string, UploadedFile>;
 }
 
+export class PayloadTooLargeError extends Error {
+  readonly statusCode = 413;
+  constructor(message = "حجم الملف كبير جداً.") {
+    super(message);
+    this.name = "PayloadTooLargeError";
+  }
+}
+
 interface ParsedPart {
   headers: Record<string, string>;
   contentDisposition: Record<string, string>;
   data: Buffer;
 }
+
+const DEFAULT_MAX_FORM_BYTES = 25 * 1024 * 1024;
 
 function extractBoundary(contentType: string | undefined): string | null {
   if (!contentType) return null;
@@ -31,15 +42,62 @@ function extractBoundary(contentType: string | undefined): string | null {
   return boundary ? boundary.trim() : null;
 }
 
-function collectBody(request: IncomingMessage): Promise<Buffer> {
+function collectBody(
+  request: IncomingMessage,
+  maxBytes: number
+): Promise<Buffer> {
   return new Promise((resolve, reject) => {
     const chunks: Buffer[] = [];
-    request.on("data", chunk => {
-      if (Buffer.isBuffer(chunk)) chunks.push(chunk);
-      else chunks.push(Buffer.from(chunk));
-    });
-    request.on("error", reject);
-    request.on("end", () => resolve(Buffer.concat(chunks)));
+    let total = 0;
+    let settled = false;
+
+    const cleanup = () => {
+      request.off("data", onData);
+      request.off("end", onEnd);
+      request.off("error", onError);
+    };
+
+    const fail = (error: Error) => {
+      if (settled) return;
+      settled = true;
+      cleanup();
+      // Drain the rest without buffering it so a 413 response can be written.
+      try {
+        request.resume?.();
+      } catch {
+        // ignore drain failure
+      }
+      reject(error);
+    };
+
+    function onData(chunk: Buffer | string) {
+      if (settled) return;
+      const buffer = Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk);
+      total += buffer.length;
+      if (total > maxBytes) {
+        fail(new PayloadTooLargeError());
+        return;
+      }
+      chunks.push(buffer);
+    }
+
+    function onEnd() {
+      if (settled) return;
+      settled = true;
+      cleanup();
+      resolve(Buffer.concat(chunks, total));
+    }
+
+    function onError(error: Error) {
+      if (settled) return;
+      settled = true;
+      cleanup();
+      reject(error);
+    }
+
+    request.on("data", onData);
+    request.on("error", onError);
+    request.on("end", onEnd);
   });
 }
 
@@ -61,7 +119,7 @@ function parseDispositionHeader(
 }
 
 function parseHeaders(headerText: string): ParsedPart["headers"] {
-  const headers: Record<string, string> = {};
+  const headers: ParsedPart["headers"] = {};
   const lines = headerText.split(/\r\n/);
   for (const line of lines) {
     const colon = line.indexOf(":");
@@ -109,13 +167,17 @@ function splitParts(body: Buffer, boundary: string): ParsedPart[] {
   return parts;
 }
 
-export async function parseFormData(request: IncomingMessage): Promise<ParsedForm> {
+export async function parseFormData(
+  request: IncomingMessage,
+  options: { maxBytes?: number } = {}
+): Promise<ParsedForm> {
+  const maxBytes = options.maxBytes ?? DEFAULT_MAX_FORM_BYTES;
   const boundary = extractBoundary(request.headers["content-type"]);
   if (!boundary)
     throw new Error(
       "تعذر قراءة الملف: ترويسة Content-Type لا تحتوي على boundary صالح."
     );
-  const body = await collectBody(request);
+  const body = await collectBody(request, maxBytes);
   const fields: Record<string, string> = {};
   const files: Record<string, UploadedFile> = {};
   for (const part of splitParts(body, boundary)) {
@@ -133,36 +195,4 @@ export async function parseFormData(request: IncomingMessage): Promise<ParsedFor
     }
   }
   return { fields, files };
-}
-
-/**
- * Upload a file to the storage system. Supports both in-memory buffers
- * (from parseFormData) and on-disk file paths.
- */
-export async function uploadFileToStorage(
-  file: UploadedFile,
-  userId: number,
-  storeId: number,
-  orderId: number
-): Promise<{ url: string; storageKey: string }> {
-  let fileBuffer: Buffer;
-  if (file.buffer) {
-    fileBuffer = file.buffer;
-  } else if (file.filepath) {
-    const { promises: fsPromises } = await import("fs");
-    fileBuffer = await fsPromises.readFile(file.filepath);
-  } else {
-    throw new Error("الملف المرفوع لا يحتوي على بيانات قابلة للقراءة.");
-  }
-
-  const extMatch = /\.([a-zA-Z0-9]+)$/.exec(file.originalFilename || "");
-  const extension = extMatch ? extMatch[0].toLowerCase() : "";
-
-  const storageKey = `whatsapp-media/${storeId}/order-${orderId}/${Date.now()}_${userId}${extension}`;
-  const result = await storagePut(storageKey, fileBuffer, file.mimetype);
-
-  return {
-    url: result.url,
-    storageKey: result.key,
-  };
 }

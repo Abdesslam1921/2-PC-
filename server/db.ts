@@ -3866,6 +3866,17 @@ export async function listStoreOrders(storeId: number) {
   );
 }
 
+export async function getStoreOrderForMedia(storeId: number, orderId: number) {
+  const db = await getDb();
+  if (!db) return null;
+  const [order] = await db
+    .select({ id: storeOrders.id })
+    .from(storeOrders)
+    .where(and(eq(storeOrders.id, orderId), eq(storeOrders.storeId, storeId)))
+    .limit(1);
+  return order ?? null;
+}
+
 export async function listStoreOrdersByOwner(ownerId: number) {
   const db = await getDb();
   if (!db) return [];

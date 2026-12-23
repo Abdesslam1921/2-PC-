@@ -1,6 +1,6 @@
 import "dotenv/config";
 import compression from "compression";
-import express from "express";
+import express, { type Response as ExpressResponse } from "express";
 import { createServer } from "http";
 import net from "net";
 import { createExpressMiddleware } from "@trpc/server/adapters/express";
@@ -28,8 +28,17 @@ import { getSessionCookieOptions } from "./cookies";
 import { resolveStoreByRequest, getActiveStoreForUser } from "./stores";
 import { registerSeoRoutes } from "../seoRoutes";
 import { registerDevLoginRoute } from "./devLogin";
-import { parseFormData, uploadFileToStorage } from "../fileUpload";
+import { parseFormData, PayloadTooLargeError } from "../fileUpload";
 import { resolveCallCenterOrderForMedia } from "../callCenterDb";
+import { checkRateLimit } from "./rateLimit";
+import {
+  MAX_WHATSAPP_REQUEST_BYTES,
+  WhatsAppUploadError,
+  storeWhatsAppMedia,
+  verifyWhatsAppOrder,
+  WHATSAPP_UPLOAD_RATE_LIMIT,
+  WHATSAPP_UPLOAD_RATE_WINDOW_MS,
+} from "../whatsappMedia";
 
 function isPortAvailable(port: number): Promise<boolean> {
   return new Promise(resolve => {
@@ -106,15 +115,32 @@ async function startServer() {
   // DEV LOGIN - local development only (fail-closed outside development).
   registerDevLoginRoute(app);
 
-  // File upload endpoint for WhatsApp media
+  const handleWhatsAppUploadError = (
+    res: ExpressResponse,
+    error: unknown,
+    scope: "owner" | "agent"
+  ) => {
+    if (error instanceof PayloadTooLargeError) {
+      return res.status(413).json({
+        error: "حجم الملف كبير جداً. الحد الأقصى 16MB.",
+      });
+    }
+    if (error instanceof WhatsAppUploadError) {
+      return res.status(error.statusCode).json({ error: error.message });
+    }
+    console.error(`[whatsapp-upload:${scope}] failed:`, error);
+    return res.status(500).json({ error: "تعذر رفع الملف." });
+  };
+
+  // File upload endpoint for WhatsApp media (owner dashboard)
   app.post("/api/upload-whatsapp-media", async (req, res) => {
     try {
       // Verify authentication
       const authHeader = req.headers.authorization;
-      if (!authHeader || !authHeader.startsWith('Bearer ')) {
+      if (!authHeader || !authHeader.startsWith("Bearer ")) {
         return res.status(401).json({ error: "Unauthorized" });
       }
-      
+
       const token = authHeader.substring(7);
       const session = await sdk.verifySession(token);
       if (!session) {
@@ -128,32 +154,51 @@ async function startServer() {
       if (!store) {
         return res.status(400).json({ error: "No store resolved for user" });
       }
-      
-      // Parse the form data
-      const { fields, files } = await parseFormData(req);
-      
-      // Extract required fields
-      const orderId = parseInt(fields.orderId as string);
+      if (
+        !checkRateLimit(
+          `whatsapp-upload:owner:${user.id}:${store.id}`,
+          WHATSAPP_UPLOAD_RATE_LIMIT,
+          WHATSAPP_UPLOAD_RATE_WINDOW_MS
+        )
+      ) {
+        return res.status(429).json({
+          error: "تم تجاوز عدد مرات الرفع المسموح. حاول بعد قليل.",
+        });
+      }
+
+      // Parse the form data with a hard streaming byte cap.
+      const { fields, files } = await parseFormData(req, {
+        maxBytes: MAX_WHATSAPP_REQUEST_BYTES,
+      });
+
+      const orderId = Number.parseInt(String(fields.orderId ?? ""), 10);
       if (!orderId || orderId <= 0) {
         return res.status(400).json({ error: "Invalid order ID" });
       }
-      
+
+      // The order must belong to this user's active store before any file is
+      // written to storage.
+      await verifyWhatsAppOrder(store.id, orderId);
+
       const fileField = files.file;
-      if (!fileField) {
+      if (!fileField?.buffer) {
         return res.status(400).json({ error: "No file uploaded" });
       }
-      
-      // Upload file to storage
-      const result = await uploadFileToStorage(fileField, user.id, store.id, orderId);
-      
+
+      const result = await storeWhatsAppMedia({
+        storeId: store.id,
+        orderId,
+        buffer: fileField.buffer,
+        originalFilename: fileField.originalFilename,
+      });
+
       res.json({
         success: true,
         url: result.url,
-        storageKey: result.storageKey
+        storageKey: result.storageKey,
       });
     } catch (error) {
-      console.error("File upload error:", error);
-      res.status(500).json({ error: "Upload failed", details: (error as Error).message });
+      return handleWhatsAppUploadError(res, error, "owner");
     }
   });
 
@@ -165,22 +210,35 @@ async function startServer() {
         return res.status(401).json({ error: "Unauthorized" });
       }
       const token = authHeader.substring(7);
-      const { fields, files } = await parseFormData(req);
+      const { fields, files } = await parseFormData(req, {
+        maxBytes: MAX_WHATSAPP_REQUEST_BYTES,
+      });
       const orderId = parseInt(fields.orderId as string, 10);
       if (!orderId || orderId <= 0) {
         return res.status(400).json({ error: "Invalid order ID" });
       }
       const context = await resolveCallCenterOrderForMedia(token, orderId);
+      if (
+        !checkRateLimit(
+          `whatsapp-upload:agent:${context.agentId}`,
+          WHATSAPP_UPLOAD_RATE_LIMIT,
+          WHATSAPP_UPLOAD_RATE_WINDOW_MS
+        )
+      ) {
+        return res.status(429).json({
+          error: "تم تجاوز عدد مرات الرفع المسموح. حاول بعد قليل.",
+        });
+      }
       const fileField = files.file;
-      if (!fileField) {
+      if (!fileField?.buffer) {
         return res.status(400).json({ error: "No file uploaded" });
       }
-      const result = await uploadFileToStorage(
-        fileField,
-        context.agentId,
-        context.storeId,
-        orderId
-      );
+      const result = await storeWhatsAppMedia({
+        storeId: context.storeId,
+        orderId,
+        buffer: fileField.buffer,
+        originalFilename: fileField.originalFilename,
+      });
       res.json({
         success: true,
         url: result.url,
@@ -188,8 +246,13 @@ async function startServer() {
       });
     } catch (error) {
       const message = error instanceof Error ? error.message : String(error);
-      const status = /صلاحية|الطلب غير موجود|جلسة/.test(message) ? 401 : 500;
-      res.status(status).json({ error: message });
+      if (error instanceof PayloadTooLargeError || error instanceof WhatsAppUploadError) {
+        return handleWhatsAppUploadError(res, error, "agent");
+      }
+      if (/صلاحية|الطلب غير موجود|جلسة/.test(message)) {
+        return res.status(401).json({ error: "الطلب غير موجود أو لا تملك صلاحية الوصول إليه." });
+      }
+      return handleWhatsAppUploadError(res, error, "agent");
     }
   });
 
