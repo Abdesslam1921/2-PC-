@@ -272,6 +272,8 @@ describe("GET /manus-storage/* — safe content-type, nosniff and download polic
     "audit-safe.webp",
     "audit-safe.avif",
     "audit-safe.pdf",
+    "audit-safe.mp4",
+    "audit-safe.webm",
   ];
 
   beforeAll(async () => {
@@ -337,6 +339,8 @@ describe("GET /manus-storage/* — safe content-type, nosniff and download polic
     ["webp", "image/webp"],
     ["avif", "image/avif"],
     ["pdf", "application/pdf"],
+    ["mp4", "video/mp4"],
+    ["webm", "video/webm"],
   ])("serves .%s with allowlisted inline type and nosniff", async (ext, type) => {
     const res = await getWithHeaders(`/manus-storage/audit-safe.${ext}`);
     expect(res.status).toBe(200);
@@ -353,6 +357,114 @@ describe("GET /manus-storage/* — safe content-type, nosniff and download polic
     const missing = await getWithHeaders("/manus-storage/products/404/missing.png");
     expect(missing.status).toBe(404);
     expect(missing.headers["x-content-type-options"]).toBe("nosniff");
+  });
+
+  function requestWithHeaders(
+    method: string,
+    rawPath: string,
+    headers: Record<string, string> = {}
+  ): Promise<{
+    status: number;
+    headers: http.IncomingHttpHeaders;
+    body: Buffer;
+  }> {
+    return new Promise((resolve, reject) => {
+      const req = http.request(
+        { host: "127.0.0.1", port, path: rawPath, method, headers },
+        res => {
+          const chunks: Buffer[] = [];
+          res.on("data", chunk => chunks.push(Buffer.from(chunk)));
+          res.on("end", () =>
+            resolve({
+              status: res.statusCode ?? 0,
+              headers: res.headers,
+              body: Buffer.concat(chunks),
+            })
+          );
+        }
+      );
+      req.on("error", reject);
+      req.end();
+    });
+  }
+
+  it("supports Content-Length, HEAD, ETag/Last-Modified, 304 and Range 206 for video", async () => {
+    const key = "whatsapp-media/7/order-99/range-probe.mp4";
+    const abs = path.join(LOCAL_STORAGE_ROOT, key);
+    const content = Buffer.from(
+      "0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ..........................."
+    );
+    await fs.promises.mkdir(path.dirname(abs), { recursive: true });
+    await fs.promises.writeFile(abs, content);
+    try {
+      const full = await requestWithHeaders("GET", `/manus-storage/${key}`);
+      expect(full.status).toBe(200);
+      expect(full.headers["content-type"]).toBe("video/mp4");
+      expect(full.headers["x-content-type-options"]).toBe("nosniff");
+      expect(full.headers["accept-ranges"]).toBe("bytes");
+      expect(full.headers["content-length"]).toBe(String(content.length));
+      expect(full.headers.etag).toBeTruthy();
+      expect(full.headers["last-modified"]).toBeTruthy();
+      expect(full.headers["content-disposition"]).toBeUndefined();
+      expect(full.body.equals(content)).toBe(true);
+
+      const head = await requestWithHeaders("HEAD", `/manus-storage/${key}`);
+      expect(head.status).toBe(200);
+      expect(head.headers["content-length"]).toBe(String(content.length));
+      expect(head.headers["content-type"]).toBe("video/mp4");
+      expect(head.headers["x-content-type-options"]).toBe("nosniff");
+      expect(head.body.length).toBe(0);
+
+      const partial = await requestWithHeaders(
+        "GET",
+        `/manus-storage/${key}`,
+        { Range: "bytes=10-19" }
+      );
+      expect(partial.status).toBe(206);
+      expect(partial.headers["content-range"]).toBe(
+        `bytes 10-19/${content.length}`
+      );
+      expect(partial.headers["content-length"]).toBe("10");
+      expect(partial.headers["content-type"]).toBe("video/mp4");
+      expect(partial.headers["x-content-type-options"]).toBe("nosniff");
+      expect(partial.body.toString()).toBe(content.subarray(10, 20).toString());
+
+      const notModified = await requestWithHeaders(
+        "GET",
+        `/manus-storage/${key}`,
+        { "If-None-Match": String(full.headers.etag) }
+      );
+      expect(notModified.status).toBe(304);
+      expect(notModified.body.length).toBe(0);
+
+      const byDate = await requestWithHeaders(
+        "GET",
+        `/manus-storage/${key}`,
+        { "If-Modified-Since": String(full.headers["last-modified"]) }
+      );
+      expect(byDate.status).toBe(304);
+
+      const webm = await requestWithHeaders(
+        "GET",
+        "/manus-storage/audit-safe.webm"
+      );
+      expect(webm.headers["content-type"]).toBe("video/webm");
+      expect(webm.headers["accept-ranges"]).toBe("bytes");
+    } finally {
+      await fs.promises.rm(abs, { force: true });
+    }
+  });
+
+  it("still serves dangerous extensions as attachment with the sendFile path", async () => {
+    const html = await requestWithHeaders(
+      "GET",
+      "/manus-storage/audit-safe.html",
+      { Range: "bytes=0-3" }
+    );
+    expect(html.headers["content-type"]).toBe("application/octet-stream");
+    expect(String(html.headers["content-disposition"])).toMatch(/^attachment;/);
+    expect(html.headers["content-security-policy"]).toBe("sandbox");
+    expect(html.headers["x-content-type-options"]).toBe("nosniff");
   });
 
   it("marks only uniquely-named pipeline variants as immutable", async () => {

@@ -16,6 +16,10 @@ const INLINE_CONTENT_TYPES: Record<string, string> = {
   webp: "image/webp",
   avif: "image/avif",
   pdf: "application/pdf",
+  // WhatsApp chat videos are magic-byte validated at upload and stored under
+  // whatsapp-media/; they are served inline with Range support for playback.
+  mp4: "video/mp4",
+  webm: "video/webm",
 };
 
 function extensionOf(key: string): string {
@@ -60,24 +64,27 @@ function applySecurityHeaders(res: Response, key: string) {
   );
 }
 
-function serveLocalFile(req: Request, res: Response, absPath: string, key: string) {
-  const stat = fs.statSync(absPath);
-  res.status(200);
+function serveLocalFile(_req: Request, res: Response, absPath: string, key: string) {
+  // Set security/content headers BEFORE res.sendFile: Express `send` keeps an
+  // explicitly set Content-Type/Cache-Control and adds Content-Length, Range
+  // (206/416), ETag/Last-Modified (304), Accept-Ranges and HEAD handling.
   applySecurityHeaders(res, key);
-  res.setHeader("Content-Length", String(stat.size));
-  if (req.method === "HEAD") {
-    res.end();
-    return;
-  }
-  const stream = fs.createReadStream(absPath);
-  stream.on("error", () => {
-    if (!res.headersSent) res.status(502).end("Storage error");
-    else res.end();
+  res.sendFile(absPath, err => {
+    if (!err || res.headersSent) return;
+    const statusCode = (err as Error & { statusCode?: number }).statusCode;
+    const status =
+      typeof statusCode === "number" && statusCode >= 400 && statusCode < 600
+        ? statusCode
+        : 500;
+    res.status(status).end(status === 404 ? "Not found" : "Storage error");
   });
-  stream.pipe(res);
 }
 
-async function serveForgeObject(key: string, res: Response) {
+async function serveForgeObject(
+  req: Request,
+  key: string,
+  res: Response
+) {
   const forgeUrl = new URL(
     "v1/storage/presign/get",
     ENV.forgeApiUrl!.replace(/\/+$/, "") + "/"
@@ -95,17 +102,29 @@ async function serveForgeObject(key: string, res: Response) {
     res.status(502).send("Storage error");
     return;
   }
-  const upstream = await fetch(url);
-  if (!upstream.ok || !upstream.body) {
+  const range = req.headers.range;
+  const upstream = await fetch(url, {
+    headers: range ? { Range: range } : undefined,
+  });
+  if ((!upstream.ok && upstream.status !== 206) || !upstream.body) {
     res.status(502).send("Storage error");
     return;
   }
   // Stream through this app so the allowlisted Content-Type / attachment /
-  // nosniff policy applies in Forge mode too (never inline HTML/SVG).
-  res.status(200);
+  // nosniff policy applies in Forge mode too (never inline HTML/SVG), while
+  // preserving Range/206 and validators for media playback.
+  res.status(upstream.status);
   applySecurityHeaders(res, key);
   const length = upstream.headers.get("content-length");
   if (length) res.setHeader("Content-Length", length);
+  const contentRange = upstream.headers.get("content-range");
+  if (contentRange) res.setHeader("Content-Range", contentRange);
+  const acceptRanges = upstream.headers.get("accept-ranges");
+  if (acceptRanges) res.setHeader("Accept-Ranges", acceptRanges);
+  const etag = upstream.headers.get("etag");
+  if (etag) res.setHeader("ETag", etag);
+  const lastModified = upstream.headers.get("last-modified");
+  if (lastModified) res.setHeader("Last-Modified", lastModified);
   const nodeStream = Readable.fromWeb(upstream.body as any);
   nodeStream.on("error", () => {
     if (!res.headersSent) res.status(502).end("Storage error");
@@ -148,7 +167,7 @@ export function registerStorageProxy(app: Express) {
     }
 
     try {
-      return await serveForgeObject(key, res);
+      return await serveForgeObject(req, key, res);
     } catch {
       return res.status(502).send("Storage error");
     }
