@@ -237,10 +237,11 @@
 - `server/media/imageStore.test.ts` (2): كتابة الأحجام/OG فقط تحت prefix بلا أصل، وعدم كتابة شيء عند الرفض.
 - `server/storageProvider.test.ts` (3): كتابة مفتاح قطعي، لاحقة legacy، رفض الخروج من الجذر.
 - `client/src/lib/imageUpload.test.ts` (3): formatBytes/الرسالة، fitDimensions، رفض GIF/SVG/غير المدعوم/>40MB.
+- `server/_core/imageGeneration.test.ts` (2): الكتابة عبر `generated/<storeId>/` ورفض `storeId` غير الصالح.
 
 **نتائج التحقق**
 - `pnpm check`: 0 أخطاء.
-- `pnpm test`: **112 ملف ناجح · 4 متخطى؛ 768 اختبار ناجح · 5 متخطى · 0 فاشل**.
+- `pnpm test`: **113 ملف ناجح · 4 متخطى؛ 770 اختبار ناجح · 5 متخطى · 0 فاشل**.
 - لم يُلمس `store-1`؛ لا migration ولا تغيير في بنية DB.
 
 **متبقٍ / مؤجل للموافقة**
