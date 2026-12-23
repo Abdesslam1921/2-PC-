@@ -29,17 +29,23 @@ describe("StorageProvider-backed helpers", () => {
     );
   });
 
-  it("legacy storagePut keeps its random suffix behaviour", async () => {
+  it("legacy storagePut keeps its random suffix behaviour for non-images", async () => {
     const result = await storagePut(
-      "test-storage/legacy.jpg",
+      "test-storage/legacy.pdf",
       Buffer.from("legacy"),
-      "image/jpeg"
+      "application/pdf"
     );
     createdKeys.push(result.key);
     expect(result.key).toMatch(
-      /^test-storage\/legacy_[a-f0-9]{8}\.jpg$/
+      /^test-storage\/legacy_[a-f0-9]{8}\.pdf$/
     );
     expect(result.url).toBe(`/manus-storage/${result.key}`);
+  });
+
+  it("refuses image content types so images cannot bypass imageStore", async () => {
+    await expect(
+      storagePut("test-storage/photo.jpg", Buffer.from("x"), "image/jpeg")
+    ).rejects.toThrow(/imageStore/);
   });
 
   it("rejects keys escaping the storage root", async () => {

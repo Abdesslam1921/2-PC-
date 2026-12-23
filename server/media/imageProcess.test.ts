@@ -202,6 +202,44 @@ describe("processImageBuffer — sanitized outputs only", () => {
     expect(outputs.some(output => output.equals(withGps))).toBe(false);
   });
 
+  it("converts Display P3 ICC input to sRGB while preserving displayed colors", async () => {
+    const srgbSource = await sharp({
+      create: {
+        width: 100,
+        height: 100,
+        channels: 3,
+        background: { r: 200, g: 50, b: 40 },
+      },
+    })
+      .png()
+      .toBuffer();
+    // Tag the input as Display P3 (sharp converts the pixel encoding from sRGB
+    // to P3 and attaches the P3 profile), then process through the pipeline.
+    const p3Input = await sharp(srgbSource)
+      .withIccProfile("p3")
+      .png()
+      .toBuffer();
+    const inputMeta = await sharp(p3Input).metadata();
+    expect(inputMeta.icc).toBeDefined();
+
+    const processed = await processImageBuffer(p3Input);
+    for (const output of [
+      ...processed.variants.map(variant => variant.data),
+      processed.og.data,
+    ]) {
+      const meta = await sharp(output).metadata();
+      expect(meta.icc).toBeUndefined();
+      expect(meta.space).toBe("srgb");
+    }
+    const master = processed.variants[processed.variants.length - 1];
+    const { data } = await sharp(master.data).raw().toBuffer({
+      resolveWithObject: true,
+    });
+    expect(Math.abs(data[0] - 200)).toBeLessThanOrEqual(4);
+    expect(Math.abs(data[1] - 50)).toBeLessThanOrEqual(4);
+    expect(Math.abs(data[2] - 40)).toBeLessThanOrEqual(4);
+  });
+
   it("re-encodes a JPEG polyglot so trailing script bytes are dropped", async () => {
     const jpeg = await makeImage(320, 240, "jpeg");
     const polyglot = Buffer.concat([

@@ -43,6 +43,9 @@ export async function storagePut(
   data: Buffer | Uint8Array | string,
   contentType = "application/octet-stream"
 ): Promise<{ key: string; url: string }> {
+  if (contentType.toLowerCase().startsWith("image/")) {
+    throw new Error("Image uploads must use the image pipeline (imageStore).");
+  }
   const key = appendHashSuffix(normalizeKey(relKey));
   return getStorageProvider().put(key, toBuffer(data), contentType);
 }
