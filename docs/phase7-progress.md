@@ -7,7 +7,7 @@
 | البند | العنوان | الحالة |
 |---|---|---|
 | 7.1 | فصل المفاتيح (`JWT_SECRET` للجلسات · `SECRETS_ENCRYPTION_KEY` للتشفير · `MEDIA_SIGNING_KEY` لتوقيع `/api/media`) + نسخ v1/v2 + سكربت إعادة تشفير + حارس إنتاج | **مكتمل** |
-| 7.2 | ثيم الصفحات الداخلية (منتج/باقة/فئة/سلة/دفع/شكر) | 7.2أ + 7.2ب مكتملان — بانتظار الموافقة |
+| 7.2 | ثيم الصفحات الداخلية (منتج/باقة/فئة/سلة/دفع/شكر) | 7.2أ + 7.2ب + 7.2ج + 7.2د مكتمل — بانتظار الموافقة |
 | 7.3 | خط أنابيب الصور (ضغط + WebP/AVIF + أحجام + `srcset/sizes`) | لم يبدأ |
 | 7.4 | outbox إجراءات Call Center + إشعارات المعيَّن فقط | لم يبدأ |
 | 7.5 | الجداول المتبقية (المنتجات ← ProShip ← بقية اللوحة) عبر `ResponsiveView` | لم يبدأ |
@@ -159,5 +159,35 @@
 - سكربتات حية: `public-payload-check` 11/11، `storefront-versions-check` 12/12، `seo-check` 9/9، `storefront-empty-store-check` 12/12، `storefront-snapshots-audit` (6 متاجر strict-valid، 46 إصدار strict-valid)، `storefront-legacy-migrate` dry-run: candidates=0 وstore-1 stable.
 
 ### ملاحظات معروفة
-- في حالة خطأ الدفع الخادمي تظهر رسالة tRPC الخام كما هي (سلوك قائم سابقاً، لم يُغيَّر).
+- في حالة خطأ الدفع الخادمي كانت تظهر رسالة tRPC الخام؛ عُولجت في 7.2د عبر `orderErrors.ts` (رسائل عربية على مستوى الحقل بلا تفاصيل خام).
 - `checkout-confirm` لقطة صفحة التأكيد بعد إخفاء نافذة الشكر؛ `checkout-thankyou` لقطة النافذة فوق نفس الحالة.
+
+## سجل 7.2د — تقاعد Legacy فعلياً (مكتمل، بانتظار الموافقة)
+
+### ما قبل الحذف
+- tag `pre-7.2d` على `6233f5a` قبل أي تعديل (نقطة الرجوع).
+- تأكيد المتاجر الستة: `1، 30001، 90002، 180001، 240001، 240002` كلها لديها إصدار منشور (عدد الإصدارات: 1، 41، 1، 1، 1، 1).
+- **أين يُستدعى self-heal؟** `ensureDefaultStorefront` يُستدعى في مسارات المالك فقط: إنشاء المتجر (`server/storeCreation.ts`)، ولوحة المالك عبر `stores.active` (`server/routers/stores.ts`)، ومحرر القالب عبر `storefront.managed` و`startEditing` (`server/routers/storefront.ts`) باستدعاء `selfHealStorefrontForOwner`. لا يُستدعى من `storefront.publicConfig` ولا من `resolvePublicConfigForStore` ولا من أي طلب عام؛ القراءة العامة للمتجر بلا إصدار تخدم Modern قراءة فقط + تحذير log بلا كتابة.
+- `store-1` (id 30001) checksum `86ca3eb30444ce0db2dc639c0acbd5c710976ff3148793c3da16737d987ffcbf` ثابت قبل/بعد؛ لا migration.
+
+### رسائل أخطاء الدفع (commit `6911a02`)
+- `client/src/storefront/orderErrors.ts`: يحوّل أخطاء Zod/TRPC إلى رسائل عربية ثابتة على مستوى الحقل (`customerName`، `customerPhone`، `customerEmail`، `wilaya`، `municipality`، `address`، `notes`، `quantity`، `lines`، `turnstile`، `form`) دون تمرير JSON الخام أو تفاصيل داخلية؛ يغطي شكل Zod JSON في رسالة tRPC وشكل `zodError.fieldErrors` ورسائل الخادم المعروفة (مثل الكمية غير المتوفرة).
+- `Checkout.tsx`: عرض أخطاء الحقول تحت الحقول + `aria-invalid` / `aria-describedby`، ورسائل عامة عربية للكمية/النموذج؛ لا يظهر أي `error.message` خام.
+- `DirectCodOrderForm.tsx`: نفس المعالجة لنموذج COD في صفحة المنتج/الباقة (اسم/هاتف/ولاية/بلدية/عنوان/كمية/تحقق أمني).
+- اختبارات: `orderErrors.test.ts` (9)، `Checkout.ui.test.tsx` (+3)، `DirectCodOrderForm.ui.test.tsx` (+3)؛ وتؤكد غياب أي JSON خام أو تفاصيل داخلية من DOM.
+
+### إزالة Legacy (commit `dc23740`)
+- حُذف: `client/src/pages/Storefront.tsx` (CatalogView + القوالب القديمة market-pro/fashion-luxe/electro-hub/beauty-glow)، `client/src/pages/Storefront.ui.test.tsx`، ومجلد الأصول القديمة `client/src/store-templates/`.
+- `StorePublic.tsx`: أُزيل فرع `null`/Legacy؛ كل متجر يعرض قالباً معتمداً (Modern افتراضياً وقراءة فقط للحالة الشاذة) داخل `data-sf-root` مع توكنات محسوبة. أُضيف `StoreCart.tsx` لمسار `/store/cart` (`CartView` + `FloatingChatbot`).
+- `StorefrontThemeRoot.tsx`: أُزيل فرع عدم `data-sf-root`؛ كل صفحات المتجر داخل `[data-sf-root][data-sf-skin="inner"]`، مع توكنات Modern fallback عند غياب إصدار منشور/الحمولة، وعدم فرض style أثناء تحميل الثيم المحقون من الخادم.
+- `storefrontThemeHtml.ts`: أُزيل فرع عدم الحقن؛ `buildStorefrontThemeHead(null)` يبني توكنات Modern fallback (بلا `data-sf-version`)، و`injectStorefrontThemeHtml` يحقن دائماً لمسارات المتجر العامة.
+- اختبارات Legacy استُبدلت باختبارات fallback Modern: `StorePublic.ui.test.tsx` (جديد)، تحديث `StorefrontThemeRoot.ui.test.tsx`، `storefrontThemeHtml.test.ts`، `BundleLanding.ui.test.tsx`، `ProductLanding.ui.test.tsx`، `StoreCategory.ui.test.tsx`، `StorefrontCart.ui.test.tsx`، و`ui.contract.test.ts`.
+
+### التحقق
+- `pnpm check`: 0 أخطاء.
+- `pnpm test`: **108 ملف ناجح · 4 متخطى؛ 747 اختبار ناجح · 5 متخطى · 0 فاشل**.
+- السكربتات الحية: `storefront-empty-store-check` 12/12، `public-payload-check` 11/11، `storefront-versions-check` 12/12، `seo-check` 9/9، `call-center-flush-check` 7/7، `orders-concurrency-check` 41/41، `storefront-concurrency-check` 13/13، `checkout-pricing-check` 6/6.
+- `storefront-snapshots-audit`: 6 متاجر strict-valid، 46 إصدار strict-valid، 0 normalization drops.
+- `storefront-legacy-migrate` dry-run: `candidates=0`، و`store-1` checksum ثابت (`86ca3e...fcbf`) وv41 · 41 إصدار · مسودة v546.
+- grep: 0 استعمالات لـ`CatalogView` / `pages/Storefront` / `store-templates` / `StorefrontRenderer` / `Storefront.ui.test`، و0 إشارات لأفرع Legacy المحذوفة في `client`/`server`/`shared`.
+- لا migration جديدة؛ لم يُلمس `store-1`.
