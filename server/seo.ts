@@ -1,4 +1,5 @@
 import type { Store } from "../drizzle/schema";
+import { masterVariantBase } from "../shared/media/imageVariants";
 
 /**
  * Public-storefront SEO helpers.
@@ -43,6 +44,15 @@ export type SeoProduct = {
 };
 
 const APP_NAME = "عبده ستور";
+
+/**
+ * Social/OG image: processed pipeline images get their dedicated 1200px JPEG
+ * (`<base>-og-1200.jpg`); legacy URLs are returned unchanged.
+ */
+export function ogImageUrl(url: string): string {
+  const base = masterVariantBase(url);
+  return base ? `${base}-og-1200.jpg` : url;
+}
 const DEFAULT_DESCRIPTION =
   "تسوّق أونلاين مع الدفع عند الاستلام والتوصيل إلى 58 ولاية.";
 
@@ -155,7 +165,7 @@ export function buildProductSeo(input: {
   const { store, origin, product } = input;
   const canonical = absoluteUrl(origin, canonicalPath(input.path));
   const images = productImages(product, origin);
-  const image = images[0];
+  const image = images[0] ? ogImageUrl(images[0]) : undefined;
   const price = productPrice(product);
   const available = productAvailable(product);
   const description = truncate(
@@ -288,7 +298,8 @@ export function buildBundleSeo(input: {
     (url): url is string =>
       typeof url === "string" && url.length > 0 && !url.startsWith("data:")
   );
-  const image = images[0] ? absoluteUrl(origin, images[0]) : undefined;
+  const rawImage = images[0] ? absoluteUrl(origin, images[0]) : undefined;
+  const image = rawImage ? ogImageUrl(rawImage) : undefined;
   const price =
     bundle.pricing?.bundlePrice > 0 ? money(bundle.pricing.bundlePrice) : null;
   const currency =
@@ -308,7 +319,7 @@ export function buildBundleSeo(input: {
     description,
     sku: `B-${bundle.slug}`,
     url: canonical,
-    ...(image ? { image: [image] } : {}),
+    ...(rawImage ? { image: [rawImage] } : {}),
     brand: { "@type": "Brand", name: store.name },
     ...(price
       ? {
@@ -359,10 +370,11 @@ export function buildCategorySeo(input: {
   const { store, origin, categoryPage } = input;
   const { category, products } = categoryPage;
   const canonical = absoluteUrl(origin, canonicalPath(input.path));
-  const image =
+  const rawImage =
     (category.imageUrl?.trim()
       ? absoluteUrl(origin, category.imageUrl.trim())
       : undefined) ?? firstImageUrl(products[0]?.images, origin);
+  const image = rawImage ? ogImageUrl(rawImage) : undefined;
   const description = truncate(
     `${category.name} من ${store.name}: ${products.length} منتجات متاحة للطلب مع الدفع عند الاستلام.`,
     160
@@ -374,7 +386,7 @@ export function buildCategorySeo(input: {
     name: category.name,
     description,
     url: canonical,
-    ...(image ? { image } : {}),
+    ...(rawImage ? { image: rawImage } : {}),
     isPartOf: {
       "@type": "WebSite",
       name: store.name,

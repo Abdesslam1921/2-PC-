@@ -9,6 +9,7 @@ import {
   canonicalPath,
   escapeHtml,
   injectSeoHead,
+  ogImageUrl,
   productAvailable,
   productPrice,
   renderRobots,
@@ -292,6 +293,70 @@ describe("category SEO model", () => {
       },
     });
     expect(model.image).toBe(`${origin}/bag.jpg`);
+  });
+});
+
+describe("OG image variant wiring", () => {
+  const processedProductImage =
+    "/manus-storage/products/42/bag-img-a1b2c3d4-e5f6a7-w2400.webp";
+  const processedOg =
+    `${origin}/manus-storage/products/42/bag-img-a1b2c3d4-e5f6a7-og-1200.jpg`;
+
+  it("uses the dedicated OG JPEG for processed product, bundle and category images", () => {
+    expect(ogImageUrl(processedProductImage)).toBe(
+      "/manus-storage/products/42/bag-img-a1b2c3d4-e5f6a7-og-1200.jpg"
+    );
+    expect(ogImageUrl("/manus-storage/legacy.jpg")).toBe(
+      "/manus-storage/legacy.jpg"
+    );
+
+    const productModel = buildProductSeo({
+      store,
+      origin,
+      path: "/p/42",
+      product: {
+        ...product,
+        images: [{ url: processedProductImage, altText: "حقيبة" }],
+      },
+    });
+    expect(productModel.image).toBe(processedOg);
+    expect(
+      (productModel.jsonLd[0] as Record<string, any>).image
+    ).toEqual([`${origin}${processedProductImage}`]);
+    expect(renderSeoHead(productModel)).toContain(
+      `<meta property="og:image" content="${processedOg}">`
+    );
+
+    const bundleModel = buildBundleSeo({
+      store,
+      origin,
+      path: "/b/winter",
+      bundle: {
+        name: "باقة",
+        slug: "winter",
+        imageUrl: processedProductImage,
+        pricing: { bundlePrice: 9000, originalTotal: 10000, freeDelivery: false },
+        items: [],
+      },
+    });
+    expect(bundleModel.image).toBe(processedOg);
+    expect(
+      (bundleModel.jsonLd[0] as Record<string, any>).image
+    ).toEqual([`${origin}${processedProductImage}`]);
+
+    const categoryModel = buildCategorySeo({
+      store,
+      origin,
+      path: "/store/category/bags",
+      categoryPage: {
+        category: { name: "حقائب", slug: "bags", imageUrl: processedProductImage },
+        products: [],
+      },
+    });
+    expect(categoryModel.image).toBe(processedOg);
+    expect(
+      (categoryModel.jsonLd[0] as Record<string, any>).image
+    ).toBe(`${origin}${processedProductImage}`);
   });
 });
 
