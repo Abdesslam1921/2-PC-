@@ -284,14 +284,24 @@ export type GeneratedLandingSceneSection = Omit<
   "microCommitment"
 >;
 
+function imageMimeFromUrl(url: string): string {
+  const ext = /\.([a-z0-9]+)(?:[?#]|$)/i.exec(url)?.[1]?.toLowerCase();
+  if (ext === "webp") return "image/webp";
+  if (ext === "jpg" || ext === "jpeg") return "image/jpeg";
+  if (ext === "avif") return "image/avif";
+  return "image/png";
+}
+
 export async function generateLandingScenes({
   referenceImageUrl,
   sections,
   designSystem,
+  storeId,
 }: {
   referenceImageUrl: string;
   sections: GeneratedLandingSceneSection[];
   designSystem: GeneratedLandingDraft["designSystem"];
+  storeId: number;
 }) {
   const scenes: GeneratedLandingScene[] = [];
   for (let position = 0; position < sections.length; position += 1) {
@@ -305,7 +315,10 @@ export async function generateLandingScenes({
     const prompt = `Edit the supplied product image into one complete, high-concept premium ecommerce campaign scene for a mobile Arabic landing page. This must look like an award-winning art-directed product photograph, never like a product cutout placed over a colored backdrop. First remove the ENTIRE original photo background and discard it completely. Recompose the same product naturally inside a genuinely new environment. Preserve exactly the recognizable product form, package silhouette, brand marks, printed typography, colors, materials, and proportions; never change, rebrand, reshape, or duplicate the product. Scene purpose: ${section.sectionType} / ${section.aidaStage}. ${artDirection} Creative brief: ${section.visualBrief}. Palette: primary ${designSystem.primaryColor}, secondary ${designSystem.secondaryColor}, accent ${designSystem.accentColor}; mood: ${designSystem.visualMood}. Use a distinct lens perspective, practical studio/cinematic lighting, spatial depth, authentic contact shadows, rich material contrast, atmospheric layers, and intentional premium styling. Portrait 4:5 composition. Reserve the TOP 38% of the frame as a clean, dark or softly textured IMAGE-ONLY negative-space headline zone: no product, no important props, and no busy detail in that top area. Place the complete product lower in the remaining frame, fully visible and not cropped, so HTML Arabic copy can sit above it without ever covering the product. Generate NO text, NO Arabic letters, NO English letters, NO prices, NO UI, NO borders, NO collage, NO source-photo rectangle, NO flat recolored original background, NO duplicate product, and NO remnants of the original source background.`;
     const generated = await generateImage({
       prompt,
-      originalImages: [{ url: referenceImageUrl, mimeType: "image/png" }],
+      storeId,
+      originalImages: [
+        { url: referenceImageUrl, mimeType: imageMimeFromUrl(referenceImageUrl) },
+      ],
       quality: "medium",
     });
     if (!generated.url)

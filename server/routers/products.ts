@@ -13,6 +13,8 @@ import {
 } from "../db";
 import { storagePut } from "../storage";
 import { withoutDigitalFileRefs } from "../productPayload";
+import { processAndStoreImage } from "../media/imageStore";
+import { ImageValidationError } from "../media/imageProcess";
 import {
   protectedProcedure,
   publicProcedure,
@@ -129,21 +131,20 @@ function emptyToNull(value: string | null | undefined) {
 
 function decodeImage(dataUrl: string) {
   const matched = dataUrl.match(
-    /^data:(image\/(?:png|jpeg|webp|gif));base64,([A-Za-z0-9+/=]+)$/
+    /^data:(image\/[a-zA-Z0-9.+-]+);base64,([A-Za-z0-9+/=]+)$/
   );
   if (!matched)
     throw new TRPCError({
       code: "BAD_REQUEST",
       message: "صيغة صورة غير مدعومة.",
     });
-  const contentType = matched[1];
   const buffer = Buffer.from(matched[2], "base64");
   if (buffer.length === 0 || buffer.length > 4 * 1024 * 1024)
     throw new TRPCError({
       code: "BAD_REQUEST",
       message: "يجب ألا يتجاوز حجم الصورة 4 ميغابايت.",
     });
-  return { contentType, buffer };
+  return { contentType: matched[1].toLowerCase(), buffer };
 }
 
 function decodeDigitalFile(file: z.infer<typeof digitalFileInput>) {
@@ -349,26 +350,34 @@ export const productsRouter = router({
       }
       const media = await Promise.all(
         input.media.map(async (item, position) => {
-          const { buffer, contentType } = decodeImage(item.dataUrl);
-          const extension =
-            contentType === "image/jpeg" ? "jpg" : contentType.split("/")[1];
-          const { key, url } = await storagePut(
-            `products/${ctx.user.id}/${Date.now()}-${position}.${extension}`,
-            buffer,
-            contentType
-          );
-          return {
-            clientId: item.id,
-            storageKey: key,
-            url,
-            altText: input.title,
-            position,
-          };
+          const { buffer } = decodeImage(item.dataUrl);
+          try {
+            const processed = await processAndStoreImage(buffer, {
+              prefix: `products/${ctx.user.id}`,
+              fileName: item.fileName,
+            });
+            return {
+              clientId: item.id,
+              storageKey: processed.storageKey,
+              url: processed.url,
+              altText: input.title,
+              position,
+              originalBytes: processed.originalBytes,
+              optimizedBytes: processed.masterBytes,
+            };
+          } catch (error) {
+            if (error instanceof ImageValidationError) {
+              throw new TRPCError({ code: "BAD_REQUEST", message: error.message });
+            }
+            throw error;
+          }
         })
       );
       const created = await createStoreProduct(ctx.user.id, getStoreId(ctx), {
         ...toStoredProductInput(input, digital),
-        media,
+        media: media.map(
+          ({ originalBytes: _original, optimizedBytes: _optimized, ...stored }) => stored
+        ),
         variants:
           input.productKind === "digital"
             ? []
@@ -389,7 +398,16 @@ export const productsRouter = router({
               })),
         imageIdByClientId: new Map(),
       });
-      return withoutDigitalFileRefs(created);
+      const safeProduct = withoutDigitalFileRefs(created);
+      if (media.length === 0) return safeProduct;
+      return {
+        ...safeProduct,
+        imageUpload: {
+          images: media.length,
+          originalBytes: media.reduce((sum, item) => sum + item.originalBytes, 0),
+          optimizedBytes: media.reduce((sum, item) => sum + item.optimizedBytes, 0),
+        },
+      };
     }),
   update: protectedProcedure
     .input(

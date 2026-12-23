@@ -26,7 +26,8 @@ import {
   resolvePublicConfigForStore,
   type PublicConfigPayload,
 } from "../storefrontPublic";
-import { storagePut } from "../storage";
+import { processAndStoreImage } from "../media/imageStore";
+import { ImageValidationError } from "../media/imageProcess";
 import { hasActiveBundle } from "../db";
 import {
   STOREFRONT_TEMPLATE_KEYS,
@@ -474,25 +475,37 @@ export const storefrontRouter = router({
           message: "صيغة الصورة غير صالحة.",
         });
       }
-      const contentType = match[1].toLowerCase();
-      if (!/^image\/(png|jpe?g|webp|gif|avif)$/.test(contentType)) {
-        throw new TRPCError({
-          code: "BAD_REQUEST",
-          message: "نوع الصورة غير مدعوم.",
-        });
-      }
       const buffer = Buffer.from(match[2], "base64");
-      if (buffer.length > 5 * 1024 * 1024) {
+      if (buffer.length === 0 || buffer.length > 5 * 1024 * 1024) {
         throw new TRPCError({
           code: "BAD_REQUEST",
           message: "حجم الصورة يتجاوز 5MB.",
         });
       }
-      const safe =
-        input.fileName.replace(/[^a-zA-Z0-9._-]/g, "-").slice(0, 60) || "image";
-      const key = `storefront/${storeId}/${Date.now()}-${safe}`;
-      const { url } = await storagePut(key, buffer, contentType);
-      return { url };
+      try {
+        const stored = await processAndStoreImage(buffer, {
+          prefix: `storefront/${storeId}`,
+          fileName: input.fileName,
+        });
+        return {
+          url: stored.url,
+          width: stored.width,
+          height: stored.height,
+          originalBytes: stored.originalBytes,
+          optimizedBytes: stored.masterBytes,
+          ogUrl: stored.og.url,
+          sizes: stored.variants.map(variant => ({
+            width: variant.width,
+            height: variant.height,
+            url: variant.url,
+          })),
+        };
+      } catch (error) {
+        if (error instanceof ImageValidationError) {
+          throw new TRPCError({ code: "BAD_REQUEST", message: error.message });
+        }
+        throw error;
+      }
     }),
 
   /**

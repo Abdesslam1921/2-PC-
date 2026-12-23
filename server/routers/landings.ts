@@ -125,6 +125,7 @@ export const landingsRouter = router({
           referenceImageUrl,
           sections: draft.sections,
           designSystem: draft.designSystem,
+          storeId: getStoreId(ctx),
         });
         const page = await completeLandingGeneration(
           getStoreId(ctx),
@@ -226,6 +227,7 @@ export const landingsRouter = router({
       try {
         const scenes = await generateLandingScenes({
           referenceImageUrl,
+          storeId: getStoreId(ctx),
           designSystem,
           sections: page.sections.map(section => ({
             aidaStage: section.aidaStage,

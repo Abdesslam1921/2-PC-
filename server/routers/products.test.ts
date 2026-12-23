@@ -12,6 +12,7 @@ const mocks = vi.hoisted(() => ({
   deleteStoreProduct: vi.fn(),
   patchStoreProductCodTrust: vi.fn(),
   storagePut: vi.fn(),
+  storagePutExact: vi.fn(),
 }));
 
 vi.mock("../db", () => ({
@@ -25,7 +26,10 @@ vi.mock("../db", () => ({
   deleteStoreProduct: mocks.deleteStoreProduct,
   patchStoreProductCodTrust: mocks.patchStoreProductCodTrust,
 }));
-vi.mock("../storage", () => ({ storagePut: mocks.storagePut }));
+vi.mock("../storage", () => ({
+  storagePut: mocks.storagePut,
+  storagePutExact: mocks.storagePutExact,
+}));
 
 import { appRouter } from "../routers";
 
@@ -78,7 +82,8 @@ function validProductInput() {
       {
         id: "media-1",
         fileName: "cotton.jpg",
-        dataUrl: "data:image/jpeg;base64,YWFhYWFhYWFhYWFhYWFhYWFhYQ==",
+        dataUrl:
+          "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAgAAAAICAIAAABLbSncAAAACXBIWXMAAAPoAAAD6AG1e1JrAAAAEUlEQVQImWM4oaGBFTEMLQkAgl1GAXRgBQ4AAAAASUVORK5CYII=",
       },
     ],
     variants: [
@@ -101,10 +106,12 @@ function validProductInput() {
 describe("products.create", () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    mocks.storagePut.mockResolvedValue({
-      key: "products/42/cotton.jpg",
-      url: "/manus-storage/products/42/cotton.jpg",
-    });
+    mocks.storagePutExact.mockImplementation(
+      async (key: string, _data: Buffer, _contentType: string) => ({
+        key,
+        url: `/manus-storage/${key}`,
+      })
+    );
     mocks.createStoreProduct.mockResolvedValue({
       id: 7,
       title: "تيشيرت قطني",
@@ -134,7 +141,12 @@ describe("products.create", () => {
     const caller = appRouter.createCaller(context());
     const result = await caller.products.create(validProductInput());
 
-    expect(mocks.storagePut).toHaveBeenCalledOnce();
+    expect(mocks.storagePut).not.toHaveBeenCalled();
+    expect(mocks.storagePutExact).toHaveBeenCalled();
+    const storedKeys = mocks.storagePutExact.mock.calls.map(call => call[0]);
+    expect(storedKeys.some((key: string) => key.endsWith("-w8.webp"))).toBe(true);
+    expect(storedKeys.some((key: string) => key.endsWith("-og-1200.jpg"))).toBe(true);
+    expect(storedKeys.some((key: string) => /\.(jpe?g|png)$/i.test(key) && !key.endsWith("-og-1200.jpg"))).toBe(false);
     expect(mocks.createStoreProduct).toHaveBeenCalledWith(
       42,
       7,
@@ -144,7 +156,9 @@ describe("products.create", () => {
         media: [
           expect.objectContaining({
             clientId: "media-1",
-            url: "/manus-storage/products/42/cotton.jpg",
+            url: expect.stringMatching(
+              /^\/manus-storage\/products\/42\/.+-w8\.webp$/
+            ),
           }),
         ],
         variants: [
@@ -156,7 +170,7 @@ describe("products.create", () => {
   });
 
   it("stops product creation when independent image storage fails", async () => {
-    mocks.storagePut.mockRejectedValueOnce(new Error("Storage unavailable"));
+    mocks.storagePutExact.mockRejectedValueOnce(new Error("Storage unavailable"));
     const caller = appRouter.createCaller(context());
 
     await expect(caller.products.create(validProductInput())).rejects.toThrow(
@@ -174,7 +188,7 @@ describe("products.create", () => {
     await expect(caller.products.create(validProductInput())).rejects.toThrow(
       "Database unavailable"
     );
-    expect(mocks.storagePut).toHaveBeenCalledOnce();
+    expect(mocks.storagePutExact).toHaveBeenCalled();
     expect(mocks.createStoreProduct).toHaveBeenCalledOnce();
   });
 });

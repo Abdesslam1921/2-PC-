@@ -15,7 +15,7 @@
  *     }]
  *   });
  */
-import { storagePut } from "../storage";
+import { processAndStoreImage } from "../media/imageStore";
 import { ENV } from "./env";
 
 // Default model for generated sites. "MODEL_GPT_IMAGE_2" is the forge images.v1
@@ -25,6 +25,8 @@ const DEFAULT_IMAGE_QUALITY = "medium";
 
 export type GenerateImageOptions = {
   prompt: string;
+  /** Owning store: generated files are scoped under generated/<storeId>/. */
+  storeId: number;
   originalImages?: Array<{
     url?: string;
     b64Json?: string;
@@ -95,15 +97,16 @@ export async function generateImage(
   };
   const base64Data = result.image.b64Json;
   const buffer = Buffer.from(base64Data, "base64");
+  if (!Number.isInteger(options.storeId) || options.storeId <= 0) {
+    throw new Error("معرّف المتجر مطلوب لحفظ الصورة المولدة.");
+  }
 
-  // Save to S3
-  const { url } = await storagePut(
-    `generated/${Date.now()}.png`,
-    buffer,
-    result.image.mimeType
-  );
+  const stored = await processAndStoreImage(buffer, {
+    prefix: `generated/${options.storeId}`,
+    fileName: "generated",
+  });
   return {
-    url,
+    url: stored.url,
   };
 }
 
