@@ -7,11 +7,11 @@
 | البند | العنوان | الحالة |
 |---|---|---|
 | 7.1 | فصل المفاتيح (`JWT_SECRET` للجلسات · `SECRETS_ENCRYPTION_KEY` للتشفير · `MEDIA_SIGNING_KEY` لتوقيع `/api/media`) + نسخ v1/v2 + سكربت إعادة تشفير + حارس إنتاج | **مكتمل** |
-| 7.2 | ثيم الصفحات الداخلية (منتج/باقة/فئة/سلة/دفع/شكر) | 7.2أ + 7.2ب + 7.2ج + 7.2د مكتمل — بانتظار الموافقة |
-| 7.3 | خط أنابيب الصور (ضغط + WebP/AVIF + أحجام + `srcset/sizes`) | الدفعة 0 + 1 مكتملة — بانتظار الموافقة (2 و3 لاحقاً) |
+| 7.2 | ثيم الصفحات الداخلية (منتج/باقة/فئة/سلة/دفع/شكر) | **مكتمل** — وسم `phase-7.2-complete` (أدلة آلية؛ الفحص اليدوي أجّله المالك للنهاية) |
+| 7.3 | خط أنابيب الصور (ضغط + WebP/AVIF + أحجام + `srcset/sizes`) | دفعات 0 + 1 + إصلاح الأمن + الدفعة 2 **مكتملة** — الدفعة 3 (Lighthouse) متبقية |
 | 7.4 | outbox إجراءات Call Center + إشعارات المعيَّن فقط | لم يبدأ |
 | 7.5 | الجداول المتبقية (المنتجات ← ProShip ← بقية اللوحة) عبر `ResponsiveView` | لم يبدأ |
-| 7.6 | بنود صغيرة (تباين، أهداف لمس، `trust proxy`، إلخ) | لم يبدأ — يشمل بنداً مؤجلاً بموافقة (`stores.templateId` + `stores.aiStyleConfig`) |
+| 7.6 | بنود صغيرة (تباين، أهداف لمس، `trust proxy`، إلخ) | لم يبدأ — البند الأمني العالي (رفع واتساب + `/manus-storage`) أُصلح مبكراً في 7.3؛ سُجّل فـ`docs/defect-log.md` |
 
 ## سجل 7.1 — فصل المفاتيح (مكتمل)
 
@@ -244,25 +244,12 @@
 - `pnpm test`: **113 ملف ناجح · 4 متخطى؛ 770 اختبار ناجح · 5 متخطى · 0 فاشل**.
 - لم يُلمس `store-1`؛ لا migration ولا تغيير في بنية DB.
 
-**متبقٍ / مؤجل للموافقة**
-- الدفعة 2: `ResponsiveImage` + `srcset/sizes` + ربط OG في `seo.ts` + كاش immutable + LCP. الأحجام الجديدة مخزنة وجاهزة، لكن العرض الحالي ما زال يطلب الmaster فقط.
-- الدفعة 3: سكربت backfill للصور القديمة + قياس Lighthouse قبل/بعد.
-- الصور القديمة لم تتغير (لا أحجام ولا `srcset`)، والـbackfill هو من يولّد أحجامها.
-- OG مخزن لكل صورة جديدة لكنه غير موصول بعد بـ`seo.ts` (دفعة 2).
+**متبقٍ بعد الدفعة 1 (حُدّث بعد قرارات المالك)**
+- ~~الدفعة 2~~ أُنجزت (انظر سجل "إصلاح الأمن + الدفعة 2" أدناه).
+- **الدفعة 3 استُبدلت بقرار المالك**: لا backfill ولا manifest (لا يوجد تجار حقيقيون والصور القديمة تجريبية). البديل: قياس Lighthouse قبل/بعد على باقة وفئة بصورة ثقيلة (PNG 2.36MB) مرفوعة عبر الخط الجديد بمتجر probe — **لم يُنفَّذ بعد**.
+- الصور القديمة تبقى `<img src>` عادي بلا `srcset` (لا تطابق نمط `-w<W>.webp`).
+- OG مخزن لكل صورة جديدة ووُصل بـ`seo.ts` في الدفعة 2.
 - الصورة المولدة بالذكاء الاصطناعي أصبحت WebP master؛ استدعاء Forge للمرجع يستعمل MIME حسب الامتداد.
-
-### مقارنة الصور القديمة (قرار الدفعة 3) — التوصية: (ب) manifest جانبي
-
-| المعيار | (أ) توليد كسول عند أول طلب | (ب) manifest جانبي |
-|---|---|---|
-| CPU | يتحمل المعالجة عند الطلب (أول طلب بطيء) | صفر CPU وقت الطلب؛ التكلفة فـbackfill فقط |
-| القفل والتزامن | يحتاج قفل لكل مفتاح + حد تزامن؛ تعدد النسخ يحتاج تنسيقاً | لا حاجة؛ مولد مسبقاً |
-| S3/R2 + CDN لاحقاً | يحتاج أصل/سيرفر يولّد عند الـmiss ولا يعمل مع CDN ساكن بحت | متوافق مع CDN/تخزين ساكن؛ الملفات والأحجام جاهزة |
-| ضمان عدم 404 | أي طلب لمفتاح مشتق يشتغل لكن قد يفشل/يتكرر تحت الضغط | لا نُصدر `srcset` إلا للأصول المسجلة في manifest، فكل رابط مُصدر له ملف |
-| الأمان | يعالج أصولاً قديمة (قد تحمل EXIF) عند الطلب من الجمهور | المعالجة تسبق النشر؛ لا مسار عام يشغّل libvips |
-| العرض | يحتاج عرض الأحجام من قاعدة/كاش | manifest يعطي العرض/الأحجام و`width/height` |
-
-**التوصية:** اختيار (ب) manifest جانبي في التخزين (JSON صغير بجوار الأصل/المفتاح) + اعتماد الاسم القطعي؛ مع عدم إصدار `srcset` لأصل قديم بلا manifest. السبب: بلا CPU عند الطلب، بلا قفل موزع، متوافق مع CDN/S3/R2، ويضمن عملياً «لا 404 للروابط المشتقة». المقايضة: الصور القديمة تبقى بلا أحجام حتى `--apply` للـbackfill (مع dry-run يطبع الوفر).
 
 ## سجل 7.6 — بنود صغيرة (لم يبدأ)
 
@@ -270,15 +257,63 @@
 - بعد تقاعد Legacy في 7.2د، أصبح العمودان `templateId` و`aiStyleConfig` في جدول `stores` بيانات ميتة لا يستعملهما عرض المتجر أو محرر القالب.
 - يُخططان للحذف لاحقاً عبر migration منفصلة وبموافقة صريحة من المالك؛ لا يُحذفان الآن ولا تُنفَّذ أي migration في هذا البند حالياً.
 
-### بند أمني عالي الأولوية — رفوعات واتساب و`/manus-storage` (تدقيق قراءة فقط من 7.3، بلا إصلاح)
-- **`/api/upload-whatsapp-media` (`server/_core/index.ts:110`)**: يتحقق من Bearer session ثم المستخدم ثم المتجر النشط، لكنه لا يتحقق أن `orderId` (من الحقول) يخص المستخدم/المتجر قبل التخزين تحت `whatsapp-media/<storeId>/order-<orderId>/...`؛ لا حد لحجم الطلب ولا للـfile.
-- **`/api/upload-whatsapp-media-agent` (`server/_core/index.ts:161`)**: المصادقة عبر `resolveCallCenterOrderForMedia` (`server/callCenterDb.ts:1270`: صلاحية fullAccess + الطلب ضمن متجر الوكيل)، لكن نفس غياب حد الحجم/النوع.
-- **`parseFormData` (`server/fileUpload.ts:112`)**: يجمع الطلب كاملاً فـالذاكرة (`collectBody` بلا حد) ثم يقسّم؛ **بلا magic bytes ولا whitelist نوع/امتداد** (يعتمد mimetype المعلن وامتداد الاسم كما هو في `uploadFileToStorage` :142). يمكن رفع `.html`/`.svg`/`.js` وتخزينها.
-- **`/manus-storage` (`server/_core/storageProxy.ts:11`)**: يخدم الملفات المحلية بـ`res.sendFile` (`:32-33`) الذي يشتق Content-Type من الامتداد، أو يحول 307 لـForge. لا `X-Content-Type-Options: nosniff`، ولا `Content-Disposition: attachment`، ولا CSP sandbox. فحص فعلي على ملفات probe محلية:
-  - `audit-probe.html` → 200 · `Content-Type: text/html; charset=UTF-8` · لا nosniff · لا disposition · `Cache-Control: public, max-age=0`.
-  - `audit-probe.svg` → 200 · `image/svg+xml` · نفس الغياب.
-  - `audit-probe.pdf` → 200 · `application/pdf` · نفس الغياب.
-  - `audit-probe.txt` → 200 · `text/plain; charset=UTF-8` · نفس الغياب.
-  - (والمفاتيح المحمية `digital-products/*` تبقى 404 كما هي.)
-- **الخطر:** XSS مخزن على نفس الأصل عبر رفع HTML/SVG من مسار واتساب (بلا تحقق نوع) ثم فتحه من `/manus-storage` بلا `nosniff`/CSP/attachment؛ بالإضافة إلى DoS ذاكرة من طلب رفع بلا حد، وربما ربط ملف بطلب غير مملوك.
-- **إصلاحات مقترحة (لم تُنفَّذ — للجدولة العالية فـ7.6):** حد حجم صارم أثناء البث فـparser، تحقق ملكية `orderId`، magic bytes + allowlist لأنواع واتساب، وترويسات `nosniff` + `Content-Disposition: attachment`/sandbox/non-public origin للملفات غير الصور (أو تحويل صور الشات لخط الأنابيب).
+### بند أمني عالي الأولوية — رفوعات واتساب و`/manus-storage` (أُصلح مبكراً في 7.3 — انظر `docs/defect-log.md`)
+- التدقيق القرائي الأصلي سُجّل فـ`docs/defect-log.md`، وأُصلح قبل الدفعة 2 (commits `095c0c9`, `d26639e`, `353ff97`):
+  - `/api/upload-whatsapp-media`: تحقق أن `orderId` يخص المتجر (`verifyWhatsAppOrder` → `getStoreOrderForMedia` بشرط `storeId`)، حد تدفق 16MB أثناء البث، rate limit 30/10د، allowlist magic bytes، وصور الشات عبر `imageProcess`.
+  - `/api/upload-whatsapp-media-agent`: المصادقة عبر `resolveCallCenterOrderForMedia` + نفس الحدود + rate limit.
+  - `/manus-storage`: `X-Content-Type-Options: nosniff` على كل الردود، Content-Type من allowlist (jpeg/png/webp/avif/pdf)، وغيرها `application/octet-stream` + `Content-Disposition: attachment` + `Content-Security-Policy: sandbox`؛ المفاتيح المحمية 404.
+- **بنود مفتوحة مؤجلة**: `pnpm audit` (72 تحذيراً قائماً، 0 على sharp) وفيديو واتساب الذي يُخدم attachment/octet-stream بسياسة الأمان الجديدة؛ كلاهما مسجل فـ`docs/defect-log.md`.
+
+## سجل 7.3 — إصلاح الأمن + الدفعة 2 (مكتمل بانتظار تقرير المالك)
+
+### وسم وسجل العيوب
+- tag `phase-7.2-complete` على `14a7703` (المالك أجّل الفحص اليدوي للنهاية؛ الأدلة آلية فقط).
+- `docs/defect-log.md` أُنشئ بجدول: التاريخ/المصدر/المسار/الوصف/الخطورة/الحالة؛ سُجّلت فيه ثغرات التدقيق وحالتها بعد الإصلاح، إضافة إلى تحذيرات `pnpm audit` القائمة وملاحظة فيديو واتساب.
+
+### إصلاح الأمن (قبل الدفعة 2)
+**أ) `/manus-storage` (commit `095c0c9`)**
+- `X-Content-Type-Options: nosniff` على كل الردود (نجاح/خطأ/404/redirect/Forge).
+- Content-Type من allowlist للامتدادات: `jpg/jpeg` → image/jpeg، `png` → image/png، `webp` → image/webp، `avif` → image/avif، `pdf` → application/pdf (inline).
+- أي امتداد آخر: `application/octet-stream` + `Content-Disposition: attachment` + `Content-Security-Policy: sandbox` (HTML/SVG/JS/XML لا تُخدم inline أبداً).
+- استُبدل `res.sendFile` ببث محلي مباشر بترويسات مضبوطة؛ وفي وضع Forge يُمرَّر الكائن عبر التطبيق بنفس الترويسات (بلا redirect قد يفتح HTML بتوقيع S3).
+- المفاتيح المحمية (`digital-products/*`) تبقى 404.
+- `Cache-Control: public, max-age=31536000, immutable` فقط للمفاتيح المطابقة لنمط الأحجام الفريدة (`<base-with-hash8-rand6>-w<W>.webp` أو `-og-1200.jpg`)؛ غيرها `public, max-age=0`.
+
+**ب) رفوعات واتساب (commit `d26639e`)**
+- **جرد الميزة الفعلي**: الواجهة في `ForShip.tsx` و`AgentForShip.tsx` عبر `FileUpload` ترفع صوراً + فيديوهات لإرسالها للزبون عبر واتساب؛ الإرسال الحالي (`sendCallCenterMediaToWhatsApp`) يصنّف الفيديو بامتداد والبقية كصورة. لا PDF ولا صوت ولا مستندات إدارية → خارج النطاق عمداً.
+- **allowlist بالـmagic bytes** (`server/whatsappMedia.ts`): صور JPEG/PNG/WebP/AVIF؛ فيديو MP4 (ftyp brands موثوقة) وWebM (EBML+webm)؛ رفض HTML/SVG/GIF وغيرها برسائل عربية. حد الصورة 10MB، الفيديو 15MB.
+- **حد أثناء البث**: `parseFormData(req, { maxBytes: 16MB })` يعدّ البايتات أثناء `data` ويرفض بـ`PayloadTooLargeError` (413) بمجرد التجاوز، يزيل المستمع وينزع الباقي دون تخزينه؛ لا ينتظر نهاية الطلب.
+- **ملكية الطلب**: `verifyWhatsAppOrder(store.id, orderId)` يستعمل `getStoreOrderForMedia(storeId, orderId)` (شرط storeId) ويرجّع 404 عند طلب متجر آخر؛ مسار الوكيل يبقى على `resolveCallCenterOrderForMedia`.
+- **rate limit**: 30 رفعاً/10 دقائق للمالك (user+store) وللوكيل (agentId)؛ 429 برسالة عربية.
+- **صور الشات عبر imageProcess**: تُحفظ الأحجام المعقمة + OG، ويرجع URL نسخة OG JPEG 1200px (≤300KB) لتوافق واتساب؛ الفيديو يُخزن بـ`storagePut` (غير صورة).
+- تم تحديث `accept` و`FileUpload` إلى `image/jpeg,image/png,image/webp,video/mp4,video/webm` والنص الإرشادي إلى «PNG, JPG, WebP, MP4 مدعومة».
+
+**ج) سكربت فحص التخزين (commit `353ff97`)**
+- `scripts/scan-storage-dangerous-extensions.ts`: قراءة فقط، يمسح `.html .htm .svg .js .xml` تحت `LOCAL_STORAGE_ROOT` (يدعم `--json` و`--root`).
+- النتيجة الحالية على `file_storage`: **0 ملفات بامتدادات خطرة**.
+
+**د) الاختبارات الأمنية**
+- `server/storageProxy.test.ts`: HTML/SVG/JS/XML → attachment+sandbox+octet-stream+nosniff؛ jpg/jpeg/png/webp/avif/pdf → Content-Type الصحيح بلا attachment؛ nosniff على 400/404؛ immutable فقط للمفاتيح الفريدة (`generic` يبقى max-age=0).
+- `server/whatsappMedia.test.ts`: قبول JPEG/PNG/WebP/MP4/WebM، رفض HTML/SVG/GIF، رفض orderId لمتجر آخر (404)، صور عبر imageProcess ترجع OG JPEG، فيديو عبر storagePut، رفض التجاوز أثناء البث دون انتظار نهاية الطلب (resume + لا تخزين إضافي)، وparsing multipart عادي.
+- اختبار حارس: `server/media/imageStorageGuard.test.ts` يفشل إذا ظهر `storagePut(` خارج القائمة المسموحة (delivery PDF، products ملف رقمي، whatsappMedia فيديو) + `storagePut` يرفض runtime أي `content-type: image/*` بأي مكان خارج imageStore.
+
+### تحققات إضافية (من طلب المالك)
+- **(أ) ICC Display P3 → sRGB**: اختبار في `imageProcess.test.ts` ينشئ صورة P3 موسومة بـICC (`withIccProfile("p3")`)، يعالجها، يتحقق أن كل المخرجات بلا ICC وبفضاء `srgb`، وأن قيم البكسل (200,50,40) بقيت ضمن ±4.
+- **(ب) حارس `storagePut`**: أعلاه.
+- **(ج) Safari fallback**: `client/src/lib/imageUpload.safari.ui.test.ts` (jsdom) يحاكي متصفحاً يرجع `image/jpeg` عند طلب WebP → `prepareImageForUpload` يعيد `image/jpeg` بامتداد `.jpg` ويرسم خلفية بيضاء؛ ومسار WebP السليم يعيد `.webp`.
+- **(د) sharp/audit**: `sharp@0.35.6` منشور `2026-11-28T19:02:33.435Z` (أكثر من 14 يوماً قبل 2026-12-23). `pnpm audit`: **0 تحذيرات على sharp@0.35.6**؛ الإجمالي 72 تحذيراً قائماً في تبعيات أخرى (11 low · 30 moderate · 24 high · 7 critical، منها 22 في الإنتاج) — لم تُلمس في 7.3 وسُجّلت كبند منفصل فـ`docs/defect-log.md`.
+
+### الدفعة 2 — ResponsiveImage + OG + LCP + كاش
+- `client/src/components/ResponsiveImage.tsx`: `buildResponsiveSrcSet` يصدر `srcset` **فقط** إذا طابق الرابط نمط `-w<W>.webp` (الأحجام = القياسية الأصغر + W نفسها)؛ الروابط القديمة تعود `<img>` عادي بلا `srcset/sizes`. يدعم `sizes/width/height/loading/decoding/fetchpriority`.
+- ربط المكوّن: قوالب Modern/Minimal/Bold/Boutique (بطاقات المنتجات، الهيرو، بطاقات الفئات)، `OfferSection`، `ProductLanding` (الصورة الرئيسية eager + fetchPriority=high + decoding=async + width/height، والمصغرات lazy)، `BundleLanding` (الرئيسية eager/high + عناصر الباقة)، `StoreCategory`، `CartView`، `Checkout`، `CheckoutUpsellPopup`، `DirectCodOrderForm`، `DigitalOrderForm`.
+- **OG في `server/seo.ts`**: `ogImageUrl(url)` يحوّل master المعالج إلى `<base>-og-1200.jpg`؛ طُبّق على `SeoModel.image` (og:image/twitter:image) للمنتج/الباقة/الفئة بينما JSON-LD يحتفظ بروابط master؛ الروابط القديمة لا تتغير.
+- **كاش immutable**: مطبق ومختبر فـ`/manus-storage` للأحجام ذات الاسم الفريد فقط.
+- **LCP**: صور المنتج/الباقة الرئيسية وعناوين الهيرو `loading="eager" fetchPriority="high" decoding="async"`؛ بقية الصور lazy.
+- اختبارات: `ResponsiveImage.ui.test.tsx` (4)، `seo.test.ts` (+1 لعقد OG)، وتحديثات UI tests القائمة (12 ملفاً/49 اختباراً ناجحاً).
+
+### التحقق النهائي
+- `pnpm check`: 0 أخطاء.
+- `pnpm test`: **117 ملف ناجح · 4 متخطى؛ 801 اختبار ناجح · 5 متخطى · 0 فاشل**.
+- `scripts/scan-storage-dangerous-extensions.ts`: 0 ملفات خطرة.
+- لا migration ولا تعديل schema؛ لم يُلمس `store-1`.
+- **الدفعة 3 (المستبدلة)**: قياس Lighthouse قبل/بعد على باقة وفئة بصورة PNG 2.36MB مرفوعة عبر الخط الجديد بمتجر probe — لم تُنفَّذ بعد (توقفنا عند تقرير الأمن + الدفعة 2).
