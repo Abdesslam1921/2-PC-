@@ -11,7 +11,7 @@
 | 7.3 | خط أنابيب الصور (ضغط + WebP/AVIF + أحجام + `srcset/sizes`) | لم يبدأ |
 | 7.4 | outbox إجراءات Call Center + إشعارات المعيَّن فقط | لم يبدأ |
 | 7.5 | الجداول المتبقية (المنتجات ← ProShip ← بقية اللوحة) عبر `ResponsiveView` | لم يبدأ |
-| 7.6 | بنود صغيرة (تباين، أهداف لمس، `trust proxy`، إلخ) | لم يبدأ |
+| 7.6 | بنود صغيرة (تباين، أهداف لمس، `trust proxy`، إلخ) | لم يبدأ — يشمل بنداً مؤجلاً بموافقة (`stores.templateId` + `stores.aiStyleConfig`) |
 
 ## سجل 7.1 — فصل المفاتيح (مكتمل)
 
@@ -191,3 +191,13 @@
 - `storefront-legacy-migrate` dry-run: `candidates=0`، و`store-1` checksum ثابت (`86ca3e...fcbf`) وv41 · 41 إصدار · مسودة v546.
 - grep: 0 استعمالات لـ`CatalogView` / `pages/Storefront` / `store-templates` / `StorefrontRenderer` / `Storefront.ui.test`، و0 إشارات لأفرع Legacy المحذوفة في `client`/`server`/`shared`.
 - لا migration جديدة؛ لم يُلمس `store-1`.
+
+### ملحق 7.2د — اختبار توازي `ensureDefaultStorefront`
+- اختبار Vitest في `server/storeCreation.test.ts`: 10 استدعاءات متزامنة على متجر بلا إصدار تنتج إصداراً واحداً v1 + مسودة واحدة + سجل تدقيق واحد بلا أخطاء، ونداء لاحق لا ينفذ أي كتابة.
+- تحقق حي في `scripts/storefront-concurrency-check.ts`: 10 استدعاءات متزامنة حقيقية على متجر probe بلا إصدار → `versions=1, versionNumber=1, drafts=1, audits=1` وcreated=true مرة واحدة، ثم نداء لاحق بلا كتابة (**17/17 PASS**).
+
+## سجل 7.6 — بنود صغيرة (لم يبدأ)
+
+### بيانات ميتة في `stores` (مؤجلة بموافقة)
+- بعد تقاعد Legacy في 7.2د، أصبح العمودان `templateId` و`aiStyleConfig` في جدول `stores` بيانات ميتة لا يستعملهما عرض المتجر أو محرر القالب.
+- يُخططان للحذف لاحقاً عبر migration منفصلة وبموافقة صريحة من المالك؛ لا يُحذفان الآن ولا تُنفَّذ أي migration في هذا البند حالياً.
