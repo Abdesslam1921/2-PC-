@@ -116,11 +116,22 @@ async function startServer() {
   registerDevLoginRoute(app);
 
   const handleWhatsAppUploadError = (
+    req: express.Request,
     res: ExpressResponse,
     error: unknown,
     scope: "owner" | "agent"
   ) => {
     if (error instanceof PayloadTooLargeError) {
+      // Do not keep reading an oversized body: close the connection once the
+      // 413 response is flushed.
+      res.setHeader("Connection", "close");
+      res.once("finish", () => {
+        try {
+          req.destroy();
+        } catch {
+          // ignore destroy failure
+        }
+      });
       return res.status(413).json({
         error: "حجم الملف كبير جداً. الحد الأقصى 16MB.",
       });
@@ -198,7 +209,7 @@ async function startServer() {
         storageKey: result.storageKey,
       });
     } catch (error) {
-      return handleWhatsAppUploadError(res, error, "owner");
+      return handleWhatsAppUploadError(req, res, error, "owner");
     }
   });
 
@@ -247,12 +258,12 @@ async function startServer() {
     } catch (error) {
       const message = error instanceof Error ? error.message : String(error);
       if (error instanceof PayloadTooLargeError || error instanceof WhatsAppUploadError) {
-        return handleWhatsAppUploadError(res, error, "agent");
+        return handleWhatsAppUploadError(req, res, error, "agent");
       }
       if (/صلاحية|الطلب غير موجود|جلسة/.test(message)) {
         return res.status(401).json({ error: "الطلب غير موجود أو لا تملك صلاحية الوصول إليه." });
       }
-      return handleWhatsAppUploadError(res, error, "agent");
+      return handleWhatsAppUploadError(req, res, error, "agent");
     }
   });
 

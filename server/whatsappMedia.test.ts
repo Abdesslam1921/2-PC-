@@ -179,10 +179,12 @@ describe("parseFormData — streaming byte cap", () => {
     const req = new EventEmitter() as EventEmitter & {
       headers: Record<string, string>;
       resume: () => void;
+      pause: () => void;
       destroy: () => void;
     };
     req.headers = { "content-type": contentType };
     req.resume = vi.fn();
+    req.pause = vi.fn();
     req.destroy = vi.fn();
     return req;
   }
@@ -197,7 +199,8 @@ describe("parseFormData — streaming byte cap", () => {
     // waiting for the stream to end.
     for (let i = 0; i < 4; i += 1) req.emit("data", chunk);
     await expect(promise).rejects.toBeInstanceOf(PayloadTooLargeError);
-    expect(req.resume).toHaveBeenCalled();
+    expect(req.pause).toHaveBeenCalled();
+    expect(req.resume).not.toHaveBeenCalled();
     // Further chunks after rejection must not be buffered/processed.
     expect(() => req.emit("data", chunk)).not.toThrow();
   });

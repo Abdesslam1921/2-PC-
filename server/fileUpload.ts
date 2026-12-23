@@ -61,11 +61,13 @@ function collectBody(
       if (settled) return;
       settled = true;
       cleanup();
-      // Drain the rest without buffering it so a 413 response can be written.
+      // Stop reading immediately instead of draining/ignoring the rest. The
+      // route answers 413 with `Connection: close` and destroys the request
+      // after the response is flushed.
       try {
-        request.resume?.();
+        request.pause?.();
       } catch {
-        // ignore drain failure
+        // ignore pause failure
       }
       reject(error);
     };
