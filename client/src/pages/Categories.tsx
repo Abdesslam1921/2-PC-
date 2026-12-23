@@ -26,6 +26,10 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
 import { trpc } from "@/lib/trpc";
+import {
+  prepareImageForUpload,
+  uploadResultMessage,
+} from "@/lib/imageUpload";
 
 type Draft = {
   id?: number;
@@ -175,14 +179,15 @@ export default function Categories() {
   const pickImage = async (file: File) => {
     setUploading(true);
     try {
-      const dataUrl = await new Promise<string>((resolve, reject) => {
-        const reader = new FileReader();
-        reader.onload = () => resolve(String(reader.result));
-        reader.onerror = reject;
-        reader.readAsDataURL(file);
+      const prepared = await prepareImageForUpload(file);
+      const out = await uploadAsset.mutateAsync({
+        fileName: prepared.fileName,
+        dataUrl: prepared.dataUrl,
       });
-      const out = await uploadAsset.mutateAsync({ fileName: file.name, dataUrl });
       setDraft(current => (current ? { ...current, imageUrl: out.url } : current));
+      toast.success(
+        uploadResultMessage(prepared.originalBytes, out.optimizedBytes)
+      );
     } catch (error) {
       toast.error(error instanceof Error ? error.message : "تعذّر رفع الصورة.");
     } finally {

@@ -10,6 +10,10 @@ import {
 } from "@/lib/productDraft";
 import { trpc } from "@/lib/trpc";
 import {
+  prepareImageForUpload,
+  uploadResultMessage,
+} from "@/lib/imageUpload";
+import {
   Archive,
   FileArchive,
   Box,
@@ -389,7 +393,7 @@ export default function ProductCreate() {
       toast.error("أضف عنوان المنتج أولاً قبل الحفظ.");
       return;
     }
-    const readImage = (file: File) =>
+    const readFileDataUrl = (file: File) =>
       new Promise<string>((resolve, reject) => {
         const reader = new FileReader();
         reader.onload = () =>
@@ -400,23 +404,34 @@ export default function ProductCreate() {
         reader.readAsDataURL(file);
       });
     try {
-      const uploadedMedia = await Promise.all(
-        media.map(async item => ({
-          id: item.id,
-          fileName: item.name,
-          dataUrl: await readImage(item.file),
-        }))
+      const preparedMedia = await Promise.all(
+        media.map(async item => {
+          const prepared = await prepareImageForUpload(item.file);
+          return {
+            id: item.id,
+            fileName: prepared.fileName,
+            dataUrl: prepared.dataUrl,
+            originalBytes: prepared.originalBytes,
+          };
+        })
+      );
+      const originalImageBytes = preparedMedia.reduce(
+        (sum, item) => sum + item.originalBytes,
+        0
+      );
+      const uploadedMedia = preparedMedia.map(
+        ({ originalBytes: _originalBytes, ...item }) => item
       );
       const uploadedDigitalFile =
         productKind === "digital" && digitalFile
           ? {
               fileName: digitalFile.name,
-              dataUrl: await readImage(digitalFile.file),
+              dataUrl: await readFileDataUrl(digitalFile.file),
               mimeType: digitalFile.file.type,
               size: digitalFile.file.size,
             }
           : undefined;
-      await createProduct.mutateAsync({
+      const saved = await createProduct.mutateAsync({
         title: title.trim(),
         description: description.trim(),
         productType: productKind === "digital" ? "منتج رقمي" : "",
@@ -515,6 +530,14 @@ export default function ProductCreate() {
             ? Number(upsellDiscountPercent)
             : null,
       });
+      const upload = (
+        saved as { imageUpload?: { images: number; optimizedBytes: number } }
+      ).imageUpload;
+      if (preparedMedia.length > 0 && upload) {
+        toast.success(
+          uploadResultMessage(originalImageBytes, upload.optimizedBytes)
+        );
+      }
     } catch (error) {
       if (error instanceof Error && !error.message.includes("TRPCClientError"))
         toast.error(error.message);

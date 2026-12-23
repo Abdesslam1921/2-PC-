@@ -43,6 +43,10 @@ import {
   SheetTrigger,
 } from "@/components/ui/sheet";
 import { trpc } from "@/lib/trpc";
+import {
+  prepareImageForUpload,
+  uploadResultMessage,
+} from "@/lib/imageUpload";
 import { ModernStorefront } from "@/storefront/ModernStorefront";
 import { MinimalStorefront } from "@/storefront/MinimalStorefront";
 import { BoldStorefront } from "@/storefront/BoldStorefront";
@@ -573,22 +577,11 @@ export default function BuilderPage() {
                           const file = event.target.files?.[0];
                           event.target.value = "";
                           if (!file) return;
-                          if (file.size > 5 * 1024 * 1024) {
-                            toast.error("حجم الصورة يتجاوز 5MB.");
-                            return;
-                          }
-                          const dataUrl = await new Promise<string>(
-                            (resolve, reject) => {
-                              const reader = new FileReader();
-                              reader.onload = () => resolve(String(reader.result));
-                              reader.onerror = reject;
-                              reader.readAsDataURL(file);
-                            }
-                          );
                           try {
+                            const prepared = await prepareImageForUpload(file);
                             const out = await uploadAsset.mutateAsync({
-                              fileName: file.name,
-                              dataUrl,
+                              fileName: prepared.fileName,
+                              dataUrl: prepared.dataUrl,
                             });
                             patchSection(selected.id, {
                               settings: {
@@ -596,7 +589,12 @@ export default function BuilderPage() {
                                 [field.key]: out.url,
                               },
                             });
-                            toast.success("تم رفع الصورة.");
+                            toast.success(
+                              uploadResultMessage(
+                                prepared.originalBytes,
+                                out.optimizedBytes
+                              )
+                            );
                           } catch (error) {
                             toast.error(
                               error instanceof Error

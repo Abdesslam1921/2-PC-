@@ -3,6 +3,10 @@ import { toast } from "sonner";
 import { RotateCcw, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { trpc } from "@/lib/trpc";
+import {
+  prepareImageForUpload,
+  uploadResultMessage,
+} from "@/lib/imageUpload";
 import { ColorField } from "@/storefront/editor/ColorField";
 import {
   COMMON_STYLE_FIELDS,
@@ -27,18 +31,15 @@ const newItemId = (prefix: string) => `${prefix}-${Date.now().toString(36)}`;
 function useImageUpload() {
   const uploadAsset = trpc.storefront.uploadAsset.useMutation();
   return async (file: File): Promise<string | null> => {
-    if (file.size > 5 * 1024 * 1024) {
-      toast.error("حجم الصورة يتجاوز 5MB.");
-      return null;
-    }
-    const dataUrl = await new Promise<string>((resolve, reject) => {
-      const reader = new FileReader();
-      reader.onload = () => resolve(String(reader.result));
-      reader.onerror = reject;
-      reader.readAsDataURL(file);
-    });
     try {
-      const out = await uploadAsset.mutateAsync({ fileName: file.name, dataUrl });
+      const prepared = await prepareImageForUpload(file);
+      const out = await uploadAsset.mutateAsync({
+        fileName: prepared.fileName,
+        dataUrl: prepared.dataUrl,
+      });
+      toast.success(
+        uploadResultMessage(prepared.originalBytes, out.optimizedBytes)
+      );
       return out.url;
     } catch (error) {
       toast.error(error instanceof Error ? error.message : "تعذّر رفع الصورة.");
