@@ -175,5 +175,7 @@ export function buildStorefrontThemeCss(tokens: Record<string, string>): string 
     declarations.push(`${key}:${value}`);
   }
   if (!declarations.length) return "";
-  return `[data-sf-root]{${declarations.join(";")}}`;
+  // Double the attribute selector so server-injected tokens always win over
+  // the base `[data-sf-root]` token bridge, regardless of stylesheet order.
+  return `[data-sf-root][data-sf-root]{${declarations.join(";")}}`;
 }

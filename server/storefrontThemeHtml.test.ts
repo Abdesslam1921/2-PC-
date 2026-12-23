@@ -30,7 +30,7 @@ describe("storefront <head> theme injection", () => {
     );
     expect(out).toContain('<meta name="sf-theme-active" content="1" data-sf-version="3">');
     expect(out).toContain('<style id="sf-theme-tokens" data-sf-version="3">');
-    expect(out).toContain("[data-sf-root]{");
+    expect(out).toContain("[data-sf-root][data-sf-root]{");
     expect(out).toContain("--sf-color-primary:#0F766E");
     expect(out).toContain("--sf-font-heading:");
     expect(out).toContain("Rubik");
