@@ -35,6 +35,7 @@ import fs from "node:fs";
 import path from "node:path";
 import {
   createStorefrontVersion,
+  ensureDefaultStorefront,
   saveStorefrontDraft,
   type StorefrontDb,
 } from "../server/storefrontDb";
@@ -356,6 +357,100 @@ try {
     "the committed publish probe is visible",
     !!versionRow[0]?.id,
     versionRow[0]?.id ? `id=${versionRow[0].id}` : ""
+  );
+
+  // (d) 10 concurrent ensureDefaultStorefront calls on the SAME probe store
+  // when it has no published version and no draft: exactly one version + one
+  // draft, no errors, and a later call writes nothing.
+  await connA.query("DELETE FROM storefront_versions WHERE storeId = ?", [
+    probeStoreId,
+  ]);
+  await connA.query("DELETE FROM storefront_drafts WHERE storeId = ?", [
+    probeStoreId,
+  ]);
+  await connA.query("DELETE FROM storefront_audit_logs WHERE storeId = ?", [
+    probeStoreId,
+  ]);
+
+  const ensureSettled = await Promise.allSettled(
+    Array.from({ length: 10 }, () =>
+      ensureDefaultStorefront(probeStoreId!, {
+        source: "self_heal",
+        actorId: probeOwnerId,
+      })
+    )
+  );
+  const ensureErrors = ensureSettled.filter(
+    (result): result is PromiseRejectedResult => result.status === "rejected"
+  );
+  const ensureResults = ensureSettled
+    .filter(
+      (result): result is PromiseFulfilledResult<
+        Awaited<ReturnType<typeof ensureDefaultStorefront>>
+      > => result.status === "fulfilled"
+    )
+    .map(result => result.value);
+
+  const readProbeStorefrontCounts = async () => {
+    const [versions]: any = await connA.query(
+      "SELECT COUNT(*) AS n, MIN(versionNumber) AS v FROM storefront_versions WHERE storeId = ?",
+      [probeStoreId]
+    );
+    const [drafts]: any = await connA.query(
+      "SELECT COUNT(*) AS n FROM storefront_drafts WHERE storeId = ?",
+      [probeStoreId]
+    );
+    const [audits]: any = await connA.query(
+      "SELECT COUNT(*) AS n FROM storefront_audit_logs WHERE storeId = ?",
+      [probeStoreId]
+    );
+    return {
+      versions: Number(versions[0].n),
+      versionNumber: Number(versions[0].v ?? 0),
+      drafts: Number(drafts[0].n),
+      audits: Number(audits[0].n),
+    };
+  };
+
+  const afterConcurrent = await readProbeStorefrontCounts();
+  check(
+    "10 concurrent ensureDefaultStorefront calls complete without errors",
+    ensureErrors.length === 0 && ensureResults.length === 10,
+    ensureErrors
+      .map(result =>
+        result.reason instanceof Error
+          ? result.reason.message
+          : String(result.reason)
+      )
+      .join(" | ")
+  );
+  check(
+    "10 concurrent ensureDefaultStorefront calls create exactly one version v1 + one draft + one audit",
+    afterConcurrent.versions === 1 &&
+      afterConcurrent.versionNumber === 1 &&
+      afterConcurrent.drafts === 1 &&
+      afterConcurrent.audits === 1,
+    JSON.stringify(afterConcurrent)
+  );
+  check(
+    "10 concurrent ensureDefaultStorefront calls report created=true exactly once",
+    ensureResults.filter(result => result.created).length === 1 &&
+      ensureResults.filter(result => result.draftCreated).length === 1 &&
+      ensureResults.every(result => result.versionNumber === 1),
+    `created=${ensureResults.filter(result => result.created).length} draftCreated=${ensureResults.filter(result => result.draftCreated).length}`
+  );
+
+  const followUpEnsure = await ensureDefaultStorefront(probeStoreId!, {
+    source: "self_heal",
+    actorId: probeOwnerId,
+  });
+  const afterFollowUp = await readProbeStorefrontCounts();
+  check(
+    "a later ensureDefaultStorefront call writes nothing",
+    followUpEnsure.created === false &&
+      followUpEnsure.versionNumber === 1 &&
+      JSON.stringify(afterFollowUp) === JSON.stringify(afterConcurrent),
+    JSON.stringify(afterFollowUp)
   );
 } catch (error) {
   check(

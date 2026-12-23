@@ -151,6 +151,103 @@ const baseState = (): FakeState => ({
   insertCount: 0,
 });
 
+const duplicateKeyError = () =>
+  Object.assign(new Error("Duplicate entry"), {
+    code: "ER_DUP_ENTRY",
+    errno: 1062,
+  });
+
+/**
+ * Async shared-state executor that enforces the real unique constraints
+ * (draft storeId, version storeId+versionNumber) and yields between queries so
+ * concurrent ensureDefaultStorefront calls actually interleave.
+ */
+function makeConcurrentEnsureDb(state: FakeState) {
+  const writes = {
+    insertCalls: 0,
+    draftInserts: 0,
+    versionInserts: 0,
+    auditInserts: 0,
+  };
+  const yieldToPeers = () => new Promise<void>(resolve => setTimeout(resolve, 0));
+
+  const rowsFor = (table: unknown): Record<string, unknown>[] => {
+    if (table === stores) {
+      return [{ id: state.store.id, ownerId: state.store.ownerId }];
+    }
+    if (table === storefrontVersions) {
+      const sorted = [...state.versions].sort(
+        (a, b) => b.versionNumber - a.versionNumber
+      );
+      return sorted.length ? [{ versionNumber: sorted[0].versionNumber }] : [];
+    }
+    if (table === storefrontDrafts) {
+      return state.drafts.length ? [{ ...state.drafts[0] }] : [];
+    }
+    return [];
+  };
+
+  const db = {
+    select: () => ({
+      from: (table: unknown) => ({
+        where: () => ({
+          limit: async () => {
+            await yieldToPeers();
+            return rowsFor(table);
+          },
+          orderBy: () => ({
+            limit: async () => {
+              await yieldToPeers();
+              return rowsFor(table);
+            },
+          }),
+        }),
+      }),
+    }),
+    insert: (table: unknown) => ({
+      values: async (values: Record<string, unknown>) => {
+        writes.insertCalls += 1;
+        await yieldToPeers();
+        if (table === storefrontDrafts) {
+          if (state.drafts.length) throw duplicateKeyError();
+          writes.draftInserts += 1;
+          state.drafts.push({
+            concurrencyVersion: Number(values.concurrencyVersion),
+            configJson: String(values.configJson),
+          });
+        } else if (table === storefrontVersions) {
+          if (
+            state.versions.some(
+              version => version.versionNumber === Number(values.versionNumber)
+            )
+          ) {
+            throw duplicateKeyError();
+          }
+          writes.versionInserts += 1;
+          state.versions.push({
+            versionNumber: Number(values.versionNumber),
+            snapshotJson: String(values.snapshotJson),
+            note: (values.note as string | null) ?? null,
+            sourceDraftVersion:
+              (values.sourceDraftVersion as number | null) ?? null,
+            publishedBy: Number(values.publishedBy),
+          });
+        } else if (table === storefrontAuditLogs) {
+          writes.auditInserts += 1;
+          state.audits.push({
+            action: String(values.action),
+            metadataJson: (values.metadataJson as string | null) ?? null,
+            actorId: Number(values.actorId),
+            toVersion: (values.toVersion as number | null) ?? null,
+          });
+        }
+        return [{ insertId: 1 }];
+      },
+    }),
+  };
+  return { db: db as unknown as StorefrontDb, writes };
+}
+
 describe("ensureDefaultStorefront (idempotent bootstrap / self-heal)", () => {
   it("seeds draft v1 + published Modern v1 + one publish audit row", async () => {
     const state = baseState();
@@ -225,5 +322,54 @@ describe("ensureDefaultStorefront (idempotent bootstrap / self-heal)", () => {
     expect(result.created).toBe(false);
     expect(result.versionNumber).toBe(41);
     expect(state.insertCount).toBe(0);
+  });
+
+  it("10 concurrent calls on a store without a version produce one version + one draft with no errors, and a later call writes nothing", async () => {
+    const state = baseState();
+    const { db, writes } = makeConcurrentEnsureDb(state);
+
+    const settled = await Promise.allSettled(
+      Array.from({ length: 10 }, () =>
+        ensureDefaultStorefront(7, {
+          executor: db,
+          source: "self_heal",
+          actorId: 5,
+        })
+      )
+    );
+
+    expect(settled.every(result => result.status === "fulfilled")).toBe(true);
+    const results = settled
+      .filter(
+        (result): result is PromiseFulfilledResult<
+          Awaited<ReturnType<typeof ensureDefaultStorefront>>
+        > => result.status === "fulfilled"
+      )
+      .map(result => result.value);
+
+    expect(results).toHaveLength(10);
+    expect(results.filter(result => result.created)).toHaveLength(1);
+    expect(results.filter(result => result.draftCreated)).toHaveLength(1);
+    expect(results.every(result => result.versionNumber === 1)).toBe(true);
+    expect(state.versions).toHaveLength(1);
+    expect(state.drafts).toHaveLength(1);
+    expect(state.audits).toHaveLength(1);
+    expect(writes).toMatchObject({
+      draftInserts: 1,
+      versionInserts: 1,
+      auditInserts: 1,
+    });
+
+    const insertCallsBefore = writes.insertCalls;
+    const followUp = await ensureDefaultStorefront(7, {
+      executor: db,
+      source: "self_heal",
+    });
+    expect(followUp.created).toBe(false);
+    expect(followUp.versionNumber).toBe(1);
+    expect(writes.insertCalls).toBe(insertCallsBefore);
+    expect(state.versions).toHaveLength(1);
+    expect(state.drafts).toHaveLength(1);
+    expect(state.audits).toHaveLength(1);
   });
 });
