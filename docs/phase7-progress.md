@@ -8,7 +8,7 @@
 |---|---|---|
 | 7.1 | فصل المفاتيح (`JWT_SECRET` للجلسات · `SECRETS_ENCRYPTION_KEY` للتشفير · `MEDIA_SIGNING_KEY` لتوقيع `/api/media`) + نسخ v1/v2 + سكربت إعادة تشفير + حارس إنتاج | **مكتمل** |
 | 7.2 | ثيم الصفحات الداخلية (منتج/باقة/فئة/سلة/دفع/شكر) | 7.2أ + 7.2ب + 7.2ج + 7.2د مكتمل — بانتظار الموافقة |
-| 7.3 | خط أنابيب الصور (ضغط + WebP/AVIF + أحجام + `srcset/sizes`) | لم يبدأ |
+| 7.3 | خط أنابيب الصور (ضغط + WebP/AVIF + أحجام + `srcset/sizes`) | الدفعة 0 + 1 مكتملة — بانتظار الموافقة (2 و3 لاحقاً) |
 | 7.4 | outbox إجراءات Call Center + إشعارات المعيَّن فقط | لم يبدأ |
 | 7.5 | الجداول المتبقية (المنتجات ← ProShip ← بقية اللوحة) عبر `ResponsiveView` | لم يبدأ |
 | 7.6 | بنود صغيرة (تباين، أهداف لمس، `trust proxy`، إلخ) | لم يبدأ — يشمل بنداً مؤجلاً بموافقة (`stores.templateId` + `stores.aiStyleConfig`) |
@@ -196,8 +196,88 @@
 - اختبار Vitest في `server/storeCreation.test.ts`: 10 استدعاءات متزامنة على متجر بلا إصدار تنتج إصداراً واحداً v1 + مسودة واحدة + سجل تدقيق واحد بلا أخطاء، ونداء لاحق لا ينفذ أي كتابة.
 - تحقق حي في `scripts/storefront-concurrency-check.ts`: 10 استدعاءات متزامنة حقيقية على متجر probe بلا إصدار → `versions=1, versionNumber=1, drafts=1, audits=1` وcreated=true مرة واحدة، ثم نداء لاحق بلا كتابة (**17/17 PASS**).
 
+## سجل 7.3 — خط أنابيب الصور (الدفعة 0 + 1 مكتملة، بانتظار الموافقة على 2 و3)
+
+### قرارات المالك المعتمدة
+- `sharp` موافق (مع `limitInputPixels` وقفل يشمل Windows وlinux-x64).
+- SVG مرفوض نهائياً، وGIF مرفوض برسالة عربية ودية.
+- لا تُحفظ الصورة الأصلية أبداً؛ تُحفظ نسخة معقمة بلا metadata (حد أقصى 2400px) + أحجامها.
+- الشعار/favicon خارج النطاق الآن (ميزة لاحقة، بلا schema جديد).
+- نسخة OG خاصة: 1200px JPEG ≤300KB.
+- مسار الصور المولدة: `generated/<storeId>/...`.
+
+### الدفعة 0 — tag + التبعية (commit `f84f194`)
+- tag `pre-7.3` على `3ccad67`.
+- `sharp@^0.35.6` أُضيف إلى `package.json`؛ `pnpm-lock.yaml` يضم `@img/sharp-win32-x64@0.35.6` و`@img/sharp-linux-x64@0.35.6` (مع libvips) للتحقق من Windows والإنتاج Linux.
+- لا migration ولا تعديل schema.
+
+### الدفعة 1 — المعالجة + StorageProvider + الرفع + ضغط المتصفح
+**1) طبقة تخزين قابلة للتبديل (commit `53774e1`)**
+- `server/storageProvider.ts`: واجهة `StorageProvider` (`put(key, data, contentType)`) مع مزود محلي (`file_storage`) ومزود Forge (presign PUT) للحفاظ على السلوك الحالي؛ لا اقتران جديد بـForge في المسارات الجديدة.
+- `server/storage.ts`: `storagePut` القديم بقي بنفس اللاحقة العشوائية والروابط؛ أُضيف `storagePutExact` لكتابة مفتاح محدد بلا لاحقة (تحتاجه الأحجام القطعية). `/manus-storage` لم يُلمس ويستمر بخدمة الروابط القديمة.
+
+**2) نواة معالجة الصور (commit `1bbb380`)**
+- `shared/media/imageVariants.ts`: عقد مشترك `STANDARD_IMAGE_WIDTHS = [320,640,960,1600]`، `MAX_IMAGE_EDGE = 2400`، `OG_IMAGE_WIDTH = 1200`، `planImageWidths(W)` = كل الأحجام القياسية < W + W نفسها، ومولّدات أسماء `-w<W>.webp` / `-og-1200.jpg`.
+- `server/media/imageProcess.ts`: كشف حقيقي بـmagic bytes (jpeg/png/webp/avif فقط)، رفض GIF/SVG يجي رسائل عربية، حد إدخال 10MB، حد 50MP و12000px بُعد (`limitInputPixels` + فحص IHDR لـPNG قبل libvips)، `failOn: "error"` للتالف؛ `.rotate()` ثم إخراج WebP بلا metadata (حذف EXIF/GPS/XMP/ICC)، master بحد 2400px، WebP q82، وOG بـ1200px JPEG مع حلقة جودة/تصغير حتى ≤300KB.
+- `server/media/imageStore.ts`: يشتغل عبر semaphores (حد تزامن 2)، يكتب فقط الأحجام + OG بمفاتيح قطعية تحت `<prefix>/<ts>-<name>-<hash8>-<rand>/...` ولا يكتب الأصل أبداً؛ يرجع master URL وبيانات الأحجام/OG والأحجام الحقيقية للرسالة.
+
+**3) ربط الرفع بالمعالجة (commit `b8c57e9`)**
+- `products.create`: الصور تمر بالمعالجة (prefix `products/<userId>`)، `storagePut` لم يعد مستعملاً إلا للملف الرقمي؛ `imageUpload: { images, originalBytes, optimizedBytes }` يرجع للواجهة.
+- `storefront.uploadAsset`: يخدم الكاتيغوري/العروض/أقسام القالب (prefix `storefront/<storeId>`) ويرجع `url/width/height/sizes/ogUrl/originalBytes/optimizedBytes`.
+- `imageGeneration.ts`: `storeId` مطلوب، و`generated/<storeId>/...` عبر نفس المعالج؛ `landingGeneration` يمرر `storeId` ويستعمل MIME المرجع حسب الامتداد.
+- `products.test.ts` حُدّث لفيلم PNG حقيقي صغير ولمفاتيح `-w8.webp` / `-og-1200.jpg` و`storagePutExact`.
+
+**4) ضغط المتصفح + رسالة التاجر (commit `8e3e9a4`)**
+- `client/src/lib/imageUpload.ts`: `prepareImageForUpload` يصغّر داخل 2400px (بلا تكبير) ويحوّل WebP بجودة 0.85→0.55 (مع JPEG fallback) حتى ≤3.5MB، ويرفض GIF/SVG/غير المدعوم و>40MB برسائل عربية، مع بقاء كل تحققات الخادم.
+- استُعمل فـ`ProductCreate` (صور المنتج فقط؛ الملف الرقمي كما هو)، `Categories`، `Offers`، `BuilderPage`، `SectionSettingsDialog`.
+- رسالة نجاح بعد الرفع: «تم ضغط الصورة: من X إلى Y» (المنتج يجمع الأصل المحلي مع `optimizedBytes` من الخادم).
+
+**الاختبارات**
+- `server/media/imageProcess.test.ts` (12): magic bytes، رفض SVG فيه script، GIF، تالف، bomb أبعاد PNG، حد الحجم، تدوير orientation، قاعدة الأحجام، حد 2400، OG ≤300KB، حذف EXIF/GPS ومقارنة التوقيعات، polyglot.
+- `server/media/imageStore.test.ts` (2): كتابة الأحجام/OG فقط تحت prefix بلا أصل، وعدم كتابة شيء عند الرفض.
+- `server/storageProvider.test.ts` (3): كتابة مفتاح قطعي، لاحقة legacy، رفض الخروج من الجذر.
+- `client/src/lib/imageUpload.test.ts` (3): formatBytes/الرسالة، fitDimensions، رفض GIF/SVG/غير المدعوم/>40MB.
+
+**نتائج التحقق**
+- `pnpm check`: 0 أخطاء.
+- `pnpm test`: **112 ملف ناجح · 4 متخطى؛ 768 اختبار ناجح · 5 متخطى · 0 فاشل**.
+- لم يُلمس `store-1`؛ لا migration ولا تغيير في بنية DB.
+
+**متبقٍ / مؤجل للموافقة**
+- الدفعة 2: `ResponsiveImage` + `srcset/sizes` + ربط OG في `seo.ts` + كاش immutable + LCP. الأحجام الجديدة مخزنة وجاهزة، لكن العرض الحالي ما زال يطلب الmaster فقط.
+- الدفعة 3: سكربت backfill للصور القديمة + قياس Lighthouse قبل/بعد.
+- الصور القديمة لم تتغير (لا أحجام ولا `srcset`)، والـbackfill هو من يولّد أحجامها.
+- OG مخزن لكل صورة جديدة لكنه غير موصول بعد بـ`seo.ts` (دفعة 2).
+- الصورة المولدة بالذكاء الاصطناعي أصبحت WebP master؛ استدعاء Forge للمرجع يستعمل MIME حسب الامتداد.
+
+### مقارنة الصور القديمة (قرار الدفعة 3) — التوصية: (ب) manifest جانبي
+
+| المعيار | (أ) توليد كسول عند أول طلب | (ب) manifest جانبي |
+|---|---|---|
+| CPU | يتحمل المعالجة عند الطلب (أول طلب بطيء) | صفر CPU وقت الطلب؛ التكلفة فـbackfill فقط |
+| القفل والتزامن | يحتاج قفل لكل مفتاح + حد تزامن؛ تعدد النسخ يحتاج تنسيقاً | لا حاجة؛ مولد مسبقاً |
+| S3/R2 + CDN لاحقاً | يحتاج أصل/سيرفر يولّد عند الـmiss ولا يعمل مع CDN ساكن بحت | متوافق مع CDN/تخزين ساكن؛ الملفات والأحجام جاهزة |
+| ضمان عدم 404 | أي طلب لمفتاح مشتق يشتغل لكن قد يفشل/يتكرر تحت الضغط | لا نُصدر `srcset` إلا للأصول المسجلة في manifest، فكل رابط مُصدر له ملف |
+| الأمان | يعالج أصولاً قديمة (قد تحمل EXIF) عند الطلب من الجمهور | المعالجة تسبق النشر؛ لا مسار عام يشغّل libvips |
+| العرض | يحتاج عرض الأحجام من قاعدة/كاش | manifest يعطي العرض/الأحجام و`width/height` |
+
+**التوصية:** اختيار (ب) manifest جانبي في التخزين (JSON صغير بجوار الأصل/المفتاح) + اعتماد الاسم القطعي؛ مع عدم إصدار `srcset` لأصل قديم بلا manifest. السبب: بلا CPU عند الطلب، بلا قفل موزع، متوافق مع CDN/S3/R2، ويضمن عملياً «لا 404 للروابط المشتقة». المقايضة: الصور القديمة تبقى بلا أحجام حتى `--apply` للـbackfill (مع dry-run يطبع الوفر).
+
 ## سجل 7.6 — بنود صغيرة (لم يبدأ)
 
 ### بيانات ميتة في `stores` (مؤجلة بموافقة)
 - بعد تقاعد Legacy في 7.2د، أصبح العمودان `templateId` و`aiStyleConfig` في جدول `stores` بيانات ميتة لا يستعملهما عرض المتجر أو محرر القالب.
 - يُخططان للحذف لاحقاً عبر migration منفصلة وبموافقة صريحة من المالك؛ لا يُحذفان الآن ولا تُنفَّذ أي migration في هذا البند حالياً.
+
+### بند أمني عالي الأولوية — رفوعات واتساب و`/manus-storage` (تدقيق قراءة فقط من 7.3، بلا إصلاح)
+- **`/api/upload-whatsapp-media` (`server/_core/index.ts:110`)**: يتحقق من Bearer session ثم المستخدم ثم المتجر النشط، لكنه لا يتحقق أن `orderId` (من الحقول) يخص المستخدم/المتجر قبل التخزين تحت `whatsapp-media/<storeId>/order-<orderId>/...`؛ لا حد لحجم الطلب ولا للـfile.
+- **`/api/upload-whatsapp-media-agent` (`server/_core/index.ts:161`)**: المصادقة عبر `resolveCallCenterOrderForMedia` (`server/callCenterDb.ts:1270`: صلاحية fullAccess + الطلب ضمن متجر الوكيل)، لكن نفس غياب حد الحجم/النوع.
+- **`parseFormData` (`server/fileUpload.ts:112`)**: يجمع الطلب كاملاً فـالذاكرة (`collectBody` بلا حد) ثم يقسّم؛ **بلا magic bytes ولا whitelist نوع/امتداد** (يعتمد mimetype المعلن وامتداد الاسم كما هو في `uploadFileToStorage` :142). يمكن رفع `.html`/`.svg`/`.js` وتخزينها.
+- **`/manus-storage` (`server/_core/storageProxy.ts:11`)**: يخدم الملفات المحلية بـ`res.sendFile` (`:32-33`) الذي يشتق Content-Type من الامتداد، أو يحول 307 لـForge. لا `X-Content-Type-Options: nosniff`، ولا `Content-Disposition: attachment`، ولا CSP sandbox. فحص فعلي على ملفات probe محلية:
+  - `audit-probe.html` → 200 · `Content-Type: text/html; charset=UTF-8` · لا nosniff · لا disposition · `Cache-Control: public, max-age=0`.
+  - `audit-probe.svg` → 200 · `image/svg+xml` · نفس الغياب.
+  - `audit-probe.pdf` → 200 · `application/pdf` · نفس الغياب.
+  - `audit-probe.txt` → 200 · `text/plain; charset=UTF-8` · نفس الغياب.
+  - (والمفاتيح المحمية `digital-products/*` تبقى 404 كما هي.)
+- **الخطر:** XSS مخزن على نفس الأصل عبر رفع HTML/SVG من مسار واتساب (بلا تحقق نوع) ثم فتحه من `/manus-storage` بلا `nosniff`/CSP/attachment؛ بالإضافة إلى DoS ذاكرة من طلب رفع بلا حد، وربما ربط ملف بطلب غير مملوك.
+- **إصلاحات مقترحة (لم تُنفَّذ — للجدولة العالية فـ7.6):** حد حجم صارم أثناء البث فـparser، تحقق ملكية `orderId`، magic bytes + allowlist لأنواع واتساب، وترويسات `nosniff` + `Content-Disposition: attachment`/sandbox/non-public origin للملفات غير الصور (أو تحويل صور الشات لخط الأنابيب).
