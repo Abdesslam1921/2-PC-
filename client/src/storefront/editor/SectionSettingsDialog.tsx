@@ -71,7 +71,7 @@ function FieldControl({
   effectiveLabel?: string;
 }) {
   const inputClass = compact
-    ? "h-9 w-full rounded-lg border border-[#e7e9e8] px-2 text-[12.5px] outline-none focus:border-[#0F766E]"
+    ? "h-11 w-full rounded-lg border border-[#e7e9e8] px-2 text-[12.5px] outline-none focus:border-[#0F766E]"
     : "w-full rounded-[10px] border border-[#e7e9e8] p-2.5 text-[13px] outline-none focus:border-[#0F766E]";
   const hasEffective =
     effective !== undefined && effective !== null && String(effective) !== "";
@@ -98,7 +98,7 @@ function FieldControl({
           className="size-14 shrink-0 rounded-lg border border-[#e7e9e8] bg-[#f3f7f6] bg-cover bg-center"
           style={url ? { backgroundImage: `url(${url})` } : undefined}
         />
-        <label className="cursor-pointer rounded-lg border border-[#e7e9e8] px-3 py-2 text-xs font-bold hover:border-[#0F766E]">
+        <label className="inline-flex min-h-11 cursor-pointer items-center rounded-lg border border-[#e7e9e8] px-3 py-2 text-xs font-bold hover:border-[#0F766E]">
           تغيير الصورة
           <input
             type="file"
@@ -166,13 +166,13 @@ function FieldControl({
             type="button"
             onClick={onClear}
             title="رجوع للافتراضي"
-            className="rounded-md px-2 py-1 text-[11px] font-bold text-[#0B5D57] hover:bg-[#f7faf9]"
+            className="inline-flex min-h-11 items-center rounded-md px-2 text-[11px] font-bold text-[#0B5D57] hover:bg-[#f7faf9]"
           >
             افتراضي
           </button>
         ) : null}
         {effectiveText ? (
-          <span className="text-[10.5px] font-bold text-[#9fb0ac]">
+          <span className="text-[10.5px] font-bold text-[#576B66]">
             افتراضي: {effectiveText}
           </span>
         ) : null}
@@ -413,7 +413,7 @@ export function SectionSettingsDialog({
             type="button"
             onClick={resetSection}
             title="إعادة تعيين القسم إلى الافتراضي"
-            className="grid size-8 place-items-center rounded-lg text-[#0F766E] hover:bg-[#f7faf9]"
+            className="grid size-11 place-items-center rounded-lg text-[#0F766E] hover:bg-[#f7faf9]"
           >
             <RotateCcw className="size-4" />
           </button>
@@ -422,7 +422,7 @@ export function SectionSettingsDialog({
             onClick={onClose}
             title="إغلاق"
             aria-label="إغلاق"
-            className="grid size-8 place-items-center rounded-lg border border-[#e7e9e8] hover:bg-[#f7faf9]"
+            className="grid size-11 place-items-center rounded-lg border border-[#e7e9e8] hover:bg-[#f7faf9]"
           >
             <X className="size-4" />
           </button>
@@ -451,7 +451,7 @@ export function SectionSettingsDialog({
                 onClick={() =>
                   setItems([...items, { id: newItemId("item"), name: "عنصر جديد" }])
                 }
-                className="rounded-md px-2 py-1 text-[11px] font-extrabold text-[#0B5D57] hover:bg-[#f7faf9]"
+                className="inline-flex min-h-11 items-center rounded-md px-2 text-[11px] font-extrabold text-[#0B5D57] hover:bg-[#f7faf9]"
               >
                 + إضافة عنصر
               </button>
@@ -543,7 +543,7 @@ export function SectionSettingsDialog({
         <span className="text-[11px] font-bold text-[#576B66]">
           الحفظ تلقائي (مسودة) — «نشر» باش يبان فالمتجر.
         </span>
-        <Button onClick={onClose} className="h-9 rounded-lg px-4 text-xs font-extrabold">
+        <Button onClick={onClose} className="h-11 rounded-lg px-4 text-xs font-extrabold">
           تم
         </Button>
       </div>

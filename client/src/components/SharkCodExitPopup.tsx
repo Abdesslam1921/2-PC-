@@ -240,7 +240,7 @@ export const SharkCodExitPopup = forwardRef<
             >
               <X className="size-4" />
             </button>
-            <div className="mx-auto grid size-14 place-items-center rounded-2xl bg-[var(--sf-color-accent-soft,var(--warm-soft))] text-[var(--sf-color-text,var(--sf-color-primary-ink,var(--sf-color-accent,var(--warm))))]">
+            <div className="mx-auto grid size-14 place-items-center rounded-2xl bg-[var(--sf-color-accent-soft,var(--warm-soft))] text-[var(--sf-color-text,var(--sf-color-primary-ink,var(--sf-color-accent,#B45309)))]">
               <Gift className="size-7" />
             </div>
             <h2 className="mt-5 text-2xl font-black text-[var(--sf-color-text,var(--ink))]">
@@ -249,7 +249,7 @@ export const SharkCodExitPopup = forwardRef<
             <p className="mt-3 text-base font-bold leading-8 text-[var(--sf-color-text-muted,#4A554F)]">
               {settings.descriptionBefore}
             </p>
-            <p className="mt-2 text-5xl font-black tracking-tight text-[var(--sf-color-primary-ink,var(--sf-color-accent,var(--warm)))]">
+            <p className="mt-2 text-5xl font-black tracking-tight text-[var(--sf-color-primary-ink,var(--sf-color-accent,#B45309))]">
               {settings.discountPercent}%
             </p>
             <p className="mt-2 text-sm leading-7 text-[var(--sf-color-text-muted,#66716B)]">
@@ -265,7 +265,7 @@ export const SharkCodExitPopup = forwardRef<
             <button
               type="button"
               onClick={handleReject}
-              className="mt-3 text-xs font-bold text-[var(--sf-color-text-muted,#8A938D)] underline underline-offset-4"
+              className="mt-3 text-xs font-bold text-[var(--sf-color-text-muted,#576B66)] underline underline-offset-4"
             >
               لا، شكرًا
             </button>
@@ -285,7 +285,7 @@ export const SharkCodExitPopup = forwardRef<
             <h2 className="text-center text-xl font-black text-[var(--sf-color-text,var(--ink))]">
               وش خلاك ما تكملش؟
             </h2>
-            <p className="mt-2 text-center text-xs text-[var(--sf-color-text-muted,#8A938D)]">
+            <p className="mt-2 text-center text-xs text-[var(--sf-color-text-muted,#576B66)]">
               اختر السبب الأقرب — هذا يساعدنا في تحسين التجربة للجميع.
             </p>
             <div className="mt-5 space-y-2.5">
@@ -303,7 +303,7 @@ export const SharkCodExitPopup = forwardRef<
                 </button>
               ))}
             </div>
-            <p className="mt-4 text-center text-[11px] leading-6 text-[var(--sf-color-text-muted,#9AA49E)]">
+            <p className="mt-4 text-center text-[11px] leading-6 text-[var(--sf-color-text-muted,#576B66)]">
               🔥 بعدها المنصة تتعلم من آلاف العملاء. بعد شهر، التاجر يكتشف: 42%
               من abandonment سببه delivery price.
             </p>
@@ -314,7 +314,7 @@ export const SharkCodExitPopup = forwardRef<
                 setVisible(false);
                 onInteract?.();
               }}
-              className="mt-3 block w-full text-center text-xs font-bold text-[var(--sf-color-text-muted,#8A938D)] underline underline-offset-4"
+              className="mt-3 block w-full text-center text-xs font-bold text-[var(--sf-color-text-muted,#576B66)] underline underline-offset-4"
             >
               إغلاق
             </button>

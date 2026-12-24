@@ -127,7 +127,7 @@ const money = (price?: string | null) =>
     : "يُؤكد السعر عند الطلب";
 
 const fieldClass =
-  "mt-2 h-12 w-full rounded-2xl border border-[var(--sf-color-border,#E3E1D8)] bg-[var(--sf-color-surface,#FFFFFF)] px-3.5 text-sm font-semibold text-[var(--sf-color-text,#242E29)] outline-none transition duration-200 placeholder:font-medium placeholder:text-[var(--sf-color-text-muted,#A7AFA9)] focus:border-[var(--sf-color-primary,var(--brand))] focus:ring-4 focus:ring-[var(--sf-color-primary,var(--brand))]/10";
+  "mt-2 h-12 w-full rounded-2xl border border-[var(--sf-color-border,#E3E1D8)] bg-[var(--sf-color-surface,#FFFFFF)] px-3.5 text-sm font-semibold text-[var(--sf-color-text,#242E29)] outline-none transition duration-200 placeholder:font-medium placeholder:text-[var(--sf-color-text-muted,#576B66)] focus:border-[var(--sf-color-primary,var(--brand))] focus:ring-4 focus:ring-[var(--sf-color-primary,var(--brand))]/10";
 const labelClass = "text-right text-sm font-extrabold text-[var(--sf-color-text,#2E3833)]";
 
 const humanInvalid =
@@ -772,7 +772,7 @@ export function DirectCodOrderForm({
           </div>
           {upsellLine && (
             <div className="mt-3 flex items-center gap-3 rounded-xl border border-[var(--sf-color-border,#E3EDE7)] bg-[var(--sf-color-accent-soft,var(--warm-soft))] px-3 py-2.5">
-              <div className="grid size-8 shrink-0 place-items-center rounded-lg bg-[var(--sf-color-accent-soft,var(--warm-soft))] text-[var(--sf-color-text,var(--sf-color-primary-ink,var(--sf-color-accent,var(--warm))))]">
+              <div className="grid size-8 shrink-0 place-items-center rounded-lg bg-[var(--sf-color-accent-soft,var(--warm-soft))] text-[var(--sf-color-text,var(--sf-color-primary-ink,var(--sf-color-accent,#B45309)))]">
                 <Gift className="size-4" />
               </div>
               <div className="min-w-0">
@@ -783,7 +783,7 @@ export function DirectCodOrderForm({
                   مُضاف إلى طلبك
                 </p>
               </div>
-              <div className="shrink-0 text-xs font-extrabold text-[var(--sf-color-primary-ink,var(--sf-color-accent,var(--warm)))]">
+              <div className="shrink-0 text-xs font-extrabold text-[var(--sf-color-primary-ink,var(--sf-color-accent,#B45309))]">
                 {upsellLine.priceOverride
                   ? `${new Intl.NumberFormat("ar-DZ", { maximumFractionDigits: 2 }).format(Number(upsellLine.priceOverride))} دج`
                   : "—"}
@@ -890,7 +890,7 @@ export function DirectCodOrderForm({
                 </option>
               ))}
             </select>
-            <ChevronDown className="pointer-events-none absolute bottom-3.5 left-3.5 size-4 text-[var(--sf-color-text-muted,#8A938D)]" />
+            <ChevronDown className="pointer-events-none absolute bottom-3.5 left-3.5 size-4 text-[var(--sf-color-text-muted,#576B66)]" />
             <FieldError id="cod-wilaya-error" message={fieldErrors.wilaya} />
             {form.wilaya &&
               wilayaCountQuery?.data?.count !== undefined &&
@@ -939,7 +939,7 @@ export function DirectCodOrderForm({
                 </option>
               ))}
             </select>
-            <ChevronDown className="pointer-events-none absolute bottom-3.5 left-3.5 size-4 text-[var(--sf-color-text-muted,#8A938D)]" />
+            <ChevronDown className="pointer-events-none absolute bottom-3.5 left-3.5 size-4 text-[var(--sf-color-text-muted,#576B66)]" />
             <FieldError
               id="cod-municipality-error"
               message={fieldErrors.municipality || fieldErrors.address}
@@ -1034,7 +1034,7 @@ export function DirectCodOrderForm({
         {offerTiers && offerTiers.length > 0 && (
           <div className="mt-5 rounded-2xl border border-[var(--sf-color-border,#F0E3CF)] bg-[var(--sf-color-accent-soft,var(--warm-soft))] p-4">
             <div className="flex items-center gap-2">
-              <BadgePercent className="size-5 text-[var(--sf-color-text,var(--sf-color-primary-ink,var(--sf-color-accent,var(--warm))))]" />
+              <BadgePercent className="size-5 text-[var(--sf-color-text,var(--sf-color-primary-ink,var(--sf-color-accent,#B45309)))]" />
               <div>
                 <p className="text-sm font-extrabold text-[var(--sf-color-text,#3A352E)]">
                   وفّر أكثر
@@ -1053,11 +1053,11 @@ export function DirectCodOrderForm({
                     type="button"
                     aria-pressed={active}
                     onClick={() => onSelectOffer?.(active ? undefined : tier.id)}
-                    className={`btn-press flex items-center justify-between gap-3 rounded-2xl border p-3 text-right ${active ? "border-[var(--sf-color-primary,var(--warm))] bg-[var(--sf-color-surface,#FFFFFF)] shadow-warm" : "border-[var(--sf-color-border,#EDE4D4)] bg-[var(--sf-color-surface,#FFFFFF)] hover:border-[var(--sf-color-border,#E3C9A4)]"}`}
+                    className={`btn-press flex items-center justify-between gap-3 rounded-2xl border p-3 text-right ${active ? "border-[var(--sf-color-primary,#B45309)] bg-[var(--sf-color-surface,#FFFFFF)] shadow-warm" : "border-[var(--sf-color-border,#EDE4D4)] bg-[var(--sf-color-surface,#FFFFFF)] hover:border-[var(--sf-color-border,#E3C9A4)]"}`}
                   >
                     <span className="flex min-w-0 items-center gap-2">
                       <span
-                        className={`grid size-5 shrink-0 place-items-center rounded-full border ${active ? "border-[var(--sf-color-primary,var(--warm))] bg-[var(--sf-color-primary,var(--warm))] text-[var(--sf-color-primary-foreground,#FFFFFF)]" : "border-[var(--sf-color-border,#D9CDB8)] bg-[var(--sf-color-surface,#FFFFFF)] text-transparent"}`}
+                        className={`grid size-5 shrink-0 place-items-center rounded-full border ${active ? "border-[var(--sf-color-primary,#B45309)] bg-[var(--sf-color-primary,#B45309)] text-[var(--sf-color-primary-foreground,#FFFFFF)]" : "border-[var(--sf-color-border,#D9CDB8)] bg-[var(--sf-color-surface,#FFFFFF)] text-transparent"}`}
                       >
                         <Check className="size-3" />
                       </span>
@@ -1088,13 +1088,13 @@ export function DirectCodOrderForm({
                             {money(tier.compareAtPrice)}
                           </span>
                         ) : null}
-                        <span className="text-[15px] font-extrabold text-[var(--sf-color-text,var(--sf-color-primary-ink,var(--sf-color-accent,var(--warm))))] [font-family:var(--sf-font-price,var(--font-sans))]">
+                        <span className="text-[15px] font-extrabold text-[var(--sf-color-text,var(--sf-color-primary-ink,var(--sf-color-accent,#B45309)))] [font-family:var(--sf-font-price,var(--font-sans))]">
                           {money(tier.price)}
                         </span>
                       </span>
                       {tier.compareAtPrice != null &&
                       Number(tier.compareAtPrice) > Number(tier.price) ? (
-                        <span className="rounded-full bg-[var(--sf-color-accent-soft,#FDF1E3)] px-2 py-0.5 text-[10px] font-extrabold text-[var(--sf-color-text,var(--sf-color-primary-ink,var(--sf-color-accent,var(--warm))))]">
+                        <span className="rounded-full bg-[var(--sf-color-accent-soft,#FDF1E3)] px-2 py-0.5 text-[10px] font-extrabold text-[var(--sf-color-text,var(--sf-color-primary-ink,var(--sf-color-accent,#B45309)))]">
                           وفّر{" "}
                           {money(
                             String(
@@ -1181,7 +1181,7 @@ export function DirectCodOrderForm({
         {turnstileSiteKey && (
           <div className="mt-5 flex flex-col items-center gap-2">
             <div ref={turnstileRef} />
-            <p className="text-xs font-bold text-[var(--sf-color-text-muted,#8A938D)]">
+            <p className="text-xs font-bold text-[var(--sf-color-text-muted,#576B66)]">
               تحقق أمني لحماية الطلب من الروبوتات
             </p>
             {turnstileError && (

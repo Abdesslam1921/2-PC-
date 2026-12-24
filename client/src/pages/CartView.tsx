@@ -40,7 +40,7 @@ export default function CartView() {
         <main className="mx-auto max-w-7xl px-4 py-10 sm:px-6 sm:py-14">
           <div className="flex items-end justify-between gap-4">
             <div>
-              <p className="text-xs font-extrabold tracking-[.12em] text-[var(--sf-color-primary-ink,var(--sf-color-accent,var(--warm)))]">
+              <p className="text-xs font-extrabold tracking-[.12em] text-[var(--sf-color-primary-ink,var(--sf-color-accent,#B45309))]">
                 سلة المشتريات
               </p>
               <h1 className="mt-2 text-3xl font-extrabold tracking-[-.03em] text-[var(--sf-color-text,var(--ink))]">
@@ -49,7 +49,7 @@ export default function CartView() {
             </div>
             <button
               onClick={() => setLocation("/store")}
-              className="inline-flex items-center gap-2 text-sm font-extrabold text-[var(--sf-color-primary-ink,var(--sf-color-primary,var(--brand)))]"
+              className="inline-flex min-h-11 items-center gap-2 text-sm font-extrabold text-[var(--sf-color-primary-ink,var(--sf-color-primary,var(--brand)))]"
             >
               <ArrowRight className="size-4" />
               متابعة التسوق
@@ -93,7 +93,7 @@ export default function CartView() {
                             onClick={() =>
                               updateQuantity(item.lineId, item.quantity - 1)
                             }
-                            className="grid size-9 place-items-center text-[var(--sf-color-text-muted,#66716B)] transition hover:text-[var(--sf-color-primary-ink,var(--sf-color-primary,var(--brand)))]"
+                            className="grid size-11 place-items-center text-[var(--sf-color-text-muted,#66716B)] transition hover:text-[var(--sf-color-primary-ink,var(--sf-color-primary,var(--brand)))]"
                             aria-label={`تقليل كمية ${item.title}`}
                           >
                             <Minus className="size-3.5" />
@@ -105,7 +105,7 @@ export default function CartView() {
                             onClick={() =>
                               updateQuantity(item.lineId, item.quantity + 1)
                             }
-                            className="grid size-9 place-items-center text-[var(--sf-color-text-muted,#66716B)] transition hover:text-[var(--sf-color-primary-ink,var(--sf-color-primary,var(--brand)))]"
+                            className="grid size-11 place-items-center text-[var(--sf-color-text-muted,#66716B)] transition hover:text-[var(--sf-color-primary-ink,var(--sf-color-primary,var(--brand)))]"
                             aria-label={`زيادة كمية ${item.title}`}
                           >
                             <Plus className="size-3.5" />
@@ -113,7 +113,7 @@ export default function CartView() {
                         </div>
                         <button
                           onClick={() => removeItem(item.lineId)}
-                          className="grid size-9 place-items-center rounded-lg text-[var(--sf-color-text-muted,#9AA49E)] transition hover:bg-[#FCE8E4] hover:text-[#C0492F]"
+                          className="grid size-11 place-items-center rounded-lg text-[var(--sf-color-text-muted,#576B66)] transition hover:bg-[#FCE8E4] hover:text-[#C0492F]"
                           aria-label={`حذف ${item.title}`}
                         >
                           <Trash2 className="size-4" />
@@ -150,7 +150,7 @@ export default function CartView() {
                           <button
                             type="button"
                             onClick={() => removeBundle(bundle.offerId)}
-                            className="text-xs font-bold text-[#b03a2e]"
+                            className="inline-flex min-h-11 items-center rounded-lg px-2 text-xs font-bold text-[#b03a2e]"
                             title="إزالة خصم الباقة"
                           >
                             إزالة

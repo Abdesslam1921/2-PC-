@@ -35,7 +35,7 @@ type Confirmation = {
 };
 
 const fieldClass =
-  "mt-2 h-12 w-full rounded-2xl border border-[var(--sf-color-border,#E3E1D8)] bg-[var(--sf-color-surface,#FFFFFF)] px-3.5 text-sm font-semibold text-[var(--sf-color-text,#242E29)] outline-none transition duration-200 placeholder:font-medium placeholder:text-[var(--sf-color-text-muted,#A7AFA9)] focus:border-[var(--sf-color-primary,var(--brand))] focus:ring-4 focus:ring-[var(--sf-color-primary,var(--brand))]/10";
+  "mt-2 h-12 w-full rounded-2xl border border-[var(--sf-color-border,#E3E1D8)] bg-[var(--sf-color-surface,#FFFFFF)] px-3.5 text-sm font-semibold text-[var(--sf-color-text,#242E29)] outline-none transition duration-200 placeholder:font-medium placeholder:text-[var(--sf-color-text-muted,#576B66)] focus:border-[var(--sf-color-primary,var(--brand))] focus:ring-4 focus:ring-[var(--sf-color-primary,var(--brand))]/10";
 const labelClass = "block text-sm font-extrabold text-[var(--sf-color-text,#2E3833)]";
 const fieldErrorClass = "mt-1.5 text-xs font-bold text-[#A63D28]";
 
@@ -256,7 +256,7 @@ export default function Checkout() {
         className="grid min-h-screen place-items-center bg-[var(--sf-color-background,var(--paper))] px-4 text-center"
       >
         <div className="animate-fade-up max-w-md rounded-[28px] border border-[var(--sf-color-border,#E9E7DE)] bg-[var(--sf-color-surface,#FFFFFF)] p-8 shadow-lift">
-          <div className="mx-auto grid size-14 place-items-center rounded-2xl bg-[var(--sf-color-accent-soft,var(--warm-soft))] text-[var(--sf-color-text,var(--warm))]">
+          <div className="mx-auto grid size-14 place-items-center rounded-2xl bg-[var(--sf-color-accent-soft,var(--warm-soft))] text-[var(--sf-color-text,#B45309)]">
             <ShoppingBag className="size-7" />
           </div>
           <h1 className="mt-5 text-2xl font-extrabold text-[var(--sf-color-text,var(--ink))]">
@@ -470,7 +470,7 @@ export default function Checkout() {
               )}
               <label className={`${labelClass} sm:col-span-2`}>
                 ملاحظات{" "}
-                <span className="font-medium text-[var(--sf-color-text-muted,#9AA49E)]">(اختياري)</span>
+                <span className="font-medium text-[var(--sf-color-text-muted,#576B66)]">(اختياري)</span>
                 <textarea
                   value={form.notes}
                   aria-invalid={Boolean(fieldErrors.notes)}

@@ -318,7 +318,7 @@ export default function ThemeEditorPage() {
         <div className="flex items-center gap-2.5">
           <Link
             href="/store/builder"
-            className="inline-flex items-center gap-1.5 text-[12.5px] font-extrabold text-[#576B66]"
+            className="inline-flex min-h-11 items-center gap-1.5 text-[12.5px] font-extrabold text-[#576B66]"
           >
             <ArrowRight className="size-4" /> رجوع
           </Link>
@@ -338,14 +338,14 @@ export default function ThemeEditorPage() {
               setTheme({});
               setDirty(true);
             }}
-            className="h-9 gap-1.5 rounded-lg px-3 text-xs font-extrabold"
+            className="h-11 gap-1.5 rounded-lg px-3 text-xs font-extrabold"
           >
             <RotateCcw className="size-4" /> إعادة تعيين
           </Button>
           <Button
             onClick={doPublish}
             disabled={publish.isPending || conflict !== null}
-            className="h-9 gap-1.5 rounded-lg px-3 text-xs font-extrabold"
+            className="h-11 gap-1.5 rounded-lg px-3 text-xs font-extrabold"
           >
             <Rocket className="size-4" /> نشر
           </Button>
@@ -365,7 +365,7 @@ export default function ThemeEditorPage() {
           </span>
           <Button
             variant="outline"
-            className="h-8 rounded-lg text-xs"
+            className="h-11 rounded-lg text-xs"
             onClick={async () => {
               const fresh = await managed.refetch();
               if (fresh.data?.draft?.config) {
@@ -402,7 +402,7 @@ export default function ThemeEditorPage() {
                 key={c.id}
                 type="button"
                 onClick={() => setCategory(c.id)}
-                className={`flex w-full items-center gap-2.5 border-b border-[#f1f3f2] px-3.5 py-3 text-right text-[13px] font-bold ${
+                className={`flex min-h-11 w-full items-center gap-2.5 border-b border-[#f1f3f2] px-3.5 py-3 text-right text-[13px] font-bold ${
                   category === c.id ? "bg-[#e4f3ef] text-[#0B5D57]" : "text-[#2F433F]"
                 }`}
               >
@@ -489,7 +489,7 @@ export default function ThemeEditorPage() {
               <select
                 value={fontFamilies["--sf-font-heading"] ?? ""}
                 onChange={e => setFont(e.target.value)}
-                className="h-10 w-full rounded-[10px] border border-[#e7e9e8] bg-white px-2 text-[13px] font-bold"
+                className="h-11 w-full rounded-[10px] border border-[#e7e9e8] bg-white px-2 text-[13px] font-bold"
               >
                 <option value="">افتراضي القالب</option>
                 {FONT_OPTIONS.map(f => (
@@ -534,7 +534,7 @@ export default function ThemeEditorPage() {
                         onChange={e =>
                           setToken(ctrl.group, ctrl.token, e.target.value || undefined)
                         }
-                        className="h-10 w-full rounded-[10px] border border-[#e7e9e8] bg-white px-2 text-[13px] font-bold"
+                        className="h-11 w-full rounded-[10px] border border-[#e7e9e8] bg-white px-2 text-[13px] font-bold"
                       >
                         <option value="">افتراضي القالب</option>
                         {(ctrl.options ?? []).map(o => (
@@ -589,7 +589,7 @@ export default function ThemeEditorPage() {
                       key={d.id}
                       type="button"
                       onClick={() => setToken("spacing", "--sf-space-section", d.pad)}
-                      className={`rounded-lg px-3 py-1.5 text-[12px] font-bold ${
+                      className={`inline-flex min-h-11 items-center rounded-lg px-3 py-1.5 text-[12px] font-bold ${
                         active ? "bg-white text-[#0C2A26]" : "text-[#576B66]"
                       }`}
                     >
@@ -639,7 +639,7 @@ export default function ThemeEditorPage() {
                   variant="outline"
                   onClick={() => doRollback(v.versionNumber)}
                   disabled={rollback.isPending}
-                  className="h-8 gap-1 rounded-lg px-2.5 text-[11px] font-extrabold"
+                  className="h-11 gap-1 rounded-lg px-2.5 text-[11px] font-extrabold"
                 >
                   <Undo2 className="size-3.5" /> تراجع
                 </Button>

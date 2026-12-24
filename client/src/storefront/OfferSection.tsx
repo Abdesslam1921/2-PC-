@@ -81,7 +81,7 @@ export function StorefrontOffers({
       price: "text-[16px] font-black text-[var(--sf-color-primary,#0F766E)]",
       old: "text-[12.5px] text-[var(--sf-color-text-muted,#576B66)] line-through",
       button:
-        "mt-2 w-full rounded-full bg-[image:var(--sf-brand-fill,linear-gradient(135deg,var(--sf-color-primary,#0F766E),var(--sf-color-primary-hover,#0B5D57)))] py-3 text-[13px] font-extrabold text-[var(--sf-color-primary-foreground,#FFFFFF)]",
+        "mt-2 inline-flex min-h-11 w-full items-center justify-center rounded-full bg-[image:var(--sf-brand-fill,linear-gradient(135deg,var(--sf-color-primary,#0F766E),var(--sf-color-primary-hover,#0B5D57)))] py-3 text-[13px] font-extrabold text-[var(--sf-color-primary-foreground,#FFFFFF)]",
     },
     minimal: {
       wrap: "mx-auto max-w-[860px] px-6 py-16",
@@ -96,7 +96,7 @@ export function StorefrontOffers({
       price: "text-[15px] font-semibold",
       old: "text-[12px] text-[var(--sf-color-text-muted,#576B66)] line-through",
       button:
-        "mt-3 border-b border-[var(--sf-color-primary,#0F766E)] pb-0.5 text-[12px] uppercase tracking-[0.12em] text-[var(--sf-color-primary,#0F766E)]",
+        "mt-3 inline-flex min-h-11 items-center border-b border-[var(--sf-color-primary,#0F766E)] pb-0.5 text-[12px] uppercase tracking-[0.12em] text-[var(--sf-color-primary,#0F766E)]",
     },
     bold: {
       wrap: "mx-auto max-w-[var(--sf-container-max,1200px)] px-4 py-16",
@@ -111,7 +111,7 @@ export function StorefrontOffers({
       price: "text-[18px] font-black text-[var(--sf-color-primary-ink,#8A6100)]",
       old: "text-[12.5px] font-bold text-[var(--sf-color-text-muted,#576B66)] line-through",
       button:
-        "mt-2 w-full border-[3px] border-[#0C2A26] bg-[var(--sf-color-primary,#F5B13D)] py-3 text-[13px] font-black text-[var(--sf-color-primary-foreground,#0C2A26)]",
+        "mt-2 inline-flex min-h-11 w-full items-center justify-center border-[3px] border-[#0C2A26] bg-[var(--sf-color-primary,#F5B13D)] py-3 text-[13px] font-black text-[var(--sf-color-primary-foreground,#0C2A26)]",
     },
     boutique: {
       wrap: "mx-auto max-w-[1040px] px-6 py-16 text-center",
@@ -126,7 +126,7 @@ export function StorefrontOffers({
       price: "text-[16px] font-bold text-[var(--sf-color-accent,#B45309)]",
       old: "text-[12px] font-light text-[var(--sf-color-text-muted,#6B5F52)] line-through",
       button:
-        "mt-3 w-full rounded-full border border-[var(--sf-color-primary,#2B211A)] bg-[var(--sf-color-primary,#2B211A)] py-3 text-[12.5px] font-bold text-[var(--sf-color-primary-foreground,#FFFFFF)]",
+        "mt-3 inline-flex min-h-11 w-full items-center justify-center rounded-full border border-[var(--sf-color-primary,#2B211A)] bg-[var(--sf-color-primary,#2B211A)] py-3 text-[12.5px] font-bold text-[var(--sf-color-primary-foreground,#FFFFFF)]",
     },
   }[template];
 
@@ -201,7 +201,7 @@ export function StorefrontOffers({
                   event.stopPropagation();
                   buy(card);
                 }}
-                className="mt-2 w-full rounded-full border border-[var(--sf-color-border,#E6EEEB)] py-2 text-[12px] font-bold text-[var(--sf-color-text-muted,#576B66)]"
+                className="mt-2 inline-flex min-h-11 w-full items-center justify-center rounded-full border border-[var(--sf-color-border,#E6EEEB)] py-2 text-[12px] font-bold text-[var(--sf-color-text-muted,#576B66)]"
               >
                 أضف إلى السلة
               </button>

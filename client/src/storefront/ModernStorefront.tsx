@@ -207,7 +207,7 @@ export function ModernStorefront({
               <button
                 type="button"
                 onClick={() => cartFn(product)}
-                className="mt-3 w-full rounded-full border-[1.6px] border-[var(--sf-color-primary,#0F766E)] bg-[var(--sf-color-surface,#FFFFFF)] py-2.5 text-[13px] font-extrabold text-[var(--sf-color-primary,#0F766E)] transition hover:border-[var(--sf-color-primary-hover,#0B5D57)] hover:bg-[var(--sf-color-primary-hover,#0B5D57)] hover:text-[var(--sf-color-primary-foreground,#FFFFFF)]"
+                className="mt-3 inline-flex min-h-11 w-full items-center justify-center rounded-full border-[1.6px] border-[var(--sf-color-primary,#0F766E)] bg-[var(--sf-color-surface,#FFFFFF)] px-3 py-2.5 text-[13px] font-extrabold text-[var(--sf-color-primary,#0F766E)] transition hover:border-[var(--sf-color-primary-hover,#0B5D57)] hover:bg-[var(--sf-color-primary-hover,#0B5D57)] hover:text-[var(--sf-color-primary-foreground,#FFFFFF)]"
               >
                 أضف إلى السلة
               </button>

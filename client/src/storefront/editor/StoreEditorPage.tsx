@@ -293,7 +293,7 @@ export default function StoreEditorPage() {
           <button
             type="button"
             onClick={() => setLocation("/templates")}
-            className="inline-flex items-center gap-1.5 text-[12.5px] font-extrabold text-[#576B66]"
+            className="inline-flex min-h-11 items-center gap-1.5 text-[12.5px] font-extrabold text-[#576B66]"
           >
             <ArrowRight className="size-4" /> رجوع
           </button>
@@ -307,7 +307,7 @@ export default function StoreEditorPage() {
             type="button"
             onClick={undo}
             disabled={!canUndo}
-            className="grid size-9 place-items-center rounded-lg border border-[#e7e9e8] bg-white disabled:opacity-40"
+            className="grid size-11 place-items-center rounded-lg border border-[#e7e9e8] bg-white disabled:opacity-40"
             title="تراجع"
           >
             <Undo2 className="size-4" />
@@ -316,7 +316,7 @@ export default function StoreEditorPage() {
             type="button"
             onClick={redo}
             disabled={!canRedo}
-            className="grid size-9 place-items-center rounded-lg border border-[#e7e9e8] bg-white disabled:opacity-40"
+            className="grid size-11 place-items-center rounded-lg border border-[#e7e9e8] bg-white disabled:opacity-40"
             title="إعادة"
           >
             <Redo2 className="size-4" />
@@ -325,7 +325,7 @@ export default function StoreEditorPage() {
             type="button"
             onClick={resetAll}
             title="إعادة تعيين كل شيء (المحتوى + الثيم) لافتراضي القالب"
-            className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-[#e7e9e8] bg-white px-3 text-[11.5px] font-extrabold text-[#0B5D57] hover:border-[#0F766E]"
+            className="inline-flex h-11 items-center gap-1.5 rounded-lg border border-[#e7e9e8] bg-white px-3 text-[11.5px] font-extrabold text-[#0B5D57] hover:border-[#0F766E]"
           >
             <RotateCcw className="size-4" />
             إعادة تعيين الكل
@@ -337,7 +337,7 @@ export default function StoreEditorPage() {
           <Button
             onClick={publish}
             disabled={conflict !== null}
-            className="h-9 gap-1.5 rounded-lg px-3 text-xs font-extrabold"
+            className="h-11 gap-1.5 rounded-lg px-3 text-xs font-extrabold"
           >
             <Rocket className="size-4" /> نشر
           </Button>
@@ -361,11 +361,11 @@ export default function StoreEditorPage() {
             <Button
               onClick={reloadLatest}
               variant="outline"
-              className="h-8 rounded-lg text-xs"
+              className="h-11 rounded-lg text-xs"
             >
               تحميل الأحدث
             </Button>
-            <Button onClick={forceSave} className="h-8 rounded-lg text-xs">
+            <Button onClick={forceSave} className="h-11 rounded-lg text-xs">
               فرض حفظ تعديلاتي
             </Button>
           </div>
@@ -417,7 +417,7 @@ export default function StoreEditorPage() {
           <button
             type="button"
             onClick={() => setMobilePanelOpen(true)}
-            className="flex-1 rounded-lg border border-[#0F766E] bg-[#e4f3ef] px-3 py-2 text-xs font-extrabold text-[#0B5D57]"
+            className="flex min-h-11 flex-1 items-center justify-center rounded-lg border border-[#0F766E] bg-[#e4f3ef] px-3 py-2 text-xs font-extrabold text-[#0B5D57]"
           >
             الثيم
           </button>

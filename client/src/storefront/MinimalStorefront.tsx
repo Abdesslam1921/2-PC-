@@ -301,7 +301,7 @@ export function MinimalStorefront({
                           <button
                             type="button"
                             onClick={() => add(product)}
-                            className="mt-2 text-[11px] uppercase tracking-[0.14em] text-[var(--sf-color-primary,#0F766E)] transition hover:text-[var(--sf-color-primary-hover,#0B5D57)]"
+                            className="mt-2 inline-flex min-h-11 items-center text-[11px] uppercase tracking-[0.14em] text-[var(--sf-color-primary,#0F766E)] transition hover:text-[var(--sf-color-primary-hover,#0B5D57)]"
                           >
                             أضف إلى السلة
                           </button>

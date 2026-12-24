@@ -235,12 +235,15 @@ export default function ProductLanding() {
       </div>
       <header className="sticky top-0 z-30 border-b border-[var(--sf-color-border,#EAE8E0)] bg-[color-mix(in_oklab,var(--sf-color-surface,#FFFFFF)_84%,transparent)] px-4 py-3.5 backdrop-blur-xl sm:px-6">
         <div className="mx-auto flex max-w-7xl items-center justify-between gap-4">
-          <button onClick={() => setLocation("/store")} className="shrink-0">
+          <button
+            onClick={() => setLocation("/store")}
+            className="inline-flex min-h-11 shrink-0 items-center"
+          >
             <BrandLockup />
           </button>
           <button
             onClick={() => setLocation("/store")}
-            className="btn-press inline-flex items-center gap-1.5 rounded-xl px-3 py-2 text-xs font-extrabold text-[var(--sf-color-text-muted,#5B6660)] hover:bg-[var(--sf-color-surface-muted,#F1EFE8)]"
+            className="btn-press inline-flex min-h-11 items-center gap-1.5 rounded-xl px-3 py-2 text-xs font-extrabold text-[var(--sf-color-text-muted,#5B6660)] hover:bg-[var(--sf-color-surface-muted,#F1EFE8)]"
           >
             <ArrowRight className="size-4" />
             العودة للمتجر
@@ -271,7 +274,7 @@ export default function ProductLanding() {
                   </div>
                 )}
                 {discount && (
-                  <span className="absolute right-4 top-4 rounded-full bg-[var(--sf-color-primary,var(--warm))] px-3 py-1.5 text-xs font-extrabold text-[var(--sf-color-primary-foreground,#FFFFFF)] shadow-warm">
+                  <span className="absolute right-4 top-4 rounded-full bg-[var(--sf-color-primary,#B45309)] px-3 py-1.5 text-xs font-extrabold text-[var(--sf-color-primary-foreground,#FFFFFF)] shadow-warm">
                     خصم {discount}%
                   </span>
                 )}
@@ -300,7 +303,7 @@ export default function ProductLanding() {
             </div>
             <div className="lg:pt-2">
               {(product.collectionName || product.productType) && (
-                <p className="text-xs font-extrabold tracking-[.1em] text-[var(--sf-color-primary-ink,var(--sf-color-accent,var(--warm)))]">
+                <p className="text-xs font-extrabold tracking-[.1em] text-[var(--sf-color-primary-ink,var(--sf-color-accent,#B45309))]">
                   {product.collectionName || product.productType}
                 </p>
               )}
@@ -312,7 +315,7 @@ export default function ProductLanding() {
                   {formatPrice(purchasePrice, product.currency)}
                 </p>
                 {compareAtPrice && Number(compareAtPrice) > Number(price) && (
-                  <p className="pb-1 text-base font-bold text-[var(--sf-color-text-muted,#9AA49E)] line-through [font-family:var(--sf-font-price,var(--font-sans))]">
+                  <p className="pb-1 text-base font-bold text-[var(--sf-color-text-muted,#576B66)] line-through [font-family:var(--sf-font-price,var(--font-sans))]">
                     {formatPrice(
                       selectedOffer ? price : compareAtPrice,
                       product.currency
@@ -321,7 +324,7 @@ export default function ProductLanding() {
                 )}
               </div>
               <div
-                className={`mt-4 inline-flex items-center gap-2 rounded-full px-3 py-1.5 text-xs font-extrabold ${available ? "bg-[var(--sf-color-surface-muted,var(--brand-soft))] text-[var(--sf-color-primary-ink,var(--sf-color-primary,var(--brand)))]" : "bg-[var(--sf-color-surface-muted,#F1EFE9)] text-[var(--sf-color-text-muted,#8A938D)]"}`}
+                className={`mt-4 inline-flex items-center gap-2 rounded-full px-3 py-1.5 text-xs font-extrabold ${available ? "bg-[var(--sf-color-surface-muted,var(--brand-soft))] text-[var(--sf-color-primary-ink,var(--sf-color-primary,var(--brand)))]" : "bg-[var(--sf-color-surface-muted,#F1EFE9)] text-[var(--sf-color-text-muted,#576B66)]"}`}
               >
                 <span
                   className={`size-1.5 rounded-full ${available ? "bg-[#1FA36B]" : "bg-[var(--sf-color-border,#AEB7B1)]"}`}
@@ -341,7 +344,7 @@ export default function ProductLanding() {
                   remaining <= threshold;
                 if (!shouldShow) return null;
                 return (
-                  <p className="mt-2 text-xs font-bold text-[var(--sf-color-primary-ink,var(--sf-color-accent,var(--warm)))]">
+                  <p className="mt-2 text-xs font-bold text-[var(--sf-color-primary-ink,var(--sf-color-accent,#B45309))]">
                     الكمية المتبقية: {remaining}
                   </p>
                 );
@@ -390,7 +393,7 @@ export default function ProductLanding() {
                       <button
                         key={variant.id}
                         onClick={() => setSelectedVariantId(variant.id)}
-                        className={`btn-press rounded-xl border px-3.5 py-2 text-xs font-extrabold ${selectedVariant?.id === variant.id ? "border-[var(--sf-color-primary,var(--brand))] bg-[var(--sf-color-surface-muted,var(--brand-soft))] text-[var(--sf-color-primary-ink,var(--sf-color-primary,var(--brand)))]" : "border-[var(--sf-color-border,#E5E3DA)] bg-[var(--sf-color-surface,#FFFFFF)] text-[var(--sf-color-text-muted,#5B6660)] hover:border-[var(--sf-color-border,#B9CFC3)]"}`}
+                        className={`btn-press inline-flex min-h-11 items-center rounded-xl border px-3.5 py-2 text-xs font-extrabold ${selectedVariant?.id === variant.id ? "border-[var(--sf-color-primary,var(--brand))] bg-[var(--sf-color-surface-muted,var(--brand-soft))] text-[var(--sf-color-primary-ink,var(--sf-color-primary,var(--brand)))]" : "border-[var(--sf-color-border,#E5E3DA)] bg-[var(--sf-color-surface,#FFFFFF)] text-[var(--sf-color-text-muted,#5B6660)] hover:border-[var(--sf-color-border,#B9CFC3)]"}`}
                       >
                         {[variant.color, variant.size]
                           .filter(Boolean)
@@ -460,7 +463,7 @@ export default function ProductLanding() {
                     )}
                   </>
                 ) : (
-                  <div className="rounded-2xl bg-[var(--sf-color-surface-muted,#F1EFE9)] p-5 text-sm font-bold text-[var(--sf-color-text-muted,#8A938D)]">
+                  <div className="rounded-2xl bg-[var(--sf-color-surface-muted,#F1EFE9)] p-5 text-sm font-bold text-[var(--sf-color-text-muted,#576B66)]">
                     هذا المنتج غير متاح للطلب حاليًا.
                   </div>
                 )}
@@ -503,7 +506,7 @@ export default function ProductLanding() {
 
         <section className="mx-auto max-w-7xl px-4 py-10 sm:px-6">
           <div className="text-center">
-            <p className="text-xs font-extrabold tracking-[.12em] text-[var(--sf-color-primary-ink,var(--sf-color-accent,var(--warm)))]">
+            <p className="text-xs font-extrabold tracking-[.12em] text-[var(--sf-color-primary-ink,var(--sf-color-accent,#B45309))]">
               لماذا تطلب من عبدو ستور؟
             </p>
             <h2 className="mt-2 text-2xl font-extrabold tracking-[-.03em] text-[var(--sf-color-text,var(--ink))]">
@@ -583,7 +586,7 @@ export default function ProductLanding() {
           <p className="max-w-md text-xs leading-6 text-[var(--sf-color-text-muted,#79837D)]">
             متجر عربي مستقل — الدفع عند الاستلام، وتوصيل لكل ولايات الوطن.
           </p>
-          <p className="text-[11px] font-medium text-[var(--sf-color-text-muted,#9AA49E)]">
+          <p className="text-[11px] font-medium text-[var(--sf-color-text-muted,#576B66)]">
             © {new Date().getFullYear()} عبدو ستور. جميع الحقوق محفوظة.
           </p>
         </div>
@@ -713,7 +716,7 @@ function TestimonialsSection({ isDigital }: { isDigital: boolean }) {
     <section className="border-y border-[var(--sf-color-border,#EDEBE3)] bg-[var(--sf-color-surface,#FFFFFF)]">
       <div className="mx-auto max-w-7xl px-4 py-12 sm:px-6">
         <div className="text-center">
-          <p className="text-xs font-extrabold tracking-[.12em] text-[var(--sf-color-primary-ink,var(--sf-color-accent,var(--warm)))]">
+          <p className="text-xs font-extrabold tracking-[.12em] text-[var(--sf-color-primary-ink,var(--sf-color-accent,#B45309))]">
             آراء حقيقية
           </p>
           <h2 className="mt-2 text-2xl font-extrabold tracking-[-.03em] text-[var(--sf-color-text,var(--ink))]">
@@ -727,7 +730,7 @@ function TestimonialsSection({ isDigital }: { isDigital: boolean }) {
               className="relative rounded-[22px] border border-[var(--sf-color-border,#E9E7DE)] bg-[var(--sf-color-background,var(--paper))] p-5 shadow-soft"
             >
               <Quote className="absolute left-4 top-4 size-5 text-[#DDE7E0]" />
-              <div className="flex gap-0.5 text-[var(--sf-color-primary-ink,var(--sf-color-accent,var(--warm)))]">
+              <div className="flex gap-0.5 text-[var(--sf-color-primary-ink,var(--sf-color-accent,#B45309))]">
                 {Array.from({ length: 5 }).map((_, index) => (
                   <Star key={index} className="size-3.5 fill-current" />
                 ))}
@@ -743,7 +746,7 @@ function TestimonialsSection({ isDigital }: { isDigital: boolean }) {
                   <span className="block text-sm font-extrabold text-[var(--sf-color-text,var(--ink))]">
                     {item.name}
                   </span>
-                  <span className="block text-xs font-semibold text-[var(--sf-color-text-muted,#8A938D)]">
+                  <span className="block text-xs font-semibold text-[var(--sf-color-text-muted,#576B66)]">
                     {item.place}
                   </span>
                 </span>
@@ -802,7 +805,7 @@ function FaqSection({ isDigital }: { isDigital: boolean }) {
   return (
     <section className="mx-auto max-w-3xl px-4 py-12 sm:px-6">
       <div className="text-center">
-        <p className="text-xs font-extrabold tracking-[.12em] text-[var(--sf-color-primary-ink,var(--sf-color-accent,var(--warm)))]">
+        <p className="text-xs font-extrabold tracking-[.12em] text-[var(--sf-color-primary-ink,var(--sf-color-accent,#B45309))]">
           كل ما تحتاج معرفته
         </p>
         <h2 className="mt-2 text-2xl font-extrabold tracking-[-.03em] text-[var(--sf-color-text,var(--ink))]">

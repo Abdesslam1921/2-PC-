@@ -99,7 +99,7 @@ export function MessageOrderWidget({ productId }: MessageOrderWidgetProps) {
             <button
               type="button"
               onClick={() => setOpen(false)}
-              className="grid size-8 place-items-center rounded-lg text-[var(--sf-color-text-muted,#8A938D)] hover:bg-[var(--sf-color-surface-muted,#F1F3EE)]"
+              className="grid size-8 place-items-center rounded-lg text-[var(--sf-color-text-muted,#576B66)] hover:bg-[var(--sf-color-surface-muted,#F1F3EE)]"
             >
               <X className="size-4" />
             </button>
@@ -109,7 +109,7 @@ export function MessageOrderWidget({ productId }: MessageOrderWidgetProps) {
               {settings.welcomeMessage ||
                 "مرحبًا! يمكنك إرسال طلبك الآن عبر هذه النافذة."}
             </p>
-            <p className="text-xs leading-6 text-[var(--sf-color-text-muted,#8A938D)]">
+            <p className="text-xs leading-6 text-[var(--sf-color-text-muted,#576B66)]">
               {settings.instructions ||
                 "أدخل بياناتك ثم اكتب رسالة بالمنتجات المطلوبة."}
             </p>

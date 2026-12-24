@@ -96,13 +96,13 @@ function SortableRow({
     <div
       ref={setNodeRef}
       style={style}
-      className={`flex items-center gap-2 border-b border-[#f1f3f2] px-3 py-2.5 text-[13px] font-bold ${
+      className={`flex min-h-11 items-center gap-2 border-b border-[#f1f3f2] px-3 py-2.5 text-[13px] font-bold ${
         active ? "bg-[#e4f3ef] text-[#0B5D57]" : "text-[#2f433f]"
       }`}
     >
       <button
         type="button"
-        className="touch-none text-[#9fb0ac]"
+        className="grid size-11 shrink-0 touch-none place-items-center text-[#576B66]"
         aria-label="سحب لإعادة الترتيب"
         {...attributes}
         {...listeners}
@@ -117,7 +117,7 @@ function SortableRow({
           type="button"
           onClick={onToggle}
           title={section.enabled ? "إخفاء" : "إظهار"}
-          className="grid size-7 place-items-center rounded-md text-[#7b8a86] hover:bg-white"
+          className="grid size-11 place-items-center rounded-md text-[#576B66] hover:bg-white"
         >
           {section.enabled ? <Eye className="size-3.5" /> : <EyeOff className="size-3.5" />}
         </button>
@@ -125,7 +125,7 @@ function SortableRow({
           type="button"
           onClick={onDuplicate}
           title="تكرار"
-          className="grid size-7 place-items-center rounded-md text-[#7b8a86] hover:bg-white"
+          className="grid size-11 place-items-center rounded-md text-[#576B66] hover:bg-white"
         >
           <Copy className="size-3.5" />
         </button>
@@ -133,7 +133,7 @@ function SortableRow({
           type="button"
           onClick={onDelete}
           title="حذف"
-          className="grid size-7 place-items-center rounded-md text-[#b03a2e] hover:bg-white"
+          className="grid size-11 place-items-center rounded-md text-[#b03a2e] hover:bg-white"
         >
           <Trash2 className="size-3.5" />
         </button>
@@ -510,7 +510,7 @@ export default function BuilderPage() {
         <select
           value={addType}
           onChange={e => setAddType(e.target.value as StorefrontSectionType)}
-          className="h-9 flex-1 rounded-lg border border-[#e7e9e8] bg-white px-2 text-xs font-bold"
+          className="h-11 flex-1 rounded-lg border border-[#e7e9e8] bg-white px-2 text-xs font-bold"
         >
           {ADDABLE_SECTION_TYPES.map(t => (
             <option key={t} value={t}>
@@ -518,7 +518,7 @@ export default function BuilderPage() {
             </option>
           ))}
         </select>
-        <Button onClick={addSection} className="h-9 rounded-lg px-3 text-xs font-extrabold">
+        <Button onClick={addSection} className="h-11 rounded-lg px-3 text-xs font-extrabold">
           <Plus className="ml-1 size-4" />
           إضافة
         </Button>
@@ -672,7 +672,7 @@ export default function BuilderPage() {
                         },
                       })
                     }
-                    className="h-10 w-full rounded-[10px] border border-[#e7e9e8] bg-white px-2 text-[13px] font-bold outline-none focus:border-[#0F766E]"
+                    className="h-11 w-full rounded-[10px] border border-[#e7e9e8] bg-white px-2 text-[13px] font-bold outline-none focus:border-[#0F766E]"
                   >
                     <option value="">افتراضي القالب</option>
                     {(field.options ?? []).map(option => (
@@ -794,7 +794,7 @@ export default function BuilderPage() {
             type="button"
             onClick={undo}
             disabled={!canUndo}
-            className="grid size-9 place-items-center rounded-lg border border-[#e7e9e8] bg-white disabled:opacity-40"
+            className="grid size-11 place-items-center rounded-lg border border-[#e7e9e8] bg-white disabled:opacity-40"
             title="تراجع"
           >
             <Undo2 className="size-4" />
@@ -803,7 +803,7 @@ export default function BuilderPage() {
             type="button"
             onClick={redo}
             disabled={!canRedo}
-            className="grid size-9 place-items-center rounded-lg border border-[#e7e9e8] bg-white disabled:opacity-40"
+            className="grid size-11 place-items-center rounded-lg border border-[#e7e9e8] bg-white disabled:opacity-40"
             title="إعادة"
           >
             <Redo2 className="size-4" />
@@ -814,34 +814,34 @@ export default function BuilderPage() {
             />
             {saving ? "جارٍ الحفظ…" : dirty ? "تغييرات غير محفوظة" : "محفوظ"}
           </span>
-          <span className="hidden text-[11.5px] text-[#8a938d] sm:inline">
+          <span className="hidden text-[11.5px] text-[#576B66] sm:inline">
             آخر حفظ: {lastSavedAt ? lastSavedAt.toLocaleTimeString("ar-DZ") : "—"}
           </span>
           <Button
             variant="outline"
             onClick={() => setLocation("/store/theme")}
-            className="h-9 rounded-lg px-3 text-xs font-extrabold"
+            className="h-11 rounded-lg px-3 text-xs font-extrabold"
           >
             الثيم
           </Button>
           <Button
             variant="outline"
             onClick={() => setHistoryOpen(true)}
-            className="h-9 rounded-lg px-3 text-xs font-extrabold"
+            className="h-11 rounded-lg px-3 text-xs font-extrabold"
           >
             السجل ({managed.data?.versions.length ?? 0})
           </Button>
           <Button
             variant="outline"
             onClick={() => window.open("/store", "_blank")}
-            className="h-9 rounded-lg px-3 text-xs font-extrabold"
+            className="h-11 rounded-lg px-3 text-xs font-extrabold"
           >
             معاينة
           </Button>
           <Button
             onClick={doPublish}
             disabled={publish.isPending || conflict !== null}
-            className="h-9 rounded-lg px-3 text-xs font-extrabold"
+            className="h-11 rounded-lg px-3 text-xs font-extrabold"
           >
             <Rocket className="ml-1 size-4" /> نشر
           </Button>
@@ -860,10 +860,10 @@ export default function BuilderPage() {
             المسودة تغيّرت من مكان آخر (نسخة {conflict}). لن نكتب فوقها صامتين.
           </span>
           <div className="flex gap-2">
-            <Button onClick={reloadLatest} variant="outline" className="h-8 rounded-lg text-xs">
+            <Button onClick={reloadLatest} variant="outline" className="h-11 rounded-lg text-xs">
               تحميل الأحدث
             </Button>
-            <Button onClick={forceSave} className="h-8 rounded-lg text-xs">
+            <Button onClick={forceSave} className="h-11 rounded-lg text-xs">
               فرض حفظ تعديلاتي
             </Button>
           </div>
@@ -882,7 +882,7 @@ export default function BuilderPage() {
               <button
                 type="button"
                 onClick={() => setDevice("desktop")}
-                className={`grid place-items-center rounded-lg px-3 py-1.5 text-xs font-bold ${
+                className={`grid min-h-11 place-items-center rounded-lg px-3 py-1.5 text-xs font-bold ${
                   device === "desktop" ? "bg-[#0C2A26] text-white" : "text-[#576B66]"
                 }`}
               >
@@ -891,7 +891,7 @@ export default function BuilderPage() {
               <button
                 type="button"
                 onClick={() => setDevice("mobile")}
-                className={`grid place-items-center rounded-lg px-3 py-1.5 text-xs font-bold ${
+                className={`grid min-h-11 place-items-center rounded-lg px-3 py-1.5 text-xs font-bold ${
                   device === "mobile" ? "bg-[#0C2A26] text-white" : "text-[#576B66]"
                 }`}
               >
@@ -944,7 +944,7 @@ export default function BuilderPage() {
                     variant="outline"
                     onClick={() => doRollback(version.versionNumber)}
                     disabled={rollback.isPending}
-                    className="mt-2 h-8 rounded-lg text-xs font-extrabold"
+                    className="mt-2 h-11 rounded-lg text-xs font-extrabold"
                   >
                     التراجع إلى هذا الإصدار
                   </Button>

@@ -82,13 +82,13 @@ function SectionRow({
         }
       }}
       title="افتح إعدادات القسم"
-      className={`flex cursor-pointer items-center gap-2 border-b border-[#f1f3f2] px-3 py-2.5 text-[13px] font-bold outline-none transition hover:bg-[#f7faf9] focus-visible:bg-[#f7faf9] ${
+      className={`flex min-h-11 cursor-pointer items-center gap-2 border-b border-[#f1f3f2] px-3 py-2.5 text-[13px] font-bold outline-none transition hover:bg-[#f7faf9] focus-visible:bg-[#f7faf9] ${
         active ? "bg-[#e4f3ef] text-[#0B5D57]" : "text-[#2f433f]"
       }`}
     >
       <button
         type="button"
-        className="touch-none text-[#9fb0ac]"
+        className="grid size-11 shrink-0 touch-none place-items-center text-[#576B66]"
         aria-label="سحب لإعادة الترتيب"
         onClick={event => event.stopPropagation()}
         {...attributes}
@@ -104,7 +104,7 @@ function SectionRow({
           type="button"
           onClick={stop(onToggle)}
           title={section.enabled ? "إخفاء" : "إظهار"}
-          className="grid size-7 place-items-center rounded-md text-[#7b8a86] hover:bg-white"
+          className="grid size-11 place-items-center rounded-md text-[#576B66] hover:bg-white"
         >
           {section.enabled ? <Eye className="size-3.5" /> : <EyeOff className="size-3.5" />}
         </button>
@@ -112,7 +112,7 @@ function SectionRow({
           type="button"
           onClick={stop(onDuplicate)}
           title="تكرار"
-          className="grid size-7 place-items-center rounded-md text-[#7b8a86] hover:bg-white"
+          className="grid size-11 place-items-center rounded-md text-[#576B66] hover:bg-white"
         >
           <Copy className="size-3.5" />
         </button>
@@ -120,7 +120,7 @@ function SectionRow({
           type="button"
           onClick={stop(onReset)}
           title="إعادة تعيين القسم إلى الافتراضي"
-          className="grid size-7 place-items-center rounded-md text-[#0F766E] hover:bg-white"
+          className="grid size-11 place-items-center rounded-md text-[#0F766E] hover:bg-white"
         >
           <RotateCcw className="size-3.5" />
         </button>
@@ -128,12 +128,12 @@ function SectionRow({
           type="button"
           onClick={stop(onDelete)}
           title="حذف"
-          className="grid size-7 place-items-center rounded-md text-[#b03a2e] hover:bg-white"
+          className="grid size-11 place-items-center rounded-md text-[#b03a2e] hover:bg-white"
         >
           <Trash2 className="size-3.5" />
         </button>
       </div>
-      <span className="text-[12px] text-[#9fb0ac]">›</span>
+      <span className="text-[12px] text-[#576B66]">›</span>
     </div>
   );
 }
@@ -251,7 +251,7 @@ export function ContentPanel({
         <select
           value={addType}
           onChange={e => setAddType(e.target.value as StorefrontSectionType)}
-          className="h-9 flex-1 rounded-lg border border-[#e7e9e8] bg-white px-2 text-xs font-bold"
+          className="h-11 flex-1 rounded-lg border border-[#e7e9e8] bg-white px-2 text-xs font-bold"
         >
           {ADDABLE_SECTION_TYPES.map(t => (
             <option key={t} value={t}>
@@ -259,7 +259,7 @@ export function ContentPanel({
             </option>
           ))}
         </select>
-        <Button onClick={addSection} className="h-9 rounded-lg px-3 text-xs font-extrabold">
+        <Button onClick={addSection} className="h-11 rounded-lg px-3 text-xs font-extrabold">
           <Plus className="ml-1 size-4" /> إضافة
         </Button>
       </div>

@@ -46,7 +46,7 @@ export default function BundleLanding() {
             <button
               type="button"
               onClick={() => window.history.back()}
-              className="mt-4 rounded-2xl border border-[var(--sf-color-border,#E5E3DA)] bg-[var(--sf-color-surface,#FFFFFF)] px-5 py-2.5 text-sm font-extrabold text-[var(--sf-color-text,#3F4A44)]"
+              className="mt-4 inline-flex min-h-11 items-center rounded-2xl border border-[var(--sf-color-border,#E5E3DA)] bg-[var(--sf-color-surface,#FFFFFF)] px-5 py-2.5 text-sm font-extrabold text-[var(--sf-color-text,#3F4A44)]"
             >
               رجوع
             </button>
@@ -90,7 +90,7 @@ export default function BundleLanding() {
                 <div className="h-64 w-full bg-[var(--sf-color-surface-muted,var(--brand-soft,#E4F3EF))] sm:h-80" />
               )}
               <div className="space-y-3 p-5">
-                <span className="inline-flex items-center gap-1.5 rounded-full bg-[var(--sf-color-accent-soft,var(--warm-soft))] px-3 py-1 text-[11px] font-extrabold text-[var(--sf-color-text,var(--warm))]">
+                <span className="inline-flex items-center gap-1.5 rounded-full bg-[var(--sf-color-accent-soft,var(--warm-soft))] px-3 py-1 text-[11px] font-extrabold text-[var(--sf-color-text,#B45309)]">
                   <BadgePercent className="size-3.5" />
                   باقة
                 </span>
@@ -138,12 +138,12 @@ export default function BundleLanding() {
                     {formatPrice(pricing.bundlePrice, currency)}
                   </span>
                   {pricing.originalTotal > pricing.bundlePrice ? (
-                    <span className="pb-1 text-sm font-bold text-[var(--sf-color-text-muted,#9AA49E)] line-through decoration-2 [font-family:var(--sf-font-price,var(--font-sans))]">
+                    <span className="pb-1 text-sm font-bold text-[var(--sf-color-text-muted,#576B66)] line-through decoration-2 [font-family:var(--sf-font-price,var(--font-sans))]">
                       {formatPrice(pricing.originalTotal, currency)}
                     </span>
                   ) : null}
                   {pricing.discountAmount > 0 ? (
-                    <span className="mb-1 rounded-full bg-[var(--sf-color-accent-soft,var(--warm-soft))] px-2.5 py-1 text-[11px] font-extrabold text-[var(--sf-color-text,var(--warm))] [font-family:var(--sf-font-price,var(--font-sans))]">
+                    <span className="mb-1 rounded-full bg-[var(--sf-color-accent-soft,var(--warm-soft))] px-2.5 py-1 text-[11px] font-extrabold text-[var(--sf-color-text,#B45309)] [font-family:var(--sf-font-price,var(--font-sans))]">
                       وفّر {formatPrice(pricing.discountAmount, currency)}
                     </span>
                   ) : null}

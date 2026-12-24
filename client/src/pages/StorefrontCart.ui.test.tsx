@@ -91,11 +91,15 @@ describe("Storefront cart and checkout", () => {
     expect(screen.getByText("ملخص السلة")).toBeTruthy();
     const total = `${new Intl.NumberFormat("ar-DZ", { maximumFractionDigits: 2 }).format(8400)} دج`;
     expect(screen.getAllByText(total).length).toBeGreaterThanOrEqual(2);
-    fireEvent.click(
-      screen.getByRole("button", { name: "زيادة كمية حقيبة عملية" })
-    );
+    const increase = screen.getByRole("button", {
+      name: "زيادة كمية حقيبة عملية",
+    });
+    expect(increase.className).toContain("size-11");
+    fireEvent.click(increase);
     expect(mocks.updateQuantity).toHaveBeenCalledWith("7-11", 3);
-    fireEvent.click(screen.getByRole("button", { name: "حذف حقيبة عملية" }));
+    const remove = screen.getByRole("button", { name: "حذف حقيبة عملية" });
+    expect(remove.className).toContain("size-11");
+    fireEvent.click(remove);
     expect(mocks.removeItem).toHaveBeenCalledWith("7-11");
   });
 
@@ -122,6 +126,7 @@ describe("Storefront cart and checkout", () => {
       "#0C2A26"
     );
     const cartButton = screen.getByRole("button", { name: "سلة المشتريات" });
+    expect(cartButton.className).toContain("size-11");
     expect(cartButton.className).toContain(
       "text-[var(--sf-color-primary-ink,var(--sf-color-primary,var(--brand)))]"
     );
@@ -131,7 +136,7 @@ describe("Storefront cart and checkout", () => {
     );
     const footer = container.querySelector("footer") as HTMLElement;
     expect(footer.className).toContain(
-      "text-[var(--sf-color-text-muted,#8A938D)]"
+      "text-[var(--sf-color-text-muted,#576B66)]"
     );
   });
 

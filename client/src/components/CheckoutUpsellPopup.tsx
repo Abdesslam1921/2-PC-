@@ -204,10 +204,10 @@ export function CheckoutUpsellPopup({
         </button>
 
         <div className="border-b border-[var(--sf-color-border,#EFEDE5)] bg-[linear-gradient(135deg,var(--sf-color-surface-muted,var(--brand-soft)),var(--sf-color-surface,#FBF6EC))] p-5 text-center">
-          <div className="mx-auto grid size-12 place-items-center rounded-2xl bg-[var(--sf-color-accent-soft,var(--warm-soft))] text-[var(--sf-color-text,var(--sf-color-primary-ink,var(--sf-color-accent,var(--warm))))]">
+          <div className="mx-auto grid size-12 place-items-center rounded-2xl bg-[var(--sf-color-accent-soft,var(--warm-soft))] text-[var(--sf-color-text,var(--sf-color-primary-ink,var(--sf-color-accent,#B45309)))]">
             <Gift className="size-6" />
           </div>
-          <p className="mt-3 text-xs font-extrabold tracking-[.1em] text-[var(--sf-color-primary-ink,var(--sf-color-text,var(--warm)))]">
+          <p className="mt-3 text-xs font-extrabold tracking-[.1em] text-[var(--sf-color-primary-ink,var(--sf-color-text,#B45309))]">
             ⏳ قبل تأكيد طلبك…
           </p>
         </div>
@@ -305,7 +305,7 @@ export function CheckoutUpsellPopup({
                     className="size-full object-cover"
                   />
                   {showSavings && (
-                    <span className="absolute right-3 top-3 rounded-full bg-[var(--sf-color-primary,var(--warm))] px-3 py-1.5 text-xs font-black text-[var(--sf-color-primary-foreground,#FFFFFF)] shadow-lg">
+                    <span className="absolute right-3 top-3 rounded-full bg-[var(--sf-color-primary,#B45309)] px-3 py-1.5 text-xs font-black text-[var(--sf-color-primary-foreground,#FFFFFF)] shadow-lg">
                       وفّر {formatPrice(offer.savings, currency)}
                     </span>
                   )}
@@ -342,7 +342,7 @@ export function CheckoutUpsellPopup({
                     </h2>
                     <div className="mt-2 flex flex-wrap items-baseline gap-x-2 gap-y-1">
                       {offer.compareAt && (
-                        <span className="text-sm text-[var(--sf-color-text-muted,#9AA49E)] line-through [font-family:var(--sf-font-price,var(--font-sans))]">
+                        <span className="text-sm text-[var(--sf-color-text-muted,#576B66)] line-through [font-family:var(--sf-font-price,var(--font-sans))]">
                           {formatPrice(offer.compareAt, currency)}
                         </span>
                       )}
@@ -350,7 +350,7 @@ export function CheckoutUpsellPopup({
                         {formatPrice(offer.priceOverride, currency)}
                       </span>
                       {showSavings && (
-                        <span className="rounded-full bg-[var(--sf-color-accent-soft,var(--warm-soft))] px-2 py-0.5 text-[11px] font-extrabold text-[var(--sf-color-text,var(--sf-color-primary-ink,var(--sf-color-accent,var(--warm))))]">
+                        <span className="rounded-full bg-[var(--sf-color-accent-soft,var(--warm-soft))] px-2 py-0.5 text-[11px] font-extrabold text-[var(--sf-color-text,var(--sf-color-primary-ink,var(--sf-color-accent,#B45309)))]">
                           خصم {formatPrice(offer.savings, currency)}
                         </span>
                       )}
@@ -390,7 +390,7 @@ export function CheckoutUpsellPopup({
                 {product.description && (
                   <div className="border-t border-[var(--sf-color-border,#F0EEE6)] pt-3">
                     <h3 className="flex items-center gap-1.5 text-sm font-extrabold text-[var(--sf-color-text,#2E3833)]">
-                      <Star className="size-4 text-[var(--sf-color-primary-ink,var(--sf-color-accent,var(--warm)))]" />
+                      <Star className="size-4 text-[var(--sf-color-primary-ink,var(--sf-color-accent,#B45309))]" />
                       عن المنتج
                     </h3>
                     <p className="mt-2 whitespace-pre-wrap text-sm leading-7 text-[var(--sf-color-text-muted,#66716B)]">
@@ -416,12 +416,12 @@ export function CheckoutUpsellPopup({
             <button
               type="button"
               onClick={onDecline}
-              className="btn-press text-sm font-bold text-[var(--sf-color-text-muted,#8A938D)] underline underline-offset-4"
+              className="btn-press text-sm font-bold text-[var(--sf-color-text-muted,#576B66)] underline underline-offset-4"
             >
               لا شكرًا، أكمل الطلب الحالي
             </button>
           </div>
-          <p className="mt-3 flex items-center justify-center gap-1.5 text-center text-[11px] font-bold text-[var(--sf-color-text-muted,#9AA49E)]">
+          <p className="mt-3 flex items-center justify-center gap-1.5 text-center text-[11px] font-bold text-[var(--sf-color-text-muted,#576B66)]">
             <RotateCcw className="size-3.5" />
             يمكنك رفض العرض والاستمرار في طلبك الحالي دون أي تغيير.
           </p>

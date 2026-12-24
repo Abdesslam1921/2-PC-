@@ -184,7 +184,7 @@ function ResetOverride({
 }) {
   if (isDefault) {
     return (
-      <span className="shrink-0 text-[10.5px] font-bold text-[#9fb0ac]">افتراضي: {hint}</span>
+      <span className="shrink-0 text-[10.5px] font-bold text-[#576B66]">افتراضي: {hint}</span>
     );
   }
   return (
@@ -192,7 +192,7 @@ function ResetOverride({
       type="button"
       onClick={onReset}
       title="رجوع لافتراضي القالب"
-      className="shrink-0 rounded-md px-2 py-1 text-[11px] font-bold text-[#0B5D57] hover:bg-[#f7faf9]"
+      className="inline-flex min-h-11 shrink-0 items-center rounded-md px-2 text-[11px] font-bold text-[#0B5D57] hover:bg-[#f7faf9]"
     >
       افتراضي
     </button>
@@ -350,7 +350,7 @@ export function ThemePanel({
           type="button"
           onClick={resetCategory}
           title="إعادة تعيين هذه الفئة لافتراضي القالب"
-          className="grid size-7 place-items-center rounded-md text-[#0F766E] hover:bg-[#f7faf9]"
+          className="grid size-11 place-items-center rounded-md text-[#0F766E] hover:bg-[#f7faf9]"
         >
           <RotateCcw className="size-3.5" />
         </button>
@@ -361,7 +361,7 @@ export function ThemePanel({
             key={c.id}
             type="button"
             onClick={() => setCategory(c.id)}
-            className={`rounded-full border px-4 py-2 text-[13px] font-extrabold ${
+            className={`inline-flex min-h-11 items-center rounded-full border px-4 py-2 text-[13px] font-extrabold ${
               category === c.id
                 ? "border-[#0F766E] bg-[#e4f3ef] text-[#0B5D57]"
                 : "border-[#e7e9e8] bg-white text-[#576B66]"
@@ -396,7 +396,7 @@ export function ThemePanel({
                         {field.label}
                       </label>
                       {isDefault ? (
-                        <span className="shrink-0 text-[10.5px] font-bold text-[#9fb0ac]">
+                        <span className="shrink-0 text-[10.5px] font-bold text-[#576B66]">
                           افتراضي: {defaults[field.token] ?? "—"}
                         </span>
                       ) : null}
@@ -430,7 +430,7 @@ export function ThemePanel({
                 <button
                   type="button"
                   onClick={() => setBrandFillMode("solid")}
-                  className={`rounded-lg px-3.5 py-1.5 text-[12px] font-bold ${
+                  className={`inline-flex min-h-11 items-center rounded-lg px-3.5 py-1.5 text-[12px] font-bold ${
                     !brandFillIsGradient ? "bg-white text-[#0C2A26]" : "text-[#576B66]"
                   }`}
                 >
@@ -439,7 +439,7 @@ export function ThemePanel({
                 <button
                   type="button"
                   onClick={() => setBrandFillMode("gradient")}
-                  className={`rounded-lg px-3.5 py-1.5 text-[12px] font-bold ${
+                  className={`inline-flex min-h-11 items-center rounded-lg px-3.5 py-1.5 text-[12px] font-bold ${
                     brandFillIsGradient ? "bg-white text-[#0C2A26]" : "text-[#576B66]"
                   }`}
                 >
@@ -488,14 +488,14 @@ export function ThemePanel({
               <label className="block text-[11.5px] font-bold text-[#576B66]">
                 خط العناوين
               </label>
-              <span className="shrink-0 text-[10.5px] font-bold text-[#9fb0ac]">
+              <span className="shrink-0 text-[10.5px] font-bold text-[#576B66]">
                 افتراضي: Cairo
               </span>
             </div>
             <select
               value={fontFamilies["--sf-font-heading"] ?? ""}
               onChange={e => setFont(e.target.value)}
-              className="h-10 w-full rounded-[10px] border border-[#e7e9e8] bg-white px-2 text-[13px] font-bold"
+                      className="h-11 w-full rounded-[10px] border border-[#e7e9e8] bg-white px-2 text-[13px] font-bold"
             >
               <option value="">افتراضي</option>
               {FONT_OPTIONS.map(f => (
@@ -530,7 +530,7 @@ export function ThemePanel({
                   e.target.value ? `${Number(e.target.value)}px` : undefined
                 )
               }
-              className="h-10 w-full rounded-[10px] border border-[#e7e9e8] p-2.5 text-[13px] outline-none focus:border-[#0F766E]"
+                    className="h-11 w-full rounded-[10px] border border-[#e7e9e8] p-2.5 text-[13px] outline-none focus:border-[#0F766E]"
             />
             <p className="text-[11px] text-[#576B66]">
               الحواف مصدرها الوحيد توكن الثيم (لا يوجد إعداد حواف لكل قسم).
@@ -550,14 +550,14 @@ export function ThemePanel({
                       <label className="block text-[11.5px] font-bold text-[#576B66]">
                         {ctrl.label}
                       </label>
-                      <span className="shrink-0 text-[10.5px] font-bold text-[#9fb0ac]">
+                      <span className="shrink-0 text-[10.5px] font-bold text-[#576B66]">
                         افتراضي: {defaults[ctrl.token] ?? "—"}
                       </span>
                     </div>
                     <select
                       value={current}
                       onChange={e => setToken(ctrl.group, ctrl.token, e.target.value || undefined)}
-                      className="h-10 w-full rounded-[10px] border border-[#e7e9e8] bg-white px-2 text-[13px] font-bold"
+              className="h-11 w-full rounded-[10px] border border-[#e7e9e8] bg-white px-2 text-[13px] font-bold"
                     >
                       <option value="">افتراضي</option>
                       {(ctrl.options ?? []).map(o => (
@@ -597,7 +597,7 @@ export function ThemePanel({
                     value={current ? parseInt(current, 10) : ""}
                     placeholder={`افتراضي: ${defaults[ctrl.token] ?? ""}`}
                     onChange={e => setToken(ctrl.group, ctrl.token, e.target.value ? `${Number(e.target.value)}${unit}` : undefined)}
-                    className="h-10 w-full rounded-[10px] border border-[#e7e9e8] p-2.5 text-[13px] outline-none focus:border-[#0F766E]"
+              className="h-11 w-full rounded-[10px] border border-[#e7e9e8] p-2.5 text-[13px] outline-none focus:border-[#0F766E]"
                   />
                 </div>
               );
@@ -626,7 +626,7 @@ export function ThemePanel({
                     key={d.id}
                     type="button"
                     onClick={() => setToken("spacing", "--sf-space-section", d.pad)}
-                    className={`rounded-lg px-3 py-1.5 text-[12px] font-bold ${
+                    className={`inline-flex min-h-11 items-center rounded-lg px-3 py-1.5 text-[12px] font-bold ${
                       active ? "bg-white text-[#0C2A26]" : "text-[#576B66]"
                     }`}
                   >
@@ -646,7 +646,7 @@ export function ThemePanel({
                     e.target.value ? `${Number(e.target.value)}px` : undefined
                   )
                 }
-                className="h-10 w-28 rounded-[10px] border border-[#e7e9e8] p-2.5 text-[13px] outline-none focus:border-[#0F766E]"
+                className="h-11 w-28 rounded-[10px] border border-[#e7e9e8] p-2.5 text-[13px] outline-none focus:border-[#0F766E]"
               />
               <span className="text-[12px] font-bold text-[#576B66]">
                 px (نفس رقم فئة «المسافات»)
@@ -673,12 +673,12 @@ export function ThemePanel({
             value={themeName}
             onChange={e => setThemeName(e.target.value)}
             placeholder="اسم الثيم"
-            className="h-9 flex-1 rounded-lg border border-[#e7e9e8] px-2.5 text-[12.5px] outline-none focus:border-[#0F766E]"
+            className="h-11 flex-1 rounded-lg border border-[#e7e9e8] px-2.5 text-[12.5px] outline-none focus:border-[#0F766E]"
           />
           <Button
             onClick={saveTheme}
             disabled={savedThemes.length >= MAX_SAVED_THEMES}
-            className="h-9 rounded-lg px-3 text-xs font-extrabold"
+            className="h-11 rounded-lg px-3 text-xs font-extrabold"
           >
             حفظ الثيم
           </Button>
@@ -697,14 +697,14 @@ export function ThemePanel({
                 <button
                   type="button"
                   onClick={() => restoreTheme(saved)}
-                  className="rounded-md px-2 py-1 text-[11px] font-extrabold text-[#0B5D57] hover:bg-[#f7faf9]"
+                  className="inline-flex min-h-11 items-center rounded-md px-2 text-[11px] font-extrabold text-[#0B5D57] hover:bg-[#f7faf9]"
                 >
                   استرجاع
                 </button>
                 <button
                   type="button"
                   onClick={() => deleteTheme(saved.id)}
-                  className="rounded-md px-2 py-1 text-[11px] font-extrabold text-[#b03a2e] hover:bg-[#f7faf9]"
+                  className="inline-flex min-h-11 items-center rounded-md px-2 text-[11px] font-extrabold text-[#b03a2e] hover:bg-[#f7faf9]"
                 >
                   حذف
                 </button>
@@ -712,7 +712,7 @@ export function ThemePanel({
             </div>
           ))}
         </div>
-        <p className="mt-2 text-[10.5px] text-[#8a938d]">
+        <p className="mt-2 text-[10.5px] text-[#576B66]">
           محفوظة في هذا المتصفح (٣ كحد أقصى).
         </p>
       </div>

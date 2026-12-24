@@ -39,7 +39,7 @@ export default function StoreCategory() {
           <button
             type="button"
             onClick={() => setLocation("/store")}
-            className="inline-flex items-center gap-1.5 text-[13px] font-extrabold text-[var(--sf-color-primary-ink,var(--sf-color-primary,#0F766E))]"
+            className="inline-flex min-h-11 items-center gap-1.5 text-[13px] font-extrabold text-[var(--sf-color-primary-ink,var(--sf-color-primary,#0F766E))]"
           >
             <ArrowRight className="size-4" /> رجوع للمتجر
           </button>
@@ -49,7 +49,7 @@ export default function StoreCategory() {
           <button
             type="button"
             onClick={() => setLocation("/store/cart")}
-            className="grid size-9 place-items-center rounded-xl border border-[var(--sf-color-border,#E6EEEB)] bg-[var(--sf-color-surface,#FFFFFF)]"
+            className="grid size-11 place-items-center rounded-xl border border-[var(--sf-color-border,#E6EEEB)] bg-[var(--sf-color-surface,#FFFFFF)]"
             title="السلة"
           >
             <ShoppingCart className="size-4" />
@@ -63,7 +63,7 @@ export default function StoreCategory() {
             </div>
           ) : notFound ? (
             <div className="grid place-items-center gap-3 py-24 text-center">
-              <PackageOpen className="size-10 text-[var(--sf-color-text-muted,#9aa39d)]" />
+              <PackageOpen className="size-10 text-[var(--sf-color-text-muted,#576B66)]" />
               <h1 className="text-lg font-black">الفئة غير متاحة</h1>
               <p className="text-sm text-[var(--sf-color-text-muted,#576B66)]">
                 الرابط غير صحيح أو أن الفئة لم تعد منشورة في هذا المتجر.
@@ -71,7 +71,7 @@ export default function StoreCategory() {
               <button
                 type="button"
                 onClick={() => setLocation("/store")}
-                className="rounded-full bg-[var(--sf-color-primary,#0F766E)] px-5 py-2.5 text-[13px] font-extrabold text-[var(--sf-color-primary-foreground,#FFFFFF)]"
+                className="inline-flex min-h-11 items-center rounded-full bg-[var(--sf-color-primary,#0F766E)] px-5 py-2.5 text-[13px] font-extrabold text-[var(--sf-color-primary-foreground,#FFFFFF)]"
               >
                 تصفّح كل المنتجات
               </button>
@@ -88,7 +88,7 @@ export default function StoreCategory() {
                 <button
                   type="button"
                   onClick={() => setLocation("/store")}
-                  className="inline-flex items-center gap-1.5 rounded-full border border-[var(--sf-color-border,#E6EEEB)] bg-[var(--sf-color-surface,#FFFFFF)] px-4 py-2 text-[12.5px] font-bold"
+                  className="inline-flex min-h-11 items-center gap-1.5 rounded-full border border-[var(--sf-color-border,#E6EEEB)] bg-[var(--sf-color-surface,#FFFFFF)] px-4 py-2 text-[12.5px] font-bold"
                 >
                   <Search className="size-3.5" /> كل المنتجات
                 </button>
@@ -96,7 +96,7 @@ export default function StoreCategory() {
 
               {query.data?.products.length === 0 ? (
                 <div className="grid place-items-center gap-2 rounded-2xl border border-dashed border-[var(--sf-color-border,#CDE3DE)] bg-[var(--sf-color-surface,#FFFFFF)] py-20 text-center">
-                  <PackageOpen className="size-8 text-[var(--sf-color-text-muted,#9aa39d)]" />
+                  <PackageOpen className="size-8 text-[var(--sf-color-text-muted,#576B66)]" />
                   <p className="text-sm font-bold">لا منتجات في هذه الفئة بعد.</p>
                 </div>
               ) : (

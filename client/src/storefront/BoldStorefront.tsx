@@ -371,7 +371,7 @@ export function BoldStorefront({
                               type="button"
                               disabled={soldOut}
                               onClick={() => add(product)}
-                              className="mt-auto rounded-full border-[3px] border-[var(--sf-color-border-strong,#0C2A26)] bg-[var(--sf-color-surface-raised,#0C2A26)] px-4 py-3.5 text-[14px] font-black text-[var(--sf-color-text-inverted,#FFFFFF)] transition hover:bg-none hover:bg-[var(--sf-color-primary-hover,#E0A22F)] hover:text-[var(--sf-color-primary-foreground,#0C2A26)] disabled:opacity-50"
+                              className="mt-auto inline-flex min-h-11 items-center justify-center rounded-full border-[3px] border-[var(--sf-color-border-strong,#0C2A26)] bg-[var(--sf-color-surface-raised,#0C2A26)] px-4 py-3.5 text-[14px] font-black text-[var(--sf-color-text-inverted,#FFFFFF)] transition hover:bg-none hover:bg-[var(--sf-color-primary-hover,#E0A22F)] hover:text-[var(--sf-color-primary-foreground,#0C2A26)] disabled:opacity-50"
                             >
                               {soldOut ? "نفد المخزون" : "أضف للسلة فورًا"}
                             </button>

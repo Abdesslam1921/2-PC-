@@ -19,7 +19,7 @@ type DigitalOrderFormProps = {
 };
 
 const fieldClass =
-  "mt-2 h-11 w-full rounded-2xl border border-[var(--sf-color-border,#E3E1D8)] bg-[var(--sf-color-surface,#FFFFFF)] px-3.5 text-sm font-semibold text-[var(--sf-color-text,#242E29)] outline-none transition duration-200 placeholder:font-medium placeholder:text-[var(--sf-color-text-muted,#A7AFA9)] focus:border-[var(--sf-color-primary,var(--brand))] focus:ring-4 focus:ring-[var(--sf-color-primary,var(--brand))]/10";
+  "mt-2 h-11 w-full rounded-2xl border border-[var(--sf-color-border,#E3E1D8)] bg-[var(--sf-color-surface,#FFFFFF)] px-3.5 text-sm font-semibold text-[var(--sf-color-text,#242E29)] outline-none transition duration-200 placeholder:font-medium placeholder:text-[var(--sf-color-text-muted,#576B66)] focus:border-[var(--sf-color-primary,var(--brand))] focus:ring-4 focus:ring-[var(--sf-color-primary,var(--brand))]/10";
 
 const humanInvalid =
   (messages: { valueMissing?: string; typeMismatch?: string }) =>
@@ -154,7 +154,7 @@ export function DigitalOrderForm({
           />
         </label>
         <label className="text-xs font-extrabold text-[var(--sf-color-text,#2E3833)]">
-          ملاحظات <span className="font-medium text-[var(--sf-color-text-muted,#9AA49E)]">(اختياري)</span>
+          ملاحظات <span className="font-medium text-[var(--sf-color-text-muted,#576B66)]">(اختياري)</span>
           <textarea
             value={form.notes}
             onChange={event => update("notes", event.target.value)}
@@ -185,7 +185,7 @@ export function DigitalOrderForm({
           </>
         )}
       </button>
-      <p className="mt-3 text-center text-[11px] leading-5 text-[var(--sf-color-text-muted,#8A938D)]">
+      <p className="mt-3 text-center text-[11px] leading-5 text-[var(--sf-color-text-muted,#576B66)]">
         بعد تأكيد الدفع، يطبق المتجر حد مرات التحميل ومدة صلاحية الرابط المحددين
         لهذا المنتج.
       </p>

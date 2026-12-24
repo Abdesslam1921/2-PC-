@@ -56,8 +56,8 @@ export function ColorField({
           onChange(event.target.value);
         }}
         aria-label={ariaLabel}
-        className={`shrink-0 cursor-pointer rounded-lg border border-[#e7e9e8] bg-white p-1 ${
-          compact ? "h-9 w-10" : "h-10 w-12"
+        className={`h-11 shrink-0 cursor-pointer rounded-lg border border-[#e7e9e8] bg-white p-1 ${
+          compact ? "w-11" : "w-12"
         }`}
       />
       <input
@@ -72,7 +72,7 @@ export function ColorField({
           if (isValidColorValue(clean)) onChange(clean);
         }}
         onBlur={() => setDraft(null)}
-        className={`flex-1 rounded-[10px] border border-[#e7e9e8] outline-none focus:border-[#0F766E] ${
+        className={`min-h-11 flex-1 rounded-[10px] border border-[#e7e9e8] outline-none focus:border-[#0F766E] ${
           compact ? "px-2 py-2 text-[12.5px]" : "p-2.5 text-[12.5px]"
         }`}
       />
@@ -84,7 +84,7 @@ export function ColorField({
             onChange("");
           }}
           title="رجوع للافتراضي"
-          className="shrink-0 rounded-md px-2 py-1 text-[11px] font-bold text-[#0B5D57] hover:bg-[#f7faf9]"
+          className="inline-flex min-h-11 shrink-0 items-center rounded-md px-2 text-[11px] font-bold text-[#0B5D57] hover:bg-[#f7faf9]"
         >
           افتراضي
         </button>

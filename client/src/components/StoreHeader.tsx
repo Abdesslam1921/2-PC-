@@ -22,7 +22,7 @@ export function StoreHeader({
         <div className="mx-auto flex max-w-7xl items-center justify-between gap-3">
           <button
             onClick={() => setLocation("/store")}
-            className="shrink-0"
+            className="inline-flex min-h-11 shrink-0 items-center"
             aria-label="الصفحة الرئيسية للمتجر"
           >
             <BrandLockup />
@@ -57,13 +57,13 @@ export function StoreHeader({
           </nav>
           <div className="flex min-w-0 items-center gap-2 sm:gap-3">
             {onSearch && (
-              <label className="hidden w-[min(26vw,280px)] items-center gap-2 rounded-2xl border border-[var(--sf-color-border,#E5E3DA)] bg-[var(--sf-color-surface-muted,#F7F6F1)] px-3 py-2.5 text-[var(--sf-color-text-muted,#8A938D)] transition focus-within:border-[var(--sf-color-primary,var(--brand))] focus-within:bg-[var(--sf-color-surface,#FFFFFF)] focus-within:ring-4 focus-within:ring-[var(--sf-color-primary,var(--brand))]/8 md:flex">
+              <label className="hidden w-[min(26vw,280px)] items-center gap-2 rounded-2xl border border-[var(--sf-color-border,#E5E3DA)] bg-[var(--sf-color-surface-muted,#F7F6F1)] px-3 py-2.5 text-[var(--sf-color-text-muted,#576B66)] transition focus-within:border-[var(--sf-color-primary,var(--brand))] focus-within:bg-[var(--sf-color-surface,#FFFFFF)] focus-within:ring-4 focus-within:ring-[var(--sf-color-primary,var(--brand))]/8 md:flex">
                 <Search className="size-4 shrink-0" />
                 <input
                   value={search}
                   onChange={event => onSearch(event.target.value)}
                   placeholder="ابحث في المنتجات"
-                  className="min-w-0 flex-1 bg-transparent text-xs font-semibold text-[var(--sf-color-text,#2E3833)] outline-none placeholder:text-[var(--sf-color-text-muted,#A7AFA9)]"
+                  className="min-w-0 flex-1 bg-transparent text-xs font-semibold text-[var(--sf-color-text,#2E3833)] outline-none placeholder:text-[var(--sf-color-text-muted,#576B66)]"
                 />
               </label>
             )}
@@ -71,14 +71,14 @@ export function StoreHeader({
               onClick={() =>
                 toast.info("حسابات العملاء ستظهر هنا عند تفعيل نظام الحسابات.")
               }
-              className="hidden grid size-10 place-items-center rounded-xl text-[var(--sf-color-text-muted,#66716B)] transition hover:bg-[var(--sf-color-surface-muted,#F1EFE8)] sm:grid"
+              className="hidden size-11 place-items-center rounded-xl text-[var(--sf-color-text-muted,#66716B)] transition hover:bg-[var(--sf-color-surface-muted,#F1EFE8)] sm:grid"
               aria-label="حساب العميل"
             >
               <UserRound className="size-[19px]" />
             </button>
             <button
               onClick={() => setLocation("/store/cart")}
-              className="btn-press relative grid size-10 place-items-center rounded-xl border border-[var(--sf-color-border,#D9E5DD)] bg-[var(--sf-color-surface-muted,var(--brand-soft))] text-[var(--sf-color-primary-ink,var(--sf-color-primary,var(--brand)))] hover:-translate-y-0.5 hover:brightness-95"
+              className="btn-press relative grid size-11 place-items-center rounded-xl border border-[var(--sf-color-border,#D9E5DD)] bg-[var(--sf-color-surface-muted,var(--brand-soft))] text-[var(--sf-color-primary-ink,var(--sf-color-primary,var(--brand)))] hover:-translate-y-0.5 hover:brightness-95"
               aria-label="سلة المشتريات"
             >
               <ShoppingCart className="size-[19px]" />
@@ -90,7 +90,7 @@ export function StoreHeader({
             </button>
             <button
               onClick={() => setLocation("/dashboard")}
-              className="hidden items-center gap-1.5 rounded-xl px-2 py-2 text-xs font-extrabold text-[var(--sf-color-text-muted,#66716B)] transition hover:bg-[var(--sf-color-surface-muted,#F1EFE8)] xl:inline-flex"
+              className="hidden min-h-11 items-center gap-1.5 rounded-xl px-2 text-xs font-extrabold text-[var(--sf-color-text-muted,#66716B)] transition hover:bg-[var(--sf-color-surface-muted,#F1EFE8)] xl:inline-flex"
             >
               إدارة المتجر
               <ArrowLeft className="size-3.5" />

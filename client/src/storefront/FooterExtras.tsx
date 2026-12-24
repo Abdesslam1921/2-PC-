@@ -18,18 +18,19 @@ type Tone = {
 /** Store links: "جديد" → products, "عروض" → offers section, "الفئات" → categories. */
 export function FooterStoreLinks({
   footer,
-  itemClass = "mb-2 block text-[13px]",
-  mutedClass = "mb-2 block text-[13px] opacity-60",
+  itemClass = "mb-1 text-[13px]",
+  mutedClass = "mb-1 block text-[13px] opacity-60",
 }: { footer: ReturnType<typeof footerData> } & Tone) {
+  const linkClass = `${itemClass} inline-flex min-h-11 items-center`;
   return (
     <>
-      <a href={footer.productsHref} className={itemClass}>
+      <a href={footer.productsHref} className={linkClass}>
         جديد
       </a>
-      <a href={footer.offersHref} className={itemClass}>
+      <a href={footer.offersHref} className={linkClass}>
         عروض
       </a>
-      <a href={footer.categoriesHref} className={itemClass}>
+      <a href={footer.categoriesHref} className={linkClass}>
         الفئات
       </a>
     </>
@@ -49,7 +50,11 @@ export function FooterHelp({
       <span className={itemClass}>سياسة الإرجاع</span>
       {footer.returns ? <span className={subClass}>{footer.returns}</span> : null}
       {footer.phone ? (
-        <a href={phoneHref(footer.phone)} dir="ltr" className={itemClass}>
+        <a
+          href={phoneHref(footer.phone)}
+          dir="ltr"
+          className={`${itemClass} inline-flex min-h-11 items-center`}
+        >
           {footer.phone}
         </a>
       ) : (
@@ -62,28 +67,29 @@ export function FooterHelp({
 /** Social column: real links when provided, otherwise muted labels. */
 export function FooterSocial({
   footer,
-  itemClass = "mb-2 block text-[13px]",
-  mutedClass = "mb-2 block text-[13px] opacity-60",
+  itemClass = "mb-1 text-[13px]",
+  mutedClass = "mb-1 block text-[13px] opacity-60",
 }: { footer: ReturnType<typeof footerData> } & Tone) {
   const whatsapp = whatsappHref(footer.whatsapp);
+  const linkClass = `${itemClass} inline-flex min-h-11 items-center`;
   return (
     <>
       {footer.facebook ? (
-        <a href={footer.facebook} target="_blank" rel="noreferrer" className={itemClass}>
+        <a href={footer.facebook} target="_blank" rel="noreferrer" className={linkClass}>
           فيسبوك
         </a>
       ) : (
         <span className={mutedClass}>فيسبوك</span>
       )}
       {footer.instagram ? (
-        <a href={footer.instagram} target="_blank" rel="noreferrer" className={itemClass}>
+        <a href={footer.instagram} target="_blank" rel="noreferrer" className={linkClass}>
           إنستغرام
         </a>
       ) : (
         <span className={mutedClass}>إنستغرام</span>
       )}
       {whatsapp ? (
-        <a href={whatsapp} target="_blank" rel="noreferrer" className={itemClass}>
+        <a href={whatsapp} target="_blank" rel="noreferrer" className={linkClass}>
           واتساب
         </a>
       ) : (
@@ -99,34 +105,35 @@ export function FooterInlineLinks({
   itemClass = "",
 }: { footer: ReturnType<typeof footerData> } & Tone) {
   const whatsapp = whatsappHref(footer.whatsapp);
+  const linkClass = `${itemClass} inline-flex min-h-11 items-center`;
   return (
     <>
-      <a href={footer.productsHref} className={itemClass}>
+      <a href={footer.productsHref} className={linkClass}>
         جديد
       </a>
-      <a href={footer.offersHref} className={itemClass}>
+      <a href={footer.offersHref} className={linkClass}>
         عروض
       </a>
-      <a href={footer.categoriesHref} className={itemClass}>
+      <a href={footer.categoriesHref} className={linkClass}>
         الفئات
       </a>
       {footer.facebook ? (
-        <a href={footer.facebook} target="_blank" rel="noreferrer" className={itemClass}>
+        <a href={footer.facebook} target="_blank" rel="noreferrer" className={linkClass}>
           فيسبوك
         </a>
       ) : null}
       {footer.instagram ? (
-        <a href={footer.instagram} target="_blank" rel="noreferrer" className={itemClass}>
+        <a href={footer.instagram} target="_blank" rel="noreferrer" className={linkClass}>
           إنستغرام
         </a>
       ) : null}
       {whatsapp ? (
-        <a href={whatsapp} target="_blank" rel="noreferrer" className={itemClass}>
+        <a href={whatsapp} target="_blank" rel="noreferrer" className={linkClass}>
           واتساب
         </a>
       ) : null}
       {footer.phone ? (
-        <a href={phoneHref(footer.phone)} dir="ltr" className={itemClass}>
+        <a href={phoneHref(footer.phone)} dir="ltr" className={linkClass}>
           {footer.phone}
         </a>
       ) : null}
