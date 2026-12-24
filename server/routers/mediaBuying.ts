@@ -26,7 +26,8 @@ const draftSchema = z.object({
         audience: z.string(),
       })
     )
-    .min(1),
+    .min(1)
+    .max(20),
   creatives: z
     .array(
       z.object({
@@ -38,10 +39,11 @@ const draftSchema = z.object({
         destinationUrl: z.string().nullable(),
       })
     )
-    .min(1),
-  rationale: z.array(z.string()),
-  warnings: z.array(z.string()),
-  missingInputs: z.array(z.string()),
+    .min(1)
+    .max(20),
+  rationale: z.array(z.string()).max(50),
+  warnings: z.array(z.string()).max(50),
+  missingInputs: z.array(z.string()).max(50),
 });
 
 export const mediaBuyingRouter = router({
