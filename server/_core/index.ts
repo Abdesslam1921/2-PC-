@@ -309,9 +309,18 @@ async function startServer() {
   if (port !== preferredPort) {
     console.log(`Port ${preferredPort} is busy, using port ${port} instead`);
   }
-  server.listen(port, () => {
+  const explicitHost = process.env.HOST?.trim();
+  const devOnlyHost =
+    process.env.NODE_ENV === "development" ? "127.0.0.1" : undefined;
+  const listenHost = explicitHost || devOnlyHost;
+  const onListening = () => {
     console.log(`Server running on http://localhost:${port}/`);
-  });
+  };
+  if (listenHost) {
+    server.listen(port, listenHost, onListening);
+  } else {
+    server.listen(port, onListening);
+  }
 }
 
 /**
