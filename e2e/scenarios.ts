@@ -22,6 +22,7 @@ import {
   createOrderFixture,
   createProductFixture,
   createStoreFixture,
+  execSql,
   queryRows,
   setLatestPublishedThemeColors,
   type E2eStore,
@@ -2054,6 +2055,301 @@ async function scenarioK(ctx: E2eContext): Promise<ScenarioResult> {
   );
 }
 
+async function assertNoHorizontalOverflow(page: Page, label: string) {
+  const metrics = await page.evaluate(() => ({
+    innerWidth: window.innerWidth,
+    docScrollWidth: document.documentElement.scrollWidth,
+    bodyScrollWidth: document.body.scrollWidth,
+  }));
+  assert(
+    metrics.docScrollWidth <= metrics.innerWidth + 1 &&
+      metrics.bodyScrollWidth <= metrics.innerWidth + 1,
+    `${label} has horizontal overflow: ${JSON.stringify(metrics)}`
+  );
+  return metrics;
+}
+
+async function scenarioL(ctx: E2eContext): Promise<ScenarioResult> {
+  return runPageScenario(
+    ctx,
+    "L-dashboard-tables-390-products-proship",
+    ctx.browsers.chromium,
+    { viewport: { width: 390, height: 844 } },
+    async ({ context, page }) => {
+      const store = await newStore(ctx, "l-tables", "E2E L Tables");
+      await addOwnerCookies(context, ctx.token, store.id);
+      const longTitle =
+        "حقيبة جلدية طويلة الاسم لاختبار الالتفاف على شاشة الهاتف";
+      const productTitles = [longTitle, "ساعة ذكية", "سماعات لاسلكية"];
+      const productIds: number[] = [];
+      for (const title of productTitles) {
+        productIds.push(
+          await createProductFixture(ctx.conn, store, {
+            title,
+            price: "2500.00",
+            inventory: 10,
+          })
+        );
+      }
+
+      const activeOrderNumber = `E2E-L-ACT-${RUN_SHORT}`;
+      const activeOrderId = await createOrderFixture(ctx.conn, store, {
+        orderNumber: activeOrderNumber,
+        productId: productIds[0],
+        productTitle: productTitles[0],
+        price: "2500.00",
+        quantity: 2,
+        customerName: "عميل بروشيب",
+        customerPhone: "0551234567",
+      });
+      await execSql(
+        ctx.conn,
+        `UPDATE store_orders
+         SET carrierTracking = ?, carrierStatus = ?, carrierStatusUpdatedAt = NOW(),
+             fulfillmentStatus = 'at_carrier'
+         WHERE id = ? AND storeId = ?`,
+        ["E2E-TRK-L1", "in_transit", activeOrderId, store.id]
+      );
+      const archivedOrderNumber = `E2E-L-ARC-${RUN_SHORT}`;
+      const archivedOrderId = await createOrderFixture(ctx.conn, store, {
+        orderNumber: archivedOrderNumber,
+        productId: productIds[1],
+        productTitle: productTitles[1],
+        price: "2500.00",
+        customerName: "عميل مؤرشف",
+        customerPhone: "0661234567",
+      });
+      await execSql(
+        ctx.conn,
+        `UPDATE store_orders
+         SET carrierTracking = ?, carrierStatus = ?, carrierStatusUpdatedAt = NOW(),
+             fulfillmentStatus = 'returned'
+         WHERE id = ? AND storeId = ?`,
+        ["E2E-TRK-L2", "return_received", archivedOrderId, store.id]
+      );
+
+      const externalRequests: string[] = [];
+      page.on("request", request => {
+        const url = request.url();
+        if (/^(data:|blob:)/.test(url)) return;
+        try {
+          const host = new URL(url).hostname;
+          if (
+            !["localhost", "127.0.0.1", "::1"].includes(host) &&
+            !host.endsWith(".localtest.me")
+          ) {
+            externalRequests.push(url);
+          }
+        } catch {
+          /* ignore malformed */
+        }
+      });
+
+      // Products at 390px.
+      await page.goto(`${ctx.baseUrl}/products`, {
+        waitUntil: "domcontentloaded",
+        timeout: 90_000,
+      });
+      await page
+        .locator('[data-testid="products-cards"]')
+        .waitFor({ timeout: 60_000 });
+      assert(
+        (await page.locator('[data-testid="products-table"]').count()) === 0,
+        "Products table must not be mounted on mobile."
+      );
+      assert(
+        (await page.locator("table").count()) === 0,
+        "Products mobile layout must not contain any table element."
+      );
+      assert(
+        (await page.locator('[data-testid="product-card"]').count()) === 3,
+        "Expected 3 product cards on mobile."
+      );
+      const productsOverflow = await assertNoHorizontalOverflow(
+        page,
+        "Products 390"
+      );
+
+      const longCard = page.locator('[data-testid="product-card"]').filter({
+        hasText: longTitle,
+      });
+      for (const name of [
+        `فتح صفحة هبوط ${longTitle}`,
+        `تعديل ${longTitle}`,
+        `تكرار ${longTitle}`,
+        `حذف ${longTitle}`,
+      ]) {
+        const button = longCard.getByRole("button", { name });
+        const box = await button.boundingBox();
+        assert(
+          box && box.width >= 44 && box.height >= 44,
+          `Products mobile action "${name}" touch target too small: ${JSON.stringify(box)}`
+        );
+      }
+
+      await longCard
+        .getByRole("button", { name: `تعديل ${longTitle}` })
+        .click();
+      await page.waitForURL(new RegExp(`/products/${productIds[0]}/edit`), {
+        timeout: 60_000,
+      });
+      await page.goBack({ waitUntil: "domcontentloaded" });
+      await page
+        .locator('[data-testid="products-cards"]')
+        .waitFor({ timeout: 60_000 });
+
+      await page
+        .getByRole("button", { name: `تكرار ${productTitles[1]}` })
+        .click();
+      await page.waitForFunction(
+        () =>
+          document.querySelectorAll('[data-testid="product-card"]').length ===
+          4,
+        undefined,
+        { timeout: 30_000 }
+      );
+
+      await page
+        .getByRole("button", { name: `حذف ${productTitles[2]}` })
+        .click();
+      await page
+        .getByRole("heading", { name: "حذف المنتج؟" })
+        .waitFor({ timeout: 20_000 });
+      await page.getByRole("button", { name: "إلغاء" }).click();
+      await page
+        .getByRole("heading", { name: "حذف المنتج؟" })
+        .waitFor({ state: "detached", timeout: 20_000 });
+      assert(
+        (await page.locator('[data-testid="product-card"]').count()) === 4,
+        "Cancelled deletion must keep all product cards."
+      );
+      const productsAfterOverflow = await assertNoHorizontalOverflow(
+        page,
+        "Products after actions 390"
+      );
+
+      // ProShip at 390px (no real carrier call).
+      await page.goto(`${ctx.baseUrl}/for-ship`, {
+        waitUntil: "domcontentloaded",
+        timeout: 90_000,
+      });
+      await page
+        .locator('[data-testid="forship-cards"]')
+        .waitFor({ timeout: 60_000 });
+      assert(
+        (await page.locator('[data-testid="forship-table"]').count()) === 0,
+        "ProShip table must not be mounted on mobile."
+      );
+      assert(
+        (await page.locator("table").count()) === 0,
+        "ProShip mobile layout must not contain any table element."
+      );
+      await page
+        .locator('[data-testid="forship-card"]')
+        .filter({ hasText: activeOrderNumber })
+        .waitFor({ timeout: 30_000 });
+      await page.getByText("E2E-TRK-L1").waitFor({ timeout: 20_000 });
+      const proshipOverflow = await assertNoHorizontalOverflow(
+        page,
+        "ProShip 390"
+      );
+
+      const statusSelect = page.getByLabel(
+        `تعديل حالة الطلب ${activeOrderNumber}`
+      );
+      const statusBox = await statusSelect.boundingBox();
+      assert(
+        statusBox && statusBox.height >= 44,
+        `ProShip status select touch height too small: ${JSON.stringify(statusBox)}`
+      );
+      const syncButton = page.getByRole("button", {
+        name: "مزامنة",
+        exact: true,
+      });
+      const syncBox = await syncButton.boundingBox();
+      assert(
+        syncBox && syncBox.height >= 44 && syncBox.width >= 44,
+        `ProShip sync button touch target too small: ${JSON.stringify(syncBox)}`
+      );
+
+      await statusSelect.selectOption("processing");
+      const statusDeadline = Date.now() + 20_000;
+      let statusAfter = "";
+      while (Date.now() < statusDeadline) {
+        const rows = await queryRows(
+          ctx.conn,
+          "SELECT fulfillmentStatus FROM store_orders WHERE id = ? AND storeId = ?",
+          [activeOrderId, store.id]
+        );
+        statusAfter = String(rows[0]?.fulfillmentStatus ?? "");
+        if (statusAfter === "processing") break;
+        await new Promise(resolve => setTimeout(resolve, 300));
+      }
+      assert(
+        statusAfter === "processing",
+        `ProShip manual status edit did not persist: "${statusAfter}"`
+      );
+
+      await page.getByRole("button", { name: /الأرشيف/ }).click();
+      await page
+        .locator('[data-testid="forship-card"]')
+        .filter({ hasText: archivedOrderNumber })
+        .waitFor({ timeout: 30_000 });
+      const archiveOverflow = await assertNoHorizontalOverflow(
+        page,
+        "ProShip archive 390"
+      );
+
+      let dialogMessage = "";
+      page.once("dialog", async dialog => {
+        dialogMessage = dialog.message();
+        await dialog.dismiss();
+      });
+      await page.getByRole("button", { name: "حذف", exact: true }).click();
+      await page.waitForTimeout(500);
+      assert(
+        dialogMessage.includes(archivedOrderNumber),
+        `Archive delete confirmation did not mention order: "${dialogMessage}"`
+      );
+      assert(
+        (await page
+          .locator('[data-testid="forship-card"]')
+          .filter({ hasText: archivedOrderNumber })
+          .count()) === 1,
+        "Dismissed delete confirmation must keep the archived order."
+      );
+
+      const carrierRequests = externalRequests.filter(url =>
+        /ecotrack|forship|carrier/i.test(url)
+      );
+      assert(
+        carrierRequests.length === 0,
+        `Real carrier requests were made: ${carrierRequests.join(", ")}`
+      );
+      assert(
+        externalRequests.length === 0,
+        `Unexpected external requests: ${externalRequests.join(", ")}`
+      );
+
+      return {
+        storeId: store.id,
+        productIds,
+        activeOrderId,
+        archivedOrderId,
+        statusAfter,
+        productsOverflow,
+        productsAfterOverflow,
+        proshipOverflow,
+        archiveOverflow,
+        syncBox,
+        statusBox,
+        dialogMessage: dialogMessage.slice(0, 120),
+        externalRequests,
+      };
+    }
+  );
+}
+
 export async function runAllScenarios(ctx: E2eContext) {
   const only = (process.env.E2E_ONLY ?? "")
     .split(",")
@@ -2074,6 +2370,7 @@ export async function runAllScenarios(ctx: E2eContext) {
     ["I-body-limits-max-uploads", () => scenarioI(ctx)],
     ["J-callcenter-outbox-offline-return", () => scenarioJ(ctx)],
     ["K-callcenter-outbox-conflict-owner-edit", () => scenarioK(ctx)],
+    ["L-dashboard-tables-390-products-proship", () => scenarioL(ctx)],
   ];
   for (const [name, run] of tasks) {
     if (enabled(name)) await run();
