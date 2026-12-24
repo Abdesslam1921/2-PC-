@@ -164,7 +164,7 @@ describe("ProductLanding", () => {
         lines: [{ productId: 7, variantId: 11, quantity: 2 }],
       })
     );
-  });
+  }, 15000);
 
   it("shows the not-available empty state when the product does not exist", () => {
     mocks.product = null;

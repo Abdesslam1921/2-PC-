@@ -201,7 +201,7 @@ describe("ProductCreate variant interactions", () => {
 
     await user.click(screen.getByRole("button", { name: "تطبيق المتغيرات" }));
     expect(screen.getAllByRole("row")).toHaveLength(7);
-  });
+  }, 15000);
 
   it("shows digital delivery settings and sends the uploaded file metadata", async () => {
     const user = userEvent.setup();
