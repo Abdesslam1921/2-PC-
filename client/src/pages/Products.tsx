@@ -1,6 +1,8 @@
 import { useAuth } from "@/_core/hooks/useAuth";
 import { EmptyState } from "@/components/EmptyState";
 import { PageIntro } from "@/components/PageIntro";
+import { EntityCard } from "@/components/dashboard/EntityCard";
+import { ResponsiveView } from "@/components/dashboard/ResponsiveView";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -34,6 +36,363 @@ function formatCreatedAt(value: Date | string) {
     month: "short",
     year: "numeric",
   }).format(new Date(value));
+}
+
+type ProductRow = {
+  id: number;
+  title: string;
+  createdAt: Date | string;
+  status: string;
+  price?: string | null;
+  images: Array<{ url?: string | null }>;
+  variants: Array<{ price?: string | null }>;
+};
+
+function productPrice(product: ProductRow) {
+  return product.price ?? product.variants[0]?.price ?? "0.00";
+}
+
+function ProductEmpty({ kind }: { kind: "all" | "physical" | "digital" }) {
+  const [, setLocation] = useLocation();
+  return (
+    <div className="mx-auto max-w-sm">
+      <div className="mx-auto grid size-12 place-items-center rounded-2xl bg-[var(--brand-soft)] text-[var(--brand)]">
+        <Boxes className="size-5" />
+      </div>
+      <p className="mt-4 text-sm font-extrabold text-[#1F2A25]">
+        {kind === "digital"
+          ? "لا توجد منتجات رقمية بعد"
+          : kind === "physical"
+            ? "لا توجد منتجات مادية بعد"
+            : "لا توجد منتجات بعد"}
+      </p>
+      <p className="mt-1 text-xs leading-5 text-[#8A938D]">
+        أضف أول منتج ليظهر هنا مع السعر والإجراءات ورابط صفحة الهبوط.
+      </p>
+      <Button
+        onClick={() =>
+          setLocation(
+            kind === "digital"
+              ? "/products/create?kind=digital"
+              : "/products/create"
+          )
+        }
+        className="btn-press mt-4 rounded-xl bg-[var(--brand)] text-xs shadow-cta transition-colors duration-200 hover:bg-[var(--brand-strong)]"
+      >
+        <PackagePlus className="ml-2 size-4" />
+        إضافة منتج
+      </Button>
+    </div>
+  );
+}
+
+function ProductActions({
+  product,
+  onOpen,
+  onEdit,
+  onDuplicate,
+  onDelete,
+  duplicatePending,
+  card = false,
+}: {
+  product: ProductRow;
+  onOpen: () => void;
+  onEdit: () => void;
+  onDuplicate: () => void;
+  onDelete: () => void;
+  duplicatePending: boolean;
+  card?: boolean;
+}) {
+  const sizeClass = card
+    ? "min-h-11 min-w-11"
+    : "size-8";
+  return (
+    <div className={`flex items-center gap-2 ${card ? "flex-wrap" : ""}`}>
+      <button
+        onClick={onOpen}
+        aria-label={`فتح صفحة هبوط ${product.title}`}
+        title="فتح صفحة الهبوط في تبويب جديد"
+        className={`btn-press grid ${sizeClass} place-items-center rounded-lg border border-[#E3E1D8] bg-white text-[var(--brand)] transition-colors duration-200 hover:border-[var(--brand)] hover:bg-[var(--brand-soft)]`}
+      >
+        <ExternalLink className="size-4" />
+      </button>
+      <button
+        onClick={onEdit}
+        aria-label={`تعديل ${product.title}`}
+        title="تعديل المنتج"
+        className={`btn-press grid ${sizeClass} place-items-center rounded-lg border border-[#E3E1D8] bg-white text-[#4A554F] transition-colors duration-200 hover:border-[var(--brand)] hover:bg-[var(--brand-soft)] hover:text-[var(--brand)]`}
+      >
+        <Pencil className="size-4" />
+      </button>
+      <button
+        disabled={duplicatePending}
+        onClick={onDuplicate}
+        aria-label={`تكرار ${product.title}`}
+        title="تكرار المنتج"
+        className={`btn-press grid ${sizeClass} place-items-center rounded-lg border border-[#E3E1D8] bg-white text-[#4A554F] transition-colors duration-200 hover:border-[var(--brand)] hover:bg-[var(--brand-soft)] hover:text-[var(--brand)] disabled:opacity-50`}
+      >
+        <Copy className="size-4" />
+      </button>
+      <button
+        onClick={onDelete}
+        aria-label={`حذف ${product.title}`}
+        title="حذف المنتج"
+        className={`btn-press grid ${sizeClass} place-items-center rounded-lg border border-[#E3E1D8] bg-white text-[#4A554F] transition-colors duration-200 hover:border-[#F3D2CB] hover:bg-[#FCE8E4] hover:text-[#A63D28]`}
+      >
+        <Trash2 className="size-4" />
+      </button>
+    </div>
+  );
+}
+
+function ProductCard({
+  product,
+  duplicatePending,
+  onOpen,
+  onEdit,
+  onDuplicate,
+  onDelete,
+}: {
+  product: ProductRow;
+  duplicatePending: boolean;
+  onOpen: () => void;
+  onEdit: () => void;
+  onDuplicate: () => void;
+  onDelete: () => void;
+}) {
+  const image = product.images[0]?.url;
+  return (
+    <EntityCard testId="product-card" className="space-y-3">
+      <div className="flex items-start gap-3">
+        <label className="grid size-11 shrink-0 place-items-center">
+          <input
+            aria-label={`اختيار ${product.title}`}
+            type="checkbox"
+            className="size-4 rounded accent-[var(--brand)]"
+          />
+        </label>
+        <div className="grid size-13 shrink-0 place-items-center overflow-hidden rounded-xl bg-[#F1F2EC]">
+          {image ? (
+            <img
+              src={image}
+              alt={product.title}
+              className="size-full object-cover"
+            />
+          ) : (
+            <ImageIcon className="size-5 text-[#9FB3A8]" />
+          )}
+        </div>
+        <div className="min-w-0 flex-1">
+          <button
+            onClick={onEdit}
+            className="block w-full truncate text-right text-sm font-extrabold text-[var(--brand)] transition-colors duration-200 hover:text-[var(--brand-strong)]"
+          >
+            {product.title}
+          </button>
+          <span
+            className={`mt-1 inline-flex rounded-full px-2 py-0.5 text-[10px] font-bold ${product.status === "active" ? "bg-[var(--brand-soft)] text-[var(--brand)]" : "bg-[#F0F1EC] text-[#79837D]"}`}
+          >
+            {product.status === "active" ? "منشور" : "مسودة"}
+          </span>
+        </div>
+      </div>
+      <dl className="grid grid-cols-2 gap-2 rounded-xl bg-[#FAFAF7] p-3 text-xs">
+        <div>
+          <dt className="text-[10px] font-extrabold text-[#79837D]">
+            تم الإنشاء
+          </dt>
+          <dd className="mt-0.5 font-semibold text-[#5F6B64]">
+            {formatCreatedAt(product.createdAt)}
+          </dd>
+        </div>
+        <div>
+          <dt className="text-[10px] font-extrabold text-[#79837D]">الطلبات</dt>
+          <dd className="mt-0.5 font-bold text-[#5F6B64]">0</dd>
+        </div>
+        <div className="col-span-2 flex items-center justify-between border-t border-[#EEEFE8] pt-2">
+          <dt className="text-[10px] font-extrabold text-[#79837D]">السعر</dt>
+          <dd className="font-extrabold text-[#1F2A25]">
+            {productPrice(product)} دج
+          </dd>
+        </div>
+      </dl>
+      <div className="border-t border-[#F0F1EA] pt-3">
+        <ProductActions
+          product={product}
+          onOpen={onOpen}
+          onEdit={onEdit}
+          onDuplicate={onDuplicate}
+          onDelete={onDelete}
+          duplicatePending={duplicatePending}
+          card
+        />
+      </div>
+    </EntityCard>
+  );
+}
+
+function ProductsTable({
+  products,
+  mode,
+  kind,
+  duplicatePending,
+  onOpen,
+  onEdit,
+  onDuplicate,
+  onDelete,
+}: {
+  products: ProductRow[];
+  mode: "tablet" | "desktop";
+  kind: "all" | "physical" | "digital";
+  duplicatePending: boolean;
+  onOpen: (product: ProductRow) => void;
+  onEdit: (product: ProductRow) => void;
+  onDuplicate: (product: ProductRow) => void;
+  onDelete: (product: ProductRow) => void;
+}) {
+  const compact = mode === "tablet";
+  const cell = compact ? "px-2 py-3 align-top" : "px-5";
+  const head = compact
+    ? "bg-[#F5F6F2] text-[10px] font-extrabold text-[#1F2A25]"
+    : "bg-[#F5F6F2] text-xs font-extrabold text-[#1F2A25]";
+  return (
+    <section className="overflow-hidden rounded-[20px] border border-[#E7E9E2] bg-white shadow-soft animate-fade-up">
+      <div data-testid="products-table">
+        <table className="w-full table-fixed border-collapse text-right">
+          <thead className={head}>
+            <tr
+              className={`${compact ? "h-12" : "h-15"} border-b border-[#E7E9E2]`}
+            >
+              <th className={compact ? "w-9 px-2" : "w-14 px-4"}>
+                <label className="grid min-h-11 place-items-center">
+                  <input
+                    aria-label="اختيار كل المنتجات"
+                    type="checkbox"
+                    className="size-4 rounded accent-[var(--brand)]"
+                  />
+                </label>
+              </th>
+              <th className={compact ? "px-2" : "px-2"}>المنتج</th>
+              {!compact && <th className="w-[18%] px-2">تم الإنشاء</th>}
+              {!compact && <th className="w-[10%] px-2">الطلبات</th>}
+              <th className={compact ? "w-[18%] px-2" : "w-[12%] px-2"}>
+                السعر
+              </th>
+              <th className={compact ? "w-[30%] px-2" : "w-[22%] px-2"}>
+                الإجراءات
+              </th>
+            </tr>
+          </thead>
+          <tbody>
+            {products.length === 0 ? (
+              <tr>
+                <td colSpan={compact ? 4 : 6} className="px-5 py-14 text-center">
+                  <ProductEmpty kind={kind} />
+                </td>
+              </tr>
+            ) : (
+              products.map(product => {
+                const image = product.images[0]?.url;
+                return (
+                  <tr
+                    key={product.id}
+                    className={`${compact ? "h-16" : "h-19"} border-b border-[#EDEFE8] last:border-b-0 transition-colors duration-200 hover:bg-[#FAFBF7]`}
+                  >
+                    <td className={compact ? "px-2" : "px-4"}>
+                      <label className="grid min-h-11 place-items-center">
+                        <input
+                          aria-label={`اختيار ${product.title}`}
+                          type="checkbox"
+                          className="size-4 rounded accent-[var(--brand)]"
+                        />
+                      </label>
+                    </td>
+                    <td className={cell}>
+                      <div className="flex min-w-0 items-center gap-3">
+                        <div
+                          className={`${compact ? "size-10" : "size-13"} grid shrink-0 place-items-center overflow-hidden rounded-xl bg-[#F1F2EC]`}
+                        >
+                          {image ? (
+                            <img
+                              src={image}
+                              alt={product.title}
+                              className="size-full object-cover"
+                            />
+                          ) : (
+                            <ImageIcon className="size-5 text-[#9FB3A8]" />
+                          )}
+                        </div>
+                        <div className="min-w-0">
+                          <button
+                            onClick={() => onEdit(product)}
+                            className={`block truncate text-right font-extrabold text-[var(--brand)] transition-colors duration-200 hover:text-[var(--brand-strong)] ${compact ? "max-w-full text-xs" : "max-w-65 text-sm"}`}
+                          >
+                            {product.title}
+                          </button>
+                          <span
+                            className={`mt-1 inline-flex rounded-full px-2 py-0.5 text-[10px] font-bold ${product.status === "active" ? "bg-[var(--brand-soft)] text-[var(--brand)]" : "bg-[#F0F1EC] text-[#79837D]"}`}
+                          >
+                            {product.status === "active" ? "منشور" : "مسودة"}
+                          </span>
+                          {compact && (
+                            <p className="mt-1 text-[10px] font-semibold leading-4 text-[#79837D]">
+                              {formatCreatedAt(product.createdAt)} · 0 طلبات
+                            </p>
+                          )}
+                        </div>
+                      </div>
+                    </td>
+                    {!compact && (
+                      <td className="px-5 text-sm font-semibold text-[#8A938D]">
+                        {formatCreatedAt(product.createdAt)}
+                      </td>
+                    )}
+                    {!compact && (
+                      <td className="px-5 text-sm font-bold text-[#8A938D]">
+                        0
+                      </td>
+                    )}
+                    <td
+                      className={`${cell} ${compact ? "text-xs" : "text-sm"} font-extrabold text-[#1F2A25]`}
+                    >
+                      {productPrice(product)} دج
+                    </td>
+                    <td className={cell}>
+                      <ProductActions
+                        product={product}
+                        onOpen={() => onOpen(product)}
+                        onEdit={() => onEdit(product)}
+                        onDuplicate={() => onDuplicate(product)}
+                        onDelete={() => onDelete(product)}
+                        duplicatePending={duplicatePending}
+                      />
+                    </td>
+                  </tr>
+                );
+              })
+            )}
+          </tbody>
+        </table>
+      </div>
+      <div className="flex items-center justify-between border-t border-[#EDEFE8] px-5 py-4 text-xs text-[#79837D]">
+        <span>1 من 1 صفحة · {products.length} منتجات</span>
+        <div className="flex gap-2">
+          <button
+            disabled
+            className="grid size-8 place-items-center rounded-lg border border-[#E3E1D8] text-[#B6BCB2]"
+          >
+            ‹
+          </button>
+          <button
+            disabled
+            className="grid size-8 place-items-center rounded-lg border border-[#E3E1D8] text-[#B6BCB2]"
+          >
+            ›
+          </button>
+        </div>
+      </div>
+    </section>
+  );
 }
 
 export default function Products() {
@@ -157,195 +516,71 @@ export default function Products() {
           description="ستظهر منتجاتك الخاصة بعد تسجيل الدخول إلى حساب الإدارة."
         />
       ) : (
-        <section className="overflow-hidden rounded-[20px] border border-[#E7E9E2] bg-white shadow-soft animate-fade-up">
-          <div>
-            <table className="w-full table-fixed border-collapse text-right">
-              <thead className="bg-[#F5F6F2] text-xs font-extrabold text-[#1F2A25]">
-                <tr className="h-15 border-b border-[#E7E9E2]">
-                  <th className="w-14 px-4">
-                    <input
-                      aria-label="اختيار كل المنتجات"
-                      type="checkbox"
-                      className="size-4 rounded accent-[var(--brand)]"
-                    />
-                  </th>
-                  <th className="px-2">المنتج</th>
-                  <th className="w-[18%] px-2">تم الإنشاء</th>
-                  <th className="w-[10%] px-2">الطلبات</th>
-                  <th className="w-[12%] px-2">السعر</th>
-                  <th className="w-[22%] px-2">الإجراءات</th>
-                </tr>
-              </thead>
-              <tbody>
-                {products.length === 0 ? (
-                  <tr>
-                    <td colSpan={6} className="px-5 py-14 text-center">
-                      <div className="mx-auto max-w-sm">
-                        <div className="mx-auto grid size-12 place-items-center rounded-2xl bg-[var(--brand-soft)] text-[var(--brand)]">
-                          <Boxes className="size-5" />
-                        </div>
-                        <p className="mt-4 text-sm font-extrabold text-[#1F2A25]">
-                          {kind === "digital"
-                            ? "لا توجد منتجات رقمية بعد"
-                            : kind === "physical"
-                              ? "لا توجد منتجات مادية بعد"
-                              : "لا توجد منتجات بعد"}
-                        </p>
-                        <p className="mt-1 text-xs leading-5 text-[#8A938D]">
-                          أضف أول منتج ليظهر هنا مع السعر والإجراءات ورابط صفحة
-                          الهبوط.
-                        </p>
-                        <Button
-                          onClick={() =>
-                            setLocation(
-                              kind === "digital"
-                                ? "/products/create?kind=digital"
-                                : "/products/create"
-                            )
-                          }
-                          className="btn-press mt-4 rounded-xl bg-[var(--brand)] text-xs shadow-cta transition-colors duration-200 hover:bg-[var(--brand-strong)]"
-                        >
-                          <PackagePlus className="ml-2 size-4" />
-                          إضافة منتج
-                        </Button>
-                      </div>
-                    </td>
-                  </tr>
-                ) : (
-                  products.map(product => {
-                    const image = product.images[0]?.url;
-                    const displayedPrice =
-                      product.price ?? product.variants[0]?.price ?? "0.00";
-                    return (
-                      <tr
-                        key={product.id}
-                        className="h-19 border-b border-[#EDEFE8] last:border-b-0 transition-colors duration-200 hover:bg-[#FAFBF7]"
-                      >
-                        <td className="px-4">
-                          <input
-                            aria-label={`اختيار ${product.title}`}
-                            type="checkbox"
-                            className="size-4 rounded accent-[var(--brand)]"
-                          />
-                        </td>
-                        <td className="px-5">
-                          <div className="flex min-w-0 items-center gap-3">
-                            <div className="grid size-13 shrink-0 place-items-center overflow-hidden rounded-xl bg-[#F1F2EC]">
-                              {image ? (
-                                <img
-                                  src={image}
-                                  alt={product.title}
-                                  className="size-full object-cover"
-                                />
-                              ) : (
-                                <ImageIcon className="size-5 text-[#9FB3A8]" />
-                              )}
-                            </div>
-                            <div className="min-w-0">
-                              <button
-                                onClick={() =>
-                                  setLocation(`/products/${product.id}/edit`)
-                                }
-                                className="block max-w-65 truncate text-sm font-extrabold text-[var(--brand)] transition-colors duration-200 hover:text-[var(--brand-strong)]"
-                              >
-                                {product.title}
-                              </button>
-                              <span
-                                className={`mt-1 inline-flex rounded-full px-2 py-0.5 text-[10px] font-bold ${product.status === "active" ? "bg-[var(--brand-soft)] text-[var(--brand)]" : "bg-[#F0F1EC] text-[#79837D]"}`}
-                              >
-                                {product.status === "active"
-                                  ? "منشور"
-                                  : "مسودة"}
-                              </span>
-                            </div>
-                          </div>
-                        </td>
-                        <td className="px-5 text-sm font-semibold text-[#8A938D]">
-                          {formatCreatedAt(product.createdAt)}
-                        </td>
-                        <td className="px-5 text-sm font-bold text-[#8A938D]">
-                          0
-                        </td>
-                        <td className="px-5 text-sm font-extrabold text-[#1F2A25]">
-                          {displayedPrice} دج
-                        </td>
-                        <td className="px-5">
-                          <div className="flex items-center gap-2">
-                            <button
-                              onClick={() =>
-                                window.open(
-                                  `/p/${product.id}`,
-                                  "_blank",
-                                  "noopener,noreferrer"
-                                )
-                              }
-                              aria-label={`فتح صفحة هبوط ${product.title}`}
-                              title="فتح صفحة الهبوط في تبويب جديد"
-                              className="btn-press grid size-8 place-items-center rounded-lg border border-[#E3E1D8] bg-white text-[var(--brand)] transition-colors duration-200 hover:border-[var(--brand)] hover:bg-[var(--brand-soft)]"
-                            >
-                              <ExternalLink className="size-4" />
-                            </button>
-                            <button
-                              onClick={() =>
-                                setLocation(`/products/${product.id}/edit`)
-                              }
-                              aria-label={`تعديل ${product.title}`}
-                              title="تعديل المنتج"
-                              className="btn-press grid size-8 place-items-center rounded-lg border border-[#E3E1D8] bg-white text-[#4A554F] transition-colors duration-200 hover:border-[var(--brand)] hover:bg-[var(--brand-soft)] hover:text-[var(--brand)]"
-                            >
-                              <Pencil className="size-4" />
-                            </button>
-                            <button
-                              disabled={duplicateProduct.isPending}
-                              onClick={() =>
-                                duplicateProduct.mutate({ id: product.id })
-                              }
-                              aria-label={`تكرار ${product.title}`}
-                              title="تكرار المنتج"
-                              className="btn-press grid size-8 place-items-center rounded-lg border border-[#E3E1D8] bg-white text-[#4A554F] transition-colors duration-200 hover:border-[var(--brand)] hover:bg-[var(--brand-soft)] hover:text-[var(--brand)] disabled:opacity-50"
-                            >
-                              <Copy className="size-4" />
-                            </button>
-                            <button
-                              onClick={() =>
-                                setDeleting({
-                                  id: product.id,
-                                  title: product.title,
-                                })
-                              }
-                              aria-label={`حذف ${product.title}`}
-                              title="حذف المنتج"
-                              className="btn-press grid size-8 place-items-center rounded-lg border border-[#E3E1D8] bg-white text-[#4A554F] transition-colors duration-200 hover:border-[#F3D2CB] hover:bg-[#FCE8E4] hover:text-[#A63D28]"
-                            >
-                              <Trash2 className="size-4" />
-                            </button>
-                          </div>
-                        </td>
-                      </tr>
-                    );
-                  })
-                )}
-              </tbody>
-            </table>
-          </div>
-          <div className="flex items-center justify-between border-t border-[#EDEFE8] px-5 py-4 text-xs text-[#79837D]">
-            <span>1 من 1 صفحة · {products.length} منتجات</span>
-            <div className="flex gap-2">
-              <button
-                disabled
-                className="grid size-8 place-items-center rounded-lg border border-[#E3E1D8] text-[#B6BCB2]"
-              >
-                ‹
-              </button>
-              <button
-                disabled
-                className="grid size-8 place-items-center rounded-lg border border-[#E3E1D8] text-[#B6BCB2]"
-              >
-                ›
-              </button>
-            </div>
-          </div>
-        </section>
+        <ResponsiveView
+          cards={() =>
+            products.length === 0 ? (
+              <EntityCard className="p-6 text-center">
+                <ProductEmpty kind={kind} />
+              </EntityCard>
+            ) : (
+              <div className="space-y-3" data-testid="products-cards">
+                <label className="flex min-h-11 items-center gap-2 rounded-xl border border-[#E7E9E2] bg-white px-3 text-xs font-extrabold text-[#4A5A52]">
+                  <input
+                    aria-label="اختيار كل المنتجات"
+                    type="checkbox"
+                    className="size-4 rounded accent-[var(--brand)]"
+                  />
+                  اختيار الكل
+                </label>
+                {products.map(product => (
+                  <ProductCard
+                    key={product.id}
+                    product={product}
+                    duplicatePending={duplicateProduct.isPending}
+                    onOpen={() =>
+                      window.open(
+                        `/p/${product.id}`,
+                        "_blank",
+                        "noopener,noreferrer"
+                      )
+                    }
+                    onEdit={() => setLocation(`/products/${product.id}/edit`)}
+                    onDuplicate={() =>
+                      duplicateProduct.mutate({ id: product.id })
+                    }
+                    onDelete={() =>
+                      setDeleting({ id: product.id, title: product.title })
+                    }
+                  />
+                ))}
+              </div>
+            )
+          }
+          table={mode => (
+            <ProductsTable
+              products={products}
+              mode={mode}
+              kind={kind}
+              duplicatePending={duplicateProduct.isPending}
+              onOpen={product =>
+                window.open(
+                  `/p/${product.id}`,
+                  "_blank",
+                  "noopener,noreferrer"
+                )
+              }
+              onEdit={product =>
+                setLocation(`/products/${product.id}/edit`)
+              }
+              onDuplicate={product =>
+                duplicateProduct.mutate({ id: product.id })
+              }
+              onDelete={product =>
+                setDeleting({ id: product.id, title: product.title })
+              }
+            />
+          )}
+        />
       )}
 
       <AlertDialog

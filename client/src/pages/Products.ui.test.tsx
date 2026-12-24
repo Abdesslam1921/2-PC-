@@ -74,57 +74,128 @@ vi.mock("sonner", () => ({
   toast: { info: vi.fn(), success: vi.fn(), error: vi.fn() },
 }));
 
+function setViewport(width: number) {
+  Object.defineProperty(window, "matchMedia", {
+    configurable: true,
+    writable: true,
+    value: vi.fn().mockImplementation((query: string) => {
+      const min = /min-width:\s*(\d+)px/.exec(query);
+      const max = /max-width:\s*(\d+)px/.exec(query);
+      let matches = true;
+      if (min) matches = matches && width >= Number(min[1]);
+      if (max) matches = matches && width <= Number(max[1]);
+      return {
+        matches,
+        media: query,
+        onchange: null,
+        addEventListener: vi.fn(),
+        removeEventListener: vi.fn(),
+        addListener: vi.fn(),
+        removeListener: vi.fn(),
+        dispatchEvent: vi.fn(),
+      };
+    }),
+  });
+}
+
+async function expectOperationalActions() {
+  const user = userEvent.setup();
+
+  await user.click(
+    screen.getByRole("button", { name: "فتح صفحة هبوط حقيبة مستقلة" })
+  );
+  expect(mocks.open).toHaveBeenCalledWith(
+    "/p/14",
+    "_blank",
+    "noopener,noreferrer"
+  );
+
+  await user.click(screen.getByRole("button", { name: "تعديل حقيبة مستقلة" }));
+  expect(mocks.setLocation).toHaveBeenCalledWith("/products/14/edit");
+
+  await user.click(
+    screen.getByRole("button", { name: "تكرار حقيبة مستقلة" })
+  );
+  expect(mocks.duplicateMutate).toHaveBeenCalledWith({ id: 14 });
+  expect(mocks.invalidate).toHaveBeenCalledTimes(1);
+
+  await user.click(screen.getByRole("button", { name: "حذف حقيبة مستقلة" }));
+  expect(screen.getByRole("heading", { name: "حذف المنتج؟" })).toBeTruthy();
+  await user.click(screen.getByRole("button", { name: "حذف المنتج" }));
+  expect(mocks.deleteMutate).toHaveBeenCalledWith({ id: 14 });
+  expect(mocks.invalidate).toHaveBeenCalledTimes(2);
+}
+
+function expectSharedFields() {
+  expect(
+    screen.getAllByRole("button", { name: "حقيبة مستقلة" }).length
+  ).toBeGreaterThan(0);
+  expect(screen.getByText("4500.00 دج")).toBeTruthy();
+  expect(screen.getByText("منشور")).toBeTruthy();
+  expect(screen.getByLabelText("اختيار حقيبة مستقلة")).toBeTruthy();
+  expect(screen.getByLabelText("اختيار كل المنتجات")).toBeTruthy();
+}
+
 describe("Products independent catalog", () => {
-  beforeEach(() => vi.clearAllMocks());
+  beforeEach(() => {
+    vi.clearAllMocks();
+    setViewport(1440);
+  });
   afterEach(() => cleanup());
 
-  it("renders a product returned by the local catalog query", () => {
+  it("desktop renders only the full table and runs every row action", async () => {
     render(<Products />);
 
-    expect(screen.getByRole("button", { name: "حقيبة مستقلة" })).toBeTruthy();
-    expect(screen.getByText("4500.00 دج")).toBeTruthy();
-    expect(
-      screen.getByRole("button", { name: "فتح صفحة هبوط حقيبة مستقلة" })
-    ).toBeTruthy();
-    expect(
-      screen.getByRole("button", { name: "تعديل حقيبة مستقلة" })
-    ).toBeTruthy();
-    expect(
-      screen.getByRole("button", { name: "تكرار حقيبة مستقلة" })
-    ).toBeTruthy();
-    expect(
-      screen.getByRole("button", { name: "حذف حقيبة مستقلة" })
-    ).toBeTruthy();
+    expect(screen.getByTestId("products-table")).toBeTruthy();
+    expect(screen.queryByTestId("products-cards")).toBeNull();
+    expect(screen.getByText("تم الإنشاء")).toBeTruthy();
+    expect(screen.getByText("الطلبات")).toBeTruthy();
+    expectSharedFields();
+    expect(screen.getByText(/2026/)).toBeTruthy();
+    await expectOperationalActions();
   });
 
-  it("runs the row actions for landing, editing, duplication, and deletion", async () => {
-    const user = userEvent.setup();
+  it("tablet renders only the compact table with all fields and actions", async () => {
+    setViewport(768);
     render(<Products />);
 
-    await user.click(
-      screen.getByRole("button", { name: "فتح صفحة هبوط حقيبة مستقلة" })
-    );
-    expect(mocks.open).toHaveBeenCalledWith(
-      "/p/14",
-      "_blank",
-      "noopener,noreferrer"
-    );
+    expect(screen.getByTestId("products-table")).toBeTruthy();
+    expect(screen.queryByTestId("products-cards")).toBeNull();
+    expect(screen.queryByRole("columnheader", { name: "تم الإنشاء" })).toBeNull();
+    expect(screen.getByText(/0 طلبات/)).toBeTruthy();
+    expectSharedFields();
+    await expectOperationalActions();
+  });
 
+  it("mobile renders only cards with 44px touch actions and runs them", async () => {
+    setViewport(390);
+    render(<Products />);
+
+    expect(screen.getByTestId("products-cards")).toBeTruthy();
+    expect(screen.queryByRole("table")).toBeNull();
+    expect(screen.queryByTestId("products-table")).toBeNull();
+    expect(screen.getByText("تم الإنشاء")).toBeTruthy();
+    expect(screen.getByText("الطلبات")).toBeTruthy();
+    expect(screen.getByText("السعر")).toBeTruthy();
+    expectSharedFields();
+
+    for (const name of [
+      "فتح صفحة هبوط حقيبة مستقلة",
+      "تعديل حقيبة مستقلة",
+      "تكرار حقيبة مستقلة",
+      "حذف حقيبة مستقلة",
+    ]) {
+      const button = screen.getByRole("button", { name });
+      expect(button.className).toContain("min-h-11");
+      expect(button.className).toContain("min-w-11");
+    }
+
+    const user = userEvent.setup();
     await user.click(
-      screen.getByRole("button", { name: "تعديل حقيبة مستقلة" })
+      screen.getAllByRole("button", { name: "حقيبة مستقلة" })[0]
     );
     expect(mocks.setLocation).toHaveBeenCalledWith("/products/14/edit");
 
-    await user.click(
-      screen.getByRole("button", { name: "تكرار حقيبة مستقلة" })
-    );
-    expect(mocks.duplicateMutate).toHaveBeenCalledWith({ id: 14 });
-    expect(mocks.invalidate).toHaveBeenCalledTimes(1);
-
-    await user.click(screen.getByRole("button", { name: "حذف حقيبة مستقلة" }));
-    expect(screen.getByRole("heading", { name: "حذف المنتج؟" })).toBeTruthy();
-    await user.click(screen.getByRole("button", { name: "حذف المنتج" }));
-    expect(mocks.deleteMutate).toHaveBeenCalledWith({ id: 14 });
-    expect(mocks.invalidate).toHaveBeenCalledTimes(2);
+    await expectOperationalActions();
   });
 });
