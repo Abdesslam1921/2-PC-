@@ -7,7 +7,7 @@ import {
   screen,
   within,
 } from "@testing-library/react";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import ForShip from "./ForShip";
 
 const mocks = vi.hoisted(() => ({
@@ -18,6 +18,9 @@ const mocks = vi.hoisted(() => ({
   removeMany: vi.fn(),
   updateStatus: vi.fn(),
   invalidate: vi.fn(),
+  sendMedia: vi.fn(),
+  confirm: vi.fn(),
+  fetch: vi.fn(),
   pendingOrderId: null as number | null,
 }));
 
@@ -101,7 +104,11 @@ vi.mock("@/lib/trpc", () => ({
     },
     delivery: {
       sendMediaToWhatsApp: {
-        useMutation: () => ({ mutate: vi.fn(), isPending: false }),
+        useMutation: () => ({
+          mutate: mocks.sendMedia,
+          mutateAsync: mocks.sendMedia,
+          isPending: false,
+        }),
       },
       syncEcotrackStatus: {
         useMutation: () => ({
@@ -121,43 +128,196 @@ vi.mock("@/lib/trpc", () => ({
   },
 }));
 
+function setViewport(width: number) {
+  Object.defineProperty(window, "matchMedia", {
+    configurable: true,
+    writable: true,
+    value: vi.fn().mockImplementation((query: string) => {
+      const min = /min-width:\s*(\d+)px/.exec(query);
+      const max = /max-width:\s*(\d+)px/.exec(query);
+      let matches = true;
+      if (min) matches = matches && width >= Number(min[1]);
+      if (max) matches = matches && width <= Number(max[1]);
+      return {
+        matches,
+        media: query,
+        onchange: null,
+        addEventListener: vi.fn(),
+        removeEventListener: vi.fn(),
+        addListener: vi.fn(),
+        removeListener: vi.fn(),
+        dispatchEvent: vi.fn(),
+      };
+    }),
+  });
+}
+
+function containerFor(orderNumber: string) {
+  const node = screen.getByText(orderNumber);
+  const holder = node.closest("tr") ?? node.closest("article");
+  expect(holder).toBeTruthy();
+  return holder as HTMLElement;
+}
+
+async function runLayoutActions() {
+  // Filter by product.
+  fireEvent.change(screen.getByDisplayValue("كل المنتجات"), {
+    target: { value: "7" },
+  });
+  expect(screen.getByText("ABD-000012")).toBeTruthy();
+  expect(screen.queryByText("ABD-000011")).toBeNull();
+
+  // Manual status edit.
+  fireEvent.change(
+    screen.getByLabelText("تعديل حالة الطلب ABD-000012"),
+    { target: { value: "delivered" } }
+  );
+  expect(mocks.updateStatus).toHaveBeenCalledWith({
+    orderId: 12,
+    fulfillmentStatus: "delivered",
+  });
+
+  // Single sync.
+  fireEvent.click(
+    within(containerFor("ABD-000012")).getByRole("button", { name: "مزامنة" })
+  );
+  expect(mocks.sync).toHaveBeenCalledWith({ orderId: 12 });
+
+  // Upload media + caption + send to WhatsApp.
+  const row = containerFor("ABD-000012");
+  const fileInput = row.querySelector(
+    'input[type="file"]'
+  ) as HTMLInputElement;
+  expect(fileInput).toBeTruthy();
+  fireEvent.change(fileInput, {
+    target: {
+      files: [
+        new File(["img"], "proof.png", { type: "image/png" }),
+      ],
+    },
+  });
+  const caption = within(row).getByPlaceholderText(
+    "أضف تعليقًا على الوسائط..."
+  );
+  fireEvent.change(caption, { target: { value: "ملاحظة الشحن" } });
+  fireEvent.click(
+    within(row).getByRole("button", { name: "إرسال إلى واتساب" })
+  );
+  await vi.waitFor(() =>
+    expect(mocks.sendMedia).toHaveBeenCalledWith({
+      orderId: 12,
+      mediaUrl: "/manus-storage/whatsapp-media/proof.png",
+      caption: "ملاحظة الشحن",
+    })
+  );
+
+  // Sync all from page toolbar.
+  fireEvent.click(screen.getAllByRole("button", { name: /مزامنة الكل/ })[0]);
+  expect(mocks.syncAll).toHaveBeenCalledTimes(1);
+
+  // Archive tab + confirmed single delete.
+  mocks.confirm.mockReturnValueOnce(false).mockReturnValueOnce(true);
+  fireEvent.click(screen.getByRole("button", { name: /الأرشيف/ }));
+  expect(screen.getByText("ABD-000013")).toBeTruthy();
+  const archiveRow = containerFor("ABD-000013");
+  fireEvent.click(within(archiveRow).getByRole("button", { name: "حذف" }));
+  expect(mocks.removeOne).not.toHaveBeenCalled();
+  fireEvent.click(within(archiveRow).getByRole("button", { name: "حذف" }));
+  expect(mocks.removeOne).toHaveBeenCalledWith({ orderId: 13 });
+
+  // Delete all in archive requires confirmation.
+  fireEvent.click(screen.getByRole("button", { name: /حذف الكل/ }));
+  expect(mocks.removeMany).toHaveBeenCalledWith({ orderIds: [13] });
+}
+
+beforeEach(() => {
+  vi.clearAllMocks();
+  mocks.pendingOrderId = null;
+  mocks.confirm.mockReturnValue(true);
+  mocks.fetch.mockResolvedValue({
+    ok: true,
+    json: async () => ({
+      url: "/manus-storage/whatsapp-media/proof.png",
+    }),
+  });
+  vi.stubGlobal("confirm", mocks.confirm);
+  vi.stubGlobal("fetch", mocks.fetch);
+  document.cookie = "app_session_id=test-session-token; path=/";
+  setViewport(1440);
+});
+
 afterEach(() => {
   cleanup();
-  mocks.pendingOrderId = null;
 });
 
 describe("ForShip", () => {
-  it("filters by product, switches to archive, and syncs a single shipment", () => {
+  it("desktop renders only the full table and runs every action", async () => {
     render(<ForShip />);
-    expect(screen.getByText("ABD-000012")).toBeTruthy();
-    expect(screen.queryByText("ABD-000011")).toBeNull();
-    expect(screen.queryByText("ABD-000013")).toBeNull();
-    fireEvent.change(screen.getByDisplayValue("كل المنتجات"), {
-      target: { value: "7" },
+    expect(screen.getByTestId("forship-table")).toBeTruthy();
+    expect(screen.queryByTestId("forship-cards")).toBeNull();
+    expect(screen.getByText("2 قطعة")).toBeTruthy();
+    expect(screen.getByText("EC123456")).toBeTruthy();
+    expect(screen.getAllByText(/حالة الشركة:/).length).toBeGreaterThan(0);
+    await runLayoutActions();
+  });
+
+  it("tablet renders only the compact table with equivalent fields and actions", async () => {
+    setViewport(768);
+    render(<ForShip />);
+    expect(screen.getByTestId("forship-table")).toBeTruthy();
+    expect(screen.queryByTestId("forship-cards")).toBeNull();
+    expect(screen.getAllByRole("columnheader").map(h => h.textContent)).toEqual([
+      "الطلب",
+      "المنتجات",
+      "شركة الشحن",
+      "الحالة",
+      "آخر تحديث",
+      "إجراء",
+    ]);
+    await runLayoutActions();
+  });
+
+  it("mobile renders only cards with 44px touch targets and runs every action", async () => {
+    setViewport(390);
+    render(<ForShip />);
+    expect(screen.getByTestId("forship-cards")).toBeTruthy();
+    expect(screen.queryByRole("table")).toBeNull();
+    expect(screen.queryByTestId("forship-table")).toBeNull();
+    expect(screen.getAllByTestId("forship-card").length).toBe(2);
+    expect(screen.getByText("2 قطعة")).toBeTruthy();
+
+    const card = containerFor("ABD-000012");
+    const select = within(card).getByLabelText("تعديل حالة الطلب ABD-000012");
+    expect(select.className).toContain("h-11");
+    for (const button of within(card).getAllByRole("button")) {
+      if (button.textContent?.includes("مزامنة")) {
+        expect(button.className).toContain("min-h-11");
+      }
+    }
+
+    await runLayoutActions();
+    const archiveCard = containerFor("ABD-000013");
+    const deleteButton = within(archiveCard).getByRole("button", {
+      name: "حذف",
     });
-    fireEvent.click(screen.getByRole("button", { name: /الأرشيف/ }));
-    expect(screen.getByText("ABD-000013")).toBeTruthy();
-    fireEvent.click(screen.getByRole("button", { name: /قيد الشحن/ }));
-    const row12 = screen.getByText("ABD-000012").closest("tr") as HTMLElement;
-    fireEvent.click(within(row12).getByRole("button", { name: "مزامنة" }));
-    expect(mocks.sync).toHaveBeenCalledWith({ orderId: 12 });
+    expect(deleteButton.className).toContain("min-h-11");
   });
 
   it("spins only the sync button of the order being synced", () => {
     mocks.pendingOrderId = 12;
     const { rerender } = render(<ForShip />);
     rerender(<ForShip />);
-    const row12 = screen.getByText("ABD-000012").closest("tr") as HTMLElement;
-    const row14 = screen.getByText("ABD-000014").closest("tr") as HTMLElement;
+    const row12 = containerFor("ABD-000012");
+    const row14 = containerFor("ABD-000014");
     expect(
-      within(row12)
-        .getByRole("button", { name: "مزامنة" })
-        .hasAttribute("disabled")
+      within(row12).getByRole("button", { name: "مزامنة" }).hasAttribute(
+        "disabled"
+      )
     ).toBe(true);
     expect(
-      within(row14)
-        .getByRole("button", { name: "مزامنة" })
-        .hasAttribute("disabled")
+      within(row14).getByRole("button", { name: "مزامنة" }).hasAttribute(
+        "disabled"
+      )
     ).toBe(false);
     expect(
       within(row12)
@@ -169,18 +329,5 @@ describe("ForShip", () => {
         .getByRole("button", { name: "مزامنة" })
         .querySelector(".animate-spin")
     ).toBeNull();
-  });
-
-  it("edits an order status manually from ProShip", () => {
-    render(<ForShip />);
-    const row12 = screen.getByText("ABD-000012").closest("tr") as HTMLElement;
-    fireEvent.change(
-      within(row12).getByLabelText("تعديل حالة الطلب ABD-000012"),
-      { target: { value: "delivered" } }
-    );
-    expect(mocks.updateStatus).toHaveBeenCalledWith({
-      orderId: 12,
-      fulfillmentStatus: "delivered",
-    });
   });
 });
