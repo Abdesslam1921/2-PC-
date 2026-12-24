@@ -13,7 +13,7 @@
 | 7.5 | الجداول المتبقية (المنتجات ← ProShip ← بقية اللوحة) عبر `ResponsiveView` | لم يبدأ |
 | 7.6 | بنود صغيرة (تباين، أهداف لمس، `trust proxy`، إلخ) | لم يبدأ — البند الأمني العالي (رفع واتساب + `/manus-storage`) أُصلح مبكراً في 7.3؛ سُجّل فـ`docs/defect-log.md` |
 | 7.7 | اختبارات E2E بمتصفح حقيقي (Playwright: Chromium + WebKit) + اختبارات regression + قياس CDP على dev وproduction | **مقبول ومكتمل** — 9/9 سيناريوهات PASS، قياس production عبر `pnpm build` + سيرفر الإنتاج، 0 بقايا، `store-1` دون تغيير؛ tag `phase-7.7` |
-| 7.8 | تدقيق التبعيات (خطة فقط بلا ترقية) | **قيد الخطة** — تحققات 7.7 (checksum + إثبات G/H) مكتملة؛ تدقيق `pnpm audit`/`--prod` وتصنيف critical/high وخطة دفعات جاهزة، بانتظار موافقة المالك |
+| 7.8 | تدقيق التبعيات + ترقيات أمنية مرتبة + vitest | **مكتمل** — تحققات 7.7 (checksum + إثبات G/H) + قفل سيرفر التطوير + حدود الأجسام + الدفعات 1–6 + vitest@4.1.12؛ audit من 73 إلى 6 (0 critical/high)؛ tag `phase-7.8` |
 
 ## سجل 7.1 — فصل المفاتيح (مكتمل)
 
@@ -452,3 +452,19 @@
 8. **أحدث من 14 يومًا / major (للموافقة إن أردتها):** `dompurify@3.5.2` (2026-12-20)، `axios@1.23.0` (2026-12-22)، `mysql2@3.27.0` (2026-12-15)، `es-toolkit@1.54.0` (2026-12-11)، `jsdom@31.3.0` (2026-12-13)، `streamdown@2.8.4` (major، 2026-12-22)، `mermaid@13.0.0` (major، 2026-12-16)، `vite@8.4.6` (major، 2026-12-24)، `cross-spawn@8.0.0` (major).
 
 القواعد الملتزم بها في الخطة: بلا `pnpm audit --fix` أو `--force`، بلا major بلا موافقة، الإصدارات المختارة عمرها >14 يومًا، و`pnpm check` + `pnpm test` + `pnpm e2e` + `pnpm build` بعد كل دفعة، مع تحديث `pnpm audit --prod` والأدلة.
+
+### نتيجة التنفيذ (2026-12-24)
+
+**0) قفل سيرفر التطوير (commit `d3cee67`):** سيرفر التطوير يسمع على `127.0.0.1` افتراضياً (متغير `HOST` صريح لفتحه)، `vite.config.ts` و`server/_core/vite.ts` allowedHosts محصور بـ`localhost` و`.localtest.me`؛ تحقّق `Get-NetTCPConnection` = `127.0.0.1` فقط، و`pnpm e2e` يبقى أخضر (`*.localtest.me` محفوظة IPv4/IPv6 تلقائياً في Vite).
+
+**1) الدفعة 1 (commit `896574a`):** `express@4.22.3` + `proxy-addr@2.0.8` + `body-parser@1.20.9` (overrides)؛ وإضافة `server/_core/bodyLimits.ts` + اختباراته (8): حد افتراضي 1MB لـJSON/urlencoded، و`products.create` = 140MB و`storefront.uploadAsset` = 9MB فقط بعد تحقق الجلسة محلياً (cookie `app_session_id`/`session`/Bearer عبر `verifySessionToken`)؛ معالج أخطاء 413 بعربي. قياس أحجام الرفع الفعلية (file_storage/DB): صور المنتج الأعلى 2.25MB (حد العميل 3.5MB/صورة، 12 صورة كحد)، الملف الرقمي الأعلى المخزن 11.84MB (السقف 50MB)، uploadAsset الأعلى 0.29MB (السقف 5MB). سيناريو E2E جديد `I-body-limits-max-uploads`: 413 لطلب عام كبير + 401 بلا مصادقة + uploadAsset 5MB + 12 صورة منتج + ملف رقمي 50MB — كله ناجح.
+
+**2–6) الدفعات:** axios@1.21.0 + follow-redirects@1.16.3 (`be91c56`)؛ drizzle-orm@0.45.4 + mysql2@3.25.0 (`5cda073`، مع تشغيل كل السكربتات الحية: 11+12+9+6+6+41+17+7+12/12 + snapshots 46 strict-valid + legacy-migrate candidates=0 وstore-1 ثابت)؛ zod@4.6.7 + ربط `mediaBuying.ts` بحدود `.max` (`b7cade0`)؛ dompurify@3.5.0 + es-toolkit@1.53.1 + hast-util-raw@9.2.2 + hast-util-from-html@2.1.0 + parse5@8.1.1 (`7be4e3e`)؛ vite@7.3.8 + cross-spawn@7.1.2 + source-map-js@1.2.2 + undici@8.12.2 (`0e1d080`).
+
+**vitest@4.1.12 (فرع `chore/vitest-4` → `bf68162`، مدموج):** `pnpm test` = نفس النتيجة **120 ملف ناجح · 4 متخطى؛ 815 اختبار ناجح · 5 متخطى** (بلا حذف ولا skip جديد)؛ e2e 10/10؛ build سليم.
+
+**النتيجة النهائية للتدقيق:**
+- `pnpm audit`: من **73** (7 critical · 24 high · 31 moderate · 11 low) إلى **6** (0 critical · 0 high · 5 moderate · 1 low).
+- `pnpm audit --prod`: من **23** (1 critical · 11 high · 5 moderate · 6 low) إلى **2** (1 moderate · 1 low).
+- **المتبقّي (موثّق كاستثناء في `docs/defect-log.md`):** `axios@1.21.0` moderate (الإصلاح ≥1.22.0 أحدث من 14 يوماً — سيُسأل المالك)، `katex` low (عبر streamdown، fix ≥0.18.2)، وmoderate أدوات dev فقط (`esbuild`، `postcss-selector-parser`، `semver`). لا major دون موافقة.
+- `store-1` checksum ثابت `86ca3e…fcbf` (dry-run) و`f0d44fab77f2` (e2e) قبل/بعد كل دفعة؛ لا migration ولا تعديل schema.
