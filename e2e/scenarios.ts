@@ -2350,6 +2350,246 @@ async function scenarioL(ctx: E2eContext): Promise<ScenarioResult> {
   );
 }
 
+async function scenarioM(ctx: E2eContext): Promise<ScenarioResult> {
+  return runPageScenario(
+    ctx,
+    "M-dashboard-tables-390-digital-profit-analytics-variants-order",
+    ctx.browsers.chromium,
+    { viewport: { width: 390, height: 844 }, timeoutMs: 120_000 },
+    async ({ context, page }) => {
+      const store = await newStore(ctx, "m-tables", "E2E M Tables");
+      await addOwnerCookies(context, ctx.token, store.id);
+      const longTitle =
+        "منتج طويل الاسم لاختبار الالتفاف على شاشة الهاتف في الجداول";
+      const productId = await createProductFixture(ctx.conn, store, {
+        title: longTitle,
+        price: "3500.00",
+        inventory: 12,
+      });
+      const digitalTitle = "كتاب رقمي طويل الاسم لاختبار الالتفاف";
+      const digitalProductId = await createProductFixture(ctx.conn, store, {
+        title: digitalTitle,
+        price: "1500.00",
+        inventory: 0,
+      });
+      await execSql(
+        ctx.conn,
+        "UPDATE store_products SET productKind = 'digital' WHERE id = ? AND storeId = ?",
+        [digitalProductId, store.id]
+      );
+
+      const deliveredNumber = `E2E-M-DEL-${RUN_SHORT}`;
+      const deliveredOrderId = await createOrderFixture(ctx.conn, store, {
+        orderNumber: deliveredNumber,
+        productId,
+        productTitle: longTitle,
+        price: "3500.00",
+        quantity: 1,
+        customerName: "عميل طويل الاسم للربحية والتحليلات",
+        customerPhone: "0551112223",
+      });
+      await execSql(
+        ctx.conn,
+        `UPDATE store_orders
+         SET fulfillmentStatus = 'delivered', paymentStatus = 'paid'
+         WHERE id = ? AND storeId = ?`,
+        [deliveredOrderId, store.id]
+      );
+
+      const digitalNumber = `E2E-M-DIG-${RUN_SHORT}`;
+      const digitalOrderId = await createOrderFixture(ctx.conn, store, {
+        orderNumber: digitalNumber,
+        productId: digitalProductId,
+        productTitle: digitalTitle,
+        price: "1500.00",
+        quantity: 1,
+        customerName: "عميل رقمي طويل الاسم",
+        customerPhone: "0661112223",
+      });
+      await execSql(
+        ctx.conn,
+        `UPDATE store_orders
+         SET orderType = 'digital', paymentMethod = 'online', paymentStatus = 'pending',
+             fulfillmentStatus = 'confirmed', customerEmail = 'buyer@e2e.invalid'
+         WHERE id = ? AND storeId = ?`,
+        [digitalOrderId, store.id]
+      );
+
+      const settings = await execSql(
+        ctx.conn,
+        `INSERT INTO shark_cod_settings
+           (ownerId, storeId, enabled, descriptionBefore, descriptionAfter, buttonText)
+         VALUES (?, ?, 1, 'قبل', 'بعد', 'احصل')`,
+        [store.ownerId, store.id]
+      );
+      await execSql(
+        ctx.conn,
+        `INSERT INTO shark_cod_events
+           (ownerId, storeId, settingsId, eventType, productId)
+         VALUES (?, ?, ?, 'view', ?)`,
+        [store.ownerId, store.id, settings.insertId, productId]
+      );
+
+      // Digital products at 390px.
+      await page.goto(`${ctx.baseUrl}/digital-products`, {
+        waitUntil: "domcontentloaded",
+        timeout: 90_000,
+      });
+      await page
+        .locator('[data-testid="digital-orders-cards"]')
+        .waitFor({ timeout: 60_000 });
+      assert(
+        (await page.locator('[data-testid="digital-orders-table"]').count()) ===
+          0,
+        "Digital orders table must not be mounted on mobile."
+      );
+      assert(
+        (await page.locator('[data-testid="digital-order-card"]').count()) >= 1,
+        "Expected at least one digital order card on mobile."
+      );
+      await page
+        .locator('[data-testid="digital-order-card"]')
+        .filter({ hasText: digitalNumber })
+        .waitFor({ timeout: 30_000 });
+      const digitalOverflow = await assertNoHorizontalOverflow(
+        page,
+        "Digital products 390"
+      );
+      const confirmButton = page
+        .locator('[data-testid="digital-order-card"]')
+        .filter({ hasText: digitalNumber })
+        .getByRole("button", { name: "تأكيد الدفع وإنشاء الرابط" });
+      const confirmBox = await confirmButton.boundingBox();
+      assert(
+        confirmBox && confirmBox.height >= 44,
+        `Digital confirm button touch target too small: ${JSON.stringify(confirmBox)}`
+      );
+
+      // Profitability at 390px.
+      await page.goto(`${ctx.baseUrl}/profitability`, {
+        waitUntil: "domcontentloaded",
+        timeout: 90_000,
+      });
+      await page
+        .locator('[data-testid="profit-by-product-cards"]')
+        .waitFor({ timeout: 60_000 });
+      await page
+        .locator('[data-testid="profit-by-order-cards"]')
+        .waitFor({ timeout: 60_000 });
+      assert(
+        (await page.locator('[data-testid="profit-by-product-table"]').count()) ===
+          0 &&
+          (await page.locator('[data-testid="profit-by-order-table"]').count()) ===
+            0,
+        "Profitability tables must not be mounted on mobile."
+      );
+      await page
+        .locator('[data-testid="profit-by-order-card"]')
+        .filter({ hasText: deliveredNumber })
+        .waitFor({ timeout: 30_000 });
+      const profitOverflow = await assertNoHorizontalOverflow(
+        page,
+        "Profitability 390"
+      );
+
+      // AI analytics / wilaya conversion at 390px.
+      await page.goto(`${ctx.baseUrl}/ai-analytics`, {
+        waitUntil: "domcontentloaded",
+        timeout: 90_000,
+      });
+      await page
+        .locator('[data-testid="wilaya-cards"]')
+        .waitFor({ timeout: 60_000 });
+      assert(
+        (await page.locator('[data-testid="wilaya-table"]').count()) === 0,
+        "AI analytics wilaya table must not be mounted on mobile."
+      );
+      assert(
+        (await page.locator('[data-testid="wilaya-card"]').count()) >= 1,
+        "Expected at least one wilaya card on mobile."
+      );
+      const analyticsOverflow = await assertNoHorizontalOverflow(
+        page,
+        "AI analytics 390"
+      );
+
+      // New product variants at 390px.
+      await page.goto(`${ctx.baseUrl}/products/create`, {
+        waitUntil: "domcontentloaded",
+        timeout: 90_000,
+      });
+      await page
+        .getByRole("switch", { name: "تفعيل المتغيرات" })
+        .click();
+      await page
+        .locator('[data-testid="variants-cards"]')
+        .waitFor({ timeout: 60_000 });
+      assert(
+        (await page.locator('[data-testid="variants-table"]').count()) === 0,
+        "Variants table must not be mounted on mobile."
+      );
+      assert(
+        (await page.locator("table").count()) === 0,
+        "Product create mobile layout must not contain any table element."
+      );
+      assert(
+        (await page.locator('[data-testid="variant-card"]').count()) === 6,
+        "Expected 6 variant cards on mobile."
+      );
+      const variantInput = page
+        .locator('[data-testid="variant-card"]')
+        .first()
+        .locator("input")
+        .first();
+      const variantInputBox = await variantInput.boundingBox();
+      assert(
+        variantInputBox && variantInputBox.height >= 44,
+        `Variant input touch height too small: ${JSON.stringify(variantInputBox)}`
+      );
+      const variantsOverflow = await assertNoHorizontalOverflow(
+        page,
+        "ProductCreate variants 390"
+      );
+
+      // Order edit at 390px.
+      await page.goto(`${ctx.baseUrl}/orders/${deliveredOrderId}/edit`, {
+        waitUntil: "domcontentloaded",
+        timeout: 90_000,
+      });
+      await page
+        .locator('[data-testid="order-items-cards"]')
+        .waitFor({ timeout: 60_000 });
+      assert(
+        (await page.locator('[data-testid="order-items-table"]').count()) === 0,
+        "Order edit items table must not be mounted on mobile."
+      );
+      assert(
+        (await page.locator('[data-testid="order-item-card"]').count()) >= 1,
+        "Expected at least one order item card on mobile."
+      );
+      const orderEditOverflow = await assertNoHorizontalOverflow(
+        page,
+        "Order edit 390"
+      );
+
+      return {
+        storeId: store.id,
+        productId,
+        digitalProductId,
+        deliveredOrderId,
+        digitalOrderId,
+        digitalOverflow,
+        profitOverflow,
+        analyticsOverflow,
+        variantsOverflow,
+        orderEditOverflow,
+        confirmBox,
+        variantInputBox,
+      };
+    }
+  );
+}
+
 export async function runAllScenarios(ctx: E2eContext) {
   const only = (process.env.E2E_ONLY ?? "")
     .split(",")
@@ -2371,6 +2611,10 @@ export async function runAllScenarios(ctx: E2eContext) {
     ["J-callcenter-outbox-offline-return", () => scenarioJ(ctx)],
     ["K-callcenter-outbox-conflict-owner-edit", () => scenarioK(ctx)],
     ["L-dashboard-tables-390-products-proship", () => scenarioL(ctx)],
+    [
+      "M-dashboard-tables-390-digital-profit-analytics-variants-order",
+      () => scenarioM(ctx),
+    ],
   ];
   for (const [name, run] of tasks) {
     if (enabled(name)) await run();
