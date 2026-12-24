@@ -3,6 +3,8 @@ import { Archive, Package, RefreshCw, Search, Trash2, Truck } from "lucide-react
 import { EmptyState } from "@/components/EmptyState";
 import { Button } from "@/components/ui/button";
 import { FileUpload } from "@/components/FileUpload";
+import { EntityCard } from "@/components/dashboard/EntityCard";
+import { ResponsiveView } from "@/components/dashboard/ResponsiveView";
 import { trpc } from "@/lib/trpc";
 import { toast } from "sonner";
 
@@ -72,6 +74,400 @@ type Props = {
   products: Array<{ id: number; title: string }>;
   fullAccess?: boolean;
 };
+
+type AgentTab = "active" | "archive";
+
+function AgentStatusBadge({ order }: { order: OrderLike }) {
+  return (
+    <span
+      className={`inline-flex rounded-full px-3 py-1 text-[11px] font-extrabold ${
+        order.fulfillmentStatus === "returned"
+          ? "bg-[#FCE8E4] text-[#A63D28]"
+          : order.fulfillmentStatus === "delivered"
+            ? "bg-[var(--brand-soft)] text-[var(--brand)]"
+            : "bg-[var(--warm-soft)] text-[var(--warm)]"
+      }`}
+    >
+      {carrierLabel(order.carrierStatus)}
+    </span>
+  );
+}
+
+function AgentOrderActions({
+  order,
+  tab,
+  fullAccess,
+  syncing,
+  deleting,
+  sending,
+  file,
+  caption,
+  onSync,
+  onDelete,
+  onFileSelect,
+  onCaptionChange,
+  onSend,
+  card = false,
+}: {
+  order: OrderLike;
+  tab: AgentTab;
+  fullAccess: boolean;
+  syncing: boolean;
+  deleting: boolean;
+  sending: boolean;
+  file: File | undefined;
+  caption: string;
+  onSync: () => void;
+  onDelete: () => void;
+  onFileSelect: (file: File) => void;
+  onCaptionChange: (caption: string) => void;
+  onSend: () => void;
+  card?: boolean;
+}) {
+  const active = !finalStatuses.has(order.fulfillmentStatus);
+  return (
+    <div className={`flex flex-col items-start gap-2 ${card ? "w-full" : ""}`}>
+      {order.carrierTracking && active ? (
+        <Button
+          variant="outline"
+          size="sm"
+          onClick={onSync}
+          disabled={syncing}
+          className={`btn-press rounded-xl border-[var(--brand)]/30 text-[var(--brand)] hover:bg-[var(--brand-soft)] hover:text-[var(--brand)] ${card ? "min-h-11 w-full" : ""}`}
+        >
+          <RefreshCw
+            className={`ml-2 size-3.5 ${syncing ? "animate-spin" : ""}`}
+          />
+          مزامنة
+        </Button>
+      ) : tab === "archive" && fullAccess ? (
+        <Button
+          variant="outline"
+          size="sm"
+          onClick={onDelete}
+          disabled={deleting}
+          className={`btn-press rounded-xl border-[#F3D2CB] text-[#A63D28] hover:bg-[#FCE8E4] hover:text-[#A63D28] ${card ? "min-h-11 w-full" : ""}`}
+        >
+          <Trash2 className="ml-2 size-3.5" />
+          حذف
+        </Button>
+      ) : null}
+      {fullAccess && (
+        <div className={card ? "w-full" : "w-full max-w-xs"}>
+          <FileUpload
+            onFileSelect={onFileSelect}
+            accept="image/jpeg,image/png,image/webp,video/mp4,video/webm"
+            label="ارفع صورة أو فيديو"
+          />
+          {file && (
+            <div className="mt-2">
+              <label className="mb-1 block text-xs font-extrabold text-[#46524C]">
+                تعليق (اختياري)
+              </label>
+              <input
+                type="text"
+                value={caption}
+                onChange={event => onCaptionChange(event.target.value)}
+                placeholder="أضف تعليقًا على الوسائط..."
+                className={`w-full rounded-lg border border-[#E3E1D8] bg-white px-2 text-xs text-[#1F2A25] outline-none transition focus:border-[var(--brand)] ${card ? "h-11" : "h-8"}`}
+              />
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={onSend}
+                disabled={sending}
+                className={`btn-press mt-2 w-full rounded-xl border-[var(--brand)] text-[var(--brand)] hover:bg-[var(--brand-soft)] hover:text-[var(--brand)] ${card ? "min-h-11" : ""}`}
+              >
+                {sending ? (
+                  <>
+                    <RefreshCw className="ml-2 size-3.5 animate-spin" />
+                    جاري الإرسال...
+                  </>
+                ) : (
+                  "إرسال إلى واتساب"
+                )}
+              </Button>
+            </div>
+          )}
+        </div>
+      )}
+    </div>
+  );
+}
+
+function AgentOrderCard({
+  order,
+  tab,
+  fullAccess,
+  syncing,
+  deleting,
+  sending,
+  file,
+  caption,
+  onSync,
+  onDelete,
+  onFileSelect,
+  onCaptionChange,
+  onSend,
+}: {
+  order: OrderLike;
+  tab: AgentTab;
+  fullAccess: boolean;
+  syncing: boolean;
+  deleting: boolean;
+  sending: boolean;
+  file: File | undefined;
+  caption: string;
+  onSync: () => void;
+  onDelete: () => void;
+  onFileSelect: (file: File) => void;
+  onCaptionChange: (caption: string) => void;
+  onSend: () => void;
+}) {
+  return (
+    <EntityCard testId="agent-forship-card" className="space-y-3">
+      <div>
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <p className="font-extrabold text-[var(--brand)]">
+            {order.orderNumber}
+          </p>
+          <AgentStatusBadge order={order} />
+        </div>
+        <p className="mt-1 text-xs font-bold text-[#79837D]">
+          {order.customerName} · {order.customerPhone}
+        </p>
+      </div>
+      <div className="rounded-xl bg-[#FAF9F5] p-3">
+        <p className="text-[10px] font-extrabold text-[#79837D]">المنتجات</p>
+        <p className="mt-1 flex items-start gap-2 text-xs font-extrabold text-[#1F2A25]">
+          <Package className="mt-0.5 size-4 shrink-0 text-[var(--brand)]" />
+          <span className="min-w-0 break-words">
+            {order.items.map(item => item.title).join("، ")}
+          </span>
+        </p>
+        <p className="mt-1 text-[11px] font-bold text-[#8A938D]">
+          {order.items.reduce((sum, item) => sum + item.quantity, 0)} قطعة
+        </p>
+      </div>
+      <dl className="grid grid-cols-2 gap-2 text-xs">
+        <div className="rounded-xl border border-[#EDEFE8] p-3">
+          <dt className="text-[10px] font-extrabold text-[#79837D]">
+            شركة الشحن
+          </dt>
+          <dd className="mt-1 font-bold text-[#5C665F]">
+            {order.carrierStatus ? "Ecotrack" : "مرتبطة"}
+          </dd>
+          <dd className="mt-0.5 text-[11px] font-bold text-[#8A938D]" dir="ltr">
+            {order.carrierTracking ?? "—"}
+          </dd>
+        </div>
+        <div className="rounded-xl border border-[#EDEFE8] p-3">
+          <dt className="text-[10px] font-extrabold text-[#79837D]">
+            آخر تحديث
+          </dt>
+          <dd className="mt-1 text-[11px] font-bold text-[#79837D]">
+            {order.carrierStatusUpdatedAt
+              ? new Date(order.carrierStatusUpdatedAt).toLocaleString("ar-DZ")
+              : "—"}
+          </dd>
+        </div>
+      </dl>
+      <p className="text-[11px] font-bold text-[#8A938D]">
+        حالة المتجر:{" "}
+        {orderStatusLabels[order.fulfillmentStatus] ??
+          order.fulfillmentStatus}
+      </p>
+      <div className="border-t border-[#F0F1EA] pt-3">
+        <AgentOrderActions
+          order={order}
+          tab={tab}
+          fullAccess={fullAccess}
+          syncing={syncing}
+          deleting={deleting}
+          sending={sending}
+          file={file}
+          caption={caption}
+          onSync={onSync}
+          onDelete={onDelete}
+          onFileSelect={onFileSelect}
+          onCaptionChange={onCaptionChange}
+          onSend={onSend}
+          card
+        />
+      </div>
+    </EntityCard>
+  );
+}
+
+function AgentOrderTable({
+  rows,
+  mode,
+  tab,
+  fullAccess,
+  syncingOrderId,
+  deleting,
+  sendingOrderId,
+  uploadPending,
+  uploadingFiles,
+  captions,
+  onSync,
+  onDelete,
+  onFileSelect,
+  onCaptionChange,
+  onSend,
+}: {
+  rows: OrderLike[];
+  mode: "tablet" | "desktop";
+  tab: AgentTab;
+  fullAccess: boolean;
+  syncingOrderId: number | undefined;
+  deleting: boolean;
+  sendingOrderId: number | null;
+  uploadPending: boolean;
+  uploadingFiles: Record<number, File>;
+  captions: Record<number, string>;
+  onSync: (order: OrderLike) => void;
+  onDelete: (order: OrderLike) => void;
+  onFileSelect: (orderId: number, file: File) => void;
+  onCaptionChange: (orderId: number, caption: string) => void;
+  onSend: (orderId: number) => void;
+}) {
+  const compact = mode === "tablet";
+  const cell = compact ? "px-2 py-3 align-top" : "px-5 py-4";
+  const head = compact
+    ? "border-b border-[#EEF0E9] bg-[#FAF9F5] text-[10px] font-extrabold text-[#8A938D]"
+    : "border-b border-[#EEF0E9] bg-[#FAF9F5] text-xs font-extrabold text-[#8A938D]";
+  return (
+    <div
+      className="animate-fade-up overflow-hidden rounded-[20px] border border-[#E7E9E2] bg-white shadow-soft"
+      data-testid="agent-forship-table"
+    >
+      <div>
+        <table className="w-full table-fixed text-right">
+          {compact && (
+            <colgroup>
+              <col className="w-[19%]" />
+              <col className="w-[22%]" />
+              <col className="w-[14%]" />
+              <col className="w-[22%]" />
+              <col className="w-[23%]" />
+            </colgroup>
+          )}
+          <thead className={head}>
+            <tr>
+              <th className={cell}>الطلب</th>
+              <th className={cell}>المنتجات</th>
+              <th className={cell}>شركة الشحن</th>
+              <th className={cell}>الحالة</th>
+              {!compact && <th className={cell}>آخر تحديث</th>}
+              <th className={cell}>إجراء</th>
+            </tr>
+          </thead>
+          <tbody>
+            {rows.map(order => (
+              <tr
+                key={order.id}
+                className="border-b border-[#F1F2EC] transition-colors duration-200 last:border-0 hover:bg-[#FAF9F5]"
+              >
+                <td className={cell}>
+                  <p
+                    className={`font-extrabold text-[var(--brand)] ${compact ? "text-xs" : ""}`}
+                  >
+                    {order.orderNumber}
+                  </p>
+                  <p
+                    className={`mt-1 text-[#8A938D] ${compact ? "text-[10px]" : "text-xs"}`}
+                  >
+                    {order.customerName}
+                  </p>
+                  {compact && (
+                    <p className="mt-1 text-[9px] font-bold text-[#79837D]">
+                      {order.carrierStatusUpdatedAt
+                        ? new Date(
+                            order.carrierStatusUpdatedAt
+                          ).toLocaleString("ar-DZ")
+                        : "—"}
+                    </p>
+                  )}
+                </td>
+                <td className={cell}>
+                  <p
+                    className={`flex items-start gap-2 font-extrabold text-[#1F2A25] ${compact ? "text-[10px] leading-5" : "text-sm"}`}
+                  >
+                    <Package className="size-4 shrink-0 text-[var(--brand)]" />
+                    <span className="min-w-0 break-words">
+                      {order.items.map(item => item.title).join("، ")}
+                    </span>
+                  </p>
+                  <p
+                    className={`mt-1 text-[#8A938D] ${compact ? "text-[10px]" : "text-xs"}`}
+                  >
+                    {order.items.reduce(
+                      (sum, item) => sum + item.quantity,
+                      0
+                    )}{" "}
+                    قطعة
+                  </p>
+                </td>
+                <td
+                  className={`${cell} font-bold text-[#5C665F] ${compact ? "text-[10px]" : "text-xs"}`}
+                >
+                  {order.carrierStatus ? "Ecotrack" : "مرتبطة"}
+                  <p
+                    className={`mt-1 text-[#8A938D] ${compact ? "text-[9px]" : "text-[11px]"}`}
+                    dir="ltr"
+                  >
+                    {order.carrierTracking ?? "—"}
+                  </p>
+                </td>
+                <td className={cell}>
+                  <AgentStatusBadge order={order} />
+                  <p
+                    className={`mt-1 text-[#8A938D] ${compact ? "text-[9px]" : "text-[11px]"}`}
+                  >
+                    حالة المتجر:{" "}
+                    {orderStatusLabels[order.fulfillmentStatus] ??
+                      order.fulfillmentStatus}
+                  </p>
+                </td>
+                {!compact && (
+                  <td className="px-5 py-4 text-xs font-bold text-[#79837D]">
+                    {order.carrierStatusUpdatedAt
+                      ? new Date(order.carrierStatusUpdatedAt).toLocaleString(
+                          "ar-DZ"
+                        )
+                      : "—"}
+                  </td>
+                )}
+                <td className={cell}>
+                  <AgentOrderActions
+                    order={order}
+                    tab={tab}
+                    fullAccess={fullAccess}
+                    syncing={syncingOrderId === order.id}
+                    deleting={deleting}
+                    sending={
+                      uploadPending && sendingOrderId === order.id
+                    }
+                    file={uploadingFiles[order.id]}
+                    caption={captions[order.id] || ""}
+                    onSync={() => onSync(order)}
+                    onDelete={() => onDelete(order)}
+                    onFileSelect={file => onFileSelect(order.id, file)}
+                    onCaptionChange={caption =>
+                      onCaptionChange(order.id, caption)
+                    }
+                    onSend={() => onSend(order.id)}
+                  />
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  );
+}
 
 export default function AgentForShip({
   token,
@@ -308,164 +704,64 @@ export default function AgentForShip({
         </div>
       </div>
       {rows.length ? (
-        <div className="animate-fade-up overflow-hidden rounded-[20px] border border-[#E7E9E2] bg-white shadow-soft">
-          <div>
-            <table className="w-full table-fixed text-right">
-              <thead className="border-b border-[#EEF0E9] bg-[#FAF9F5] text-xs font-extrabold text-[#8A938D]">
-                <tr>
-                  <th className="px-5 py-4">الطلب</th>
-                  <th className="px-5 py-4">المنتجات</th>
-                  <th className="px-5 py-4">شركة الشحن</th>
-                  <th className="px-5 py-4">الحالة</th>
-                  <th className="px-5 py-4">آخر تحديث</th>
-                  <th className="px-5 py-4">إجراء</th>
-                </tr>
-              </thead>
-              <tbody>
-                {rows.map(order => (
-                  <tr
-                    key={order.id}
-                    className="border-b border-[#F1F2EC] transition-colors duration-200 last:border-0 hover:bg-[#FAF9F5]"
-                  >
-                    <td className="px-5 py-4">
-                      <p className="font-extrabold text-[var(--brand)]">
-                        {order.orderNumber}
-                      </p>
-                      <p className="mt-1 text-xs text-[#8A938D]">
-                        {order.customerName}
-                      </p>
-                    </td>
-                    <td className="px-5 py-4">
-                      <p className="flex items-center gap-2 text-sm font-extrabold text-[#1F2A25]">
-                        <Package className="size-4 text-[var(--brand)]" />
-                        {order.items.map(item => item.title).join("، ")}
-                      </p>
-                      <p className="mt-1 text-xs text-[#8A938D]">
-                        {order.items.reduce(
-                          (sum, item) => sum + item.quantity,
-                          0
-                        )}{" "}
-                        قطعة
-                      </p>
-                    </td>
-                    <td className="px-5 py-4 text-xs font-bold text-[#5C665F]">
-                      {order.carrierStatus ? "Ecotrack" : "مرتبطة"}
-                      <p className="mt-1 text-[11px] text-[#8A938D]">
-                        {order.carrierTracking ?? "—"}
-                      </p>
-                    </td>
-                    <td className="px-5 py-4">
-                      <span
-                        className={`inline-flex rounded-full px-3 py-1 text-[11px] font-extrabold ${
-                          order.fulfillmentStatus === "returned"
-                            ? "bg-[#FCE8E4] text-[#A63D28]"
-                            : order.fulfillmentStatus === "delivered"
-                              ? "bg-[var(--brand-soft)] text-[var(--brand)]"
-                              : "bg-[var(--warm-soft)] text-[var(--warm)]"
-                        }`}
-                      >
-                        {carrierLabel(order.carrierStatus)}
-                      </span>
-                      <p className="mt-1 text-[11px] text-[#8A938D]">
-                        حالة المتجر:{" "}
-                        {orderStatusLabels[order.fulfillmentStatus] ??
-                          order.fulfillmentStatus}
-                      </p>
-                    </td>
-                    <td className="px-5 py-4 text-xs font-bold text-[#79837D]">
-                      {order.carrierStatusUpdatedAt
-                        ? new Date(order.carrierStatusUpdatedAt).toLocaleString(
-                            "ar-DZ"
-                          )
-                        : "—"}
-                    </td>
-                    <td className="px-5 py-4">
-                      <div className="flex flex-col items-start gap-2">
-                        {order.carrierTracking &&
-                        !finalStatuses.has(order.fulfillmentStatus) ? (
-                          <Button
-                            variant="outline"
-                            size="sm"
-                            onClick={() => sync.mutate({ token, orderId: order.id })}
-                            disabled={
-                              sync.isPending && sync.variables?.orderId === order.id
-                            }
-                            className="btn-press rounded-xl border-[var(--brand)]/30 text-[var(--brand)] hover:bg-[var(--brand-soft)] hover:text-[var(--brand)]"
-                          >
-                            <RefreshCw
-                              className={`ml-2 size-3.5 ${sync.isPending && sync.variables?.orderId === order.id ? "animate-spin" : ""}`}
-                            />
-                            مزامنة
-                          </Button>
-                        ) : tab === "archive" && fullAccess ? (
-                          <Button
-                            variant="outline"
-                            size="sm"
-                            onClick={() =>
-                              handleDeleteOne(order.id, order.orderNumber)
-                            }
-                            disabled={deleteOne.isPending}
-                            className="btn-press rounded-xl border-[#F3D2CB] text-[#A63D28] hover:bg-[#FCE8E4] hover:text-[#A63D28]"
-                          >
-                            <Trash2 className="ml-2 size-3.5" />
-                            حذف
-                          </Button>
-                        ) : null}
-                        {fullAccess && (
-                          <div className="w-full max-w-xs">
-                            <FileUpload
-                              onFileSelect={file =>
-                                handleFileSelect(order.id, file)
-                              }
-                              accept="image/jpeg,image/png,image/webp,video/mp4,video/webm"
-                              label="ارفع صورة أو فيديو"
-                            />
-                            {uploadingFiles[order.id] && (
-                              <div className="mt-2">
-                                <label className="mb-1 block text-xs font-extrabold text-[#46524C]">
-                                  تعليق (اختياري)
-                                </label>
-                                <input
-                                  type="text"
-                                  value={captions[order.id] || ""}
-                                  onChange={event =>
-                                    handleCaptionChange(order.id, event.target.value)
-                                  }
-                                  placeholder="أضف تعليقًا على الوسائط..."
-                                  className="h-8 w-full rounded-lg border border-[#E3E1D8] bg-white px-2 text-xs text-[#1F2A25] outline-none transition focus:border-[var(--brand)]"
-                                />
-                                <Button
-                                  variant="outline"
-                                  size="sm"
-                                  onClick={() => handleSendToWhatsApp(order.id)}
-                                  disabled={
-                                    sendMediaToWhatsApp.isPending &&
-                                    uploadingOrderId === order.id
-                                  }
-                                  className="btn-press mt-2 w-full rounded-xl border-[var(--brand)] text-[var(--brand)] hover:bg-[var(--brand-soft)] hover:text-[var(--brand)]"
-                                >
-                                  {sendMediaToWhatsApp.isPending &&
-                                  uploadingOrderId === order.id ? (
-                                    <>
-                                      <RefreshCw className="ml-2 size-3.5 animate-spin" />
-                                      جاري الإرسال...
-                                    </>
-                                  ) : (
-                                    "إرسال إلى واتساب"
-                                  )}
-                                </Button>
-                              </div>
-                            )}
-                          </div>
-                        )}
-                      </div>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        </div>
+        <ResponsiveView
+          cards={() => (
+            <div className="space-y-3" data-testid="agent-forship-cards">
+              {rows.map(order => (
+                <AgentOrderCard
+                  key={order.id}
+                  order={order}
+                  tab={tab}
+                  fullAccess={fullAccess}
+                  syncing={
+                    sync.isPending && sync.variables?.orderId === order.id
+                  }
+                  deleting={deleteOne.isPending}
+                  sending={
+                    sendMediaToWhatsApp.isPending &&
+                    uploadingOrderId === order.id
+                  }
+                  file={uploadingFiles[order.id]}
+                  caption={captions[order.id] || ""}
+                  onSync={() => sync.mutate({ token, orderId: order.id })}
+                  onDelete={() =>
+                    handleDeleteOne(order.id, order.orderNumber)
+                  }
+                  onFileSelect={file => handleFileSelect(order.id, file)}
+                  onCaptionChange={caption =>
+                    handleCaptionChange(order.id, caption)
+                  }
+                  onSend={() => handleSendToWhatsApp(order.id)}
+                />
+              ))}
+            </div>
+          )}
+          table={mode => (
+            <AgentOrderTable
+              rows={rows}
+              mode={mode}
+              tab={tab}
+              fullAccess={fullAccess}
+              syncingOrderId={
+                sync.isPending ? sync.variables?.orderId : undefined
+              }
+              deleting={deleteOne.isPending}
+              sendingOrderId={uploadingOrderId}
+              uploadPending={sendMediaToWhatsApp.isPending}
+              uploadingFiles={uploadingFiles}
+              captions={captions}
+              onSync={order =>
+                sync.mutate({ token, orderId: order.id })
+              }
+              onDelete={order =>
+                handleDeleteOne(order.id, order.orderNumber)
+              }
+              onFileSelect={handleFileSelect}
+              onCaptionChange={handleCaptionChange}
+              onSend={handleSendToWhatsApp}
+            />
+          )}
+        />
       ) : (
         <EmptyState
           icon={tab === "archive" ? Archive : Truck}
