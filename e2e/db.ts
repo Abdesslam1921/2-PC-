@@ -533,6 +533,10 @@ export async function cleanupE2eData(
     recursive: true,
     force: true,
   });
+  fs.rmSync(
+    path.join(ROOT, "file_storage", "digital-products", String(ownerId)),
+    { recursive: true, force: true }
+  );
   for (const dir of extraStorageDirs) {
     fs.rmSync(dir, { recursive: true, force: true });
   }
@@ -579,6 +583,14 @@ export async function verifyCleanup(
   }
   const productDir = path.join(ROOT, "file_storage", "products", String(ownerId));
   if (fs.existsSync(productDir)) leftovers[`file_storage/products/${ownerId}`] = 1;
+  const digitalDir = path.join(
+    ROOT,
+    "file_storage",
+    "digital-products",
+    String(ownerId)
+  );
+  if (fs.existsSync(digitalDir))
+    leftovers[`file_storage/digital-products/${ownerId}`] = 1;
   for (const dir of extraStorageDirs) {
     if (fs.existsSync(dir)) leftovers[dir] = 1;
   }

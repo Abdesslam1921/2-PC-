@@ -1,5 +1,7 @@
+import crypto from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
+import sharp from "sharp";
 import type { Browser, BrowserContext, Page } from "playwright";
 import type { Pool } from "mysql2/promise";
 import {
@@ -1407,6 +1409,200 @@ async function scenarioH(ctx: E2eContext): Promise<ScenarioResult> {
   );
 }
 
+async function scenarioI(ctx: E2eContext): Promise<ScenarioResult> {
+  return runPageScenario(
+    ctx,
+    "I-body-limits-max-uploads",
+    ctx.browsers.chromium,
+    {},
+    async () => {
+      const store = await newStore(ctx, "i", "E2E I Body Limits");
+
+      const publicOversized = await fetch(
+        `${ctx.baseUrl}/api/trpc/orders.createCod`,
+        {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify({
+            json: { customerName: "x", padding: "a".repeat(1_100_000) },
+          }),
+        }
+      );
+      const publicBody = await publicOversized.json().catch(() => null);
+      assert(
+        publicOversized.status === 413,
+        `Expected 413 for oversized public JSON, got ${publicOversized.status}.`
+      );
+      assert(
+        Boolean((publicBody as { error?: string } | null)?.error),
+        "Expected a JSON error message for the oversized public request."
+      );
+
+      const unauthUpload = await fetch(
+        `${ctx.baseUrl}/api/trpc/storefront.uploadAsset`,
+        {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify({
+            json: {
+              fileName: "noauth.png",
+              dataUrl:
+                "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAgAAAAICAIAAABLbSncAAAACXBIWXMAAAPoAAAD6AG1e1JrAAAAEUlEQVQImWM4oaGBFTEMLQkAgl1GAXRgBQ4AAAAASUVORK5CYII=",
+            },
+          }),
+        }
+      );
+      assert(
+        unauthUpload.status === 401,
+        `Expected 401 for unauthenticated upload route, got ${unauthUpload.status}.`
+      );
+
+      const edge = 1240;
+      const raw = crypto.randomBytes(edge * edge * 3);
+      const maxPng = await sharp(raw, {
+        raw: { width: edge, height: edge, channels: 3 },
+      })
+        .png({ compressionLevel: 0 })
+        .toBuffer();
+      const uploadPayloadBytes =
+        `data:image/png;base64,${maxPng.toString("base64")}`.length;
+      assert(
+        maxPng.length <= 5 * 1024 * 1024,
+        `Max asset fixture is ${maxPng.length} bytes (>5MB).`
+      );
+      assert(
+        uploadPayloadBytes > 1024 * 1024,
+        "Max asset payload should exceed the 1MB default cap."
+      );
+      const maxUpload = await trpcCall(ctx, "storefront.uploadAsset", store.id, {
+        fileName: "max-asset.png",
+        dataUrl: `data:image/png;base64,${maxPng.toString("base64")}`,
+      });
+      const maxUploadData = normalizeTrpcResponse(maxUpload.body) as {
+        url?: string;
+      } | null;
+      assert(
+        maxUpload.status === 200 && maxUpload.ok,
+        `Max storefront upload failed (HTTP ${maxUpload.status}): ${maxUpload.message || JSON.stringify(maxUpload.body)}`
+      );
+      assert(
+        Boolean(maxUploadData?.url),
+        "Max storefront upload response is missing a URL."
+      );
+
+      const tinyPng =
+        "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAgAAAAICAIAAABLbSncAAAACXBIWXMAAAPoAAAD6AG1e1JrAAAAEUlEQVQImWM4oaGBFTEMLQkAgl1GAXRgBQ4AAAAASUVORK5CYII=";
+      const heavyDataUrl = `data:image/png;base64,${fs
+        .readFileSync(ctx.fixtures.heavyPngPath)
+        .toString("base64")}`;
+      const media = Array.from({ length: 12 }, (_, index) => ({
+        id: `i-media-${index}`,
+        fileName: index === 0 ? "heavy.png" : `tiny-${index}.png`,
+        dataUrl: index === 0 ? heavyDataUrl : tinyPng,
+      }));
+      const multiCreate = await trpcCall(ctx, "products.create", store.id, {
+        title: "E2E I Multi Image Product",
+        description: "",
+        status: "active",
+        price: "1500",
+        compareAtPrice: "",
+        costPerItem: "",
+        sku: "",
+        inventory: 5,
+        lowStockThreshold: 1,
+        showStockThreshold: 1,
+        trackInventory: true,
+        continueSelling: false,
+        media,
+        variants: [],
+        upsellPrice: null,
+        upsellDiscountAmount: null,
+      });
+      const multiData = normalizeTrpcResponse(multiCreate.body) as {
+        id?: number;
+        imageUpload?: { images?: number };
+      } | null;
+      assert(
+        multiCreate.status === 200 && multiCreate.ok,
+        `Multi-image product failed (HTTP ${multiCreate.status}): ${multiCreate.message || JSON.stringify(multiCreate.body)}`
+      );
+      assert(
+        multiData?.imageUpload?.images === 12,
+        `Expected 12 processed images, got ${JSON.stringify(multiData?.imageUpload)}.`
+      );
+
+      const maxDigitalBytes = 50 * 1024 * 1024;
+      const maxDigitalBuffer = Buffer.alloc(maxDigitalBytes, 0x42);
+      const maxDigitalDataUrl = `data:application/zip;base64,${maxDigitalBuffer.toString("base64")}`;
+      const digitalCreate = await trpcCall(ctx, "products.create", store.id, {
+        title: "E2E I Max Digital Product",
+        description: "",
+        status: "active",
+        price: "2500",
+        compareAtPrice: "",
+        costPerItem: "",
+        sku: "",
+        inventory: 0,
+        lowStockThreshold: 0,
+        showStockThreshold: 0,
+        trackInventory: false,
+        continueSelling: true,
+        productKind: "digital",
+        media: [],
+        variants: [],
+        upsellPrice: null,
+        upsellDiscountAmount: null,
+        digitalFile: {
+          fileName: "max-digital.zip",
+          dataUrl: maxDigitalDataUrl,
+          mimeType: "application/zip",
+          size: maxDigitalBytes,
+        },
+      });
+      const digitalData = normalizeTrpcResponse(digitalCreate.body) as {
+        id?: number;
+      } | null;
+      assert(
+        digitalCreate.status === 200 && digitalCreate.ok,
+        `Max digital product failed (HTTP ${digitalCreate.status}): ${digitalCreate.message || JSON.stringify(digitalCreate.body)}`
+      );
+      assert(
+        typeof digitalData?.id === "number" && digitalData.id > 0,
+        "Max digital product response is missing an id."
+      );
+      const digitalRows = await queryRows<{
+        digitalFileSize: number;
+        digitalFileStorageKey: string;
+      }>(
+        ctx.conn,
+        "SELECT digitalFileSize, digitalFileStorageKey FROM store_products WHERE id = ?",
+        [digitalData!.id]
+      );
+      assert(
+        Number(digitalRows[0]?.digitalFileSize) === maxDigitalBytes,
+        `Stored digital file size mismatch: ${JSON.stringify(digitalRows[0])}.`
+      );
+      const digitalPath = pathForKey(digitalRows[0].digitalFileStorageKey);
+      assert(
+        fs.existsSync(digitalPath) &&
+          fs.statSync(digitalPath).size === maxDigitalBytes,
+        `Stored digital file is missing or has the wrong size at ${digitalPath}.`
+      );
+
+      return {
+        storeId: store.id,
+        publicOversizedStatus: publicOversized.status,
+        unauthUploadStatus: unauthUpload.status,
+        maxAssetInputBytes: maxPng.length,
+        maxAssetPayloadChars: uploadPayloadBytes,
+        multiImageCount: multiData?.imageUpload?.images ?? 0,
+        maxDigitalBytes,
+        maxDigitalProductId: digitalData?.id,
+      };
+    }
+  );
+}
+
 export async function runAllScenarios(ctx: E2eContext) {
   const only = (process.env.E2E_ONLY ?? "")
     .split(",")
@@ -1424,6 +1620,7 @@ export async function runAllScenarios(ctx: E2eContext) {
     ["F-upload-reject-and-storage-headers", () => scenarioF(ctx)],
     ["G-cod-no-abandoned-regression", () => scenarioG(ctx)],
     ["H-theme-first-paint-regression", () => scenarioH(ctx)],
+    ["I-body-limits-max-uploads", () => scenarioI(ctx)],
   ];
   for (const [name, run] of tasks) {
     if (enabled(name)) await run();

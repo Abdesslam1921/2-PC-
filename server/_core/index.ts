@@ -28,6 +28,9 @@ import { getSessionCookieOptions } from "./cookies";
 import { resolveStoreByRequest, getActiveStoreForUser } from "./stores";
 import { registerSeoRoutes } from "../seoRoutes";
 import { registerDevLoginRoute } from "./devLogin";
+import { parse as parseCookieHeader } from "cookie";
+import { verifySessionToken } from "./auth";
+import { bodyLimitErrorHandler, createBodyLimitMiddleware } from "./bodyLimits";
 import { parseFormData, PayloadTooLargeError } from "../fileUpload";
 import { resolveCallCenterOrderForMedia } from "../callCenterDb";
 import { checkRateLimit } from "./rateLimit";
@@ -73,8 +76,27 @@ async function startServer() {
     express.raw({ type: "*/*", limit: "1mb" }),
     handleCarrierWebhook
   );
-  app.use(express.json({ limit: "50mb" }));
-  app.use(express.urlencoded({ limit: "50mb", extended: true }));
+  app.use(
+    createBodyLimitMiddleware({
+      authenticate: async req => {
+        const cookies = parseCookieHeader(req.headers.cookie ?? "");
+        const tokens: string[] = [];
+        const appSession = cookies[COOKIE_NAME];
+        if (appSession) tokens.push(appSession);
+        const legacySession = cookies["session"];
+        if (legacySession) tokens.push(legacySession);
+        const authHeader = req.headers.authorization;
+        if (typeof authHeader === "string" && authHeader.startsWith("Bearer ")) {
+          tokens.push(authHeader.slice(7));
+        }
+        for (const token of tokens) {
+          if (await verifySessionToken(token)) return true;
+        }
+        return false;
+      },
+    })
+  );
+  app.use(bodyLimitErrorHandler);
 
   // Resolve the store from the subdomain (storename.abdou-store.com) for
   // visitors, and stash it on res.locals so the tRPC context can scope
