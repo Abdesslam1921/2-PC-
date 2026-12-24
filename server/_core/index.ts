@@ -21,6 +21,7 @@ import { syncAllStoresEcotrackStatuses } from "../ecotrackSync";
 import { serveStatic, setupVite } from "./vite";
 import { ENV } from "./env";
 import { assertProductionEnv } from "./productionEnvGuard";
+import { applyTrustProxy } from "./trustProxy";
 import * as db from "../db";
 import { sdk } from "./sdk";
 import { COOKIE_NAME, ONE_YEAR_MS } from "@shared/const";
@@ -64,6 +65,8 @@ async function findAvailablePort(startPort: number = 3000): Promise<number> {
 
 async function startServer() {
   const app = express();
+  // Express `trust proxy` stays OFF unless TRUST_PROXY is explicitly set.
+  applyTrustProxy(app);
   const server = createServer(app);
   // Compress every text response (HTML, JS, CSS, JSON, SVG). Measured on the
   // public storefront: this cuts the entry JS over the wire from ~3.5 MB to
