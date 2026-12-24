@@ -79,36 +79,46 @@ async function main() {
     console.log(
       `[e2e] store-1 checksum before=${checksumBefore.hash.slice(0, 12)} versions=${checksumBefore.versionCount} products=${checksumBefore.productCount} orders=${checksumBefore.orderCount}`
     );
+    const perfMode: "dev" | "production" =
+      process.env.E2E_PERF_MODE === "production" ? "production" : "dev";
+    const skipScenarios =
+      perfMode === "production" ||
+      process.env.E2E_ONLY?.trim() === "__none__";
+    console.log(`[e2e] perfMode=${perfMode} skipScenarios=${skipScenarios}`);
     owner = await createOwner(conn);
-    server = await startServer({
-      port: E2E_PORT,
-      label: "head",
-    });
-    [chromiumBrowser, webkitBrowser] = await Promise.all([
-      chromium.launch({
-        args: [
-          "--no-proxy-server",
-          "--host-resolver-rules=MAP *.localtest.me 127.0.0.1, MAP localtest.me 127.0.0.1",
-        ],
-      }),
-      webkit.launch(),
-    ]);
-    const fixtures = await buildHeavyFixtures();
-    const token = await createSessionToken(owner);
-    const ctx = {
-      conn,
-      owner,
-      token,
-      ownerCookieHeader: `app_session_id=${token}`,
-      baseUrl: E2E_BASE_URL,
-      browsers: {
-        chromium: chromiumBrowser,
-        webkit: webkitBrowser,
-      },
-      fixtures,
-      results,
-    };
-    await runAllScenarios(ctx);
+    if (perfMode === "dev") {
+      server = await startServer({
+        port: E2E_PORT,
+        label: "head",
+      });
+    }
+    if (!skipScenarios) {
+      [chromiumBrowser, webkitBrowser] = await Promise.all([
+        chromium.launch({
+          args: [
+            "--no-proxy-server",
+            "--host-resolver-rules=MAP *.localtest.me 127.0.0.1, MAP localtest.me 127.0.0.1",
+          ],
+        }),
+        webkit.launch(),
+      ]);
+      const fixtures = await buildHeavyFixtures();
+      const token = await createSessionToken(owner);
+      const ctx = {
+        conn,
+        owner,
+        token,
+        ownerCookieHeader: `app_session_id=${token}`,
+        baseUrl: E2E_BASE_URL,
+        browsers: {
+          chromium: chromiumBrowser,
+          webkit: webkitBrowser,
+        },
+        fixtures,
+        results,
+      };
+      await runAllScenarios(ctx);
+    }
     for (const result of results) {
       console.log(
         `[e2e] ${result.ok ? "PASS" : "FAIL"} ${result.name} (${result.durationMs}ms)${result.error ? ` — ${result.error}` : ""}`
@@ -122,6 +132,7 @@ async function main() {
           conn,
           ownerId: owner.id,
           mainServer: server,
+          mode: perfMode,
         });
       }
     } catch (error) {
@@ -143,71 +154,87 @@ async function main() {
     }
     if (server) await server.stop().catch(() => {});
     if (conn && owner) {
-      try {
-        const ownedStores = await queryRows<{ id: number; slug: string }>(
-          conn,
-          "SELECT id, slug FROM stores WHERE ownerId = ? ORDER BY id",
-          [owner.id]
-        );
-        const protectedHit = ownedStores.find(
-          row => Number(row.id) === 30001 || row.slug === "store-1"
-        );
-        if (protectedHit) {
-          throw new Error(
-            `Refusing cleanup: e2e owner owns protected store ${JSON.stringify(protectedHit)}.`
+      let cleanupAttempt = 0;
+      while (cleanupAttempt < 5) {
+        try {
+          const ownedStores = await queryRows<{ id: number; slug: string }>(
+            conn,
+            "SELECT id, slug FROM stores WHERE ownerId = ? ORDER BY id",
+            [owner.id]
           );
-        }
-        const nonE2eOwnedStores = ownedStores
-          .filter(row => !String(row.slug).startsWith("e2e-"))
-          .map(row => row.slug);
-        const storeIds = ownedStores.map(row => Number(row.id));
-        const probeDir = path.join(
-          ROOT,
-          "file_storage",
-          `e2e-probe-${RUN_SHORT}`
-        );
-        const cleaned = await cleanupE2eData(
-          conn,
-          owner.id,
-          storeIds,
-          [probeDir]
-        );
-        leftovers = await verifyCleanup(conn, owner.id, storeIds, [probeDir]);
-        checksumAfter = await checksumStore1(conn);
-        const store1Unchanged =
-          checksumBefore?.hash === checksumAfter.hash &&
-          checksumBefore?.versionCount === checksumAfter.versionCount &&
-          checksumBefore?.draftCount === checksumAfter.draftCount &&
-          checksumBefore?.productCount === checksumAfter.productCount &&
-          checksumBefore?.orderCount === checksumAfter.orderCount;
-        cleanupReport = {
-          cleanedStoreIds: storeIds,
-          nonE2eOwnedStores,
-          cleaned,
-          leftovers,
-          leftoverCount: Object.keys(leftovers).length,
-          store1Unchanged,
-          cleanupOk:
-            Object.keys(leftovers).length === 0 && store1Unchanged === true,
-        };
-        console.log(
-          `[e2e] cleanup stores=${storeIds.length} leftovers=${Object.keys(leftovers).length} store1Unchanged=${store1Unchanged}`
-        );
-        if (Object.keys(leftovers).length > 0) {
-          console.error(
-            `[e2e] LEFTOVERS: ${JSON.stringify(leftovers)}`
+          const protectedHit = ownedStores.find(
+            row => Number(row.id) === 30001 || row.slug === "store-1"
           );
-        }
-        if (!store1Unchanged) {
-          console.error(
-            `[e2e] store-1 checksum changed: before=${checksumBefore?.hash} after=${checksumAfter?.hash}`
+          if (protectedHit) {
+            throw new Error(
+              `Refusing cleanup: e2e owner owns protected store ${JSON.stringify(protectedHit)}.`
+            );
+          }
+          const nonE2eOwnedStores = ownedStores
+            .filter(row => !String(row.slug).startsWith("e2e-"))
+            .map(row => row.slug);
+          const storeIds = ownedStores.map(row => Number(row.id));
+          const probeDir = path.join(
+            ROOT,
+            "file_storage",
+            `e2e-probe-${RUN_SHORT}`
           );
+          const cleaned = await cleanupE2eData(
+            conn,
+            owner.id,
+            storeIds,
+            [probeDir]
+          );
+          leftovers = await verifyCleanup(conn, owner.id, storeIds, [probeDir]);
+          checksumAfter = await checksumStore1(conn);
+          const store1Unchanged =
+            checksumBefore?.hash === checksumAfter.hash &&
+            checksumBefore?.versionCount === checksumAfter.versionCount &&
+            checksumBefore?.draftCount === checksumAfter.draftCount &&
+            checksumBefore?.productCount === checksumAfter.productCount &&
+            checksumBefore?.orderCount === checksumAfter.orderCount;
+          cleanupReport = {
+            cleanedStoreIds: storeIds,
+            nonE2eOwnedStores,
+            cleaned,
+            leftovers,
+            leftoverCount: Object.keys(leftovers).length,
+            store1Unchanged,
+            cleanupOk:
+              Object.keys(leftovers).length === 0 && store1Unchanged === true,
+          };
+          console.log(
+            `[e2e] cleanup stores=${storeIds.length} leftovers=${Object.keys(leftovers).length} store1Unchanged=${store1Unchanged}`
+          );
+          if (Object.keys(leftovers).length > 0) {
+            console.error(`[e2e] LEFTOVERS: ${JSON.stringify(leftovers)}`);
+          }
+          if (!store1Unchanged) {
+            console.error(
+              `[e2e] store-1 checksum changed: before=${checksumBefore?.hash} after=${checksumAfter?.hash}`
+            );
+          }
+          break;
+        } catch (error) {
+          const message =
+            error instanceof Error ? error.message : String(error);
+          const retryable =
+            /ENOTFOUND|EAI_AGAIN|ETIMEDOUT|ECONNRESET|socket hang up|connection lost/i.test(
+              message
+            );
+          if (!retryable || cleanupAttempt >= 4) {
+            fatalError =
+              (fatalError ? `${fatalError}\n` : "") +
+              `cleanup: ${error instanceof Error ? error.stack ?? error.message : String(error)}`;
+            console.error(`[e2e] CLEANUP ERROR:`, error);
+            break;
+          }
+          cleanupAttempt += 1;
+          console.log(
+            `[e2e] cleanup retry ${cleanupAttempt}/4 after transient error: ${message.slice(0, 160)}`
+          );
+          await new Promise(resolve => setTimeout(resolve, 8000 * cleanupAttempt));
         }
-      } catch (error) {
-        fatalError =
-          (fatalError ? `${fatalError}\n` : "") +
-          `cleanup: ${error instanceof Error ? error.stack ?? error.message : String(error)}`;
-        console.error(`[e2e] CLEANUP ERROR:`, error);
       }
     }
     if (conn) await conn.end().catch(() => {});

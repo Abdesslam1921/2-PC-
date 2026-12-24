@@ -115,7 +115,8 @@
     "shopify:probe": "tsx scripts/shopify-probe.runner.ts",
     "start": "NODE_ENV=production node dist/index.js",
     "test": "vitest run",
-    "e2e": "tsx e2e/run.ts"
+    "e2e": "tsx e2e/run.ts",
+    "e2e:perf:prod": "cross-env E2E_PERF_MODE=production tsx e2e/run.ts"
   },
   "type": "module",
   "version": "1.0.0"

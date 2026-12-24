@@ -21,8 +21,10 @@ import {
 } from "./db";
 import { createHeavyPngBuffer } from "./fixtures";
 import {
+  createHeadHighWorktree,
   createPre73Worktree,
-  removePre73Worktree,
+  removeWorktree,
+  runProductionBuild,
   startServer,
   type ServerHandle,
 } from "./server";
@@ -40,6 +42,7 @@ type PerfRun = {
 
 type PerfSummary = {
   environment: {
+    mode: "development" | "production";
     viewport: string;
     network: string;
     cpuThrottle: number;
@@ -287,10 +290,12 @@ async function measureWithRetry(browser: Browser, url: string, label: string) {
 export async function runPerformance(options: {
   conn: Pool;
   ownerId: number;
-  mainServer: ServerHandle;
+  mainServer?: ServerHandle;
   baseUrl?: string;
+  mode?: "dev" | "production";
 }): Promise<PerfSummary> {
   const { conn, ownerId } = options;
+  const mode = options.mode ?? "dev";
   const artifactDir = ensureArtifactsDir("perf");
   const heavyPng = await createHeavyPngBuffer();
   const prepared = await import("../server/media/imageStore");
@@ -299,15 +304,17 @@ export async function runPerformance(options: {
     fileName: "perf-heavy",
   });
 
-  const worktree = createPre73Worktree(RUN_SHORT);
+  const pre73Worktree = createPre73Worktree(RUN_SHORT);
+  let highWorktree: string | undefined;
   let browser: Browser | undefined;
+  let prodHeadServer: ServerHandle | undefined;
   let beforeServer: ServerHandle | undefined;
   let highServer: ServerHandle | undefined;
   try {
     const beforeFileName = `perf-before-${RUN_SHORT}.png`;
     const beforeStorageKey = `products/${ownerId}/${beforeFileName}`;
     const beforeUrl = `/manus-storage/${beforeStorageKey}`;
-    const beforeFilePath = path.join(worktree, "file_storage", beforeStorageKey);
+    const beforeFilePath = path.join(pre73Worktree, "file_storage", beforeStorageKey);
     fs.mkdirSync(path.dirname(beforeFilePath), { recursive: true });
     fs.writeFileSync(beforeFilePath, heavyPng);
 
@@ -423,11 +430,12 @@ export async function runPerformance(options: {
     });
     const summary: PerfSummary = {
       environment: {
+        mode: mode === "production" ? "production" : "development",
         viewport: "390x844 DPR1",
         network: "Slow 4G (150ms RTT, 200KB/s down, 93.75KB/s up)",
         cpuThrottle: 4,
         runsPerCondition: 3,
-        note: "Chromium CDP Network.emulateNetworkConditions + Emulation.setCPUThrottlingRate; dev server (tsx + Vite); LCP via PerformanceObserver; image bytes via CDP Network.loadingFinished; before/after = 1 run/page, fetchPriority A/B = 3 runs/condition.",
+        note: `Chromium CDP Network.emulateNetworkConditions + Emulation.setCPUThrottlingRate; ${mode === "production" ? "production build (pnpm build + node dist/index.js)" : "dev server (tsx + Vite)"}; LCP via PerformanceObserver; image bytes via CDP Network.loadingFinished; before/after = 1 run/page, fetchPriority A/B = 3 runs/condition.`,
       },
       beforeAfter: {},
       fetchPriorityAb: {
@@ -440,9 +448,22 @@ export async function runPerformance(options: {
       },
     };
 
+    if (mode === "production") {
+      runProductionBuild(ROOT, { priorityHigh: false, label: "head-low" });
+      prodHeadServer = await startServer({
+        mode: "production",
+        port: E2E_PORT,
+        entry: path.join(ROOT, "dist", "index.js"),
+        cwd: ROOT,
+        label: "prod-head-low",
+      });
+    }
+
     for (const item of pages) await warmUrl(browser, item.after);
     for (const item of pages) {
-      const runs: PerfRun[] = [await measureUrl(browser, item.after)];
+      const runs: PerfRun[] = [
+        await measureWithRetry(browser, item.after, "after-" + item.key),
+      ];
       summary.beforeAfter[item.key] = {
         before: { runs: [], medianLcpMs: 0, medianImageBytes: 0 },
         after: {
@@ -452,43 +473,71 @@ export async function runPerformance(options: {
         },
       };
       console.log(
-        `[perf] after ${item.key}: LCP=${runs[0].lcpMs}ms img=${runs[0].imageBytes}B`
+        `[perf] ${mode} after ${item.key}: LCP=${runs[0].lcpMs}ms img=${runs[0].imageBytes}B`
       );
     }
 
     const pre73Port = E2E_PORT + 1;
-    beforeServer = await startServer({
-      port: pre73Port,
-      cwd: worktree,
-      entry: path.join(worktree, "server", "_core", "index.ts"),
-      label: "pre73",
-    });
+    if (mode === "production") {
+      runProductionBuild(pre73Worktree, {
+        priorityHigh: false,
+        label: "pre73",
+      });
+      beforeServer = await startServer({
+        mode: "production",
+        port: pre73Port,
+        entry: path.join(pre73Worktree, "dist", "index.js"),
+        cwd: pre73Worktree,
+        label: "prod-pre73",
+      });
+    } else {
+      beforeServer = await startServer({
+        port: pre73Port,
+        cwd: pre73Worktree,
+        entry: path.join(pre73Worktree, "server", "_core", "index.ts"),
+        label: "pre73",
+      });
+    }
     for (const item of pages) {
-      const url = item.before.replace(
-        `:${E2E_PORT}`,
-        `:${pre73Port}`
-      );
+      const url = item.before.replace(`:${E2E_PORT}`, `:${pre73Port}`);
       await warmUrl(browser, url);
-      const runs: PerfRun[] = [await measureUrl(browser, url)];
+      const runs: PerfRun[] = [
+        await measureWithRetry(browser, url, "before-" + item.key),
+      ];
       summary.beforeAfter[item.key].before = {
         runs,
         medianLcpMs: median(runs.map(run => run.lcpMs)),
         medianImageBytes: median(runs.map(run => run.imageBytes)),
       };
       console.log(
-        `[perf] before ${item.key}: LCP=${runs[0].lcpMs}ms img=${runs[0].imageBytes}B`
+        `[perf] ${mode} before ${item.key}: LCP=${runs[0].lcpMs}ms img=${runs[0].imageBytes}B`
       );
     }
     await beforeServer.stop();
     beforeServer = undefined;
 
     const highPort = E2E_PORT + 2;
-    highServer = await startServer({
-      port: highPort,
-      entry: path.join(ROOT, "server", "_core", "index.ts"),
-      label: "head-high",
-      env: { VITE_LCP_FETCH_PRIORITY_HIGH: "1" },
-    });
+    if (mode === "production") {
+      highWorktree = createHeadHighWorktree(RUN_SHORT);
+      runProductionBuild(highWorktree, {
+        priorityHigh: true,
+        label: "head-high",
+      });
+      highServer = await startServer({
+        mode: "production",
+        port: highPort,
+        entry: path.join(highWorktree, "dist", "index.js"),
+        cwd: ROOT,
+        label: "prod-head-high",
+      });
+    } else {
+      highServer = await startServer({
+        port: highPort,
+        entry: path.join(ROOT, "server", "_core", "index.ts"),
+        label: "head-high",
+        env: { VITE_LCP_FETCH_PRIORITY_HIGH: "1" },
+      });
+    }
     const afterProductUrl = pages[0].after;
     const highProductUrl = afterProductUrl.replace(
       `:${E2E_PORT}`,
@@ -531,13 +580,22 @@ export async function runPerformance(options: {
     };
     await highServer.stop();
     highServer = undefined;
+    if (prodHeadServer) {
+      await prodHeadServer.stop();
+      prodHeadServer = undefined;
+    }
 
     fs.writeFileSync(
-      path.join(artifactDir, "perf-results.json"),
+      path.join(
+        artifactDir,
+        mode === "production"
+          ? "perf-results-production.json"
+          : "perf-results.json"
+      ),
       JSON.stringify(summary, null, 2),
       "utf8"
     );
-    console.log("\n=== 7.7 Performance summary ===");
+    console.log(`\n=== 7.7 Performance summary (${mode}) ===`);
     for (const [page, data] of Object.entries(summary.beforeAfter)) {
       console.log(
         `${page}: before LCP=${data.before.medianLcpMs}ms img=${data.before.medianImageBytes}B | after LCP=${data.after.medianLcpMs}ms img=${data.after.medianImageBytes}B`
@@ -550,7 +608,9 @@ export async function runPerformance(options: {
   } finally {
     if (beforeServer) await beforeServer.stop().catch(() => {});
     if (highServer) await highServer.stop().catch(() => {});
+    if (prodHeadServer) await prodHeadServer.stop().catch(() => {});
     if (browser) await browser.close().catch(() => {});
-    removePre73Worktree(worktree);
+    removeWorktree(pre73Worktree);
+    if (highWorktree) removeWorktree(highWorktree);
   }
 }

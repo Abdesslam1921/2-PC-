@@ -12,7 +12,7 @@
 | 7.4 | outbox إجراءات Call Center + إشعارات المعيَّن فقط | لم يبدأ |
 | 7.5 | الجداول المتبقية (المنتجات ← ProShip ← بقية اللوحة) عبر `ResponsiveView` | لم يبدأ |
 | 7.6 | بنود صغيرة (تباين، أهداف لمس، `trust proxy`، إلخ) | لم يبدأ — البند الأمني العالي (رفع واتساب + `/manus-storage`) أُصلح مبكراً في 7.3؛ سُجّل فـ`docs/defect-log.md` |
-| 7.7 | اختبارات E2E بمتصفح حقيقي (Playwright: Chromium + WebKit) + قياس الأداء عبر CDP (Slow 4G + 4x CPU) قبل/بعد وA/B لـ`fetchPriority` | **مكتمل** — 7/7 سيناريوهات ناجحة، 0 بقايا، `store-1` دون تغيير؛ التقرير في نهاية الملف وبانتظار موافقة المالك |
+| 7.7 | اختبارات E2E بمتصفح حقيقي (Playwright: Chromium + WebKit) + اختبارات regression + قياس CDP على dev وproduction | **مقبول ومكتمل** — 9/9 سيناريوهات PASS، قياس production عبر `pnpm build` + سيرفر الإنتاج، 0 بقايا، `store-1` دون تغيير؛ tag `phase-7.7` |
 
 ## سجل 7.1 — فصل المفاتيح (مكتمل)
 
@@ -379,34 +379,46 @@
 - `e2e/`:
   - `run.ts`: يرفع سيرفر التطوير على منفذ اختباري `E2E_PORT` (افتراضي 3617) بقاعدة التطوير فقط (يرفض قاعدة لا يحتوي اسمها `dev`)، يبني fixtures، يشغّل السيناريوهات ثم القياس، ثم يحذف في `finally` كل متاجر `e2e-*` (بيانات DB + ملفات `file_storage`) متحققاً من 0 بقايا وعدم تغير checksum لـ`store-1` (قبل/بعد `f0d44fab77f2`، 41 نسخة/10 منتجات/37 طلباً). يستعمل Chromium مع `--no-proxy-server` و`--host-resolver-rules` لـ`*.localtest.me` لتجنب اعتماد DNS الخارجي.
   - `db.ts`: fixtures عبر SQL مباشر (متجر + نسخة منشورة v1 Modern + مسودة v1، منتجات/صور/فئات/عروض/طلبات/وكلاء Call Center)، تنظيف شامل لكل جداول `storeId` + الجداول الفرعية + المستخدمين + ملفات التخزين، وتحقق 0 بقايا؛ إعادة محاولة للأخطاء الشبكية العابرة.
-  - `scenarios.ts`: السيناريوهات المستقلة (أ–و) على متاجر منفصلة، مع حفظ `trace.zip` + `failure.png` + `error.txt` عند أي فشل تحت `e2e-artifacts/<run>/...` (مجلد **ignored**، غير مرفوع إلى git).
+  - `scenarios.ts`: السيناريوهات المستقلة (أ–ح) على متاجر منفصلة، مع حفظ `trace.zip` + `failure.png` + `error.txt` عند أي فشل تحت `e2e-artifacts/<run>/...` (مجلد **ignored**، غير مرفوع إلى git).
   - `fixtures.ts`: PNG ضجيج 930×900 بحجم **2,516,036 بايت (~2.4MiB)** وJPEG 930×900 مع EXIF GPS؛ وتحقّق من EXIF/GPS في المخزّن.
-  - `perf.ts`: قياس عبر CDP (Network.emulateNetworkConditions Slow 4G: 150ms RTT · 200KB/s down · 93.75KB/s up + Emulation.setCPUThrottlingRate=4؛ viewport 390×844 DPR1؛ LCP عبر PerformanceObserver؛ بايتات صور `/manus-storage/` عبر Network.loadingFinished) على سيرفر التطوير. المقارنة قبل/بعد عبر `git worktree` عند الوسم `pre-7.3` (مع junction لـnode_modules ونسخ `.env` وملفات JSON المطلوبة في `file_storage` المؤقت) ثم HEAD.
-  - `package.json`: `"e2e": "tsx e2e/run.ts"`؛ `.gitignore`: `e2e-artifacts/`.
+  - `perf.ts`: قياس عبر CDP (Network.emulateNetworkConditions Slow 4G: 150ms RTT · 200KB/s down · 93.75KB/s up + Emulation.setCPUThrottlingRate=4؛ viewport 390×844 DPR1؛ LCP عبر PerformanceObserver؛ بايتات صور `/manus-storage/` عبر Network.loadingFinished) على وضعين: `dev` (سيرفر التطوير tsx+Vite) و`production` (`pnpm build` + `node dist/index.js`). المقارنة قبل/بعد عبر `git worktree` عند الوسم `pre-7.3` (مع junction لـnode_modules ونسخ `.env` وملفات JSON المطلوبة في `file_storage` المؤقت) ثم HEAD؛ وA/B عبر worktree ثانٍ عند HEAD مبني بـ`VITE_LCP_FETCH_PRIORITY_HIGH=1`.
+  - `package.json`: `"e2e": "tsx e2e/run.ts"` و`"e2e:perf:prod": "cross-env E2E_PERF_MODE=production tsx e2e/run.ts"`؛ `.gitignore`: `e2e-artifacts/`.
+  - شبكة/DB: إعادة محاولات للأخطاء العابرة (بما فيها تنظيف `finally`)، وحصر `*.localtest.me` عبر `--host-resolver-rules` في Chromium.
 
-### نتائج السيناريوهات (آخر تشغيل كامل: `e2e-artifacts/20261223204428-bl6p/results.json`)
+### نتائج السيناريوهات (آخر تشغيل كامل: `e2e-artifacts/20261224072518-8mx9/results.json`)
 - **A — إنشاء متجر جديد**: إنشاء عبر واجهة `/stores/new` (قالب قديم للاختيار لكن السيرفر يبذّر Storefront) → `storefront_versions` v1 واحدة `templateKey=modern`، مسودة v1 Modern، الرئيسية `http://<slug>.localtest.me:3617/` ترجع 200 وتعرض هيرو Modern و`<meta name="sf-theme-active" data-sf-version="1">` + `#sf-theme-tokens` بألوان Modern. (PASS)
 - **B — رفع صور ثقيلة (Chromium + WebKit)**: إنشاء منتج عبر `/products/create` برفع PNG 2.4MB + JPEG فيه EXIF GPS؛ الرسالة الظاهرة: «تم ضغط الصورة: من 3.1MB إلى 1022KB»؛ صورتان مخزنتان master WebP (`-w930.webp` بـ542KB و504KB) بلا EXIF وبلا علامات GPS، مع وجود OG JPEG؛ صفحة المنتج الرئيسية `<img>` فيها `srcset` بـ320w/640w/930w و`sizes="(max-width: 1024px) 100vw, 560px"` و`loading="eager"`؛ ورفع JPEG الخام (مع GPS) عبر `storefront.uploadAsset` يعيد WebP بلا EXIF/GPS. PASS على المحركين.
 - **C — طلب COD كامل + أخطاء عربية**: تجاوز التحقق الأصلي ليصل الطلب للخادم؛ الأخطاء المعروضة: الاسم «اكتب اسمك الكامل (حرفان على الأقل).»، الهاتف «رقم الهاتف غير صالح. يجب أن يبدأ بـ 05 أو 06 أو 07 ويتكون من 10 أرقام.»، الولاية «اختر الولاية.»، البلدية «اختر البلدية.» (لا JSON خام). ثم طلب صالح → رسالة «تم تسجيل طلبك بنجاح»، صف طلب `fulfillmentStatus=new` و`paymentMethod=cod` بعنصر واحد. (PASS بعد إصلاح `c00cd4e`)
 - **D — Call Center (390px) + pagehide**: تسجيل دخول وكيل حقيقي، بطاقة الطلب على عرض 390px، «تأكيد الطلب» → حوار «تأكيد الإجراء» → «نعم، تأكيد» → ظهور «سيُطبَّق «تأكيد» خلال 10 ثانية — سيُرسَل فورًا عند مغادرة الصفحة.»؛ بعد `page.goto('about:blank')` (pagehide) تغيّرت الحالة في DB إلى `confirmed` خلال **2252ms** وانخفض المخزون 10→9. (PASS)
 - **E — اللون الأساسي + النشر + الانتشار**: من `/store/editor` تغيير `--sf-color-primary` إلى `#C81E1E` ثم «نشر» → نسخة منشورة v2 تحتوي `theme.colors["--sf-color-primary"]=#C81E1E`؛ صفحات المنتج/السلة/الدفع تعرض `--sf-color-primary: #C81E1E` و`--sf-color-primary-hover: #A01818` وزر الإرسال/المراجعة/التأكيد بخلفية `rgb(200, 30, 30)`؛ `<style id="sf-theme-tokens">` يحمل اللون الجديد. (PASS بعد إصلاح `93aeaf5`)
 - **F — رفض HTML/SVG وترويسات `/manus-storage`**: `storefront.uploadAsset` و`products.create` يرفضان HTML وSVG بـHTTP 400 ورسائل عربية («صيغة الصورة غير صالحة.» / «صور SVG غير مدعومة...» / «صيغة صورة غير مدعومة.») دون كتابة ملفات أو صف منتج؛ وملفات `.html`/`.svg` عبر `/manus-storage` تُخدم بـ`X-Content-Type-Options: nosniff` و`Content-Type: application/octet-stream` و`Content-Disposition: attachment` و`Content-Security-Policy: sandbox`. (PASS)
+- **G — regression لـ`c00cd4e` (لا طلب متروك بعد النجاح)**: استجابة `orders.createCod` أُخّرت 1.5 ثانية بعد معالجة الخادم (مع تعطيل `noValidate`/تعبئة سريعة) لضمان محاولة المؤقّت القديم؛ النتيجة: **0 استدعاءات `orders.saveAbandoned` بعد الإرسال**، **0 صفوف `fulfillmentStatus=abandoned`** لنفس الهاتف، وصف واحد `new` فقط. (PASS)
+- **H — regression لـ`93aeaf5` (أول رسم بلون الثيم)**: تأخير استجابة `storefront.publicConfig` 2.5 ثانية + مراقبة MutationObserver/rAF لأول ظهور لـ`[data-sf-root]`؛ أول عيّنة (phase=`mutation`) أعطت `--sf-color-primary=#C81E1E` و`--sf-color-primary-hover=#A01818` و`spinnerColor=rgb(200, 30, 30)` و`inlineStyle=""` (أي أن تلوين أول رسم جاء من ترويسة الخادم لا من الافتراضي ولا من inline بعد الاستعلام)؛ `#sf-theme-tokens` يحمل اللون الجديد ولا يحمل افتراضياً. (PASS)
 
-### قياس الأداء (CDP: Slow 4G + 4x CPU، 390×844 DPR1)
-| الصفحة | pre-7.3 LCP | pre-7.3 صور | HEAD LCP | HEAD صور | تغيّر الصور |
-|---|---|---|---|---|---|
-| المنتج `/p/:id` | 27,576ms | 2,516,344B | 16,820ms | 274,642B (w640=232KB + w320=42KB) | −89.1% |
-| الباقة `/b/:slug` | 26,468ms | 2,516,344B | 16,284ms | 274,642B | −89.1% |
-| الفئة `/store/category/:slug` | 24,980ms | 2,516,344B | 13,344ms | 42,030B (w320) | −98.3% |
-- قبل = متجر probe بصور PNG الأصلية 2.4MB يُخدم عبر سيرفر `pre-7.3`؛ بعد = نفس الصورة مرفوعة بالخط الجديد (WebP w320/w640/w930) عبر HEAD؛ 1 تشغيل لكل صفحة قبل/بعد (A/B وحده 3 تشغيلات/حالة). CLS: 0 للمنتج/الباقة و0.0003 للفئة. القياس على سيرفر التطوير (tsx+Vite) وقاعدة تطوير بعيدة، وليس build إنتاجي — يلزم قياس Lighthouse/إنتاج لاحقاً عند النشر.
-- **A/B `fetchPriority=high` على صورة المنتج** (3 تشغيلات متناوبة/حالة، مع التحقق أن الخاصية موجودة فقط في سيرفر high): off = [17092, 17184, 17356] → وسيط **17,184ms**؛ high = [17624, 17244, 17460] → وسيط **17,460ms** (**−1.61% أسوأ**). جلسات سابقة: off 14,808/high 14,904 وoff 17,132/high 17,392 (أسوأ أيضاً). **القرار: إبقاء `fetchPriority=high` معطلاً** (`VITE_LCP_FETCH_PRIORITY_HIGH` افتراضي 0/غير مضبوط، لا تعديل على `perfFlags.ts`).
+### قياس الأداء (CDP: Slow 4G + 4x CPU، 390×844 DPR1) — dev مقابل production
+
+**آخر تشغيل dev**: `e2e-artifacts/20261224072518-8mx9/` · **آخر تشغيل production**: `e2e-artifacts/20261224071942-4u34/` (الأمر `pnpm e2e:perf:prod`؛ بنى `pnpm build` ثم `node dist/index.js`، مع worktree لـ`pre-7.3` وآخر لـHEAD عالي الأولوية؛ زمن كل build ~22–23 ثانية).
+
+| الصفحة | pre-7.3 LCP (dev) | HEAD LCP (dev) | pre-7.3 LCP (prod) | HEAD LCP (prod) | صور dev (pre→HEAD) | صور prod (pre→HEAD) |
+|---|---|---|---|---|---|---|
+| المنتج `/p/:id` | 23,136ms | 12,108ms | 16,560ms | **6,140ms** | 2,516,344B → 274,210B | 2,516,344B → 273,558B |
+| الباقة `/b/:slug` | 21,928ms | 11,688ms | 16,484ms | **6,496ms** | 2,516,344B → 274,210B | 2,516,344B → 273,558B |
+| الفئة `/store/category/:slug` | 20,680ms | 9,164ms | 16,088ms | **3,792ms** | 2,516,344B → 41,746B | 2,516,344B → 41,102B |
+
+- **الفرق dev → production**: LCP قبل-7.3: المنتج 23,136→16,560ms (−28.4%) · الباقة 21,928→16,484ms (−24.8%) · الفئة 20,680→16,088ms (−22.2%). LCP بعد (HEAD): المنتج 12,108→6,140ms (−49.3%) · الباقة 11,688→6,496ms (−44.4%) · الفئة 9,164→3,792ms (−58.6%). سبب الفرق: dev يخدم JS غير مبنية عبر Vite وتحويلات على الطلب؛ production يخدم أصولاً مبنية/مضغوطة/مخزّنة (immutable)، بينما بايتات الصور شبه ثابتة (فرق 0.2–1.5% فقط سببه ضجيج PNG/WebP المُعاد توليده في كل تشغيل؛ صور pre-7.3 = 2,516,344B بالضبط).
+- **قبل/بعد في production**: المنتج LCP −62.9% والصور −89.1%؛ الباقة LCP −60.6% والصور −89.1%؛ الفئة LCP −76.4% والصور −98.4%. CLS: 0 للمنتج/الباقة و0.0003 للفئة. (1 تشغيل/صفحة قبل/بعد؛ A/B 3/حالة).
+- **A/B `fetchPriority=high` على صورة المنتج** (3 تشغيلات متناوبة/حالة، خاصية high موجودة فقط في نسخة high):
+  - dev: off `[12176, 12364, 12308]` وسيط **12,308ms**؛ high `[12196, 12272, 12300]` وسيط **12,272ms** (تحسّن 0.29% — دون عتبة 3% وبلا اتساق مع جلسات سابقة سجلت تراجعاً).
+  - production: off `[6076, 6252, 6444]` وسيط **6,252ms**؛ high `[6236, 6316, 6408]` وسيط **6,316ms** (**−1.02% أسوأ**).
+  - **القرار: إبقاء `fetchPriority=high` معطلاً** (`VITE_LCP_FETCH_PRIORITY_HIGH` افتراضي 0/غير مضبوط، لا تعديل على `perfFlags.ts`).
 
 ### العيوب المكتشفة والمُصلحة (commits منفصلة)
 - **`c00cd4e` — COD abandoned race**: `DirectCodOrderForm` كان مؤقّت حفظ الطلب المتروك يستطيع الانطلاق بعد نجاح الطلب فيزرع صف `abandoned` وهمياً لنفس الهاتف؛ أُغلق بحارس `orderPlacedRef` + `confirmed` + `createOrder.isPending`. مُسجل في `docs/defect-log.md` مع trace/لقطة (`e2e-artifacts/.../C-cod-order-ar-errors`).
 - **`93aeaf5` — أولوية محدد CSS للثيم**: `[data-sf-root]` المحقون من الخادم كان يتعادل مع محدد الجسر الأساسي فيفوز الأخير عند تأخره؛ صار `[data-sf-root][data-sf-root]` مع تحديث `storefrontThemeHtml.test.ts`. مُسجل في `docs/defect-log.md` مع trace/لقطة (`e2e-artifacts/.../E-ce-color-publish`).
 
-### التحقق النهائي
+### التحقق النهائي (بعد إعادة القياس والإصلاحات)
 - `pnpm check`: 0 أخطاء.
 - `pnpm test`: **119 ملف ناجح · 4 متخطى؛ 807 اختبار ناجح · 5 متخطى · 0 فاشل**.
-- `pnpm e2e`: **7/7 سيناريوهات PASS + قياس الأداء + A/B**؛ التنظيف: 10 متاجر e2e حُذفت، **0 بقايا**، `store-1` checksum قبل/بعد متطابق (`f0d44fab77f2...`)؛ المدة ~596 ثانية. الأدلة تحت `e2e-artifacts/20261223204428-bl6p/` (ignored).
-- **ملاحظات/حدود**: القياس على dev server وقاعدة بعيدة (تذبذب شبكة/DB عولج بإعادة محاولات وحصر DNS لـlocaltest.me في Chromium)؛ لم يُجرَ قياس إنتاجي/Lighthouse في هذه الجولة؛ سيناريو B على WebKit يحتاج مهلة أطول لأول تجميع Vite البارد؛ مجلد الأدلة غير مرفوع. لا migration ولا تعديل schema ولا لمس لـ`store-1`.
+- `pnpm e2e`: **9/9 سيناريوهات PASS + قياس dev + A/B**؛ التنظيف: 12 متجر e2e حُذفت، **0 بقايا**، `store-1` checksum قبل/بعد متطابق (`f0d44fab77f2...`)؛ المدة ~351 ثانية. الأدلة: `e2e-artifacts/20261224072518-8mx9/` (ignored).
+- `pnpm e2e:perf:prod`: **production build + قياس قبل/بعد + A/B** ناجح؛ 2 متاجر probe حُذفت، 0 بقايا، `store-1` دون تغيير؛ الأدلة: `e2e-artifacts/20261224071942-4u34/` (ignored).
+- **ملاحظات/حدود**: قاعدة التطوير بعيدة فتحدث انقطاعات DNS/شبكة عابرة؛ عولجت بإعادة محاولات (بما فيها `finally` للتنظيف) وحصر `*.localtest.me` في Chromium. القياس على سيرفر التطوير/الإنتاج المحليين مع قاعدة تطوير بعيدة، وليس Lighthouse ميداني/CDN إنتاجي. سيناريو B على WebKit يحتاج مهلة أطول لأول تجميع Vite البارد. مجلد `e2e-artifacts/` غير مرفوع. لا migration ولا تعديل schema ولا لمس لـ`store-1`.

@@ -1,4 +1,4 @@
-import { spawn, execFileSync, type ChildProcess } from "node:child_process";
+import { spawn, spawnSync, execFileSync, type ChildProcess } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
 import { ARTIFACTS_ROOT, ROOT, ensureArtifactsDir } from "./config";
@@ -21,9 +21,15 @@ export async function startServer(options: {
   cwd?: string;
   env?: Record<string, string | undefined>;
   label?: string;
+  mode?: "dev" | "production";
 }): Promise<ServerHandle> {
+  const mode = options.mode ?? "dev";
   const cwd = options.cwd ?? ROOT;
-  const entry = options.entry ?? path.join(cwd, "server", "_core", "index.ts");
+  const entry =
+    options.entry ??
+    (mode === "production"
+      ? path.join(cwd, "dist", "index.js")
+      : path.join(cwd, "server", "_core", "index.ts"));
   const label = options.label ?? "server";
   const logDir = ensureArtifactsDir("logs");
   const logFile = path.join(logDir, `${label}-${options.port}.log`);
@@ -31,15 +37,14 @@ export async function startServer(options: {
   const tsxCli = path.join(ROOT, "node_modules", "tsx", "dist", "cli.mjs");
   const env: NodeJS.ProcessEnv = {
     ...process.env,
-    NODE_ENV: "development",
+    NODE_ENV: mode === "production" ? "production" : "development",
     PORT: String(options.port),
     ...(options.env ?? {}),
   };
-  if (options.port !== Number(process.env.PORT)) {
-    // PORT is already set explicitly above; protect against undefined override.
-    env.PORT = String(options.port);
-  }
-  const child = spawn(process.execPath, [tsxCli, entry], {
+  env.PORT = String(options.port);
+  const args =
+    mode === "production" ? [entry] : [tsxCli, entry];
+  const child = spawn(process.execPath, args, {
     cwd,
     env,
     stdio: ["ignore", "pipe", "pipe"],
@@ -145,12 +150,63 @@ async function stopChild(child: ChildProcess) {
   });
 }
 
-export function createPre73Worktree(runShort: string) {
-  const dir = path.join(path.dirname(ROOT), `abdou-pre73-${runShort}`);
+export function runProductionBuild(
+  cwd: string,
+  options: { priorityHigh?: boolean; label?: string } = {}
+) {
+  const label = options.label ?? "build";
+  const logDir = ensureArtifactsDir("logs");
+  const logFile = path.join(logDir, `${label}.log`);
+  const env: NodeJS.ProcessEnv = {
+    ...process.env,
+    NODE_ENV: "production",
+    VITE_LCP_FETCH_PRIORITY_HIGH: options.priorityHigh ? "1" : "0",
+  };
+  const startedAt = Date.now();
+  const result =
+    process.platform === "win32"
+      ? spawnSync(
+          "cmd",
+          ["/c", "pnpm build"],
+          {
+            cwd,
+            env,
+            encoding: "utf8",
+            maxBuffer: 32 * 1024 * 1024,
+          }
+        )
+      : spawnSync("pnpm", ["build"], {
+          cwd,
+          env,
+          encoding: "utf8",
+          maxBuffer: 32 * 1024 * 1024,
+        });
+  const output = `${result.stdout ?? ""}${result.stderr ?? ""}`;
+  fs.writeFileSync(logFile, output, "utf8");
+  if (result.status !== 0) {
+    throw new Error(
+      `[${label}] pnpm build failed (exit ${result.status}, cwd=${cwd}).\n${tail(output)}`
+    );
+  }
+  if (!fs.existsSync(path.join(cwd, "dist", "index.js"))) {
+    throw new Error(`[${label}] build did not produce dist/index.js.`);
+  }
+  console.log(
+    `[perf] build ${label} ok in ${Math.round((Date.now() - startedAt) / 1000)}s (cwd=${cwd})`
+  );
+  return { logFile, durationMs: Date.now() - startedAt };
+}
+
+function createRepoWorktree(
+  ref: string,
+  name: string,
+  runShort: string
+) {
+  const dir = path.join(path.dirname(ROOT), `${name}-${runShort}`);
   if (fs.existsSync(dir))
     fs.rmSync(dir, { recursive: true, force: true });
   fs.mkdirSync(path.dirname(dir), { recursive: true });
-  execFileSync("git", ["worktree", "add", "--detach", dir, "pre-7.3"], {
+  execFileSync("git", ["worktree", "add", "--detach", dir, ref], {
     cwd: ROOT,
     stdio: "pipe",
   });
@@ -171,6 +227,14 @@ export function createPre73Worktree(runShort: string) {
     }
   }
   return dir;
+}
+
+export function createPre73Worktree(runShort: string) {
+  return createRepoWorktree("pre-7.3", "abdou-pre73", runShort);
+}
+
+export function createHeadHighWorktree(runShort: string) {
+  return createRepoWorktree("HEAD", "abdou-head-high", runShort);
 }
 
 export function removePre73Worktree(dir: string) {
@@ -199,6 +263,8 @@ export function removePre73Worktree(dir: string) {
     /* ignore */
   }
 }
+
+export const removeWorktree = removePre73Worktree;
 
 export function writeArtifactLog(name: string, content: string) {
   const logDir = path.join(ARTIFACTS_ROOT, name);

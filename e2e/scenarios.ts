@@ -21,6 +21,7 @@ import {
   createProductFixture,
   createStoreFixture,
   queryRows,
+  setLatestPublishedThemeColors,
   type E2eStore,
 } from "./db";
 import {
@@ -1151,6 +1152,261 @@ async function scenarioF(ctx: E2eContext): Promise<ScenarioResult> {
   );
 }
 
+async function scenarioG(ctx: E2eContext): Promise<ScenarioResult> {
+  return runPageScenario(
+    ctx,
+    "G-cod-no-abandoned-regression",
+    ctx.browsers.chromium,
+    {},
+    async ({ page }) => {
+      const store = await newStore(ctx, "g", "E2E G COD Regression");
+      const productId = await createProductFixture(ctx.conn, store, {
+        title: "E2E G COD Product",
+        price: "2100.00",
+        inventory: 10,
+      });
+      const phone = "0661234567";
+      const saveAbandonedRequests: number[] = [];
+      page.on("request", request => {
+        if (request.url().includes("/api/trpc/orders.saveAbandoned")) {
+          saveAbandonedRequests.push(Date.now());
+        }
+      });
+      await page.route("**/api/trpc/orders.createCod*", async route => {
+        if (route.request().method() !== "POST") return route.continue();
+        const response = await route.fetch();
+        await new Promise(resolve => setTimeout(resolve, 1_500));
+        await route.fulfill({ response });
+      });
+
+      const productUrl = `${STOREFRONT_HOST(store.slug)}/p/${productId}`;
+      const response = await page.goto(productUrl, {
+        waitUntil: "domcontentloaded",
+        timeout: 90_000,
+      });
+      assert(
+        response?.status() === 200,
+        `Product page status ${response?.status()}.`
+      );
+      const form = page.locator("#product-order-form form");
+      await form.waitFor({ timeout: 30_000 });
+      await page.waitForFunction(
+        () => {
+          const select = document.querySelector(
+            "#product-order-form select"
+          ) as HTMLSelectElement | null;
+          return Boolean(select && select.options.length > 1);
+        },
+        undefined,
+        { timeout: 30_000 }
+      );
+      await page.getByPlaceholder("الاسم واللقب").fill("زبون اختبار G");
+      await page.getByPlaceholder("05xxxxxxxx").fill(phone);
+      const selects = form.locator("select");
+      await selects.nth(0).selectOption({ index: 1 });
+      await page.waitForFunction(
+        () => {
+          const all = Array.from(
+            document.querySelectorAll("#product-order-form select")
+          ) as HTMLSelectElement[];
+          return Boolean(all[1] && all[1].options.length > 1);
+        },
+        undefined,
+        { timeout: 30_000 }
+      );
+      await selects.nth(1).selectOption({ index: 1 });
+
+      const clickAt = Date.now();
+      const createResponsePromise = page.waitForResponse(
+        r => r.url().includes("/api/trpc/orders.createCod"),
+        { timeout: 90_000 }
+      );
+      await form.locator('button[type="submit"]').click();
+      const createResponse = await createResponsePromise;
+      assert(
+        createResponse.status() === 200,
+        `COD order failed with HTTP ${createResponse.status()}.`
+      );
+      await page
+        .getByText("تم تسجيل طلبك بنجاح")
+        .first()
+        .waitFor({ timeout: 30_000 });
+      await page.waitForTimeout(2_000);
+
+      const abandonedCallsAfterSubmit = saveAbandonedRequests.filter(
+        timestamp => timestamp >= clickAt
+      );
+      assert(
+        abandonedCallsAfterSubmit.length === 0,
+        `saveAbandoned was called ${abandonedCallsAfterSubmit.length} time(s) after successful submit.`
+      );
+      const rows = await queryRows(
+        ctx.conn,
+        "SELECT id, fulfillmentStatus, customerPhone, orderNumber FROM store_orders WHERE storeId = ? AND customerPhone = ? ORDER BY id",
+        [store.id, phone]
+      );
+      const abandonedRows = rows.filter(
+        row => row.fulfillmentStatus === "abandoned"
+      );
+      const realRows = rows.filter(row => row.fulfillmentStatus === "new");
+      assert(
+        abandonedRows.length === 0,
+        `Found ${abandonedRows.length} abandoned row(s) after successful order: ${JSON.stringify(abandonedRows)}`
+      );
+      assert(
+        realRows.length === 1,
+        `Expected exactly 1 real order row, got ${realRows.length}: ${JSON.stringify(rows)}`
+      );
+      return {
+        storeId: store.id,
+        productId,
+        orderId: Number(realRows[0].id),
+        orderNumber: realRows[0].orderNumber,
+        abandonedRows: abandonedRows.length,
+        abandonedCallsAfterSubmit: abandonedCallsAfterSubmit.length,
+        rows: rows.length,
+      };
+    }
+  );
+}
+
+async function scenarioH(ctx: E2eContext): Promise<ScenarioResult> {
+  return runPageScenario(
+    ctx,
+    "H-theme-first-paint-regression",
+    ctx.browsers.chromium,
+    {},
+    async ({ page }) => {
+      const store = await newStore(ctx, "h", "E2E H First Paint");
+      const expectedPrimary = "#C81E1E";
+      await setLatestPublishedThemeColors(ctx.conn, store.id, {
+        "--sf-color-primary": expectedPrimary,
+        "--sf-color-primary-hover": "#A01818",
+        "--sf-color-primary-foreground": "#FFFFFF",
+      });
+      const productId = await createProductFixture(ctx.conn, store, {
+        title: "E2E H First Paint Product",
+        price: "1900.00",
+        inventory: 8,
+      });
+      await page.route("**/api/trpc/**", async route => {
+        const url = route.request().url();
+        if (url.includes("storefront.publicConfig")) {
+          await new Promise(resolve => setTimeout(resolve, 2_500));
+          await route.continue().catch(() => {});
+          return;
+        }
+        await route.continue().catch(() => {});
+      });
+      const firstPaintScript = `
+(function(){
+  var w = window;
+  w.__sfFirstPaintSamples = [];
+  var captured = false;
+  function capture(phase) {
+    var root = document.querySelector('[data-sf-root]');
+    if (!root) return;
+    var spinner = root.querySelector('svg');
+    var computed = getComputedStyle(root);
+    w.__sfFirstPaintSamples.push({
+      phase: phase,
+      at: Math.round(performance.now()),
+      primary: computed.getPropertyValue('--sf-color-primary').trim(),
+      hover: computed.getPropertyValue('--sf-color-primary-hover').trim(),
+      spinnerColor: spinner ? getComputedStyle(spinner).color : null,
+      inlineStyle: root.getAttribute('style') || ''
+    });
+  }
+  function onFound(phase) {
+    if (captured) return;
+    captured = true;
+    capture(phase);
+    requestAnimationFrame(function(){ capture(phase + '-raf'); });
+  }
+  var observer = new MutationObserver(function() {
+    if (document.querySelector('[data-sf-root]')) onFound('mutation');
+  });
+  observer.observe(document, {childList:true, subtree:true});
+  function poll() {
+    if (captured) return;
+    if (document.querySelector('[data-sf-root]')) onFound('poll');
+    else requestAnimationFrame(poll);
+  }
+  requestAnimationFrame(poll);
+})();
+`;
+      await page.addInitScript({ content: firstPaintScript });
+
+      const response = await page.goto(
+        `${STOREFRONT_HOST(store.slug)}/p/${productId}`,
+        { waitUntil: "domcontentloaded", timeout: 90_000 }
+      );
+      assert(
+        response?.status() === 200,
+        `Product page status ${response?.status()}.`
+      );
+      await page.waitForFunction(
+        () =>
+          Boolean(
+            (window as unknown as {
+              __sfFirstPaintSamples?: Array<Record<string, unknown>>;
+            }).__sfFirstPaintSamples?.length
+          ),
+        undefined,
+        { timeout: 30_000 }
+      );
+      const samples = await page.evaluate(
+        () =>
+          (window as unknown as {
+            __sfFirstPaintSamples?: Array<Record<string, unknown>>;
+          }).__sfFirstPaintSamples ?? []
+      );
+      const first = samples[0] as {
+        phase: string;
+        at: number;
+        primary: string;
+        hover: string;
+        spinnerColor: string | null;
+        inlineStyle: string;
+      };
+      assert(
+        first.primary.toUpperCase() === expectedPrimary,
+        `First paint --sf-color-primary was "${first.primary}" (phase=${first.phase}, at=${first.at}ms); expected ${expectedPrimary}.`
+      );
+      assert(
+        first.hover.toUpperCase() === "#A01818",
+        `First paint --sf-color-primary-hover was "${first.hover}".`
+      );
+      assert(
+        first.spinnerColor === "rgb(200, 30, 30)",
+        `First paint spinner color was "${first.spinnerColor}"; expected rgb(200, 30, 30).`
+      );
+      assert(
+        first.inlineStyle.trim() === "",
+        `First paint already had inline theme style: "${first.inlineStyle}" (publicConfig should still be delayed).`
+      );
+      const headStyle = await page.evaluate(
+        () => document.getElementById("sf-theme-tokens")?.textContent ?? ""
+      );
+      assert(
+        /--sf-color-primary\s*:\s*#c81e1e/i.test(headStyle),
+        "Server head theme tokens missing expected primary color."
+      );
+      assert(
+        !/--sf-color-primary\s*:\s*#0(?:b5b43|f766e)/i.test(headStyle),
+        "Server head theme tokens still contain a default primary color."
+      );
+      return {
+        storeId: store.id,
+        productId,
+        expectedPrimary,
+        firstPaint: first,
+        sampleCount: samples.length,
+      };
+    }
+  );
+}
+
 export async function runAllScenarios(ctx: E2eContext) {
   const only = (process.env.E2E_ONLY ?? "")
     .split(",")
@@ -1166,6 +1422,8 @@ export async function runAllScenarios(ctx: E2eContext) {
     ["D-callcenter-390-pagehide", () => scenarioD(ctx)],
     ["E-ce-color-publish", () => scenarioE(ctx)],
     ["F-upload-reject-and-storage-headers", () => scenarioF(ctx)],
+    ["G-cod-no-abandoned-regression", () => scenarioG(ctx)],
+    ["H-theme-first-paint-regression", () => scenarioH(ctx)],
   ];
   for (const [name, run] of tasks) {
     if (enabled(name)) await run();

@@ -130,6 +130,40 @@ export async function createStoreFixture(
   return { id, ownerId, name, slug };
 }
 
+export async function setLatestPublishedThemeColors(
+  conn: Pool,
+  storeId: number,
+  colors: Record<string, string>
+) {
+  const versions = await queryRows<{ id: number; snapshotJson: string }>(
+    conn,
+    "SELECT id, snapshotJson FROM storefront_versions WHERE storeId = ? ORDER BY versionNumber DESC, id DESC LIMIT 1",
+    [storeId]
+  );
+  if (!versions.length) {
+    throw new Error(`Store ${storeId} has no published version.`);
+  }
+  const snapshot = JSON.parse(versions[0].snapshotJson);
+  snapshot.theme = {
+    ...(snapshot.theme ?? {}),
+    colors: {
+      ...((snapshot.theme ?? {}).colors ?? {}),
+      ...colors,
+    },
+  };
+  const json = JSON.stringify(snapshot);
+  await execSql(
+    conn,
+    "UPDATE storefront_versions SET snapshotJson = ? WHERE id = ?",
+    [json, versions[0].id]
+  );
+  await execSql(
+    conn,
+    "UPDATE storefront_drafts SET configJson = ? WHERE storeId = ?",
+    [json, storeId]
+  );
+}
+
 export async function createProductFixture(
   conn: Pool,
   store: E2eStore,
