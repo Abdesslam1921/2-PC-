@@ -13,6 +13,7 @@
 | 7.5 | الجداول المتبقية (المنتجات ← ProShip ← بقية اللوحة) عبر `ResponsiveView` | لم يبدأ |
 | 7.6 | بنود صغيرة (تباين، أهداف لمس، `trust proxy`، إلخ) | لم يبدأ — البند الأمني العالي (رفع واتساب + `/manus-storage`) أُصلح مبكراً في 7.3؛ سُجّل فـ`docs/defect-log.md` |
 | 7.7 | اختبارات E2E بمتصفح حقيقي (Playwright: Chromium + WebKit) + اختبارات regression + قياس CDP على dev وproduction | **مقبول ومكتمل** — 9/9 سيناريوهات PASS، قياس production عبر `pnpm build` + سيرفر الإنتاج، 0 بقايا، `store-1` دون تغيير؛ tag `phase-7.7` |
+| 7.8 | تدقيق التبعيات (خطة فقط بلا ترقية) | **قيد الخطة** — تحققات 7.7 (checksum + إثبات G/H) مكتملة؛ تدقيق `pnpm audit`/`--prod` وتصنيف critical/high وخطة دفعات جاهزة، بانتظار موافقة المالك |
 
 ## سجل 7.1 — فصل المفاتيح (مكتمل)
 
@@ -422,3 +423,32 @@
 - `pnpm e2e`: **9/9 سيناريوهات PASS + قياس dev + A/B**؛ التنظيف: 12 متجر e2e حُذفت، **0 بقايا**، `store-1` checksum قبل/بعد متطابق (`f0d44fab77f2...`)؛ المدة ~351 ثانية. الأدلة: `e2e-artifacts/20261224072518-8mx9/` (ignored).
 - `pnpm e2e:perf:prod`: **production build + قياس قبل/بعد + A/B** ناجح؛ 2 متاجر probe حُذفت، 0 بقايا، `store-1` دون تغيير؛ الأدلة: `e2e-artifacts/20261224071942-4u34/` (ignored).
 - **ملاحظات/حدود**: قاعدة التطوير بعيدة فتحدث انقطاعات DNS/شبكة عابرة؛ عولجت بإعادة محاولات (بما فيها `finally` للتنظيف) وحصر `*.localtest.me` في Chromium. القياس على سيرفر التطوير/الإنتاج المحليين مع قاعدة تطوير بعيدة، وليس Lighthouse ميداني/CDN إنتاجي. سيناريو B على WebKit يحتاج مهلة أطول لأول تجميع Vite البارد. مجلد `e2e-artifacts/` غير مرفوع. لا migration ولا تعديل schema ولا لمس لـ`store-1`.
+
+## سجل 7.8 — تدقيق التبعيات (خطة فقط، بانتظار الموافقة)
+
+### تحققات من 7.7
+- **(أ) checksum `store-1`:** تشغيل `pnpm exec tsx scripts/storefront-legacy-migrate.ts` (dry-run، قراءة فقط): `candidates=0`، المتاجر الستة `skip_has_versions` أو `skip_protected`، و`store-1` (id 30001) `86ca3eb30444ce0db2dc639c0acbd5c710976ff3148793c3da16737d987ffcbf` ثابت قبل/بعد (Bold v41 · 41 إصدار · مسودة v546). الفرق عن `f0d44fab77f2…` في 7.7 سببه **اختلاف دالة الحساب لا تغيّر بيانات**: سكربت الترحيل يهش `{storeRows, versions, drafts}` فقط (`scripts/storefront-legacy-migrate.ts:84-111`) بينما `e2e/db.ts:349-395` يضيف `products` و`orders` إلى التجزئة؛ تشغيل E2E في `e2e-artifacts/20261224074520-25j8` أعطى `f0d44fab77f2` مع `versions=41 products=10 orders=37`. لم يتغير شيء فعلياً.
+- **(ب) إثبات G/H:** أُعيد الإصلاحان مؤقتاً محلياً بلا commit (`c00cd4e` في `DirectCodOrderForm.tsx` و`93aeaf5` في `shared/storefront/themeResolve.ts`) ثم شُغّل `E2E_ONLY="g,h" E2E_SKIP_PERF=1 pnpm e2e` (نتيجة `e2e-artifacts/20261224074520-25j8`):
+  - **G فشل:** `saveAbandoned was called 1 time(s) after successful submit.`
+  - **H فشل:** `First paint --sf-color-primary was "#0b5b43" (phase=mutation, at=3095ms); expected #C81E1E.` (وفشل E أيضاً بنفس سبب H: `Cart page primary var is "#0b5b43"`)
+  - التنظيف: `stores=7 leftovers=0 store1Unchanged=true`؛ ثم `git checkout --` أعاد الملفين والحالة نظيفة (`1fed575`).
+
+### نتيجة التدقيق (2026-12-24)
+- `pnpm audit`: **73 تحذيراً** — 11 low · 31 moderate · 24 high · 7 critical (JSON: 71 advisory فريداً).
+- `pnpm audit --prod`: **23 تحذيراً** — 6 low · 5 moderate · 11 high · 1 critical.
+- حرجة/عالية في الإنتاج: `proxy-addr` (critical، عبر express)، `body-parser` (عبر express)، `axios` + `follow-redirects`×3، `drizzle-orm`، `mysql2`، `zod`، `dompurify`/`es-toolkit`/`parse5` (عبر streamdown ← mermaid/rehype-raw).
+- حرجة/عالية في dev فقط: `vite` (7.3.6 مباشر + 5.4.21 عبر vitest)، `vitest`، `tinypool`×2، `cross-spawn`×3، `source-map-js`، `undici`×7.
+- `sharp@0.35.6` نظيف؛ `store-1` لم يُلمس ولا migration.
+- تسجيل بند الأداء (waterfall صفحة المنتج + تجربة حقن بيانات المنتج في HTML) أُضيف في `docs/pre-launch-checklist.md` القسم 12.
+
+### خطة الدفعات المقترحة (لم تُنفَّذ أي ترقية)
+1. **Express HTTP:** `express@4.22.3` (patch) + `proxy-addr@2.0.8` + `body-parser@1.20.9` (نطاقات express تقبلها؛ >14 يومًا) — يغلق critical + high.
+2. **Axios:** `axios@1.21.0` (ليس 1.23.0 المنشور قبل يومين) + `follow-redirects@1.16.3` (override) — يغلق 4 high.
+3. **ORM/DB:** `drizzle-orm@0.45.4` + `mysql2@3.25.0` — يغلق 2 high؛ مخاطر توافق متوسطة (minor 0.x/3.x) مع اختبارات كاملة.
+4. **التحقق:** `zod@4.6.7` — يغلق high؛ أغلب مدخلاتنا العامة عليها `.max` لكن `mediaBuying` فيها `z.array(z.string())` بلا حد (إخراج AI).
+5. **Markdown/Mermaid transitives:** `dompurify@3.5.0` (>14 يومًا؛ 3.5.2 أحدث من 14 يومًا)، `es-toolkit@1.53.1` (>14)، `hast-util-raw@9.2.2` + `hast-util-from-html@2.1.0` + `parse5@8.1.1` (>14) — بلا ترقية streamdown/mermaid major؛ يغلق 3 high في الإنتاج.
+6. **أدوات dev (بلا major):** `vite@7.3.8`، `cross-spawn@7.1.2` (override)، `source-map-js@1.2.2`، `undici@8.12.2` (override) — إصدارات >14 يومًا.
+7. **يتطلب موافقة major:** ترقية `vitest` (2.1.9 → 4.1.12، منشور 2026-10-15؛ يُزيل tinypool ويتخلص من vite 5.4.21 المتداخل؛ أو 5.1.2 الأحدث) — تغيير إطار الاختبار يحتاج موافقتك. بدونه تبقى: vitest critical + tinypool×2 + vite 5.4.21 critical + launch-editor high.
+8. **أحدث من 14 يومًا / major (للموافقة إن أردتها):** `dompurify@3.5.2` (2026-12-20)، `axios@1.23.0` (2026-12-22)، `mysql2@3.27.0` (2026-12-15)، `es-toolkit@1.54.0` (2026-12-11)، `jsdom@31.3.0` (2026-12-13)، `streamdown@2.8.4` (major، 2026-12-22)، `mermaid@13.0.0` (major، 2026-12-16)، `vite@8.4.6` (major، 2026-12-24)، `cross-spawn@8.0.0` (major).
+
+القواعد الملتزم بها في الخطة: بلا `pnpm audit --fix` أو `--force`، بلا major بلا موافقة، الإصدارات المختارة عمرها >14 يومًا، و`pnpm check` + `pnpm test` + `pnpm e2e` + `pnpm build` بعد كل دفعة، مع تحديث `pnpm audit --prod` والأدلة.
