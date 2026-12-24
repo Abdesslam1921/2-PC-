@@ -9,7 +9,7 @@
 | 7.1 | فصل المفاتيح (`JWT_SECRET` للجلسات · `SECRETS_ENCRYPTION_KEY` للتشفير · `MEDIA_SIGNING_KEY` لتوقيع `/api/media`) + نسخ v1/v2 + سكربت إعادة تشفير + حارس إنتاج | **مكتمل** |
 | 7.2 | ثيم الصفحات الداخلية (منتج/باقة/فئة/سلة/دفع/شكر) | **مكتمل** — وسم `phase-7.2-complete` (أدلة آلية؛ الفحص اليدوي أجّله المالك للنهاية) |
 | 7.3 | خط أنابيب الصور (ضغط + WebP/AVIF + أحجام + `srcset/sizes`) | **مكتمل** — وسم `phase-7.3-complete` (الدفعة 3 المستبدلة انتقلت لـ7.7) |
-| 7.4 | outbox إجراءات Call Center + إشعارات المعيَّن فقط | لم يبدأ |
+| 7.4 | outbox إجراءات Call Center + إشعارات المعيَّن فقط | **مكتمل** — وسم `phase-7.4` (بلا migration؛ CAS على `expectedStatus/updatedAt` + `ageMs`) |
 | 7.5 | الجداول المتبقية (المنتجات ← ProShip ← بقية اللوحة) عبر `ResponsiveView` | لم يبدأ |
 | 7.6 | بنود صغيرة (تباين، أهداف لمس، `trust proxy`، إلخ) | لم يبدأ — البند الأمني العالي (رفع واتساب + `/manus-storage`) أُصلح مبكراً في 7.3؛ سُجّل فـ`docs/defect-log.md` |
 | 7.7 | اختبارات E2E بمتصفح حقيقي (Playwright: Chromium + WebKit) + اختبارات regression + قياس CDP على dev وproduction | **مقبول ومكتمل** — 9/9 سيناريوهات PASS، قياس production عبر `pnpm build` + سيرفر الإنتاج، 0 بقايا، `store-1` دون تغيير؛ tag `phase-7.7` |
@@ -468,3 +468,43 @@
 - `pnpm audit --prod`: من **23** (1 critical · 11 high · 5 moderate · 6 low) إلى **2** (1 moderate · 1 low).
 - **المتبقّي (موثّق كاستثناء في `docs/defect-log.md`):** `axios@1.21.0` moderate (الإصلاح ≥1.22.0 أحدث من 14 يوماً — سيُسأل المالك)، `katex` low (عبر streamdown، fix ≥0.18.2)، وmoderate أدوات dev فقط (`esbuild`، `postcss-selector-parser`، `semver`). لا major دون موافقة.
 - `store-1` checksum ثابت `86ca3e…fcbf` (dry-run) و`f0d44fab77f2` (e2e) قبل/بعد كل دفعة؛ لا migration ولا تعديل schema.
+
+## سجل 7.4 — الإشعارات للمعيَّن + Outbox إجراءات Call Center (مكتمل — وسم `phase-7.4`)
+
+### الدفعة (أ) — الإشعارات للمعيَّن فقط (commit `fc83c4c`)
+- `server/callCenterNotifications.ts`: `notifyCallCenterAgents(storeId, orderId, event, order)` يحدد المعيَّن من `store_order_items.confirmationAgentId` (مع ربط `store_orders.storeId`) ويرسل **فقط** له إن كان `enabled` وفعّل نوع الإشعار (`isAgentSubscribedToEvent`). الطلب غير المعيَّن = 0 بريد موظفين (إشعارات المالك تبقى كما هي)؛ المنتجات/`fullAccess` لم تعد تُستخدم لتوسيع المستقبلين. أُضيف `statusChangeEventFor` واختبارات `callCenterNotifications.test.ts` (6: معيَّن فقط، غير معيَّن، إشعار مغلق، تنسيق البريد، الخرائط).
+- `server/routers/orders.ts`: تمرير `result.id`/`input.orderId` بدل قائمة المنتجات.
+- `server/callCenterDb.ts` (`returnDisabledAgentOrdersToQueue`): عند إعادة تعيين طلب بعد تعطيل وكيل يُرسل إشعار `new_order` للمعيَّن الجديد فقط إن نجح الإسناد؛ إن رجع للطابور بلا معيَّن فلا إشعار.
+- `server/routers/callCenter.ts`: إشعار تغيير الحالة يُرسل فقط عند `outcome="applied"` (وليس no-op/تعارض).
+
+### الدفعة (ب) — Outbox + CAS + ageMs (commit `3769f9b`)
+- **السيرفر بلا migration:** `updateCallCenterOrderStatusGuarded` في `server/db.ts`: داخل معاملة واحدة وقفل `SELECT ... FOR UPDATE` ثم **تحديث شرطي واحد (CAS)** على `fulfillmentStatus = expectedStatus AND updatedAt = expectedUpdatedAt`:
+  - نجاح CAS → تطبيق المخزون (نفس الحراس) + نسخة العمولة داخل نفس المعاملة + إعادة قراءة الطلب (`outcome="applied"`).
+  - فشل CAS والحالة الحالية = الهدف → `outcome="noop"` بلا أي أثر (لا مخزون، لا عمولة، لا إشعار) ويعيد 200.
+  - غير ذلك → `CONFLICT` (HTTP 409) بلا تعديل.
+  - لا يُخزَّن `actionId` ولا أي شيء في `productIdsJson` أو عمود آخر؛ `actionId` للتحقق/النقل فقط.
+- **ageMs:** العميل يرسل `ageMs = Date.now() - createdAt`؛ السيرفر يرفض ما فوق 15 دقيقة (HTTP 400) قبل المساس بالقاعدة؛ لا مقارنة ساعة هاتف/سيرفر.
+- **الواجهة (`client/src/pages/callCenterOutbox.ts` + `CallCenter.tsx`):** الـoutbox في `localStorage` بمفتاح `abdou_cc_outbox_v1:<agentId>` (معزول لكل موظف عبر `agent.id` من الداشبورد الموثق)؛ الحقول فقط: `actionId, orderId, expectedStatus, expectedUpdatedAt, targetStatus, createdAt, expiresAt, attempts, nextAttemptAt`؛ **بلا اسم/هاتف زبون وبلا توكن** (وتُجرَّد أي حقول زائدة عند القراءة). الحفظ فور التأكيد قبل الإرسال، التراجع 10 ثوانٍ يحذف محلياً بلا شبكة، الحذف فقط بعد رد سيرفر قاطع؛ إعادة المحاولة عند `online`/الظهور/إعادة التحميل/`pagehide` بـbackoff 2s→60s؛ صلاحية 15 دقيقة؛ 401 يبقي السجل ويطلب دخول؛ 5xx/شبكة يبقي ويعيد؛ 400/403/404/409 يحذف ويعرض النتيجة (تعارض/منتهي/خطأ) في شريط `cc-outbox-result`. التوكن الحالي `abdou_call_center_token` في `localStorage` سلوك قائم سابق خارج الـoutbox.
+- **اختبارات:** `callCenterOutbox.test.ts` (14)، `CallCenter.ui.test.tsx` (13: حفظ/تأكيد/تراجع/صفحة/visibility/unmount/إعادة تحميل/إعادة محاولة/409/401/عدم تخزين بيانات أو توكن/عزل)، `server/routers/callCenter.test.ts` (+5: applied/noop/409/رفض ageMs/طلبان متزامنان = أثر واحد وبريد واحد)، وتحديث `scripts/call-center-flush-check.ts` (10/10 PASS: تأكيد/إلغاء/إعادة نفس الإجراء no-op/تعارض 409/ageMs 400/تنظيف 0).
+- **E2E:** `J-callcenter-outbox-offline-return` (تأكيد بلا إنترنت → حفظ محلي بلا بيانات/توكن → إعادة تحميل → عودة الاتصال → confirmed/مخزون 9/عمولة 50.00/outbox فارغ + إجراءان متزامنان بنفس الإجراء = 200/200 ومخزون 8 ونصف واحد) و`K-callcenter-outbox-conflict-owner-edit` (المالك يلغي الطلب أثناء حجب الإرسال → 409 ورسالة تعارض، الحالة تبقى cancelled والمخزون 10 وبلا عمولة).
+- **التحقق:** `pnpm check` 0 أخطاء؛ `pnpm test`: **121 ملف ناجح · 4 متخطى؛ 845 اختبار ناجح · 5 متخطى · 0 فاشل**؛ `pnpm e2e`: **12/12 PASS** (`e2e-artifacts/20261224123549-0685`)، cleanup=true، `store-1` checksum ثابت `f0d44fab77f2`.
+- **فجوة معروفة (غير مغطاة بـCAS):** عمود `updatedAt` نوعه `timestamp(0)` (دقة ثانية واحدة)؛ تغييران داخل نفس الثانية قد يتشاركان نفس `updatedAt`، فلا يكشف CAS تغييراً غير-حالة أو تغيير حالة ثم رجوعها لنفس القيمة داخل نفس الثانية. كما أن `actionId` غير محفوظ، فلا يوجد سجل تدقيق/تمييز دقيق بين نفس الإجراء وإجراء آخر أدّى لنفس الحالة. إن احتجنا تغطية أو تدقيقاً كاملاً فالبديل جدول مستقل بقيد فريد `(storeId, actionId)` — **SQL مقترح فقط لم يُطبَّق**:
+```sql
+CREATE TABLE call_center_order_actions (
+  id BIGINT AUTO_INCREMENT PRIMARY KEY,
+  storeId INT NOT NULL,
+  actionId VARCHAR(64) NOT NULL,
+  agentId INT NOT NULL,
+  orderId INT NOT NULL,
+  expectedStatus VARCHAR(32) NOT NULL,
+  targetStatus VARCHAR(32) NOT NULL,
+  result VARCHAR(24) NOT NULL,
+  currentStatus VARCHAR(32) NULL,
+  createdAt TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
+  expiresAt TIMESTAMP(3) NOT NULL,
+  UNIQUE KEY cc_action_store_unique (storeId, actionId),
+  KEY cc_action_order_idx (storeId, orderId),
+  KEY cc_action_expiry_idx (expiresAt)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+```
+- لا migration ولا تعديل schema ولا لمس `store-1`.
