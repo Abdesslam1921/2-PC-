@@ -1,5 +1,7 @@
 import { PageIntro } from "@/components/PageIntro";
 import { Button } from "@/components/ui/button";
+import { EntityCard } from "@/components/dashboard/EntityCard";
+import { ResponsiveView } from "@/components/dashboard/ResponsiveView";
 import { trpc } from "@/lib/trpc";
 import {
   ArrowLeft,
@@ -25,6 +27,265 @@ const formatDate = (value: Date | string) =>
     month: "short",
     year: "numeric",
   });
+
+type DigitalOrder = {
+  id: number;
+  orderNumber: string;
+  customerName: string;
+  customerEmail: string | null;
+  total: string;
+  currency: string;
+  paymentStatus: string;
+  createdAt: Date | string;
+};
+
+function DigitalPaymentBadge({ order }: { order: DigitalOrder }) {
+  return (
+    <span
+      className={`rounded-full px-2 py-1 text-[10px] font-extrabold ${order.paymentStatus === "paid" ? "bg-[var(--brand-soft)] text-[var(--brand)]" : "bg-[var(--warm-soft)] text-[var(--warm)]"}`}
+    >
+      {order.paymentStatus === "paid" ? "مدفوع" : "قيد الانتظار"}
+    </span>
+  );
+}
+
+function DigitalOrderActions({
+  order,
+  links,
+  confirming,
+  regenerating,
+  onConfirm,
+  onRegenerate,
+  card = false,
+}: {
+  order: DigitalOrder;
+  links: string[] | undefined;
+  confirming: boolean;
+  regenerating: boolean;
+  onConfirm: () => void;
+  onRegenerate: () => void;
+  card?: boolean;
+}) {
+  const buttonHeight = card ? "min-h-11" : "h-8";
+  if (order.paymentStatus === "paid") {
+    if (links?.length) {
+      return (
+        <div className={`flex flex-wrap gap-2 ${card ? "flex-col" : ""}`}>
+          {links.map((url, index) => (
+            <a
+              key={url}
+              href={url}
+              target="_blank"
+              rel="noreferrer"
+              className={`inline-flex items-center justify-center gap-1 rounded-lg bg-[var(--brand-soft)] px-2 py-1.5 text-[10px] font-extrabold text-[var(--brand)] transition-colors duration-200 hover:bg-[#DDEBE1] ${card ? "min-h-11" : ""}`}
+            >
+              <Download className="size-3" />
+              رابط {index + 1}
+            </a>
+          ))}
+          <Button
+            size="sm"
+            variant="outline"
+            disabled={regenerating}
+            onClick={onRegenerate}
+            className={`btn-press ${buttonHeight} rounded-lg border-[#E3E1D8] px-2 text-[10px] font-extrabold`}
+          >
+            {regenerating ? (
+              <Loader2 className="size-3 animate-spin" />
+            ) : (
+              "رابط جديد"
+            )}
+          </Button>
+        </div>
+      );
+    }
+    return (
+      <Button
+        size="sm"
+        variant="outline"
+        disabled={regenerating}
+        onClick={onRegenerate}
+        className={`btn-press ${buttonHeight} rounded-lg border-[#E3E1D8] px-2 text-[10px] font-extrabold ${card ? "w-full" : ""}`}
+      >
+        {regenerating ? (
+          <Loader2 className="size-3 animate-spin" />
+        ) : (
+          "استعادة رابط التنزيل"
+        )}
+      </Button>
+    );
+  }
+  return (
+    <Button
+      size="sm"
+      disabled={confirming}
+      onClick={onConfirm}
+      className={`btn-press ${buttonHeight} rounded-lg bg-[var(--brand)] px-3 text-[10px] font-extrabold shadow-cta transition-colors duration-200 hover:bg-[var(--brand-strong)] ${card ? "w-full" : ""}`}
+    >
+      {confirming ? (
+        <Loader2 className="size-3 animate-spin" />
+      ) : (
+        "تأكيد الدفع وإنشاء الرابط"
+      )}
+    </Button>
+  );
+}
+
+function DigitalOrdersTable({
+  orders,
+  mode,
+  links,
+  confirming,
+  regenerating,
+  onConfirm,
+  onRegenerate,
+}: {
+  orders: DigitalOrder[];
+  mode: "tablet" | "desktop";
+  links: Record<number, string[]>;
+  confirming: boolean;
+  regenerating: boolean;
+  onConfirm: (order: DigitalOrder) => void;
+  onRegenerate: (order: DigitalOrder) => void;
+}) {
+  const compact = mode === "tablet";
+  const cell = compact ? "px-2 py-3 align-top" : "px-3 py-4";
+  const head = compact
+    ? "bg-[#F5F6F2] text-[10px] font-extrabold text-[#79837D]"
+    : "bg-[#F5F6F2] text-[11px] font-extrabold text-[#79837D]";
+  return (
+    <div className="mt-5" data-testid="digital-orders-table">
+      <table className="w-full table-fixed text-right">
+        {compact && (
+          <colgroup>
+            <col className="w-[20%]" />
+            <col className="w-[22%]" />
+            <col className="w-[14%]" />
+            <col className="w-[12%]" />
+            <col className="w-[32%]" />
+          </colgroup>
+        )}
+        <thead className={head}>
+          <tr>
+            <th className={`${compact ? "rounded-r-xl px-2 py-3" : "rounded-r-xl px-3 py-3"}`}>
+              الطلب
+            </th>
+            <th className={compact ? "px-2 py-3" : "px-3 py-3"}>العميل</th>
+            <th className={compact ? "px-2 py-3" : "px-3 py-3"}>الإجمالي</th>
+            <th className={compact ? "px-2 py-3" : "px-3 py-3"}>الدفع</th>
+            <th
+              className={`${compact ? "rounded-l-xl px-2 py-3" : "rounded-l-xl px-3 py-3"}`}
+            >
+              الإجراء
+            </th>
+          </tr>
+        </thead>
+        <tbody>
+          {orders.map(order => (
+            <tr
+              key={order.id}
+              className="border-b border-[#EDEFE8] text-xs transition-colors duration-200 hover:bg-[#FAFBF7]"
+            >
+              <td className={cell}>
+                <p className="font-extrabold text-[#1F2A25]">
+                  {order.orderNumber}
+                </p>
+                <p
+                  className={`mt-1 text-[#8A938D] ${compact ? "text-[9px]" : "text-[10px]"}`}
+                >
+                  {formatDate(order.createdAt)}
+                </p>
+              </td>
+              <td className={cell}>
+                <p
+                  className={`font-bold text-[#4A554F] ${compact ? "break-words text-[11px]" : ""}`}
+                >
+                  {order.customerName}
+                </p>
+                <p
+                  className={`mt-1 break-all text-[#8A938D] ${compact ? "text-[9px]" : "text-[10px]"}`}
+                >
+                  {order.customerEmail ?? "بدون بريد"}
+                </p>
+              </td>
+              <td
+                className={`${cell} font-extrabold text-[var(--brand)] ${compact ? "text-[11px]" : ""}`}
+              >
+                {formatPrice(order.total, order.currency)}
+              </td>
+              <td className={cell}>
+                <DigitalPaymentBadge order={order} />
+              </td>
+              <td className={cell}>
+                <DigitalOrderActions
+                  order={order}
+                  links={links[order.id]}
+                  confirming={confirming}
+                  regenerating={regenerating}
+                  onConfirm={() => onConfirm(order)}
+                  onRegenerate={() => onRegenerate(order)}
+                />
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  );
+}
+
+function DigitalOrderCard({
+  order,
+  links,
+  confirming,
+  regenerating,
+  onConfirm,
+  onRegenerate,
+}: {
+  order: DigitalOrder;
+  links: string[] | undefined;
+  confirming: boolean;
+  regenerating: boolean;
+  onConfirm: () => void;
+  onRegenerate: () => void;
+}) {
+  return (
+    <EntityCard testId="digital-order-card" className="space-y-3">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div>
+          <p className="font-extrabold text-[#1F2A25]">{order.orderNumber}</p>
+          <p className="mt-1 text-[10px] text-[#8A938D]">
+            {formatDate(order.createdAt)}
+          </p>
+        </div>
+        <DigitalPaymentBadge order={order} />
+      </div>
+      <div className="rounded-xl bg-[#FAFBF7] p-3">
+        <p className="font-bold text-[#4A554F]">{order.customerName}</p>
+        <p className="mt-1 break-all text-[11px] text-[#8A938D]">
+          {order.customerEmail ?? "بدون بريد"}
+        </p>
+        <p className="mt-2 flex items-center justify-between border-t border-[#EDEFE8] pt-2 text-xs">
+          <span className="font-extrabold text-[#79837D]">الإجمالي</span>
+          <b className="font-extrabold text-[var(--brand)]">
+            {formatPrice(order.total, order.currency)}
+          </b>
+        </p>
+      </div>
+      <div className="border-t border-[#F0F1EA] pt-3">
+        <DigitalOrderActions
+          order={order}
+          links={links}
+          confirming={confirming}
+          regenerating={regenerating}
+          onConfirm={onConfirm}
+          onRegenerate={onRegenerate}
+          card
+        />
+      </div>
+    </EntityCard>
+  );
+}
 
 export default function DigitalProducts() {
   const [, setLocation] = useLocation();
@@ -210,131 +471,57 @@ export default function DigitalProducts() {
               ستظهر طلبات الملفات هنا بعد أول عملية شراء.
             </div>
           ) : (
-            <div className="mt-5">
-              <table className="w-full table-fixed text-right">
-                <thead className="bg-[#F5F6F2] text-[11px] font-extrabold text-[#79837D]">
-                  <tr>
-                    <th className="rounded-r-xl px-3 py-3">الطلب</th>
-                    <th className="px-3 py-3">العميل</th>
-                    <th className="px-3 py-3">الإجمالي</th>
-                    <th className="px-3 py-3">الدفع</th>
-                    <th className="rounded-l-xl px-3 py-3">الإجراء</th>
-                  </tr>
-                </thead>
-                <tbody>
+            <ResponsiveView
+              cards={() => (
+                <div
+                  className="mt-5 space-y-3"
+                  data-testid="digital-orders-cards"
+                >
                   {orders.map(order => (
-                    <tr
+                    <DigitalOrderCard
                       key={order.id}
-                      className="border-b border-[#EDEFE8] text-xs transition-colors duration-200 hover:bg-[#FAFBF7]"
-                    >
-                      <td className="px-3 py-4">
-                        <p className="font-extrabold text-[#1F2A25]">
-                          {order.orderNumber}
-                        </p>
-                        <p className="mt-1 text-[10px] text-[#8A938D]">
-                          {formatDate(order.createdAt)}
-                        </p>
-                      </td>
-                      <td className="px-3 py-4">
-                        <p className="font-bold text-[#4A554F]">
-                          {order.customerName}
-                        </p>
-                        <p className="mt-1 text-[10px] text-[#8A938D]">
-                          {order.customerEmail ?? "بدون بريد"}
-                        </p>
-                      </td>
-                      <td className="px-3 py-4 font-extrabold text-[var(--brand)]">
-                        {formatPrice(order.total, order.currency)}
-                      </td>
-                      <td className="px-3 py-4">
-                        <span
-                          className={`rounded-full px-2 py-1 text-[10px] font-extrabold ${order.paymentStatus === "paid" ? "bg-[var(--brand-soft)] text-[var(--brand)]" : "bg-[var(--warm-soft)] text-[var(--warm)]"}`}
-                        >
-                          {order.paymentStatus === "paid"
-                            ? "مدفوع"
-                            : "قيد الانتظار"}
-                        </span>
-                      </td>
-                      <td className="px-3 py-4">
-                        {order.paymentStatus === "paid" ? (
-                          links[order.id]?.length ? (
-                            <div className="flex flex-wrap gap-2">
-                              {links[order.id].map((url, index) => (
-                                <a
-                                  key={url}
-                                  href={url}
-                                  target="_blank"
-                                  rel="noreferrer"
-                                  className="inline-flex items-center gap-1 rounded-lg bg-[var(--brand-soft)] px-2 py-1.5 text-[10px] font-extrabold text-[var(--brand)] transition-colors duration-200 hover:bg-[#DDEBE1]"
-                                >
-                                  <Download className="size-3" />
-                                  رابط {index + 1}
-                                </a>
-                              ))}
-                              <Button
-                                size="sm"
-                                variant="outline"
-                                disabled={regenerateLinks.isPending}
-                                onClick={() =>
-                                  regenerateLinks.mutate({
-                                    orderId: order.id,
-                                    baseUrl: window.location.origin,
-                                  })
-                                }
-                                className="btn-press h-8 rounded-lg border-[#E3E1D8] px-2 text-[10px] font-extrabold"
-                              >
-                                {regenerateLinks.isPending ? (
-                                  <Loader2 className="size-3 animate-spin" />
-                                ) : (
-                                  "رابط جديد"
-                                )}
-                              </Button>
-                            </div>
-                          ) : (
-                            <Button
-                              size="sm"
-                              variant="outline"
-                              disabled={regenerateLinks.isPending}
-                              onClick={() =>
-                                regenerateLinks.mutate({
-                                  orderId: order.id,
-                                  baseUrl: window.location.origin,
-                                })
-                              }
-                              className="btn-press h-8 rounded-lg border-[#E3E1D8] px-2 text-[10px] font-extrabold"
-                            >
-                              {regenerateLinks.isPending ? (
-                                <Loader2 className="size-3 animate-spin" />
-                              ) : (
-                                "استعادة رابط التنزيل"
-                              )}
-                            </Button>
-                          )
-                        ) : (
-                          <Button
-                            size="sm"
-                            disabled={confirmPayment.isPending}
-                            onClick={() =>
-                              confirmPayment.mutate({
-                                orderId: order.id,
-                                baseUrl: window.location.origin,
-                              })
-                            }
-                            className="btn-press h-8 rounded-lg bg-[var(--brand)] px-3 text-[10px] font-extrabold shadow-cta transition-colors duration-200 hover:bg-[var(--brand-strong)]"
-                          >
-                            {confirmPayment.isPending ? (
-                              <Loader2 className="size-3 animate-spin" />
-                            ) : (
-                              "تأكيد الدفع وإنشاء الرابط"
-                            )}
-                          </Button>
-                        )}
-                      </td>
-                    </tr>
+                      order={order}
+                      links={links[order.id]}
+                      confirming={confirmPayment.isPending}
+                      regenerating={regenerateLinks.isPending}
+                      onConfirm={() =>
+                        confirmPayment.mutate({
+                          orderId: order.id,
+                          baseUrl: window.location.origin,
+                        })
+                      }
+                      onRegenerate={() =>
+                        regenerateLinks.mutate({
+                          orderId: order.id,
+                          baseUrl: window.location.origin,
+                        })
+                      }
+                    />
                   ))}
-                </tbody>
-              </table>
-            </div>
+                </div>
+              )}
+              table={mode => (
+                <DigitalOrdersTable
+                  orders={orders}
+                  mode={mode}
+                  links={links}
+                  confirming={confirmPayment.isPending}
+                  regenerating={regenerateLinks.isPending}
+                  onConfirm={order =>
+                    confirmPayment.mutate({
+                      orderId: order.id,
+                      baseUrl: window.location.origin,
+                    })
+                  }
+                  onRegenerate={order =>
+                    regenerateLinks.mutate({
+                      orderId: order.id,
+                      baseUrl: window.location.origin,
+                    })
+                  }
+                />
+              )}
+            />
           )}
         </section>
       </div>
