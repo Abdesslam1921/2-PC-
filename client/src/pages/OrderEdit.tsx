@@ -1,6 +1,8 @@
 import { useAuth } from "@/_core/hooks/useAuth";
 import { PageIntro } from "@/components/PageIntro";
 import { Button } from "@/components/ui/button";
+import { EntityCard } from "@/components/dashboard/EntityCard";
+import { ResponsiveView } from "@/components/dashboard/ResponsiveView";
 import { trpc } from "@/lib/trpc";
 import {
   ArrowRight,
@@ -263,32 +265,83 @@ export default function OrderEdit() {
             <Package className="size-4 text-[var(--brand)]" />
             بنود الطلب
           </h3>
-          <div>
-            <table className="w-full table-fixed border-collapse text-right">
-              <thead>
-                <tr className="border-b border-[#E7E9E2] text-[11px] font-extrabold text-[#8A938D]">
-                  <th className="px-3 py-2">المنتج</th>
-                  <th className="px-3 py-2">الكمية</th>
-                  <th className="px-3 py-2">السعر</th>
-                </tr>
-              </thead>
-              <tbody>
+          <ResponsiveView
+            cards={() => (
+              <div className="space-y-2" data-testid="order-items-cards">
                 {(order.items as any[]).map(item => (
-                  <tr key={item.id} className="border-b border-[#F0F1EA] last:border-0">
-                    <td className="px-3 py-2 text-xs font-bold text-[#1F2A25]">
+                  <EntityCard key={item.id} testId="order-item-card">
+                    <p className="break-words text-xs font-extrabold text-[#1F2A25]">
                       {item.title}
-                    </td>
-                    <td className="px-3 py-2 text-xs font-bold text-[#1F2A25]">
-                      {item.quantity}
-                    </td>
-                    <td className="px-3 py-2 text-xs font-bold text-[#1F2A25]">
-                      {item.unitPrice} دج
-                    </td>
-                  </tr>
+                    </p>
+                    <dl className="mt-2 grid grid-cols-2 gap-2 text-xs">
+                      <div>
+                        <dt className="text-[10px] font-bold text-[#79837D]">
+                          الكمية
+                        </dt>
+                        <dd className="mt-0.5 font-bold text-[#1F2A25]">
+                          {item.quantity}
+                        </dd>
+                      </div>
+                      <div>
+                        <dt className="text-[10px] font-bold text-[#79837D]">
+                          السعر
+                        </dt>
+                        <dd className="mt-0.5 font-bold text-[#1F2A25]">
+                          {item.unitPrice} دج
+                        </dd>
+                      </div>
+                    </dl>
+                  </EntityCard>
                 ))}
-              </tbody>
-            </table>
-          </div>
+              </div>
+            )}
+            table={mode => {
+              const compact = mode === "tablet";
+              return (
+                <div data-testid="order-items-table">
+                  <table className="w-full table-fixed border-collapse text-right">
+                    <thead>
+                      <tr className="border-b border-[#E7E9E2] text-[11px] font-extrabold text-[#8A938D]">
+                        <th className={compact ? "px-2 py-2" : "px-3 py-2"}>
+                          المنتج
+                        </th>
+                        <th className={compact ? "px-2 py-2" : "px-3 py-2"}>
+                          الكمية
+                        </th>
+                        <th className={compact ? "px-2 py-2" : "px-3 py-2"}>
+                          السعر
+                        </th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {(order.items as any[]).map(item => (
+                        <tr
+                          key={item.id}
+                          className="border-b border-[#F0F1EA] last:border-0"
+                        >
+                          <td
+                            className={`${compact ? "px-2 py-2 text-[11px]" : "px-3 py-2 text-xs"} break-words font-bold text-[#1F2A25]`}
+                          >
+                            {item.title}
+                          </td>
+                          <td
+                            className={`${compact ? "px-2 py-2 text-[11px]" : "px-3 py-2 text-xs"} font-bold text-[#1F2A25]`}
+                          >
+                            {item.quantity}
+                          </td>
+                          <td
+                            className={`${compact ? "px-2 py-2 text-[11px]" : "px-3 py-2 text-xs"} font-bold text-[#1F2A25]`}
+                          >
+                            {item.unitPrice} دج
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              );
+            }}
+          />
         </div>
         <div className="flex items-center justify-end gap-2">
           <Button
