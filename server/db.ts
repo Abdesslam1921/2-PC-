@@ -5158,14 +5158,26 @@ export async function getWilayaConversionIntelligence(
     : [];
   const flatItems = allItems.flat();
 
-  let filteredOrders = orders;
+  return computeWilayaConversionRows(orders, flatItems, productId);
+}
+
+export function computeWilayaConversionRows(
+  orders: Array<typeof storeOrders.$inferSelect>,
+  flatItems: Array<typeof storeOrderItems.$inferSelect>,
+  productId?: number | null
+) {
+  let filteredOrders = orders.filter(
+    order => order.fulfillmentStatus !== "abandoned"
+  );
   if (productId) {
     const productOrderIds = new Set(
       flatItems
         .filter(item => item?.productId === productId)
         .map(item => item.orderId)
     );
-    filteredOrders = orders.filter(order => productOrderIds.has(order.id));
+    filteredOrders = filteredOrders.filter(order =>
+      productOrderIds.has(order.id)
+    );
   }
 
   const wilayaMap = new Map<
@@ -6050,40 +6062,15 @@ export async function listPublicCarrierConnectionsForProduct(
   };
 }
 
-export async function getDashboardStats(storeId: number) {
-  const db = await getDb();
-  if (!db)
-    return {
-      salesThisMonth: "0.00",
-      ordersCount: 0,
-      customersCount: 0,
-      publishedProducts: 0,
-      abandonedCount: 0,
-      recentOrders: [],
-      salesByDay: [],
-      statusCounts: {},
-    };
-  const [orders, products, abandoned] = await Promise.all([
-    db
-      .select()
-      .from(storeOrders)
-      .where(eq(storeOrders.storeId, storeId))
-      .orderBy(desc(storeOrders.createdAt)),
-    db
-      .select({ id: storeProducts.id, status: storeProducts.status })
-      .from(storeProducts)
-      .where(eq(storeProducts.storeId, storeId)),
-    db
-      .select({ id: storeOrders.id })
-      .from(storeOrders)
-      .where(
-        and(
-          eq(storeOrders.storeId, storeId),
-          eq(storeOrders.fulfillmentStatus, "abandoned")
-        )
-      ),
-  ]);
-  const now = new Date();
+export function summarizeDashboardStats(
+  allOrders: Array<typeof storeOrders.$inferSelect>,
+  products: Array<{ id: number; status: string }>,
+  now = new Date()
+) {
+  const orders = allOrders.filter(
+    order => order.fulfillmentStatus !== "abandoned"
+  );
+  const abandonedCount = allOrders.length - orders.length;
   const monthStart = new Date(now.getFullYear(), now.getMonth(), 1).getTime();
   const salesThisMonth = orders
     .filter(
@@ -6128,11 +6115,38 @@ export async function getDashboardStats(storeId: number) {
     customersCount: uniqueCustomers,
     publishedProducts: products.filter(product => product.status === "active")
       .length,
-    abandonedCount: abandoned.length,
+    abandonedCount,
     statusCounts,
     recentOrders: orders.slice(0, 5),
     salesByDay,
   };
+}
+
+export async function getDashboardStats(storeId: number) {
+  const db = await getDb();
+  if (!db)
+    return {
+      salesThisMonth: "0.00",
+      ordersCount: 0,
+      customersCount: 0,
+      publishedProducts: 0,
+      abandonedCount: 0,
+      recentOrders: [],
+      salesByDay: [],
+      statusCounts: {},
+    };
+  const [orders, products] = await Promise.all([
+    db
+      .select()
+      .from(storeOrders)
+      .where(eq(storeOrders.storeId, storeId))
+      .orderBy(desc(storeOrders.createdAt)),
+    db
+      .select({ id: storeProducts.id, status: storeProducts.status })
+      .from(storeProducts)
+      .where(eq(storeProducts.storeId, storeId)),
+  ]);
+  return summarizeDashboardStats(orders, products);
 }
 
 export type CroAuditSnapshot = {
@@ -6366,6 +6380,7 @@ export async function getCroAuditSnapshot(
   const statusCounts: Record<string, number> = {};
   const customers = new Set<string>();
   for (const order of orderRows) {
+    if (order.fulfillmentStatus === "abandoned") continue;
     statusCounts[order.fulfillmentStatus] =
       (statusCounts[order.fulfillmentStatus] ?? 0) + 1;
     if (order.customerPhone) customers.add(order.customerPhone);
@@ -6425,7 +6440,9 @@ export async function getCroAuditSnapshot(
       rejections: sharkAnalytics.rejections,
     },
     orders: {
-      totalOrders: orderRows.length,
+      totalOrders: orderRows.filter(
+        order => order.fulfillmentStatus !== "abandoned"
+      ).length,
       customers: customers.size,
       publishedProducts: activeProducts.length,
       abandonedOpen: abandonedRows.length,

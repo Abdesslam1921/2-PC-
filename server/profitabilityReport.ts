@@ -101,6 +101,7 @@ export async function getProfitabilityReport(storeId: number) {
   let excludedOrders = 0;
 
   for (const order of orders) {
+    if (order.fulfillmentStatus === "abandoned") continue;
     const orderItems = flatItems.filter(item => item.orderId === order.id);
     const isDelivered = order.fulfillmentStatus === "delivered";
     const isReturned = order.fulfillmentStatus === "returned";
