@@ -1,4 +1,6 @@
 ﻿import { PageIntro } from "@/components/PageIntro";
+import { EntityCard } from "@/components/dashboard/EntityCard";
+import { ResponsiveView } from "@/components/dashboard/ResponsiveView";
 import { trpc } from "@/lib/trpc";
 import {
   Loader2,
@@ -110,6 +112,232 @@ const CRO_SEVERITY_STYLES: Record<
     title: "text-[#1F6E36]",
   },
 };
+
+type WilayaRow = {
+  wilaya: string;
+  wilayaCode: string | null;
+  totalOrders: number;
+  conversionRate: number;
+  confirmationRate: number;
+  deliveryTime: number;
+  refusalRate: number;
+  averageOrderValue: number;
+  cac: number;
+  profitPerDeliveredOrder: number;
+};
+
+function wilayaMetricDisplay(
+  row: WilayaRow,
+  metric: (typeof METRIC_CONFIG)[number]
+) {
+  const value = row[metric.key as keyof WilayaRow];
+  const formatted =
+    typeof value === "number"
+      ? metric.key === "deliveryTime"
+        ? value.toFixed(1)
+        : value.toLocaleString()
+      : "—";
+  const isBadMetric = metric.key === "refusalRate" || metric.key === "cac";
+  const isGoodMetric =
+    metric.key === "conversionRate" ||
+    metric.key === "confirmationRate" ||
+    metric.key === "profitPerDeliveredOrder";
+  let color = "#1F2A25";
+  if (isBadMetric && typeof value === "number" && value > 15) color = "#C62828";
+  else if (isGoodMetric && typeof value === "number" && value > 0)
+    color = "#2E7D32";
+  return { formatted: `${formatted}${metric.suffix}`, color };
+}
+
+function WilayaConversionView({ rows }: { rows: WilayaRow[] }) {
+  return (
+    <ResponsiveView
+      cards={() => (
+        <div className="mb-4 space-y-3" data-testid="wilaya-cards">
+          {rows.map(row => (
+            <EntityCard key={row.wilaya} testId="wilaya-card">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <p className="flex items-center gap-1.5 font-extrabold text-[#1F2A25]">
+                  <MapPin className="size-3.5 text-[#8A938D]" />
+                  {row.wilaya}
+                  {row.wilayaCode && (
+                    <span className="rounded bg-[#E7E9E2] px-1.5 py-0.5 text-[9px] font-bold text-[#8A938D]">
+                      {row.wilayaCode}
+                    </span>
+                  )}
+                </p>
+                <span className="rounded-full bg-[var(--brand-soft)] px-2.5 py-1 text-[10px] font-extrabold text-[var(--brand)]">
+                  {row.totalOrders} طلب
+                </span>
+              </div>
+              <dl className="mt-3 grid grid-cols-2 gap-2 border-t border-[#EEEFE8] pt-3 text-xs">
+                {METRIC_CONFIG.map(metric => {
+                  const display = wilayaMetricDisplay(row, metric);
+                  return (
+                    <div key={metric.key}>
+                      <dt className="text-[10px] font-bold text-[#79837D]">
+                        {metric.label}
+                      </dt>
+                      <dd
+                        className="mt-0.5 font-extrabold"
+                        style={{ color: display.color }}
+                      >
+                        {display.formatted}
+                      </dd>
+                    </div>
+                  );
+                })}
+                <div className="col-span-2 flex items-center justify-between border-t border-[#EEEFE8] pt-2">
+                  <dt className="text-[10px] font-bold text-[#79837D]">
+                    إجمالي الطلبات
+                  </dt>
+                  <dd className="font-extrabold text-[#1F2A25]">
+                    {row.totalOrders}
+                  </dd>
+                </div>
+              </dl>
+            </EntityCard>
+          ))}
+        </div>
+      )}
+      table={mode => {
+        if (mode === "desktop") {
+          return (
+            <div className="mb-4" data-testid="wilaya-table">
+              <Table>
+                <TableHeader>
+                  <TableRow className="border-b border-[#E7E9E2]">
+                    <TableHead className="text-xs font-extrabold text-[#8A938D]">
+                      الولاية
+                    </TableHead>
+                    {METRIC_CONFIG.map(m => (
+                      <TableHead
+                        key={m.key}
+                        className="text-xs font-extrabold text-[#8A938D] text-center"
+                      >
+                        {m.label}
+                      </TableHead>
+                    ))}
+                    <TableHead className="text-xs font-extrabold text-[#8A938D]">
+                      إجمالي الطلبات
+                    </TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {rows.map((row, idx) => (
+                    <TableRow
+                      key={row.wilaya}
+                      className={idx % 2 === 0 ? "bg-[#F7F8F4]" : ""}
+                    >
+                      <TableCell className="font-medium text-[#1F2A25] flex items-center gap-1.5">
+                        <MapPin className="size-3.5 text-[#8A938D]" />
+                        {row.wilaya}
+                        {row.wilayaCode && (
+                          <span className="text-[9px] px-1.5 py-0.5 rounded bg-[#E7E9E2] text-[#8A938D]">
+                            {row.wilayaCode}
+                          </span>
+                        )}
+                      </TableCell>
+                      {METRIC_CONFIG.map(m => {
+                        const display = wilayaMetricDisplay(row, m);
+                        return (
+                          <TableCell
+                            key={m.key}
+                            className="text-center text-xs font-medium"
+                            style={{ color: display.color }}
+                          >
+                            {display.formatted}
+                          </TableCell>
+                        );
+                      })}
+                      <TableCell className="text-center text-xs text-[#8A938D]">
+                        {row.totalOrders}
+                      </TableCell>
+                    </TableRow>
+                  ))}
+                </TableBody>
+              </Table>
+            </div>
+          );
+        }
+        return (
+          <div className="mb-4" data-testid="wilaya-table">
+            <table className="w-full table-fixed text-right text-[10px]">
+              <thead className="border-b border-[#E7E9E2] bg-[#FAF9F5] text-[#8A938D]">
+                <tr>
+                  <th className="px-2 py-3 font-extrabold">الولاية</th>
+                  <th className="px-2 py-3 font-extrabold">المعدلات</th>
+                  <th className="px-2 py-3 font-extrabold">القيم</th>
+                  <th className="px-2 py-3 font-extrabold">
+                    إجمالي الطلبات
+                  </th>
+                </tr>
+              </thead>
+              <tbody>
+                {rows.map(row => (
+                  <tr
+                    key={row.wilaya}
+                    className="border-b border-[#F1F2EC] align-top last:border-0"
+                  >
+                    <td className="px-2 py-3 font-bold text-[#1F2A25]">
+                      <span className="flex items-center gap-1">
+                        <MapPin className="size-3 shrink-0 text-[#8A938D]" />
+                        <span className="break-words">{row.wilaya}</span>
+                      </span>
+                      {row.wilayaCode && (
+                        <span className="mt-1 inline-block rounded bg-[#E7E9E2] px-1.5 py-0.5 text-[9px] text-[#8A938D]">
+                          {row.wilayaCode}
+                        </span>
+                      )}
+                    </td>
+                    <td className="px-2 py-3">
+                      {METRIC_CONFIG.filter(m =>
+                        ["conversionRate", "confirmationRate", "refusalRate"].includes(
+                          m.key
+                        )
+                      ).map(m => {
+                        const display = wilayaMetricDisplay(row, m);
+                        return (
+                          <p key={m.key} className="mb-1 last:mb-0">
+                            <span className="text-[#79837D]">{m.label}: </span>
+                            <b style={{ color: display.color }}>
+                              {display.formatted}
+                            </b>
+                          </p>
+                        );
+                      })}
+                    </td>
+                    <td className="px-2 py-3">
+                      {METRIC_CONFIG.filter(
+                        m =>
+                          !["conversionRate", "confirmationRate", "refusalRate"].includes(
+                            m.key
+                          )
+                      ).map(m => {
+                        const display = wilayaMetricDisplay(row, m);
+                        return (
+                          <p key={m.key} className="mb-1 last:mb-0">
+                            <span className="text-[#79837D]">{m.label}: </span>
+                            <b style={{ color: display.color }}>
+                              {display.formatted}
+                            </b>
+                          </p>
+                        );
+                      })}
+                    </td>
+                    <td className="px-2 py-3 text-center font-extrabold text-[#1F2A25]">
+                      {row.totalOrders}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        );
+      }}
+    />
+  );
+}
 
 export default function AiAnalytics() {
   const productAnalytics = trpc.sharkCod.productAnalytics.useQuery();
@@ -599,55 +827,7 @@ export default function AiAnalytics() {
           </div>
         ) : hasWilayaData ? (
           <>
-            <div className="mb-4 overflow-x-auto">
-              <Table>
-                <TableHeader>
-                  <TableRow className="border-b border-[#E7E9E2]">
-                    <TableHead className="text-xs font-extrabold text-[#8A938D]">الولاية</TableHead>
-                    {METRIC_CONFIG.map(m => (
-                      <TableHead key={m.key} className="text-xs font-extrabold text-[#8A938D] text-center">
-                        {m.label}
-                      </TableHead>
-                    ))}
-                    <TableHead className="text-xs font-extrabold text-[#8A938D]">إجمالي الطلبات</TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {wilayaData.data!.map((w, idx) => (
-                    <TableRow key={w.wilaya} className={idx % 2 === 0 ? "bg-[#F7F8F4]" : ""}>
-                      <TableCell className="font-medium text-[#1F2A25] flex items-center gap-1.5">
-                        <MapPin className="size-3.5 text-[#8A938D]" />
-                        {w.wilaya}
-                        {w.wilayaCode && (
-                          <span className="text-[9px] px-1.5 py-0.5 rounded bg-[#E7E9E2] text-[#8A938D]">
-                            {w.wilayaCode}
-                          </span>
-                        )}
-                      </TableCell>
-                      {METRIC_CONFIG.map(m => {
-                        const value = w[m.key as keyof typeof w];
-                        const formatted = typeof value === "number"
-                          ? (m.key === "deliveryTime" ? value.toFixed(1) : value.toLocaleString())
-                          : "—";
-                        const isBadMetric = m.key === "refusalRate" || m.key === "cac";
-                        const isGoodMetric = m.key === "conversionRate" || m.key === "confirmationRate" || m.key === "profitPerDeliveredOrder";
-                        let color = "#1F2A25";
-                        if (isBadMetric && typeof value === "number" && value > 15) color = "#C62828";
-                        else if (isGoodMetric && typeof value === "number" && value > 0) color = "#2E7D32";
-                        return (
-                          <TableCell key={m.key} className="text-center text-xs font-medium" style={{ color }}>
-                            {formatted}{m.suffix}
-                          </TableCell>
-                        );
-                      })}
-                      <TableCell className="text-center text-xs text-[#8A938D]">
-                        {w.totalOrders}
-                      </TableCell>
-                    </TableRow>
-                  ))}
-                </TableBody>
-              </Table>
-            </div>
+            <WilayaConversionView rows={wilayaData.data as WilayaRow[]} />
 
             <div className="mb-4 flex gap-2">
               <Button
