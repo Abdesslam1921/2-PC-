@@ -110,7 +110,12 @@
     "overrides": {
       "proxy-addr": "2.0.8",
       "body-parser": "1.20.9",
-      "follow-redirects": "1.16.3"
+      "follow-redirects": "1.16.3",
+      "dompurify": "3.5.0",
+      "es-toolkit": "1.53.1",
+      "hast-util-raw": "9.2.2",
+      "hast-util-from-html": "2.1.0",
+      "parse5": "8.1.1"
     }
   },
   "scripts": {
