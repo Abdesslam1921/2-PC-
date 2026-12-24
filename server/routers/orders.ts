@@ -271,9 +271,6 @@ export const ordersRouter = router({
           );
         }
         if (product) {
-          const productIds = Array.from(
-            new Set(input.lines.map(line => line.productId))
-          );
           // Round-robin is assigned inside createCodOrder's transaction.
           const orderNotification = {
             orderNumber: result.orderNumber,
@@ -287,7 +284,7 @@ export const ordersRouter = router({
           void notifyNewOrder(storeId ?? 0, orderNotification);
           void notifyCallCenterAgents(
             storeId ?? 0,
-            productIds,
+            result.id,
             "new_order",
             orderNotification
           );
@@ -483,7 +480,6 @@ export const ordersRouter = router({
             deliveryMethod: order.deliveryMethod,
             fulfillmentStatus: updated.fulfillmentStatus,
           };
-          const productIds = order.items.map(item => item.productId);
           const statusEvent = ["cancelled"].includes(updated.fulfillmentStatus)
             ? "cancelled"
             : ["customer_unresponsive", "phone_cancelled", "fake"].includes(
@@ -493,7 +489,7 @@ export const ordersRouter = router({
               : "status_change";
           void notifyCallCenterAgents(
             getStoreId(ctx),
-            productIds,
+            input.orderId,
             statusEvent,
             orderNotification
           );
@@ -504,7 +500,7 @@ export const ordersRouter = router({
           )
             void notifyCallCenterAgents(
               getStoreId(ctx),
-              productIds,
+              input.orderId,
               "follow_up",
               orderNotification
             );

@@ -745,7 +745,12 @@ async function returnDisabledAgentOrdersToQueue(
   const assigned = await db
     .select({
       orderId: storeOrders.id,
+      orderNumber: storeOrders.orderNumber,
+      customerName: storeOrders.customerName,
       customerPhone: storeOrders.customerPhone,
+      total: storeOrders.total,
+      wilaya: storeOrders.wilaya,
+      deliveryMethod: storeOrders.deliveryMethod,
       fulfillmentStatus: storeOrders.fulfillmentStatus,
       productId: storeOrderItems.productId,
       confirmationSource: storeOrderItems.confirmationSource,
@@ -762,7 +767,12 @@ async function returnDisabledAgentOrdersToQueue(
   const byOrder = new Map<
     number,
     {
+      orderNumber: string;
+      customerName: string;
       customerPhone: string;
+      total: string;
+      wilaya: string;
+      deliveryMethod: string;
       fulfillmentStatus: string;
       items: Array<{
         productId: number;
@@ -772,7 +782,12 @@ async function returnDisabledAgentOrdersToQueue(
   >();
   for (const row of assigned) {
     const current = byOrder.get(row.orderId) ?? {
+      orderNumber: row.orderNumber,
+      customerName: row.customerName,
       customerPhone: row.customerPhone,
+      total: row.total,
+      wilaya: row.wilaya,
+      deliveryMethod: row.deliveryMethod,
       fulfillmentStatus: row.fulfillmentStatus,
       items: [],
     };
@@ -794,12 +809,29 @@ async function returnDisabledAgentOrdersToQueue(
   for (const orderId of releasedIds) {
     const order = byOrder.get(orderId);
     if (!order) continue;
-    await assignNewOrderToCallCenterAgent({
+    const assignedAgent = await assignNewOrderToCallCenterAgent({
       storeId,
       orderId,
       customerPhone: order.customerPhone,
       productIds: Array.from(new Set(order.items.map(item => item.productId))),
     });
+    if (assignedAgent?.id) {
+      void import("./callCenterNotifications")
+        .then(module =>
+          module.notifyCallCenterAgents(storeId, orderId, "new_order", {
+            orderNumber: order.orderNumber,
+            customerName: order.customerName,
+            customerPhone: order.customerPhone,
+            total: order.total,
+            wilaya: order.wilaya,
+            deliveryMethod: order.deliveryMethod,
+            fulfillmentStatus: order.fulfillmentStatus,
+          })
+        )
+        .catch(error =>
+          console.warn("[Call Center] reassignment notification failed:", error)
+        );
+    }
   }
   return releasedIds.length;
 }

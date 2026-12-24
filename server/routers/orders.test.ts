@@ -7,6 +7,10 @@ const mocks = vi.hoisted(() => ({
   listStoreOrders: vi.fn(),
   updateOrderStatus: vi.fn(),
   assignNewOrderToCallCenterAgent: vi.fn(),
+  notifyNewOrder: vi.fn(),
+  notifyCallCenterAgents: vi.fn(),
+  getConnecteurSecret: vi.fn(),
+  evaluateOrderClean: vi.fn(),
 }));
 
 vi.mock("../db", () => ({
@@ -14,10 +18,20 @@ vi.mock("../db", () => ({
   getPublicStoreProduct: mocks.getPublicStoreProduct,
   listStoreOrders: mocks.listStoreOrders,
   updateStoreOrderStatus: mocks.updateOrderStatus,
+  getConnecteurSecret: mocks.getConnecteurSecret,
+  evaluateOrderClean: mocks.evaluateOrderClean,
 }));
 
 vi.mock("../callCenterDb", () => ({
   assignNewOrderToCallCenterAgent: mocks.assignNewOrderToCallCenterAgent,
+}));
+
+vi.mock("../notifications", () => ({
+  notifyNewOrder: mocks.notifyNewOrder,
+}));
+
+vi.mock("../callCenterNotifications", () => ({
+  notifyCallCenterAgents: mocks.notifyCallCenterAgents,
 }));
 
 import { appRouter } from "../routers";
@@ -62,6 +76,8 @@ describe("orders.createCod", () => {
       total: "8400.00",
       paymentMethod: "cod",
     });
+    mocks.getConnecteurSecret.mockResolvedValue(null);
+    mocks.evaluateOrderClean.mockResolvedValue(undefined);
     mocks.listStoreOrders.mockResolvedValue([
       { id: 12, orderNumber: "ABD-000012" },
     ]);
@@ -224,5 +240,59 @@ describe("orders.createCod", () => {
     expect(mocks.updateOrderStatus).toHaveBeenCalledWith(7, 12, "confirmed", {
       strictInventory: true,
     });
+  });
+
+  it("scopes call center notifications to the order id for new orders", async () => {
+    mocks.getPublicStoreProduct.mockResolvedValueOnce({
+      id: 7,
+      storeId: 7,
+      ownerId: 42,
+    });
+    const caller = appRouter.createCaller(context());
+    await caller.orders.createCod({
+      customerName: "محمد أمين",
+      customerPhone: "0550000000",
+      wilaya: "الجزائر",
+      address: "الحي الجديد، شارع 1",
+      lines: [{ productId: 7, quantity: 1 }],
+    });
+    expect(mocks.notifyCallCenterAgents).toHaveBeenCalledWith(
+      7,
+      12,
+      "new_order",
+      expect.objectContaining({ orderNumber: "ABD-000012" })
+    );
+  });
+
+  it("scopes status-change notifications to the order id", async () => {
+    mocks.listStoreOrders.mockResolvedValueOnce([
+      {
+        id: 12,
+        orderNumber: "ABD-000012",
+        customerName: "محمد أمين",
+        customerPhone: "0550000000",
+        total: "8400.00",
+        wilaya: "الجزائر",
+        deliveryMethod: "home",
+        items: [{ productId: 7 }],
+      },
+    ]);
+    const caller = appRouter.createCaller(context());
+    await caller.orders.updateStatus({
+      orderId: 12,
+      fulfillmentStatus: "shipped",
+    });
+    expect(mocks.notifyCallCenterAgents).toHaveBeenCalledWith(
+      7,
+      12,
+      "status_change",
+      expect.objectContaining({ fulfillmentStatus: "shipped" })
+    );
+    expect(mocks.notifyCallCenterAgents).toHaveBeenCalledWith(
+      7,
+      12,
+      "follow_up",
+      expect.objectContaining({ fulfillmentStatus: "shipped" })
+    );
   });
 });

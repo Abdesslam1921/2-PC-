@@ -1,11 +1,20 @@
 import { and, eq } from "drizzle-orm";
-import { callCenterAgentProducts, callCenterAgents } from "../drizzle/schema";
+import {
+  callCenterAgents,
+  storeOrderItems,
+  storeOrders,
+} from "../drizzle/schema";
 import { getDb, getGoogleOAuthConnection } from "./db";
 import { ENV } from "./_core/env";
 
-type EventKind =
-  "new_order" | "status_change" | "cancelled" | "unresponsive" | "follow_up";
-type NotificationOrder = {
+export type CallCenterNotificationEvent =
+  | "new_order"
+  | "status_change"
+  | "cancelled"
+  | "unresponsive"
+  | "follow_up";
+type EventKind = CallCenterNotificationEvent;
+export type NotificationOrder = {
   orderNumber: string;
   customerName: string;
   customerPhone: string;
@@ -14,6 +23,45 @@ type NotificationOrder = {
   deliveryMethod?: string;
   fulfillmentStatus?: string;
 };
+
+export type CallCenterAgentNotifyFlags = {
+  notifyNewOrders: boolean;
+  notifyStatusChanges: boolean;
+  notifyCancelledOrders: boolean;
+  notifyUnresponsiveOrders: boolean;
+  notifyFollowUp: boolean;
+};
+
+export function isAgentSubscribedToEvent(
+  agent: CallCenterAgentNotifyFlags,
+  event: EventKind
+) {
+  switch (event) {
+    case "new_order":
+      return agent.notifyNewOrders;
+    case "cancelled":
+      return agent.notifyCancelledOrders;
+    case "unresponsive":
+      return agent.notifyUnresponsiveOrders;
+    case "status_change":
+      return agent.notifyStatusChanges;
+    case "follow_up":
+      return agent.notifyFollowUp;
+  }
+}
+
+export function statusChangeEventFor(
+  fulfillmentStatus: string
+): EventKind {
+  if (fulfillmentStatus === "cancelled") return "cancelled";
+  if (
+    ["customer_unresponsive", "phone_cancelled", "fake"].includes(
+      fulfillmentStatus
+    )
+  )
+    return "unresponsive";
+  return "status_change";
+}
 
 async function accessToken(refreshToken: string) {
   const response = await fetch("https://oauth2.googleapis.com/token", {
@@ -130,97 +178,70 @@ export function buildCallCenterEmail(
 }
 
 export async function notifyCallCenterAgents(
-  ownerId: number,
-  productIds: number[],
+  storeId: number,
+  orderId: number,
   event: EventKind,
   order: NotificationOrder
 ) {
-  if (!productIds.length) return { sent: 0, skipped: 0 };
   const db = await getDb();
   if (!db) return { sent: 0, skipped: 0 };
-  const connection = await getGoogleOAuthConnection(ownerId);
+  const assignedRows = await db
+    .select({ agentId: storeOrderItems.confirmationAgentId })
+    .from(storeOrderItems)
+    .innerJoin(storeOrders, eq(storeOrderItems.orderId, storeOrders.id))
+    .where(
+      and(
+        eq(storeOrderItems.orderId, orderId),
+        eq(storeOrders.storeId, storeId)
+      )
+    );
+  const assignedAgentId =
+    assignedRows.find(
+      row => typeof row.agentId === "number" && row.agentId > 0
+    )?.agentId ?? null;
+  if (!assignedAgentId) return { sent: 0, skipped: 0 };
+  const [agent] = await db
+    .select({
+      id: callCenterAgents.id,
+      email: callCenterAgents.email,
+      enabled: callCenterAgents.enabled,
+      notifyNewOrders: callCenterAgents.notifyNewOrders,
+      notifyStatusChanges: callCenterAgents.notifyStatusChanges,
+      notifyCancelledOrders: callCenterAgents.notifyCancelledOrders,
+      notifyUnresponsiveOrders: callCenterAgents.notifyUnresponsiveOrders,
+      notifyFollowUp: callCenterAgents.notifyFollowUp,
+    })
+    .from(callCenterAgents)
+    .where(
+      and(
+        eq(callCenterAgents.id, assignedAgentId),
+        eq(callCenterAgents.storeId, storeId),
+        eq(callCenterAgents.enabled, true)
+      )
+    )
+    .limit(1);
+  if (!agent || !isAgentSubscribedToEvent(agent, event)) {
+    return { sent: 0, skipped: 0 };
+  }
+  const connection = await getGoogleOAuthConnection(storeId);
   if (!connection?.refreshToken || !connection.email) {
     console.warn(
       "[Call Center] Gmail notifications skipped: Google OAuth is not connected."
     );
     return { sent: 0, skipped: 0 };
   }
-  const setting =
-    event === "new_order"
-      ? callCenterAgents.notifyNewOrders
-      : event === "cancelled"
-        ? callCenterAgents.notifyCancelledOrders
-        : event === "unresponsive"
-          ? callCenterAgents.notifyUnresponsiveOrders
-          : event === "status_change"
-            ? callCenterAgents.notifyStatusChanges
-            : callCenterAgents.notifyFollowUp;
-  const recipients = await db
-    .select({ email: callCenterAgents.email })
-    .from(callCenterAgents)
-    .where(
-      and(
-        eq(callCenterAgents.storeId, ownerId),
-        eq(callCenterAgents.enabled, true),
-        eq(setting, true)
-      )
-    );
-  const scopedRows = await db
-    .select({
-      agentId: callCenterAgentProducts.agentId,
-      productId: callCenterAgentProducts.productId,
-    })
-    .from(callCenterAgentProducts)
-    .innerJoin(
-      callCenterAgents,
-      eq(callCenterAgentProducts.agentId, callCenterAgents.id)
-    )
-    .where(eq(callCenterAgents.storeId, ownerId));
-  const productSet = new Set(productIds);
-  const byAgent = new Map<number, Set<number>>();
-  for (const row of scopedRows) {
-    if (!byAgent.has(row.agentId)) byAgent.set(row.agentId, new Set());
-    byAgent.get(row.agentId)!.add(row.productId);
-  }
-  const agentIdByEmail = new Map<string, number>();
-  for (const agent of await db
-    .select({ id: callCenterAgents.id, email: callCenterAgents.email })
-    .from(callCenterAgents)
-    .where(eq(callCenterAgents.storeId, ownerId))) {
-    agentIdByEmail.set(agent.email, agent.id);
-  }
-  const matchingEmails = new Set<string>();
-  for (const agent of recipients) {
-    const agentId = agentIdByEmail.get(agent.email);
-    const agentProducts = agentId ? byAgent.get(agentId) : undefined;
-    const matches =
-      !agentProducts || agentProducts.size === 0
-        ? true
-        : Array.from(agentProducts).some(productId =>
-            productSet.has(productId)
-          );
-    if (matches) matchingEmails.add(agent.email);
-  }
-  const uniqueRecipients = Array.from(matchingEmails);
   const { subject, body } = buildCallCenterEmail(event, order);
-  const results = await Promise.allSettled(
-    uniqueRecipients.map(recipient =>
-      sendGmailMessage(
-        connection.refreshToken,
-        connection.email!,
-        recipient,
-        subject,
-        body
-      )
-    )
-  );
-  const sent = results.filter(result => result.status === "fulfilled").length;
-  results
-    .filter(
-      (result): result is PromiseRejectedResult => result.status === "rejected"
-    )
-    .forEach(result =>
-      console.warn("[Call Center] Gmail delivery failed:", result.reason)
+  try {
+    await sendGmailMessage(
+      connection.refreshToken,
+      connection.email,
+      agent.email,
+      subject,
+      body
     );
-  return { sent, skipped: uniqueRecipients.length - sent };
+    return { sent: 1, skipped: 0 };
+  } catch (error) {
+    console.warn("[Call Center] Gmail delivery failed:", error);
+    return { sent: 0, skipped: 1 };
+  }
 }
