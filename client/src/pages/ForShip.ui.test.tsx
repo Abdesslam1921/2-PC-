@@ -200,6 +200,15 @@ async function runLayoutActions() {
     "أضف تعليقًا على الوسائط..."
   );
   fireEvent.change(caption, { target: { value: "ملاحظة الشحن" } });
+  mocks.confirm.mockReturnValueOnce(false);
+  fireEvent.click(
+    within(row).getByRole("button", { name: "إرسال إلى واتساب" })
+  );
+  expect(mocks.confirm).toHaveBeenCalledWith(
+    expect.stringContaining("ABD-000012")
+  );
+  expect(mocks.fetch).not.toHaveBeenCalled();
+  expect(mocks.sendMedia).not.toHaveBeenCalled();
   fireEvent.click(
     within(row).getByRole("button", { name: "إرسال إلى واتساب" })
   );

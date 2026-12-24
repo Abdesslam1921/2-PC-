@@ -7,6 +7,7 @@ import DigitalProducts from "./DigitalProducts";
 const mocks = vi.hoisted(() => ({
   navigate: vi.fn(),
   confirm: vi.fn(),
+  dialog: vi.fn(),
   regenerate: vi.fn(),
 }));
 
@@ -110,6 +111,17 @@ function cardFor(orderNumber: string) {
 
 async function runActions() {
   const pending = cardFor("DIG-000031");
+  mocks.dialog.mockReturnValueOnce(false);
+  fireEvent.click(
+    within(pending).getByRole("button", {
+      name: "تأكيد الدفع وإنشاء الرابط",
+    })
+  );
+  expect(mocks.dialog).toHaveBeenCalledWith(
+    expect.stringContaining("DIG-000031")
+  );
+  expect(mocks.confirm).not.toHaveBeenCalled();
+
   fireEvent.click(
     within(pending).getByRole("button", {
       name: "تأكيد الدفع وإنشاء الرابط",
@@ -143,6 +155,8 @@ async function runActions() {
 
 beforeEach(() => {
   vi.clearAllMocks();
+  mocks.dialog.mockReturnValue(true);
+  vi.stubGlobal("confirm", mocks.dialog);
   setViewport(1440);
 });
 

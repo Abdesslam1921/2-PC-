@@ -674,6 +674,15 @@ export default function ForShip() {
       toast.error("يرجى اختيار ملف للإرسال");
       return;
     }
+    if (
+      !window.confirm(
+        `سيُرسل الملف المحدد إلى واتساب الخاص بالزبون للطلب ${
+          allOrders.find(order => order.id === orderId)?.orderNumber ??
+          String(orderId)
+        }. هل تريد المتابعة؟`
+      )
+    )
+      return;
 
     setUploadingOrderId(orderId);
 

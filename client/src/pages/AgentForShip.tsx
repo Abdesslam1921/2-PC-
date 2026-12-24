@@ -535,6 +535,15 @@ export default function AgentForShip({
       toast.error("يرجى اختيار ملف للإرسال");
       return;
     }
+    if (
+      !window.confirm(
+        `سيُرسل الملف المحدد إلى واتساب الخاص بالزبون للطلب ${
+          orders.find(order => order.id === orderId)?.orderNumber ??
+          String(orderId)
+        }. هل تريد المتابعة؟`
+      )
+    )
+      return;
     setUploadingOrderId(orderId);
     try {
       const formData = new FormData();

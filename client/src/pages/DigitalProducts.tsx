@@ -330,6 +330,18 @@ export default function DigitalProducts() {
   const [links, setLinks] = useState<Record<number, string[]>>({});
   const products = productsQuery.data ?? [];
   const orders = ordersQuery.data ?? [];
+  const handleConfirmPayment = (order: DigitalOrder) => {
+    if (
+      !window.confirm(
+        `سيُعتبر الطلب ${order.orderNumber} مدفوعًا وتُنشأ روابط التنزيل الآمنة. هل تريد المتابعة؟`
+      )
+    )
+      return;
+    confirmPayment.mutate({
+      orderId: order.id,
+      baseUrl: window.location.origin,
+    });
+  };
   const paidOrders = orders.filter(
     order => order.paymentStatus === "paid"
   ).length;
@@ -484,12 +496,7 @@ export default function DigitalProducts() {
                       links={links[order.id]}
                       confirming={confirmPayment.isPending}
                       regenerating={regenerateLinks.isPending}
-                      onConfirm={() =>
-                        confirmPayment.mutate({
-                          orderId: order.id,
-                          baseUrl: window.location.origin,
-                        })
-                      }
+                      onConfirm={() => handleConfirmPayment(order)}
                       onRegenerate={() =>
                         regenerateLinks.mutate({
                           orderId: order.id,
@@ -507,12 +514,7 @@ export default function DigitalProducts() {
                   links={links}
                   confirming={confirmPayment.isPending}
                   regenerating={regenerateLinks.isPending}
-                  onConfirm={order =>
-                    confirmPayment.mutate({
-                      orderId: order.id,
-                      baseUrl: window.location.origin,
-                    })
-                  }
+                  onConfirm={handleConfirmPayment}
                   onRegenerate={order =>
                     regenerateLinks.mutate({
                       orderId: order.id,
