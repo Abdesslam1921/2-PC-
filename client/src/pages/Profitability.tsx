@@ -1,6 +1,8 @@
 import { PageIntro } from "@/components/PageIntro";
 import { EmptyState } from "@/components/EmptyState";
 import { Button } from "@/components/ui/button";
+import { EntityCard } from "@/components/dashboard/EntityCard";
+import { ResponsiveView } from "@/components/dashboard/ResponsiveView";
 import { trpc } from "@/lib/trpc";
 import { Check, Eye, EyeOff, Link2, Plus, Save, Trash2 } from "lucide-react";
 import { useEffect, useState } from "react";
@@ -15,6 +17,422 @@ type AccountDraft = {
 };
 const inputClass =
   "h-11 rounded-xl border border-[#E3E1D8] bg-white px-3 text-right text-sm outline-none transition focus:border-[var(--brand)] focus:ring-4 focus:ring-[var(--brand)]/10";
+
+type ByProductRow = {
+  productId: number;
+  title: string;
+  quantity: number;
+  revenue: string;
+  adSpend?: string | null;
+  totalCost: string;
+  trueProfit: string;
+};
+
+type ByCampaignRow = {
+  campaignId: string;
+  campaignName: string;
+  source: string;
+  orders: number;
+  adSpend: string;
+  purchases: number;
+  trueProfit: string;
+  roas: string;
+};
+
+type ByOrderRow = {
+  orderId: number;
+  orderNumber: string;
+  status: string;
+  campaign?: string | null;
+  revenue: string;
+  totalCost: string;
+  trueProfit: string;
+};
+
+const profitTone = (value: string) =>
+  Number(value) >= 0 ? "text-[var(--brand)]" : "text-[#A63D28]";
+
+const sourceLabel = (source: string) =>
+  source === "meta"
+    ? "Meta فقط"
+    : source === "order+meta"
+      ? "Meta + طلبات"
+      : "مصدر الطلب";
+
+function ProfitByProduct({ rows }: { rows: ByProductRow[] }) {
+  if (!rows.length) {
+    return (
+      <p className="py-8 text-center text-xs text-[#8A938D]">
+        لا توجد طلبات مُسلّمة بعد.
+      </p>
+    );
+  }
+  return (
+    <ResponsiveView
+      cards={() => (
+        <div className="space-y-3" data-testid="profit-by-product-cards">
+          {rows.map(row => (
+            <EntityCard key={row.productId} testId="profit-by-product-card">
+              <div className="flex items-start justify-between gap-2">
+                <p className="font-extrabold text-[#2E3B35]">{row.title}</p>
+                <span
+                  className={`whitespace-nowrap text-sm font-extrabold ${profitTone(row.trueProfit)}`}
+                >
+                  {row.trueProfit} دج
+                </span>
+              </div>
+              <dl className="mt-3 grid grid-cols-2 gap-2 text-xs">
+                <div>
+                  <dt className="text-[10px] font-bold text-[#79837D]">الكمية</dt>
+                  <dd className="mt-0.5 font-bold text-[#1F2A25]">
+                    {row.quantity}
+                  </dd>
+                </div>
+                <div>
+                  <dt className="text-[10px] font-bold text-[#79837D]">
+                    الإيراد
+                  </dt>
+                  <dd className="mt-0.5 font-bold text-[#1F2A25]">
+                    {row.revenue} دج
+                  </dd>
+                </div>
+                <div>
+                  <dt className="text-[10px] font-bold text-[#79837D]">
+                    Ad Spend
+                  </dt>
+                  <dd className="mt-0.5 font-bold text-[#1F2A25]">
+                    {row.adSpend ?? "0.00"} دج
+                  </dd>
+                </div>
+                <div>
+                  <dt className="text-[10px] font-bold text-[#79837D]">
+                    التكلفة
+                  </dt>
+                  <dd className="mt-0.5 font-bold text-[#1F2A25]">
+                    {row.totalCost} دج
+                  </dd>
+                </div>
+                <div>
+                  <dt className="text-[10px] font-bold text-[#79837D]">الربح</dt>
+                  <dd
+                    className={`mt-0.5 font-extrabold ${profitTone(row.trueProfit)}`}
+                  >
+                    {row.trueProfit} دج
+                  </dd>
+                </div>
+              </dl>
+            </EntityCard>
+          ))}
+        </div>
+      )}
+      table={mode => {
+        const compact = mode === "tablet";
+        return (
+          <div data-testid="profit-by-product-table">
+            <table className="w-full table-fixed text-right text-xs">
+              <thead className="border-b border-[#ECEEE6] text-[#8A938D]">
+                <tr>
+                  <th className="pb-3 font-bold">المنتج</th>
+                  {!compact && <th className="pb-3 font-bold">الكمية</th>}
+                  <th className="pb-3 font-bold">الإيراد</th>
+                  <th className="pb-3 font-bold">Ad Spend</th>
+                  <th className="pb-3 font-bold">التكلفة</th>
+                  <th className="pb-3 font-bold">الربح</th>
+                </tr>
+              </thead>
+              <tbody>
+                {rows.map(row => (
+                  <tr
+                    key={row.productId}
+                    className="border-b border-[#F1F2EC] transition-colors duration-200 hover:bg-[#FAF9F5]"
+                  >
+                    <td
+                      className={`${compact ? "py-3 pl-2" : "py-3"} font-bold text-[#2E3B35]`}
+                    >
+                      <span className="block break-words">{row.title}</span>
+                      {compact && (
+                        <span className="mt-0.5 block text-[10px] font-medium text-[#79837D]">
+                          الكمية: {row.quantity}
+                        </span>
+                      )}
+                    </td>
+                    {!compact && (
+                      <td className="py-3 text-[#79837D]">{row.quantity}</td>
+                    )}
+                    <td className="py-3 text-[#79837D]">{row.revenue} دج</td>
+                    <td className="py-3 text-[#79837D]">
+                      {row.adSpend ?? "0.00"} دج
+                    </td>
+                    <td className="py-3 text-[#79837D]">{row.totalCost} دج</td>
+                    <td
+                      className={`py-3 font-extrabold ${profitTone(row.trueProfit)}`}
+                    >
+                      {row.trueProfit} دج
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        );
+      }}
+    />
+  );
+}
+
+function ProfitByCampaign({ rows }: { rows: ByCampaignRow[] }) {
+  if (!rows.length) {
+    return (
+      <p className="py-8 text-center text-xs text-[#8A938D]">
+        لا توجد طلبات مرتبطة بحملة بعد.
+      </p>
+    );
+  }
+  return (
+    <ResponsiveView
+      cards={() => (
+        <div className="space-y-3" data-testid="profit-by-campaign-cards">
+          {rows.map(row => (
+            <EntityCard key={row.campaignId} testId="profit-by-campaign-card">
+              <div className="flex items-start justify-between gap-2">
+                <div className="min-w-0">
+                  <p className="break-words font-extrabold text-[#2E3B35]">
+                    {row.campaignName}
+                  </p>
+                  <p className="mt-1 break-all text-[10px] text-[#8A938D]">
+                    {row.campaignId} · {sourceLabel(row.source)}
+                  </p>
+                </div>
+                <span className="whitespace-nowrap text-sm font-extrabold text-[var(--brand)]">
+                  {row.roas}
+                </span>
+              </div>
+              <dl className="mt-3 grid grid-cols-2 gap-2 text-xs">
+                <div>
+                  <dt className="text-[10px] font-bold text-[#79837D]">
+                    الطلبات
+                  </dt>
+                  <dd className="mt-0.5 font-bold text-[#1F2A25]">
+                    {row.orders}
+                  </dd>
+                </div>
+                <div>
+                  <dt className="text-[10px] font-bold text-[#79837D]">
+                    الإنفاق
+                  </dt>
+                  <dd className="mt-0.5 font-bold text-[#1F2A25]">
+                    {row.adSpend} دج
+                  </dd>
+                </div>
+                <div>
+                  <dt className="text-[10px] font-bold text-[#79837D]">
+                    النتائج
+                  </dt>
+                  <dd className="mt-0.5 font-bold text-[#1F2A25]">
+                    {row.purchases || row.orders}
+                  </dd>
+                </div>
+                <div>
+                  <dt className="text-[10px] font-bold text-[#79837D]">ROAS</dt>
+                  <dd className="mt-0.5 font-extrabold text-[var(--brand)]">
+                    {row.roas}
+                  </dd>
+                </div>
+                <div className="col-span-2 flex items-center justify-between border-t border-[#EEEFE8] pt-2">
+                  <dt className="text-[10px] font-bold text-[#79837D]">الربح</dt>
+                  <dd
+                    className={`font-extrabold ${profitTone(row.trueProfit)}`}
+                  >
+                    {row.trueProfit} دج
+                  </dd>
+                </div>
+              </dl>
+            </EntityCard>
+          ))}
+        </div>
+      )}
+      table={mode => {
+        const compact = mode === "tablet";
+        return (
+          <div data-testid="profit-by-campaign-table">
+            <table className="w-full table-fixed text-right text-xs">
+              <thead className="border-b border-[#ECEEE6] text-[#8A938D]">
+                <tr>
+                  <th className="pb-3 font-bold">الحملة / المصدر</th>
+                  <th className="pb-3 font-bold">الطلبات</th>
+                  <th className="pb-3 font-bold">الإنفاق</th>
+                  {!compact && <th className="pb-3 font-bold">النتائج</th>}
+                  <th className="pb-3 font-bold">الربح</th>
+                  <th className="pb-3 font-bold">ROAS</th>
+                </tr>
+              </thead>
+              <tbody>
+                {rows.map(row => (
+                  <tr
+                    key={row.campaignId}
+                    className="border-b border-[#F1F2EC] transition-colors duration-200 hover:bg-[#FAF9F5]"
+                  >
+                    <td
+                      className={`${compact ? "py-3 pl-2" : "py-3"} font-bold text-[#2E3B35]`}
+                    >
+                      <span className="block break-words">
+                        {row.campaignName}
+                      </span>
+                      <span className="block break-all text-[10px] font-medium text-[#8A938D]">
+                        {row.campaignId} · {sourceLabel(row.source)}
+                      </span>
+                      {compact && (
+                        <span className="mt-0.5 block text-[10px] font-bold text-[#79837D]">
+                          النتائج: {row.purchases || row.orders}
+                        </span>
+                      )}
+                    </td>
+                    <td className="py-3 text-[#79837D]">{row.orders}</td>
+                    <td className="py-3 text-[#79837D]">{row.adSpend} دج</td>
+                    {!compact && (
+                      <td className="py-3 text-[#79837D]">
+                        {row.purchases || row.orders}
+                      </td>
+                    )}
+                    <td
+                      className={`py-3 font-extrabold ${profitTone(row.trueProfit)}`}
+                    >
+                      {row.trueProfit} دج
+                    </td>
+                    <td className="py-3 font-extrabold text-[var(--brand)]">
+                      {row.roas}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        );
+      }}
+    />
+  );
+}
+
+function ProfitByOrder({ rows }: { rows: ByOrderRow[] }) {
+  if (!rows.length) {
+    return (
+      <p className="py-8 text-center text-xs text-[#8A938D]">
+        لا توجد طلبات بعد.
+      </p>
+    );
+  }
+  const visibleRows = rows.slice(0, 50);
+  return (
+    <ResponsiveView
+      cards={() => (
+        <div className="space-y-3" data-testid="profit-by-order-cards">
+          {visibleRows.map(row => (
+            <EntityCard key={row.orderId} testId="profit-by-order-card">
+              <div className="flex items-start justify-between gap-2">
+                <div>
+                  <p className="font-extrabold text-[#2E3B35]">
+                    {row.orderNumber}
+                  </p>
+                  <p className="mt-1 text-[10px] font-bold text-[#79837D]">
+                    {row.status} · {row.campaign || "مباشر"}
+                  </p>
+                </div>
+                <span
+                  className={`whitespace-nowrap text-sm font-extrabold ${profitTone(row.trueProfit)}`}
+                >
+                  {row.trueProfit} دج
+                </span>
+              </div>
+              <dl className="mt-3 grid grid-cols-2 gap-2 border-t border-[#EEEFE8] pt-2 text-xs">
+                <div>
+                  <dt className="text-[10px] font-bold text-[#79837D]">
+                    الإيراد
+                  </dt>
+                  <dd className="mt-0.5 font-bold text-[#1F2A25]">
+                    {row.revenue} دج
+                  </dd>
+                </div>
+                <div>
+                  <dt className="text-[10px] font-bold text-[#79837D]">
+                    التكلفة
+                  </dt>
+                  <dd className="mt-0.5 font-bold text-[#1F2A25]">
+                    {row.totalCost} دج
+                  </dd>
+                </div>
+                <div>
+                  <dt className="text-[10px] font-bold text-[#79837D]">
+                    الربح الحقيقي
+                  </dt>
+                  <dd
+                    className={`mt-0.5 font-extrabold ${profitTone(row.trueProfit)}`}
+                  >
+                    {row.trueProfit} دج
+                  </dd>
+                </div>
+              </dl>
+            </EntityCard>
+          ))}
+        </div>
+      )}
+      table={mode => {
+        const compact = mode === "tablet";
+        return (
+          <div data-testid="profit-by-order-table">
+            <table className="w-full table-fixed text-right text-xs">
+              <thead className="border-b border-[#ECEEE6] text-[#8A938D]">
+                <tr>
+                  <th className="pb-3 font-bold">رقم الطلب</th>
+                  {!compact && <th className="pb-3 font-bold">الحالة</th>}
+                  {!compact && <th className="pb-3 font-bold">الحملة</th>}
+                  <th className="pb-3 font-bold">الإيراد</th>
+                  <th className="pb-3 font-bold">التكلفة</th>
+                  <th className="pb-3 font-bold">الربح الحقيقي</th>
+                </tr>
+              </thead>
+              <tbody>
+                {visibleRows.map(row => (
+                  <tr
+                    key={row.orderId}
+                    className="border-b border-[#F1F2EC] transition-colors duration-200 hover:bg-[#FAF9F5]"
+                  >
+                    <td
+                      className={`${compact ? "py-3 pl-2" : "py-3"} font-bold text-[#2E3B35]`}
+                    >
+                      <span className="block break-words">
+                        {row.orderNumber}
+                      </span>
+                      {compact && (
+                        <span className="mt-0.5 block text-[10px] font-medium text-[#79837D]">
+                          {row.status} · {row.campaign || "مباشر"}
+                        </span>
+                      )}
+                    </td>
+                    {!compact && (
+                      <td className="py-3 text-[#79837D]">{row.status}</td>
+                    )}
+                    {!compact && (
+                      <td className="py-3 text-[#79837D]">
+                        {row.campaign || "مباشر"}
+                      </td>
+                    )}
+                    <td className="py-3 text-[#79837D]">{row.revenue} دج</td>
+                    <td className="py-3 text-[#79837D]">{row.totalCost} دج</td>
+                    <td
+                      className={`py-3 font-extrabold ${profitTone(row.trueProfit)}`}
+                    >
+                      {row.trueProfit} دج
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        );
+      }}
+    />
+  );
+}
 
 export default function Profitability() {
   const reportQuery = trpc.profitability.report.useQuery();
@@ -540,46 +958,7 @@ export default function Profitability() {
             الربحية حسب المنتج
           </p>
           <div className="mt-4">
-            <table className="w-full table-fixed text-right text-xs">
-              <thead className="border-b border-[#ECEEE6] text-[#8A938D]">
-                <tr>
-                  <th className="pb-3 font-bold">المنتج</th>
-                  <th className="pb-3 font-bold">الكمية</th>
-                  <th className="pb-3 font-bold">الإيراد</th>
-                  <th className="pb-3 font-bold">Ad Spend</th>
-                  <th className="pb-3 font-bold">التكلفة</th>
-                  <th className="pb-3 font-bold">الربح</th>
-                </tr>
-              </thead>
-              <tbody>
-                {(reportQuery.data?.byProduct ?? []).map(row => (
-                  <tr
-                    key={row.productId}
-                    className="border-b border-[#F1F2EC] transition-colors duration-200 hover:bg-[#FAF9F5]"
-                  >
-                    <td className="py-3 font-bold text-[#2E3B35]">
-                      {row.title}
-                    </td>
-                    <td className="py-3 text-[#79837D]">{row.quantity}</td>
-                    <td className="py-3 text-[#79837D]">{row.revenue} دج</td>
-                    <td className="py-3 text-[#79837D]">
-                      {row.adSpend ?? "0.00"} دج
-                    </td>
-                    <td className="py-3 text-[#79837D]">{row.totalCost} دج</td>
-                    <td
-                      className={`py-3 font-extrabold ${Number(row.trueProfit) >= 0 ? "text-[var(--brand)]" : "text-[#A63D28]"}`}
-                    >
-                      {row.trueProfit} دج
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-            {!reportQuery.data?.byProduct?.length && (
-              <p className="py-8 text-center text-xs text-[#8A938D]">
-                لا توجد طلبات مُسلّمة بعد.
-              </p>
-            )}
+            <ProfitByProduct rows={reportQuery.data?.byProduct ?? []} />
           </div>
         </div>
         <div className="rounded-[24px] border border-[#E7E9E2] bg-white p-5 shadow-soft sm:p-7">
@@ -587,56 +966,7 @@ export default function Profitability() {
             الربحية حسب الحملة
           </p>
           <div className="mt-4">
-            <table className="w-full table-fixed text-right text-xs">
-              <thead className="border-b border-[#ECEEE6] text-[#8A938D]">
-                <tr>
-                  <th className="pb-3 font-bold">الحملة / المصدر</th>
-                  <th className="pb-3 font-bold">الطلبات</th>
-                  <th className="pb-3 font-bold">الإنفاق</th>
-                  <th className="pb-3 font-bold">النتائج</th>
-                  <th className="pb-3 font-bold">الربح</th>
-                  <th className="pb-3 font-bold">ROAS</th>
-                </tr>
-              </thead>
-              <tbody>
-                {(reportQuery.data?.byCampaign ?? []).map(row => (
-                  <tr
-                    key={row.campaignId}
-                    className="border-b border-[#F1F2EC] transition-colors duration-200 hover:bg-[#FAF9F5]"
-                  >
-                    <td className="py-3 font-bold text-[#2E3B35]">
-                      <span className="block">{row.campaignName}</span>
-                      <span className="text-[10px] font-medium text-[#8A938D]">
-                        {row.campaignId} ·{" "}
-                        {row.source === "meta"
-                          ? "Meta فقط"
-                          : row.source === "order+meta"
-                            ? "Meta + طلبات"
-                            : "مصدر الطلب"}
-                      </span>
-                    </td>
-                    <td className="py-3 text-[#79837D]">{row.orders}</td>
-                    <td className="py-3 text-[#79837D]">{row.adSpend} دج</td>
-                    <td className="py-3 text-[#79837D]">
-                      {row.purchases || row.orders}
-                    </td>
-                    <td
-                      className={`py-3 font-extrabold ${Number(row.trueProfit) >= 0 ? "text-[var(--brand)]" : "text-[#A63D28]"}`}
-                    >
-                      {row.trueProfit} دج
-                    </td>
-                    <td className="py-3 font-extrabold text-[var(--brand)]">
-                      {row.roas}
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-            {!reportQuery.data?.byCampaign?.length && (
-              <p className="py-8 text-center text-xs text-[#8A938D]">
-                لا توجد طلبات مرتبطة بحملة بعد.
-              </p>
-            )}
+            <ProfitByCampaign rows={reportQuery.data?.byCampaign ?? []} />
           </div>
         </div>
       </section>
@@ -740,46 +1070,7 @@ export default function Profitability() {
           </div>
         </div>
         <div className="mt-4">
-          <table className="w-full table-fixed text-right text-xs">
-            <thead className="border-b border-[#ECEEE6] text-[#8A938D]">
-              <tr>
-                <th className="pb-3 font-bold">رقم الطلب</th>
-                <th className="pb-3 font-bold">الحالة</th>
-                <th className="pb-3 font-bold">الحملة</th>
-                <th className="pb-3 font-bold">الإيراد</th>
-                <th className="pb-3 font-bold">التكلفة</th>
-                <th className="pb-3 font-bold">الربح الحقيقي</th>
-              </tr>
-            </thead>
-            <tbody>
-              {(reportQuery.data?.byOrder ?? []).slice(0, 50).map(row => (
-                <tr
-                  key={row.orderId}
-                  className="border-b border-[#F1F2EC] transition-colors duration-200 hover:bg-[#FAF9F5]"
-                >
-                  <td className="py-3 font-bold text-[#2E3B35]">
-                    {row.orderNumber}
-                  </td>
-                  <td className="py-3 text-[#79837D]">{row.status}</td>
-                  <td className="py-3 text-[#79837D]">
-                    {row.campaign || "مباشر"}
-                  </td>
-                  <td className="py-3 text-[#79837D]">{row.revenue} دج</td>
-                  <td className="py-3 text-[#79837D]">{row.totalCost} دج</td>
-                  <td
-                    className={`py-3 font-extrabold ${Number(row.trueProfit) >= 0 ? "text-[var(--brand)]" : "text-[#A63D28]"}`}
-                  >
-                    {row.trueProfit} دج
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-          {!reportQuery.data?.byOrder?.length && (
-            <p className="py-8 text-center text-xs text-[#8A938D]">
-              لا توجد طلبات بعد.
-            </p>
-          )}
+          <ProfitByOrder rows={reportQuery.data?.byOrder ?? []} />
         </div>
       </section>
       </div>
