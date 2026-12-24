@@ -76,8 +76,109 @@ vi.mock("sonner", () => ({
   },
 }));
 
+function setViewport(width: number) {
+  Object.defineProperty(window, "matchMedia", {
+    configurable: true,
+    writable: true,
+    value: vi.fn().mockImplementation((query: string) => {
+      const min = /min-width:\s*(\d+)px/.exec(query);
+      const max = /max-width:\s*(\d+)px/.exec(query);
+      let matches = true;
+      if (min) matches = matches && width >= Number(min[1]);
+      if (max) matches = matches && width <= Number(max[1]);
+      return {
+        matches,
+        media: query,
+        onchange: null,
+        addEventListener: vi.fn(),
+        removeEventListener: vi.fn(),
+        addListener: vi.fn(),
+        removeListener: vi.fn(),
+        dispatchEvent: vi.fn(),
+      };
+    }),
+  });
+}
+
+async function exerciseVariantLayout(layout: "mobile" | "tablet" | "desktop") {
+  const user = userEvent.setup();
+  render(<ProductCreate />);
+  await user.click(screen.getByRole("switch", { name: "تفعيل المتغيرات" }));
+
+  if (layout === "mobile") {
+    expect(screen.getByTestId("variants-cards")).toBeTruthy();
+    expect(screen.queryByTestId("variants-table")).toBeNull();
+    expect(screen.queryByRole("table")).toBeNull();
+    expect(screen.getAllByTestId("variant-card").length).toBe(6);
+  } else {
+    expect(screen.getByTestId("variants-table")).toBeTruthy();
+    expect(screen.queryByTestId("variants-cards")).toBeNull();
+    const headers = screen.getAllByRole("columnheader").map(h => h.textContent);
+    if (layout === "tablet") {
+      expect(headers).toEqual(["المتغير", "الصورة", "التسعير", "المخزون", "متاح"]);
+    } else {
+      expect(headers).toEqual([
+        "المتغير",
+        "الصورة",
+        "SKU",
+        "السعر",
+        "قبل التخفيض",
+        "المخزون",
+        "حد التنبيه",
+        "متاح",
+      ]);
+    }
+  }
+
+  const label = "أسود · S";
+  const holder = (
+    screen.getByText(label).closest("tr") ??
+    screen.getByText(label).closest("article")
+  ) as HTMLElement;
+  expect(holder).toBeTruthy();
+
+  const sku = within(holder).getByLabelText(`SKU ${label}`);
+  fireEvent.change(sku, { target: { value: "SKU-AS-1" } });
+  expect((sku as HTMLInputElement).value).toBe("SKU-AS-1");
+
+  const price = within(holder).getByLabelText(`السعر ${label}`);
+  fireEvent.change(price, { target: { value: "1999" } });
+  expect((price as HTMLInputElement).value).toBe("1999");
+
+  const compare = within(holder).getByLabelText(`قبل التخفيض ${label}`);
+  fireEvent.change(compare, { target: { value: "2500" } });
+  expect((compare as HTMLInputElement).value).toBe("2500");
+
+  const stock = within(holder).getByLabelText(`المخزون ${label}`);
+  fireEvent.change(stock, { target: { value: "12" } });
+  expect((stock as HTMLInputElement).value).toBe("12");
+
+  const threshold = within(holder).getByLabelText(`حد التنبيه ${label}`);
+  fireEvent.change(threshold, { target: { value: "3" } });
+  expect((threshold as HTMLInputElement).value).toBe("3");
+
+  const image = within(holder).getByLabelText(`صورة المتغير ${label}`);
+  fireEvent.change(image, { target: { value: "" } });
+  expect((image as HTMLSelectElement).value).toBe("");
+
+  const available = within(holder).getByRole("switch");
+  expect(available.getAttribute("aria-checked")).toBe("true");
+  fireEvent.click(available);
+  expect(available.getAttribute("aria-checked")).toBe("false");
+
+  if (layout === "mobile") {
+    expect(available.className).toContain("min-h-11");
+    for (const input of [sku, price, stock, threshold]) {
+      expect((input as HTMLElement).className).toContain("h-11");
+    }
+  }
+}
+
 describe("ProductCreate variant interactions", () => {
-  beforeEach(() => vi.clearAllMocks());
+  beforeEach(() => {
+    vi.clearAllMocks();
+    setViewport(1440);
+  });
   afterEach(() => cleanup());
 
   it("adds and removes a color option, then regenerates the variant rows", async () => {
@@ -178,6 +279,20 @@ describe("ProductCreate variant interactions", () => {
         })
       )
     );
+  });
+
+  it("desktop renders only the full variants table and edits every field", async () => {
+    await exerciseVariantLayout("desktop");
+  });
+
+  it("tablet renders only the compact grouped variants table and edits every field", async () => {
+    setViewport(768);
+    await exerciseVariantLayout("tablet");
+  });
+
+  it("mobile renders only variant cards with 44px inputs and edits every field", async () => {
+    setViewport(390);
+    await exerciseVariantLayout("mobile");
   });
 
   it("saves a product to the independent catalog and returns to the products list", async () => {

@@ -1,5 +1,7 @@
 import { PageIntro } from "@/components/PageIntro";
 import { Button } from "@/components/ui/button";
+import { EntityCard } from "@/components/dashboard/EntityCard";
+import { ResponsiveView } from "@/components/dashboard/ResponsiveView";
 import { useAuth } from "@/_core/hooks/useAuth";
 import {
   addOptionValue as appendOptionValue,
@@ -122,6 +124,487 @@ function SmallBadge({ children }: { children: React.ReactNode }) {
     <span className="rounded-full bg-[var(--brand-soft)] px-2.5 py-1 text-[10px] font-extrabold text-[var(--brand)]">
       {children}
     </span>
+  );
+}
+
+type VariantMediaOption = { id: string; name: string };
+
+function VariantSwitch({
+  available,
+  onToggle,
+  touch = false,
+}: {
+  available: boolean;
+  onToggle: () => void;
+  touch?: boolean;
+}) {
+  const visual = (
+    <span
+      className={`relative block h-6 w-10 rounded-full transition duration-200 ${available ? "bg-[var(--brand)]" : "bg-[#D4D8D0]"}`}
+    >
+      <span
+        className={`absolute top-1 size-4 rounded-full bg-white transition duration-200 ${available ? "right-5" : "right-1"}`}
+      />
+    </span>
+  );
+  if (!touch) {
+    return (
+      <button
+        type="button"
+        role="switch"
+        aria-checked={available}
+        onClick={onToggle}
+        className={`relative h-6 w-10 rounded-full transition duration-200 ${available ? "bg-[var(--brand)]" : "bg-[#D4D8D0]"}`}
+      >
+        <span
+          className={`absolute top-1 size-4 rounded-full bg-white transition duration-200 ${available ? "right-5" : "right-1"}`}
+        />
+      </button>
+    );
+  }
+  return (
+    <button
+      type="button"
+      role="switch"
+      aria-checked={available}
+      onClick={onToggle}
+      className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-lg"
+    >
+      {visual}
+    </button>
+  );
+}
+
+function VariantImageSelect({
+  variant,
+  media,
+  updateVariant,
+  touch,
+}: {
+  variant: ProductVariantDraft;
+  media: VariantMediaOption[];
+  updateVariant: (
+    id: string,
+    field: keyof ProductVariantDraft,
+    value: string | boolean
+  ) => void;
+  touch?: boolean;
+}) {
+  return (
+    <select
+      aria-label={`صورة المتغير ${formatVariantLabel(variant)}`}
+      value={variant.mediaId}
+      onChange={event =>
+        updateVariant(variant.id, "mediaId", event.target.value)
+      }
+      className={`${touch ? "h-11 w-full" : "h-9 max-w-35"} rounded-lg border border-[#E3E1D8] bg-white px-2 text-[11px] font-bold text-[#4A554F] outline-none transition duration-200 focus:border-[var(--brand)]`}
+    >
+      {[{ id: "", name: "بدون صورة" }, ...media].map(item => (
+        <option key={item.id} value={item.id}>
+          {item.name}
+        </option>
+      ))}
+    </select>
+  );
+}
+
+function VariantTextInput({
+  variant,
+  field,
+  placeholder,
+  inputMode,
+  label,
+  touch,
+  updateVariant,
+}: {
+  variant: ProductVariantDraft;
+  field: "sku" | "price" | "compareAtPrice" | "stock" | "lowStockThreshold";
+  placeholder?: string;
+  inputMode?: "decimal" | "numeric";
+  label: string;
+  touch?: boolean;
+  updateVariant: (
+    id: string,
+    field: keyof ProductVariantDraft,
+    value: string | boolean
+  ) => void;
+}) {
+  return (
+    <input
+      aria-label={`${label} ${formatVariantLabel(variant)}`}
+      value={variant[field]}
+      onChange={event =>
+        updateVariant(variant.id, field, event.target.value)
+      }
+      inputMode={inputMode}
+      placeholder={placeholder}
+      className={`${touch ? "h-11 w-full" : field === "sku" ? "h-9 w-25" : field === "price" || field === "compareAtPrice" ? "h-9 w-24" : "h-9 w-20"} rounded-lg border border-[#E3E1D8] px-2 text-xs outline-none transition duration-200 focus:border-[var(--brand)]`}
+    />
+  );
+}
+
+function VariantLowBadge() {
+  return (
+    <span className="mt-1 inline-flex rounded-full bg-[var(--warm-soft)] px-2 py-0.5 text-[9px] font-extrabold text-[#B2611C]">
+      مخزون منخفض
+    </span>
+  );
+}
+
+function VariantTable({
+  variants,
+  media,
+  trackInventory,
+  updateVariant,
+  mode,
+}: {
+  variants: ProductVariantDraft[];
+  media: VariantMediaOption[];
+  trackInventory: boolean;
+  updateVariant: (
+    id: string,
+    field: keyof ProductVariantDraft,
+    value: string | boolean
+  ) => void;
+  mode: "tablet" | "desktop";
+}) {
+  const compact = mode === "tablet";
+  if (compact) {
+    return (
+      <div data-testid="variants-table">
+        <table className="w-full table-fixed text-right">
+          <colgroup>
+            <col className="w-[18%]" />
+            <col className="w-[17%]" />
+            <col className="w-[25%]" />
+            <col className="w-[24%]" />
+            <col className="w-[16%]" />
+          </colgroup>
+          <thead className="bg-[#F5F6F2] text-[10px] font-extrabold text-[#79837D]">
+            <tr>
+              <th className="px-2 py-3">المتغير</th>
+              <th className="px-2 py-3">الصورة</th>
+              <th className="px-2 py-3">التسعير</th>
+              <th className="px-2 py-3">المخزون</th>
+              <th className="px-2 py-3 text-center">متاح</th>
+            </tr>
+          </thead>
+          <tbody>
+            {variants.map(variant => {
+              const isLow =
+                trackInventory &&
+                Number(variant.stock || 0) <=
+                  Number(variant.lowStockThreshold || 0);
+              return (
+                <tr
+                  key={variant.id}
+                  className="border-t border-[#EEF0E9] bg-white align-top transition duration-200 hover:bg-[#FAF9F5]"
+                >
+                  <td className="px-2 py-3">
+                    <p className="text-[11px] font-extrabold leading-5 text-[#1F2A25]">
+                      {formatVariantLabel(variant)}
+                    </p>
+                    {isLow && <VariantLowBadge />}
+                  </td>
+                  <td className="px-2 py-3">
+                    <VariantImageSelect
+                      variant={variant}
+                      media={media}
+                      updateVariant={updateVariant}
+                      touch
+                    />
+                  </td>
+                  <td className="px-2 py-2">
+                    <div className="grid gap-2">
+                      <label className="grid gap-1 text-[9px] font-bold text-[#79837D]">
+                        SKU
+                        <VariantTextInput
+                          variant={variant}
+                          updateVariant={updateVariant}
+                          field="sku"
+                          placeholder="SKU"
+                          label="SKU"
+                          touch
+                        />
+                      </label>
+                      <label className="grid gap-1 text-[9px] font-bold text-[#79837D]">
+                        السعر
+                        <VariantTextInput
+                          variant={variant}
+                          updateVariant={updateVariant}
+                          field="price"
+                          placeholder="0.00"
+                          inputMode="decimal"
+                          label="السعر"
+                          touch
+                        />
+                      </label>
+                      <label className="grid gap-1 text-[9px] font-bold text-[#79837D]">
+                        قبل التخفيض
+                        <VariantTextInput
+                          variant={variant}
+                          updateVariant={updateVariant}
+                          field="compareAtPrice"
+                          placeholder="0.00"
+                          inputMode="decimal"
+                          label="قبل التخفيض"
+                          touch
+                        />
+                      </label>
+                    </div>
+                  </td>
+                  <td className="px-2 py-2">
+                    <div className="grid gap-2">
+                      <label className="grid gap-1 text-[9px] font-bold text-[#79837D]">
+                        المخزون
+                        <VariantTextInput
+                          variant={variant}
+                          updateVariant={updateVariant}
+                          field="stock"
+                          inputMode="numeric"
+                          label="المخزون"
+                          touch
+                        />
+                      </label>
+                      <label className="grid gap-1 text-[9px] font-bold text-[#79837D]">
+                        حد التنبيه
+                        <VariantTextInput
+                          variant={variant}
+                          updateVariant={updateVariant}
+                          field="lowStockThreshold"
+                          inputMode="numeric"
+                          label="حد التنبيه"
+                          touch
+                        />
+                      </label>
+                    </div>
+                  </td>
+                  <td className="px-2 py-3 text-center">
+                    <VariantSwitch
+                      available={variant.available}
+                      onToggle={() =>
+                        updateVariant(variant.id, "available", !variant.available)
+                      }
+                      touch
+                    />
+                  </td>
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+      </div>
+    );
+  }
+  return (
+    <div data-testid="variants-table">
+      <table className="w-full table-fixed text-right">
+        <thead className="bg-[#F5F6F2] text-[11px] font-extrabold text-[#79837D]">
+          <tr>
+            <th className="px-4 py-3">المتغير</th>
+            <th className="px-4 py-3">الصورة</th>
+            <th className="px-4 py-3">SKU</th>
+            <th className="px-4 py-3">السعر</th>
+            <th className="px-4 py-3">قبل التخفيض</th>
+            <th className="px-4 py-3">المخزون</th>
+            <th className="px-4 py-3">حد التنبيه</th>
+            <th className="px-4 py-3 text-center">متاح</th>
+          </tr>
+        </thead>
+        <tbody>
+          {variants.map(variant => {
+            const isLow =
+              trackInventory &&
+              Number(variant.stock || 0) <=
+                Number(variant.lowStockThreshold || 0);
+            return (
+              <tr
+                key={variant.id}
+                className="border-t border-[#EEF0E9] bg-white transition duration-200 hover:bg-[#FAF9F5]"
+              >
+                <td className="px-4 py-3">
+                  <p className="text-xs font-extrabold text-[#1F2A25]">
+                    {formatVariantLabel(variant)}
+                  </p>
+                  {isLow && <VariantLowBadge />}
+                </td>
+                <td className="px-4 py-2">
+                  <VariantImageSelect
+                    variant={variant}
+                    media={media}
+                    updateVariant={updateVariant}
+                  />
+                </td>
+                <td className="px-4 py-2">
+                  <VariantTextInput
+                    variant={variant}
+                    updateVariant={updateVariant}
+                    field="sku"
+                    placeholder="SKU"
+                    label="SKU"
+                  />
+                </td>
+                <td className="px-4 py-2">
+                  <VariantTextInput
+                    variant={variant}
+                    updateVariant={updateVariant}
+                    field="price"
+                    placeholder="0.00"
+                    inputMode="decimal"
+                    label="السعر"
+                  />
+                </td>
+                <td className="px-4 py-2">
+                  <VariantTextInput
+                    variant={variant}
+                    updateVariant={updateVariant}
+                    field="compareAtPrice"
+                    placeholder="0.00"
+                    inputMode="decimal"
+                    label="قبل التخفيض"
+                  />
+                </td>
+                <td className="px-4 py-2">
+                  <VariantTextInput
+                    variant={variant}
+                    updateVariant={updateVariant}
+                    field="stock"
+                    inputMode="numeric"
+                    label="المخزون"
+                  />
+                </td>
+                <td className="px-4 py-2">
+                  <VariantTextInput
+                    variant={variant}
+                    updateVariant={updateVariant}
+                    field="lowStockThreshold"
+                    inputMode="numeric"
+                    label="حد التنبيه"
+                  />
+                </td>
+                <td className="px-4 py-2 text-center">
+                  <VariantSwitch
+                    available={variant.available}
+                    onToggle={() =>
+                      updateVariant(variant.id, "available", !variant.available)
+                    }
+                  />
+                </td>
+              </tr>
+            );
+          })}
+        </tbody>
+      </table>
+    </div>
+  );
+}
+
+function VariantCard({
+  variant,
+  media,
+  trackInventory,
+  updateVariant,
+}: {
+  variant: ProductVariantDraft;
+  media: VariantMediaOption[];
+  trackInventory: boolean;
+  updateVariant: (
+    id: string,
+    field: keyof ProductVariantDraft,
+    value: string | boolean
+  ) => void;
+}) {
+  const isLow =
+    trackInventory &&
+    Number(variant.stock || 0) <= Number(variant.lowStockThreshold || 0);
+  const label = formatVariantLabel(variant);
+  return (
+    <EntityCard testId="variant-card" className="space-y-3">
+      <div className="flex items-start justify-between gap-2">
+        <div>
+          <p className="text-sm font-extrabold text-[#1F2A25]">{label}</p>
+          {isLow && <VariantLowBadge />}
+        </div>
+        <div className="flex items-center gap-2">
+          <span className="text-[10px] font-extrabold text-[#79837D]">متاح</span>
+          <VariantSwitch
+            available={variant.available}
+            onToggle={() =>
+              updateVariant(variant.id, "available", !variant.available)
+            }
+            touch
+          />
+        </div>
+      </div>
+      <div className="grid grid-cols-2 gap-3">
+        <label className="col-span-2 grid gap-1 text-[10px] font-extrabold text-[#79837D]">
+          الصورة
+          <VariantImageSelect
+            variant={variant}
+            media={media}
+            updateVariant={updateVariant}
+            touch
+          />
+        </label>
+        <label className="grid gap-1 text-[10px] font-extrabold text-[#79837D]">
+          SKU
+          <VariantTextInput
+            variant={variant}
+            updateVariant={updateVariant}
+            field="sku"
+            placeholder="SKU"
+            label="SKU"
+            touch
+          />
+        </label>
+        <label className="grid gap-1 text-[10px] font-extrabold text-[#79837D]">
+          السعر
+          <VariantTextInput
+            variant={variant}
+            updateVariant={updateVariant}
+            field="price"
+            placeholder="0.00"
+            inputMode="decimal"
+            label="السعر"
+            touch
+          />
+        </label>
+        <label className="grid gap-1 text-[10px] font-extrabold text-[#79837D]">
+          قبل التخفيض
+          <VariantTextInput
+            variant={variant}
+            updateVariant={updateVariant}
+            field="compareAtPrice"
+            placeholder="0.00"
+            inputMode="decimal"
+            label="قبل التخفيض"
+            touch
+          />
+        </label>
+        <label className="grid gap-1 text-[10px] font-extrabold text-[#79837D]">
+          المخزون
+          <VariantTextInput
+            variant={variant}
+            updateVariant={updateVariant}
+            field="stock"
+            inputMode="numeric"
+            label="المخزون"
+            touch
+          />
+        </label>
+        <label className="col-span-2 grid gap-1 text-[10px] font-extrabold text-[#79837D]">
+          حد التنبيه
+          <VariantTextInput
+            variant={variant}
+            updateVariant={updateVariant}
+            field="lowStockThreshold"
+            inputMode="numeric"
+            label="حد التنبيه"
+            touch
+          />
+        </label>
+      </div>
+    </EntityCard>
   );
 }
 
@@ -1396,159 +1879,33 @@ export default function ProductCreate() {
                     </Button>
                   </div>
                   <div className="mt-5 overflow-hidden rounded-2xl border border-[#E7E9E2]">
-                    <div>
-                      <table className="w-full table-fixed text-right">
-                        <thead className="bg-[#F5F6F2] text-[11px] font-extrabold text-[#79837D]">
-                          <tr>
-                            <th className="px-4 py-3">المتغير</th>
-                            <th className="px-4 py-3">الصورة</th>
-                            <th className="px-4 py-3">SKU</th>
-                            <th className="px-4 py-3">السعر</th>
-                            <th className="px-4 py-3">قبل التخفيض</th>
-                            <th className="px-4 py-3">المخزون</th>
-                            <th className="px-4 py-3">حد التنبيه</th>
-                            <th className="px-4 py-3 text-center">متاح</th>
-                          </tr>
-                        </thead>
-                        <tbody>
-                          {variants.map(variant => {
-                            const isLow =
-                              trackInventory &&
-                              Number(variant.stock || 0) <=
-                                Number(variant.lowStockThreshold || 0);
-                            return (
-                              <tr
-                                key={variant.id}
-                                className="border-t border-[#EEF0E9] bg-white transition duration-200 hover:bg-[#FAF9F5]"
-                              >
-                                <td className="px-4 py-3">
-                                  <p className="text-xs font-extrabold text-[#1F2A25]">
-                                    {formatVariantLabel(variant)}
-                                  </p>
-                                  {isLow && (
-                                    <span className="mt-1 inline-flex rounded-full bg-[var(--warm-soft)] px-2 py-0.5 text-[9px] font-extrabold text-[#B2611C]">
-                                      مخزون منخفض
-                                    </span>
-                                  )}
-                                </td>
-                                <td className="px-4 py-2">
-                                  <select
-                                    value={variant.mediaId}
-                                    onChange={event =>
-                                      updateVariant(
-                                        variant.id,
-                                        "mediaId",
-                                        event.target.value
-                                      )
-                                    }
-                                    className="h-9 max-w-35 rounded-lg border border-[#E3E1D8] bg-white px-2 text-[11px] font-bold text-[#4A554F] outline-none transition duration-200 focus:border-[var(--brand)]"
-                                  >
-                                    {[
-                                      { id: "", name: "بدون صورة" },
-                                      ...media,
-                                    ].map(item => (
-                                      <option key={item.id} value={item.id}>
-                                        {item.name}
-                                      </option>
-                                    ))}
-                                  </select>
-                                </td>
-                                <td className="px-4 py-2">
-                                  <input
-                                    value={variant.sku}
-                                    onChange={event =>
-                                      updateVariant(
-                                        variant.id,
-                                        "sku",
-                                        event.target.value
-                                      )
-                                    }
-                                    placeholder="SKU"
-                                    className="h-9 w-25 rounded-lg border border-[#E3E1D8] px-2 text-xs outline-none transition duration-200 focus:border-[var(--brand)]"
-                                  />
-                                </td>
-                                <td className="px-4 py-2">
-                                  <input
-                                    value={variant.price}
-                                    onChange={event =>
-                                      updateVariant(
-                                        variant.id,
-                                        "price",
-                                        event.target.value
-                                      )
-                                    }
-                                    inputMode="decimal"
-                                    placeholder="0.00"
-                                    className="h-9 w-24 rounded-lg border border-[#E3E1D8] px-2 text-xs outline-none transition duration-200 focus:border-[var(--brand)]"
-                                  />
-                                </td>
-                                <td className="px-4 py-2">
-                                  <input
-                                    value={variant.compareAtPrice}
-                                    onChange={event =>
-                                      updateVariant(
-                                        variant.id,
-                                        "compareAtPrice",
-                                        event.target.value
-                                      )
-                                    }
-                                    inputMode="decimal"
-                                    placeholder="0.00"
-                                    className="h-9 w-24 rounded-lg border border-[#E3E1D8] px-2 text-xs outline-none transition duration-200 focus:border-[var(--brand)]"
-                                  />
-                                </td>
-                                <td className="px-4 py-2">
-                                  <input
-                                    value={variant.stock}
-                                    onChange={event =>
-                                      updateVariant(
-                                        variant.id,
-                                        "stock",
-                                        event.target.value
-                                      )
-                                    }
-                                    inputMode="numeric"
-                                    className="h-9 w-20 rounded-lg border border-[#E3E1D8] px-2 text-xs outline-none transition duration-200 focus:border-[var(--brand)]"
-                                  />
-                                </td>
-                                <td className="px-4 py-2">
-                                  <input
-                                    value={variant.lowStockThreshold}
-                                    onChange={event =>
-                                      updateVariant(
-                                        variant.id,
-                                        "lowStockThreshold",
-                                        event.target.value
-                                      )
-                                    }
-                                    inputMode="numeric"
-                                    className="h-9 w-20 rounded-lg border border-[#E3E1D8] px-2 text-xs outline-none transition duration-200 focus:border-[var(--brand)]"
-                                  />
-                                </td>
-                                <td className="px-4 py-2 text-center">
-                                  <button
-                                    role="switch"
-                                    aria-checked={variant.available}
-                                    onClick={() =>
-                                      updateVariant(
-                                        variant.id,
-                                        "available",
-                                        !variant.available
-                                      )
-                                    }
-                                    className={`relative h-6 w-10 rounded-full transition duration-200 ${variant.available ? "bg-[var(--brand)]" : "bg-[#D4D8D0]"}`}
-                                  >
-                                    <span
-                                      className={`absolute top-1 size-4 rounded-full bg-white transition duration-200 ${variant.available ? "right-5" : "right-1"}`}
-                                    />
-                                  </button>
-                                </td>
-                              </tr>
-                            );
-                          })}
-                        </tbody>
-                      </table>
-                    </div>
+                    <ResponsiveView
+                      cards={() => (
+                        <div
+                          className="space-y-3 p-3"
+                          data-testid="variants-cards"
+                        >
+                          {variants.map(variant => (
+                            <VariantCard
+                              key={variant.id}
+                              variant={variant}
+                              media={media}
+                              trackInventory={trackInventory}
+                              updateVariant={updateVariant}
+                            />
+                          ))}
+                        </div>
+                      )}
+                      table={mode => (
+                        <VariantTable
+                          variants={variants}
+                          media={media}
+                          trackInventory={trackInventory}
+                          updateVariant={updateVariant}
+                          mode={mode}
+                        />
+                      )}
+                    />
                   </div>
                 </div>
               ) : (
