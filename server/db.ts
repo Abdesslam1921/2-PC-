@@ -76,7 +76,11 @@ import {
 import { decryptSecret, encryptSecret } from "./secureSecrets";
 import { mergeDigitalFileFields } from "./digitalFileMerge";
 import { withoutDigitalFileRefs } from "./productPayload";
-import { confirmationCostCentsForOrder } from "./callCenterConfirmation";
+import {
+  confirmationCostCentsForOrder,
+  hasDefinedCommission,
+  shouldSnapshotAgentConfirmation,
+} from "./callCenterConfirmation";
 import { isDuplicateKeyError } from "./storefrontConcurrency";
 import { normalizeAlgerianMobile } from "./phone";
 import {
@@ -4389,6 +4393,157 @@ export async function updateStoreOrderStatus(
       .where(and(eq(storeOrders.id, orderId), eq(storeOrders.storeId, storeId)))
       .limit(1);
     return updated;
+  });
+}
+
+export type CallCenterGuardedStatusResult =
+  | { outcome: "applied"; order: typeof storeOrders.$inferSelect }
+  | { outcome: "noop"; order: typeof storeOrders.$inferSelect }
+  | {
+      outcome: "conflict";
+      currentStatus: string;
+      order: typeof storeOrders.$inferSelect;
+    };
+
+export async function updateCallCenterOrderStatusGuarded(input: {
+  storeId: number;
+  orderId: number;
+  fulfillmentStatus:
+    | "review"
+    | "confirmed"
+    | "processing"
+    | "at_carrier"
+    | "shipped"
+    | "returned"
+    | "cancelled"
+    | "customer_unresponsive"
+    | "phone_cancelled"
+    | "fake";
+  expectedStatus: typeof storeOrders.$inferSelect["fulfillmentStatus"];
+  expectedUpdatedAt: Date;
+  agentId: number;
+}): Promise<CallCenterGuardedStatusResult> {
+  const db = await getDb();
+  if (!db) throw new Error("قاعدة البيانات غير متاحة حاليًا.");
+  return db.transaction(async tx => {
+    const [order] = await tx
+      .select()
+      .from(storeOrders)
+      .where(
+        and(
+          eq(storeOrders.id, input.orderId),
+          eq(storeOrders.storeId, input.storeId)
+        )
+      )
+      .limit(1)
+      .for("update");
+    if (!order) throw new Error("الطلب غير موجود أو لا تملك صلاحية تعديله.");
+
+    /**
+     * Single conditional write (CAS): the status transition only applies when
+     * the row still has the exact status + updatedAt the employee saw. We do
+     * not persist an action id anywhere; replay safety relies on this CAS and
+     * on the existing inventory/commission guards.
+     */
+    const cas = await tx
+      .update(storeOrders)
+      .set({ fulfillmentStatus: input.fulfillmentStatus })
+      .where(
+        and(
+          eq(storeOrders.id, input.orderId),
+          eq(storeOrders.storeId, input.storeId),
+          eq(storeOrders.fulfillmentStatus, input.expectedStatus),
+          eq(storeOrders.updatedAt, input.expectedUpdatedAt)
+        )
+      );
+    if (affectedRows(cas) === 0) {
+      const [current] = await tx
+        .select()
+        .from(storeOrders)
+        .where(
+          and(
+            eq(storeOrders.id, input.orderId),
+            eq(storeOrders.storeId, input.storeId)
+          )
+        )
+        .limit(1)
+        .for("update");
+      if (!current)
+        throw new Error("الطلب غير موجود أو لا تملك صلاحية تعديله.");
+      if (current.fulfillmentStatus === input.fulfillmentStatus) {
+        return { outcome: "noop" as const, order: current };
+      }
+      return {
+        outcome: "conflict" as const,
+        currentStatus: current.fulfillmentStatus,
+        order: current,
+      };
+    }
+
+    await applyOrderInventoryForStatus(
+      tx,
+      order,
+      input.fulfillmentStatus,
+      { strictInventory: input.fulfillmentStatus === "confirmed" }
+    );
+
+    const items = await tx
+      .select()
+      .from(storeOrderItems)
+      .where(eq(storeOrderItems.orderId, input.orderId));
+    const alreadyCallCenter = items.some(
+      item => item.confirmationSource === "call_center"
+    );
+    if (
+      shouldSnapshotAgentConfirmation({
+        nextStatus: input.fulfillmentStatus,
+        alreadyCallCenter,
+      })
+    ) {
+      const [agent] = await tx
+        .select({
+          id: callCenterAgents.id,
+          generalOrderRate: callCenterAgents.generalOrderRate,
+          completedOrderRate: callCenterAgents.completedOrderRate,
+        })
+        .from(callCenterAgents)
+        .where(
+          and(
+            eq(callCenterAgents.id, input.agentId),
+            eq(callCenterAgents.storeId, input.storeId),
+            eq(callCenterAgents.enabled, true)
+          )
+        )
+        .limit(1);
+      if (
+        agent &&
+        hasDefinedCommission(agent.generalOrderRate, agent.completedOrderRate)
+      ) {
+        await tx
+          .update(storeOrderItems)
+          .set({
+            confirmationSource: "call_center",
+            confirmationAgentId: agent.id,
+            normalConfirmationCostSnapshot: agent.generalOrderRate,
+            deliveredConfirmationCostSnapshot: agent.completedOrderRate,
+          })
+          .where(eq(storeOrderItems.orderId, input.orderId));
+      }
+    }
+
+    const [updated] = await tx
+      .select()
+      .from(storeOrders)
+      .where(
+        and(
+          eq(storeOrders.id, input.orderId),
+          eq(storeOrders.storeId, input.storeId)
+        )
+      )
+      .limit(1);
+    if (!updated)
+      throw new Error("الطلب غير موجود أو لا تملك صلاحية تعديله.");
+    return { outcome: "applied" as const, order: updated };
   });
 }
 

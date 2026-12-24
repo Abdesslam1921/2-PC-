@@ -34,6 +34,11 @@ import { ResponsiveView } from "@/components/dashboard/ResponsiveView";
 import { trpc } from "@/lib/trpc";
 import { toast } from "sonner";
 import AgentForShip from "./AgentForShip";
+import {
+  CALL_CENTER_QUICK_UNDO_MS,
+  useCallCenterOutbox,
+  type CallCenterOutboxEntry,
+} from "./callCenterOutbox";
 
 const orderStatusLabels: Record<string, string> = {
   new: "جديد",
@@ -229,6 +234,7 @@ type AgentOrder = {
   customerPhone: string;
   total: string;
   fulfillmentStatus: string;
+  updatedAt: string | Date;
 };
 
 function AgentStatusSelect({
@@ -263,7 +269,7 @@ function AgentStatusSelect({
   );
 }
 
-const QUICK_STATUS_UNDO_MS = 10_000;
+const QUICK_STATUS_UNDO_MS = CALL_CENTER_QUICK_UNDO_MS;
 
 type QuickStatusAction = {
   status: string;
@@ -272,18 +278,33 @@ type QuickStatusAction = {
   consequence: string;
 };
 
+const quickStatusLabel = (status: string) => {
+  if (status === "confirmed") return "تأكيد";
+  if (status === "cancelled") return "إلغاء";
+  if (status === "customer_unresponsive") return "لم يرد";
+  return orderStatusLabels[status] ?? status;
+};
+
 function AgentOrderCard({
   order,
-  token,
   disabled,
+  outboxPending,
+  onEnqueue,
+  onRemoveAction,
+  onFlushAction,
   onStatus,
-  onFlushed,
 }: {
   order: AgentOrder;
-  token: string;
   disabled: boolean;
-  onStatus: (status: string) => void;
-  onFlushed: () => void;
+  outboxPending: CallCenterOutboxEntry | null;
+  onEnqueue: (
+    order: AgentOrder,
+    targetStatus: string,
+    opts?: { deferMs?: number }
+  ) => CallCenterOutboxEntry;
+  onRemoveAction: (actionId: string) => void;
+  onFlushAction: (actionId: string, keepalive?: boolean) => void;
+  onStatus: (order: AgentOrder, status: string) => void;
 }) {
   const final = ["delivered", "returned"].includes(order.fulfillmentStatus);
   const quick: QuickStatusAction[] = [
@@ -311,17 +332,14 @@ function AgentOrderCard({
     useState<QuickStatusAction | null>(null);
   const [pending, setPending] = useState<{
     action: QuickStatusAction;
+    actionId: string;
     secondsLeft: number;
   } | null>(null);
   const timeoutRef = useRef<number | null>(null);
   const intervalRef = useRef<number | null>(null);
-  const pendingRef = useRef<QuickStatusAction | null>(null);
-  const unmountedRef = useRef(false);
-  const flushPendingRef = useRef<() => void>(() => {});
-  const onStatusRef = useRef(onStatus);
-  onStatusRef.current = onStatus;
-  const onFlushedRef = useRef(onFlushed);
-  onFlushedRef.current = onFlushed;
+  const pendingActionIdRef = useRef<string | null>(null);
+  const onFlushActionRef = useRef(onFlushAction);
+  onFlushActionRef.current = onFlushAction;
 
   const clearTimers = () => {
     if (timeoutRef.current !== null) {
@@ -334,93 +352,52 @@ function AgentOrderCard({
     }
   };
 
-  const flushPending = () => {
-    const action = pendingRef.current;
-    if (!action) return;
-    pendingRef.current = null;
-    clearTimers();
-    if (!unmountedRef.current) setPending(null);
-    try {
-      void fetch("/api/trpc/callCenter.updateOrderStatus", {
-        method: "POST",
-        credentials: "include",
-        keepalive: true,
-        headers: { "content-type": "application/json" },
-        body: JSON.stringify({
-          json: {
-            token,
-            orderId: order.id,
-            fulfillmentStatus: action.status,
-          },
-        }),
-      })
-        .then(response => {
-          if (response.ok) {
-            if (!unmountedRef.current) onFlushedRef.current();
-            return;
-          }
-          if (!unmountedRef.current && document.visibilityState === "visible") {
-            toast.error("تعذّر إرسال تغيير الحالة. أعد المحاولة.");
-          }
-        })
-        .catch(() => {
-          if (!unmountedRef.current && document.visibilityState === "visible") {
-            toast.error("تعذّر إرسال تغيير الحالة. أعد المحاولة.");
-          }
-        });
-    } catch {
-      if (!unmountedRef.current && document.visibilityState === "visible") {
-        toast.error("تعذّر إرسال تغيير الحالة. أعد المحاولة.");
-      }
-    }
-  };
-  flushPendingRef.current = flushPending;
-
   useEffect(() => {
-    const flush = () => flushPendingRef.current();
-    const onVisibilityChange = () => {
-      if (document.visibilityState === "hidden") flush();
-    };
-    window.addEventListener("pagehide", flush);
-    document.addEventListener("visibilitychange", onVisibilityChange);
     return () => {
-      window.removeEventListener("pagehide", flush);
-      document.removeEventListener("visibilitychange", onVisibilityChange);
-      unmountedRef.current = true;
-      flush();
+      const actionId = pendingActionIdRef.current;
+      if (actionId) onFlushActionRef.current(actionId, true);
     };
   }, []);
 
   const schedule = (action: QuickStatusAction) => {
     clearTimers();
-    pendingRef.current = action;
+    const entry = onEnqueue(order, action.status, {
+      deferMs: QUICK_STATUS_UNDO_MS,
+    });
+    pendingActionIdRef.current = entry.actionId;
     const deadline = Date.now() + QUICK_STATUS_UNDO_MS;
-    setPending({ action, secondsLeft: Math.ceil(QUICK_STATUS_UNDO_MS / 1000) });
+    setPending({
+      action,
+      actionId: entry.actionId,
+      secondsLeft: Math.ceil(QUICK_STATUS_UNDO_MS / 1000),
+    });
     intervalRef.current = window.setInterval(() => {
       const secondsLeft = Math.max(
         0,
         Math.ceil((deadline - Date.now()) / 1000)
       );
       setPending(current =>
-        current && current.action.status === action.status
+        current && current.actionId === entry.actionId
           ? { ...current, secondsLeft }
           : current
       );
     }, 1000);
     timeoutRef.current = window.setTimeout(() => {
-      const current = pendingRef.current;
+      const current = pendingActionIdRef.current;
       if (!current) return;
-      pendingRef.current = null;
+      pendingActionIdRef.current = null;
       clearTimers();
       setPending(null);
-      onStatusRef.current(current.status);
+      onFlushActionRef.current(current, false);
     }, QUICK_STATUS_UNDO_MS);
   };
 
   const undo = () => {
-    pendingRef.current = null;
+    const actionId = pending?.actionId ?? pendingActionIdRef.current;
+    pendingActionIdRef.current = null;
     clearTimers();
     setPending(null);
+    if (actionId) onRemoveAction(actionId);
   };
 
   return (
@@ -457,6 +434,7 @@ function AgentOrderCard({
               disabled ||
               final ||
               pending !== null ||
+              outboxPending !== null ||
               order.fulfillmentStatus === item.status
             }
             onClick={() => setConfirmTarget(item)}
@@ -473,8 +451,8 @@ function AgentOrderCard({
           className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[#F1D6A8] bg-[#FFF7E8] px-3 py-2"
         >
           <p className="text-xs font-bold text-[#8A6100]">
-            سيُطبَّق «{pending.action.label}» خلال {pending.secondsLeft} ثانية —
-            سيُرسَل فورًا عند مغادرة الصفحة.
+            محفوظ على الجهاز — سيُطبَّق «{pending.action.label}» خلال{" "}
+            {pending.secondsLeft} ثانية — سيُرسَل فورًا عند مغادرة الصفحة.
           </p>
           <button
             type="button"
@@ -485,6 +463,14 @@ function AgentOrderCard({
             تراجع
           </button>
         </div>
+      ) : outboxPending ? (
+        <div
+          data-testid="cc-order-pending"
+          className="rounded-xl border border-[#F1D6A8] bg-[#FFF7E8] px-3 py-2 text-xs font-bold text-[#8A6100]"
+        >
+          الإجراء «{quickStatusLabel(outboxPending.targetStatus)}» محفوظ على
+          الجهاز ولا يزال غير مُرسل — ستتم إعادة المحاولة تلقائياً.
+        </div>
       ) : null}
       <div>
         <p className="mb-1 text-[10px] font-extrabold text-[#79837D]">
@@ -492,8 +478,13 @@ function AgentOrderCard({
         </p>
         <AgentStatusSelect
           order={order}
-          disabled={disabled || final || pending !== null}
-          onChange={onStatus}
+          disabled={
+            disabled ||
+            final ||
+            pending !== null ||
+            outboxPending !== null
+          }
+          onChange={status => onStatus(order, status)}
         />
       </div>
       <AlertDialog
@@ -507,7 +498,7 @@ function AgentOrderCard({
             <AlertDialogTitle>تأكيد الإجراء</AlertDialogTitle>
             <AlertDialogDescription>
               {confirmTarget
-                ? `سيُطبَّق «${confirmTarget.label}» على الطلب ${order.orderNumber}. ${confirmTarget.consequence} لديك 10 ثوانٍ للتراجع بعد التأكيد، وسيُرسَل فورًا إذا غادرت الصفحة.`
+                ? `سيُطبَّق «${confirmTarget.label}» على الطلب ${order.orderNumber}. ${confirmTarget.consequence} لديك 10 ثوانٍ للتراجع بعد التأكيد، ويُحفظ الإجراء محلياً حتى رد السيرفر ويُرسَل فورًا إذا غادرت الصفحة.`
                 : null}
             </AlertDialogDescription>
           </AlertDialogHeader>
@@ -553,14 +544,43 @@ function AgentDashboard() {
   const [orderSearch, setOrderSearch] = useState("");
   const utils = trpc.useUtils();
   const refetchDashboard = () => utils.callCenter.dashboard.invalidate({ token });
-  const updateStatus = trpc.callCenter.updateOrderStatus.useMutation({
-    onSuccess: () => {
+  const data = dashboard.data;
+  const [outboxResult, setOutboxResult] = useState<{
+    tone: "success" | "conflict" | "error";
+    text: string;
+  } | null>(null);
+  const outbox = useCallCenterOutbox({
+    agentId: data?.agent?.id ?? null,
+    token,
+    onApplied: () => {
+      setOutboxResult({ tone: "success", text: "تم تحديث حالة الطلب." });
       toast.success("تم تحديث حالة الطلب.");
       void refetchDashboard();
     },
-    onError: error => toast.error(error.message),
+    onConflict: () => {
+      const text = "لم يُطبَّق الإجراء: تغيّرت حالة الطلب. حُدِّثت القائمة.";
+      setOutboxResult({ tone: "conflict", text });
+      toast.error(text);
+      void refetchDashboard();
+    },
+    onTerminal: (_entry, message) => {
+      const text = message ?? "تعذّر إرسال تغيير الحالة.";
+      setOutboxResult({ tone: "error", text });
+      toast.error(text);
+      void refetchDashboard();
+    },
+    onSession: () => {
+      const text =
+        "انتهت جلسة الدخول. أعد تسجيل الدخول لإرسال الإجراءات المحفوظة.";
+      setOutboxResult({ tone: "error", text });
+      toast.error(text);
+    },
+    onExpired: () => {
+      const text = "انتهت صلاحية الإجراء. أعد التأكيد.";
+      setOutboxResult({ tone: "error", text });
+      toast.error(text);
+    },
   });
-  const data = dashboard.data;
   const filteredOrders = useMemo(() => {
     const term = orderSearch.trim().toLocaleLowerCase("ar");
     return (data?.orders ?? []).filter(order => {
@@ -637,6 +657,36 @@ function AgentDashboard() {
             </Button>
           </div>
         </header>
+        {outbox.entries.length > 0 ? (
+          <div
+            data-testid="cc-outbox-pending"
+            className="mt-4 rounded-xl border border-[#F1D6A8] bg-[#FFF7E8] px-4 py-3 text-xs font-bold text-[#8A6100]"
+          >
+            إجراءات محفوظة على الجهاز ({outbox.entries.length}) — ستُرسَل
+            تلقائياً عند توفر الاتصال أو عند إعادة المحاولة.
+          </div>
+        ) : null}
+        {outboxResult ? (
+          <div
+            data-testid="cc-outbox-result"
+            data-outcome={outboxResult.tone}
+            role="alert"
+            className={`mt-4 flex flex-wrap items-center justify-between gap-2 rounded-xl border px-4 py-3 text-xs font-bold ${
+              outboxResult.tone === "success"
+                ? "border-[#BFDCCB] bg-[#F1F8F3] text-[#2F6B4F]"
+                : "border-[#F3D2CB] bg-[#FCE8E4] text-[#A63D28]"
+            }`}
+          >
+            <span>{outboxResult.text}</span>
+            <button
+              type="button"
+              onClick={() => setOutboxResult(null)}
+              className="rounded-lg border border-current/30 bg-white px-2 py-1 text-[11px] font-extrabold"
+            >
+              إخفاء
+            </button>
+          </div>
+        ) : null}
         <div className="mt-7 grid grid-cols-2 gap-3 sm:gap-4 sm:grid-cols-5">
           <Stat
             label="كل الطلبات"
@@ -740,27 +790,21 @@ function AgentDashboard() {
               cards={() => (
                 <div className="space-y-3 p-3" data-testid="cc-orders-cards">
                   {filteredOrders.map(order => {
-                    const disabled =
-                      (updateStatus.isPending &&
-                        updateStatus.variables?.orderId === order.id) ||
-                      ["delivered", "returned"].includes(
-                        order.fulfillmentStatus
-                      );
+                    const disabled = ["delivered", "returned"].includes(
+                      order.fulfillmentStatus
+                    );
                     return (
                       <AgentOrderCard
                         key={order.id}
                         order={order}
-                        token={token}
                         disabled={disabled}
-                        onStatus={status =>
-                          updateStatus.mutate({
-                            token,
-                            orderId: order.id,
-                            fulfillmentStatus:
-                              status as (typeof editableAgentStatuses)[number]["value"],
-                          })
-                        }
-                        onFlushed={refetchDashboard}
+                        outboxPending={outbox.pendingForOrder(order.id)}
+                        onEnqueue={outbox.enqueueAction}
+                        onRemoveAction={outbox.removeAction}
+                        onFlushAction={outbox.flushAction}
+                        onStatus={(targetOrder, status) => {
+                          outbox.enqueueAction(targetOrder, status);
+                        }}
                       />
                     );
                   })}
@@ -814,20 +858,13 @@ function AgentDashboard() {
                             <AgentStatusSelect
                               order={order}
                               disabled={
-                                (updateStatus.isPending &&
-                                  updateStatus.variables?.orderId ===
-                                    order.id) ||
+                                outbox.pendingForOrder(order.id) !== null ||
                                 ["delivered", "returned"].includes(
                                   order.fulfillmentStatus
                                 )
                               }
                               onChange={status =>
-                                updateStatus.mutate({
-                                  token,
-                                  orderId: order.id,
-                                  fulfillmentStatus:
-                                    status as (typeof editableAgentStatuses)[number]["value"],
-                                })
+                                outbox.enqueueAction(order, status)
                               }
                             />
                           </td>

@@ -10,6 +10,8 @@ const mocks = vi.hoisted(() => ({
   distributionSettings: vi.fn(),
   saveDistributionSettings: vi.fn(),
   getDistributionSettings: vi.fn(),
+  updateOrderStatus: vi.fn(),
+  notifyCallCenterAgents: vi.fn(),
 }));
 
 vi.mock("../callCenterDb", () => ({
@@ -19,9 +21,19 @@ vi.mock("../callCenterDb", () => ({
   getCallCenterDashboard: mocks.dashboard,
   deleteCallCenterAgent: mocks.remove,
   updateCallCenterAgent: mocks.update,
-  getCallCenterDistributionSettings: mocks.distributionSettings,
-  saveCallCenterDistributionSettings: mocks.saveDistributionSettings,
   getCallCenterDistributionSettings: mocks.getDistributionSettings,
+  saveCallCenterDistributionSettings: mocks.saveDistributionSettings,
+  updateCallCenterOrderStatus: mocks.updateOrderStatus,
+}));
+
+vi.mock("../callCenterNotifications", () => ({
+  notifyCallCenterAgents: mocks.notifyCallCenterAgents,
+  statusChangeEventFor: (status: string) =>
+    status === "cancelled"
+      ? "cancelled"
+      : ["customer_unresponsive", "phone_cancelled", "fake"].includes(status)
+        ? "unresponsive"
+        : "status_change",
 }));
 
 import { appRouter } from "../routers";
@@ -192,5 +204,98 @@ describe("Call Center router", () => {
       productIds: [3],
     });
     expect(result.releasedOrderCount).toBe(4);
+  });
+
+  const statusInput = {
+    token: "a".repeat(64),
+    orderId: 12,
+    fulfillmentStatus: "confirmed" as const,
+    expectedStatus: "new" as const,
+    expectedUpdatedAt: "2026-12-24T10:00:00.000Z",
+    actionId: "action-0001",
+    ageMs: 1_500,
+  };
+  const updatedOrder = {
+    id: 12,
+    storeId: 7,
+    orderNumber: "ABD-000012",
+    customerName: "محمد أمين",
+    customerPhone: "0550000000",
+    total: "8400.00",
+    wilaya: "الجزائر",
+    deliveryMethod: "home",
+    fulfillmentStatus: "confirmed",
+  };
+
+  it("applies the guarded status update and notifies the assigned agent once", async () => {
+    mocks.updateOrderStatus.mockResolvedValue({
+      outcome: "applied",
+      order: updatedOrder,
+    });
+    const caller = appRouter.createCaller(context());
+    const result = await caller.callCenter.updateOrderStatus(statusInput);
+    expect(mocks.updateOrderStatus).toHaveBeenCalledWith({
+      token: statusInput.token,
+      orderId: 12,
+      fulfillmentStatus: "confirmed",
+      expectedStatus: "new",
+      expectedUpdatedAt: new Date("2026-12-24T10:00:00.000Z"),
+    });
+    expect(mocks.notifyCallCenterAgents).toHaveBeenCalledTimes(1);
+    expect(mocks.notifyCallCenterAgents).toHaveBeenCalledWith(
+      7,
+      12,
+      "status_change",
+      expect.objectContaining({ fulfillmentStatus: "confirmed" })
+    );
+    expect(result).toMatchObject({ id: 12, fulfillmentStatus: "confirmed" });
+  });
+
+  it("does not notify on a no-op replay", async () => {
+    mocks.updateOrderStatus.mockResolvedValue({
+      outcome: "noop",
+      order: updatedOrder,
+    });
+    const caller = appRouter.createCaller(context());
+    const result = await caller.callCenter.updateOrderStatus(statusInput);
+    expect(result).toMatchObject({ id: 12, fulfillmentStatus: "confirmed" });
+    expect(mocks.notifyCallCenterAgents).not.toHaveBeenCalled();
+  });
+
+  it("returns 409 CONFLICT (and no notification) when the order changed", async () => {
+    mocks.updateOrderStatus.mockResolvedValue({
+      outcome: "conflict",
+      currentStatus: "cancelled",
+    });
+    const caller = appRouter.createCaller(context());
+    await expect(
+      caller.callCenter.updateOrderStatus(statusInput)
+    ).rejects.toMatchObject({ code: "CONFLICT" });
+    expect(mocks.notifyCallCenterAgents).not.toHaveBeenCalled();
+  });
+
+  it("rejects an action older than 15 minutes before touching the database", async () => {
+    const caller = appRouter.createCaller(context());
+    await expect(
+      caller.callCenter.updateOrderStatus({
+        ...statusInput,
+        ageMs: 15 * 60 * 1000 + 1,
+      })
+    ).rejects.toMatchObject({ code: "BAD_REQUEST" });
+    expect(mocks.updateOrderStatus).not.toHaveBeenCalled();
+  });
+
+  it("two concurrent identical actions produce one effect and one email", async () => {
+    mocks.updateOrderStatus
+      .mockResolvedValueOnce({ outcome: "applied", order: updatedOrder })
+      .mockResolvedValueOnce({ outcome: "noop", order: updatedOrder });
+    const caller = appRouter.createCaller(context());
+    const results = await Promise.all([
+      caller.callCenter.updateOrderStatus(statusInput),
+      caller.callCenter.updateOrderStatus(statusInput),
+    ]);
+    expect(results).toHaveLength(2);
+    expect(mocks.updateOrderStatus).toHaveBeenCalledTimes(2);
+    expect(mocks.notifyCallCenterAgents).toHaveBeenCalledTimes(1);
   });
 });

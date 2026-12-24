@@ -20,16 +20,11 @@ import {
   getCarrierCredentials,
   getNotificationSettings,
   listStoreOrders,
-  setOrderConfirmationAttribution,
   updateOrderCarrierData,
-  updateStoreOrderStatus,
+  updateCallCenterOrderStatusGuarded,
   deleteStoreOrdersBulk,
   deleteArchivedOrder,
 } from "./db";
-import {
-  hasDefinedCommission,
-  shouldSnapshotAgentConfirmation,
-} from "./callCenterConfirmation";
 import { getEcotrackTrackingInfo } from "./ecotrack";
 
 const SESSION_DAYS = 7;
@@ -1075,9 +1070,16 @@ function assertOrderVisible(
   }
 }
 
-export async function updateCallCenterOrderStatus(
-  token: string,
-  orderId: number,
+export type CallCenterStatusUpdateResult =
+  | {
+      outcome: "applied" | "noop";
+      order: Awaited<ReturnType<typeof listStoreOrders>>[number];
+    }
+  | { outcome: "conflict"; currentStatus: string };
+
+export async function updateCallCenterOrderStatus(input: {
+  token: string;
+  orderId: number;
   fulfillmentStatus:
     | "review"
     | "confirmed"
@@ -1088,43 +1090,35 @@ export async function updateCallCenterOrderStatus(
     | "cancelled"
     | "customer_unresponsive"
     | "phone_cancelled"
-    | "fake"
-) {
-  const scope = await resolveCallCenterScope(token);
+    | "fake";
+  expectedStatus: string;
+  expectedUpdatedAt: Date;
+}): Promise<CallCenterStatusUpdateResult> {
+  const scope = await resolveCallCenterScope(input.token);
   const orders = await listStoreOrders(scope.storeId);
-  const order = orders.find(candidate => candidate.id === orderId);
+  const order = orders.find(candidate => candidate.id === input.orderId);
   if (!order) throw new Error("الطلب غير موجود.");
   assertOrderVisible(order, scope);
-  const alreadyCallCenter = order.items.some(
-    item => item.confirmationSource === "call_center"
-  );
-  if (
-    shouldSnapshotAgentConfirmation({
-      nextStatus: fulfillmentStatus,
-      alreadyCallCenter,
-    }) &&
-    hasDefinedCommission(
-      scope.agent.generalOrderRate,
-      scope.agent.completedOrderRate
-    )
-  ) {
-    try {
-      await setOrderConfirmationAttribution(
-        scope.storeId,
-        orderId,
-        "call_center",
-        scope.agent.id
-      );
-    } catch (error) {
-      const reason = error instanceof Error ? error.message : String(error);
-      console.error(
-        `[Call Center] confirmation snapshot failed for order ${order.orderNumber} (${orderId}): ${reason}`
-      );
-    }
-  }
-  return updateStoreOrderStatus(scope.storeId, orderId, fulfillmentStatus, {
-    strictInventory: fulfillmentStatus === "confirmed",
+  const result = await updateCallCenterOrderStatusGuarded({
+    storeId: scope.storeId,
+    orderId: input.orderId,
+    fulfillmentStatus: input.fulfillmentStatus,
+    expectedStatus:
+      input.expectedStatus as (typeof storeOrders.$inferSelect)["fulfillmentStatus"],
+    expectedUpdatedAt: input.expectedUpdatedAt,
+    agentId: scope.agent.id,
   });
+  if (result.outcome === "conflict") {
+    return { outcome: "conflict", currentStatus: result.currentStatus };
+  }
+  return {
+    outcome: result.outcome,
+    order: {
+      ...order,
+      ...result.order,
+      items: order.items,
+    },
+  };
 }
 
 export async function syncCallCenterOrderStatus(token: string, orderId: number) {

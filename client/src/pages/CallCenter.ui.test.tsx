@@ -6,10 +6,16 @@ import {
   fireEvent,
   render,
   screen,
+  waitFor,
 } from "@testing-library/react";
 import React from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import CallCenter from "./CallCenter";
+import {
+  CALL_CENTER_ACTION_TTL_MS,
+  outboxStorageKey,
+  type CallCenterOutboxEntry,
+} from "./callCenterOutbox";
 
 type MockOrder = {
   id: number;
@@ -18,17 +24,19 @@ type MockOrder = {
   customerPhone: string;
   total: string;
   fulfillmentStatus: string;
+  updatedAt: string;
 };
 
 const mocks = vi.hoisted(() => ({
-  update: vi.fn(),
   invalidate: vi.fn(),
   navigate: vi.fn(),
-  fetch: vi.fn(() => Promise.resolve({ ok: true })),
+  fetch: vi.fn(() => Promise.resolve({ ok: true, status: 200 })),
   orders: [] as MockOrder[],
 }));
 
 const token = "a".repeat(40);
+const agentId = 5;
+const orderUpdatedAt = "2026-12-24T10:00:00.000Z";
 
 const makeOrder = (overrides: Partial<MockOrder> = {}): MockOrder => ({
   id: 7,
@@ -37,8 +45,32 @@ const makeOrder = (overrides: Partial<MockOrder> = {}): MockOrder => ({
   customerPhone: "0661998877",
   total: "8400.00",
   fulfillmentStatus: "new",
+  updatedAt: orderUpdatedAt,
   ...overrides,
 });
+
+function outboxEntries(): CallCenterOutboxEntry[] {
+  const raw = localStorage.getItem(outboxStorageKey(agentId));
+  return raw ? (JSON.parse(raw) as CallCenterOutboxEntry[]) : [];
+}
+
+function fetchBody(callIndex = 0) {
+  const [, init] = mocks.fetch.mock.calls[callIndex] as unknown as [
+    string,
+    RequestInit,
+  ];
+  return JSON.parse(String(init.body)) as {
+    json: {
+      token: string;
+      orderId: number;
+      fulfillmentStatus: string;
+      expectedStatus: string;
+      expectedUpdatedAt: string;
+      actionId: string;
+      ageMs: number;
+    };
+  };
+}
 
 vi.mock("wouter", () => ({
   useLocation: () => ["/call-center/agent", mocks.navigate],
@@ -52,6 +84,7 @@ vi.mock("@/lib/trpc", () => ({
           isError: false,
           data: {
             agent: {
+              id: agentId,
               name: "سارة",
               fullAccess: true,
               compensationMode: "all_orders",
@@ -69,13 +102,6 @@ vi.mock("@/lib/trpc", () => ({
             products: [],
             orders: mocks.orders,
           },
-        }),
-      },
-      updateOrderStatus: {
-        useMutation: () => ({
-          mutate: mocks.update,
-          isPending: false,
-          variables: null,
         }),
       },
     },
@@ -113,6 +139,9 @@ describe("Call Center agent orders", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     mocks.orders = [makeOrder()];
+    mocks.fetch = vi.fn(() =>
+      Promise.resolve({ ok: true, status: 200 })
+    ) as unknown as typeof mocks.fetch;
     vi.stubGlobal("fetch", mocks.fetch);
     localStorage.setItem("abdou_call_center_token", token);
     setViewport(1440);
@@ -128,7 +157,7 @@ describe("Call Center agent orders", () => {
     });
   });
 
-  it("mobile quick actions ask for confirmation and defer the change for 10 seconds", () => {
+  it("mobile quick actions ask for confirmation, save locally, and defer 10 seconds", async () => {
     setViewport(390);
     render(<CallCenter />);
     expect(screen.getByTestId("cc-orders-cards")).toBeTruthy();
@@ -143,40 +172,60 @@ describe("Call Center agent orders", () => {
       screen.getByRole("button", { name: "تأكيد الطلب ABD-000007" })
     );
     expect(screen.getByRole("alertdialog")).toBeTruthy();
-    expect(mocks.update).not.toHaveBeenCalled();
+    expect(mocks.fetch).not.toHaveBeenCalled();
 
     vi.useFakeTimers();
     fireEvent.click(screen.getByRole("button", { name: "نعم، تأكيد" }));
     expect(screen.getByRole("status").textContent).toContain("تأكيد");
-    expect(mocks.update).not.toHaveBeenCalled();
+    expect(screen.getByRole("status").textContent).toContain("محفوظ على الجهاز");
+    expect(outboxEntries()).toHaveLength(1);
+    expect(outboxEntries()[0]).toMatchObject({
+      orderId: 7,
+      expectedStatus: "new",
+      targetStatus: "confirmed",
+      expectedUpdatedAt: orderUpdatedAt,
+    });
+    expect(mocks.fetch).not.toHaveBeenCalled();
 
-    act(() => {
+    await act(async () => {
       vi.advanceTimersByTime(9_000);
     });
-    expect(mocks.update).not.toHaveBeenCalled();
+    expect(mocks.fetch).not.toHaveBeenCalled();
 
-    act(() => {
+    await act(async () => {
       vi.advanceTimersByTime(1_000);
     });
-    expect(mocks.update).toHaveBeenLastCalledWith({
+    expect(mocks.fetch).toHaveBeenCalledTimes(1);
+    const firstCall = fetchBody(0);
+    expect(firstCall.json).toMatchObject({
       token,
       orderId: 7,
       fulfillmentStatus: "confirmed",
+      expectedStatus: "new",
+      expectedUpdatedAt: orderUpdatedAt,
     });
+    expect(typeof firstCall.json.actionId).toBe("string");
+    expect(firstCall.json.ageMs).toBeGreaterThanOrEqual(0);
+    await act(async () => {
+      await Promise.resolve();
+      await Promise.resolve();
+    });
+    expect(outboxEntries()).toHaveLength(0);
 
     act(() => {
       window.dispatchEvent(new Event("pagehide"));
     });
-    expect(mocks.fetch).not.toHaveBeenCalled();
-    expect(mocks.update).toHaveBeenCalledTimes(1);
+    expect(mocks.fetch).toHaveBeenCalledTimes(1);
 
     fireEvent.change(screen.getByLabelText("تحديث حالة ABD-000007"), {
       target: { value: "processing" },
     });
-    expect(mocks.update).toHaveBeenLastCalledWith({
+    expect(mocks.fetch).toHaveBeenCalledTimes(2);
+    expect(fetchBody(1).json).toMatchObject({
       token,
       orderId: 7,
       fulfillmentStatus: "processing",
+      expectedStatus: "new",
     });
   });
 
@@ -190,7 +239,7 @@ describe("Call Center agent orders", () => {
     expect(screen.getByRole("alertdialog").textContent).toContain(
       "سيُلغى الطلب"
     );
-    expect(mocks.update).not.toHaveBeenCalled();
+    expect(mocks.fetch).not.toHaveBeenCalled();
     fireEvent.click(screen.getByRole("button", { name: "رجوع" }));
     expect(screen.queryByRole("alertdialog")).toBeNull();
 
@@ -200,10 +249,10 @@ describe("Call Center agent orders", () => {
     expect(screen.getByRole("alertdialog").textContent).toContain(
       "الزبون لا يرد"
     );
-    expect(mocks.update).not.toHaveBeenCalled();
+    expect(mocks.fetch).not.toHaveBeenCalled();
   });
 
-  it("undo cancels the scheduled quick action", () => {
+  it("undo deletes the locally saved action without sending", () => {
     setViewport(390);
     render(<CallCenter />);
 
@@ -213,14 +262,16 @@ describe("Call Center agent orders", () => {
     vi.useFakeTimers();
     fireEvent.click(screen.getByRole("button", { name: "نعم، إلغاء" }));
     expect(screen.getByRole("status").textContent).toContain("إلغاء");
+    expect(outboxEntries()).toHaveLength(1);
 
     fireEvent.click(screen.getByRole("button", { name: "تراجع" }));
     expect(screen.queryByRole("status")).toBeNull();
+    expect(outboxEntries()).toHaveLength(0);
 
     act(() => {
       vi.advanceTimersByTime(10_000);
     });
-    expect(mocks.update).not.toHaveBeenCalled();
+    expect(mocks.fetch).not.toHaveBeenCalled();
 
     act(() => {
       window.dispatchEvent(new Event("pagehide"));
@@ -228,7 +279,7 @@ describe("Call Center agent orders", () => {
     expect(mocks.fetch).not.toHaveBeenCalled();
   });
 
-  it("flushes a pending action on pagehide exactly once", () => {
+  it("flushes a pending action on pagehide exactly once with keepalive", () => {
     setViewport(390);
     render(<CallCenter />);
 
@@ -243,22 +294,28 @@ describe("Call Center agent orders", () => {
       window.dispatchEvent(new Event("pagehide"));
     });
     expect(mocks.fetch).toHaveBeenCalledTimes(1);
-    const [url, init] = mocks.fetch.mock.calls[0] as unknown as [string, RequestInit];
+    const [url, init] = mocks.fetch.mock.calls[0] as unknown as [
+      string,
+      RequestInit,
+    ];
     expect(url).toBe("/api/trpc/callCenter.updateOrderStatus");
     expect(init).toMatchObject({
       method: "POST",
       credentials: "include",
       keepalive: true,
     });
-    expect(JSON.parse(String(init.body))).toEqual({
-      json: { token, orderId: 7, fulfillmentStatus: "confirmed" },
+    expect(fetchBody(0).json).toMatchObject({
+      token,
+      orderId: 7,
+      fulfillmentStatus: "confirmed",
+      expectedStatus: "new",
+      expectedUpdatedAt: orderUpdatedAt,
     });
 
     act(() => {
       window.dispatchEvent(new Event("pagehide"));
     });
     expect(mocks.fetch).toHaveBeenCalledTimes(1);
-    expect(mocks.update).not.toHaveBeenCalled();
   });
 
   it("flushes a pending action when the tab becomes hidden", () => {
@@ -280,11 +337,7 @@ describe("Call Center agent orders", () => {
     });
 
     expect(mocks.fetch).toHaveBeenCalledTimes(1);
-    const [, init] = mocks.fetch.mock.calls[0] as unknown as [string, RequestInit];
-    expect(JSON.parse(String(init.body))).toEqual({
-      json: { token, orderId: 7, fulfillmentStatus: "cancelled" },
-    });
-    expect(mocks.update).not.toHaveBeenCalled();
+    expect(fetchBody(0).json.fulfillmentStatus).toBe("cancelled");
   });
 
   it("flushes a pending action when the card unmounts", () => {
@@ -299,18 +352,14 @@ describe("Call Center agent orders", () => {
 
     unmount();
     expect(mocks.fetch).toHaveBeenCalledTimes(1);
-    const [, init] = mocks.fetch.mock.calls[0] as unknown as [string, RequestInit];
-    expect(JSON.parse(String(init.body))).toEqual({
-      json: {
-        token,
-        orderId: 7,
-        fulfillmentStatus: "customer_unresponsive",
-      },
+    expect(fetchBody(0).json).toMatchObject({
+      token,
+      orderId: 7,
+      fulfillmentStatus: "customer_unresponsive",
     });
-    expect(mocks.update).not.toHaveBeenCalled();
   });
 
-  it("keeps pending actions on different orders independent", () => {
+  it("keeps pending actions on different orders independent", async () => {
     mocks.orders = [
       makeOrder(),
       makeOrder({
@@ -333,22 +382,130 @@ describe("Call Center agent orders", () => {
       screen.getByRole("button", { name: "إلغاء الطلب ABD-000008" })
     );
     fireEvent.click(screen.getByRole("button", { name: "نعم، إلغاء" }));
+    expect(outboxEntries()).toHaveLength(2);
 
-    act(() => {
+    await act(async () => {
       vi.advanceTimersByTime(10_000);
     });
 
-    expect(mocks.update).toHaveBeenCalledTimes(2);
-    expect(mocks.update).toHaveBeenCalledWith({
-      token,
+    expect(mocks.fetch).toHaveBeenCalledTimes(2);
+    const ids = [
+      fetchBody(0).json,
+      fetchBody(1).json,
+    ].map(body => `${body.orderId}:${body.fulfillmentStatus}`);
+    expect(ids.sort()).toEqual(["7:confirmed", "8:cancelled"]);
+  });
+
+  it("survives reload, keeps the outbox entry on network errors, and resends online", async () => {
+    const now = Date.now();
+    const entry: CallCenterOutboxEntry = {
+      actionId: "reload-action-1",
       orderId: 7,
-      fulfillmentStatus: "confirmed",
+      expectedStatus: "new",
+      expectedUpdatedAt: orderUpdatedAt,
+      targetStatus: "confirmed",
+      createdAt: now,
+      expiresAt: now + CALL_CENTER_ACTION_TTL_MS,
+      attempts: 0,
+      nextAttemptAt: now,
+    };
+    localStorage.setItem(outboxStorageKey(agentId), JSON.stringify([entry]));
+    mocks.fetch = vi
+      .fn()
+      .mockRejectedValueOnce(new TypeError("Failed to fetch"))
+      .mockResolvedValueOnce({ ok: true, status: 200 }) as unknown as typeof mocks.fetch;
+    vi.stubGlobal("fetch", mocks.fetch);
+
+    render(<CallCenter />);
+    await waitFor(() => expect(mocks.fetch).toHaveBeenCalledTimes(1));
+    expect(outboxEntries()).toHaveLength(1);
+    expect(outboxEntries()[0].attempts).toBe(1);
+
+    await act(async () => {
+      window.dispatchEvent(new Event("online"));
     });
-    expect(mocks.update).toHaveBeenCalledWith({
-      token,
-      orderId: 8,
-      fulfillmentStatus: "cancelled",
-    });
+    await waitFor(() => expect(mocks.fetch).toHaveBeenCalledTimes(2));
+    await waitFor(() => expect(outboxEntries()).toHaveLength(0));
+  });
+
+  it("removes the entry and shows a conflict message on 409", async () => {
+    const now = Date.now();
+    const entry: CallCenterOutboxEntry = {
+      actionId: "conflict-action-1",
+      orderId: 7,
+      expectedStatus: "new",
+      expectedUpdatedAt: orderUpdatedAt,
+      targetStatus: "confirmed",
+      createdAt: now,
+      expiresAt: now + CALL_CENTER_ACTION_TTL_MS,
+      attempts: 0,
+      nextAttemptAt: now,
+    };
+    localStorage.setItem(outboxStorageKey(agentId), JSON.stringify([entry]));
+    mocks.fetch = vi.fn().mockResolvedValue({
+      ok: false,
+      status: 409,
+      json: async () => ({
+        error: { message: "تغيّرت حالة الطلب. حدّث القائمة وأعد المحاولة." },
+      }),
+    }) as unknown as typeof mocks.fetch;
+    vi.stubGlobal("fetch", mocks.fetch);
+
+    render(<CallCenter />);
+    await waitFor(() =>
+      expect(screen.getByTestId("cc-outbox-result").textContent).toContain(
+        "تغيّرت حالة الطلب"
+      )
+    );
+    expect(outboxEntries()).toHaveLength(0);
+    expect(mocks.invalidate).toHaveBeenCalled();
+  });
+
+  it("keeps the entry and asks for login on 401", async () => {
+    const now = Date.now();
+    const entry: CallCenterOutboxEntry = {
+      actionId: "session-action-1",
+      orderId: 7,
+      expectedStatus: "new",
+      expectedUpdatedAt: orderUpdatedAt,
+      targetStatus: "confirmed",
+      createdAt: now,
+      expiresAt: now + CALL_CENTER_ACTION_TTL_MS,
+      attempts: 0,
+      nextAttemptAt: now,
+    };
+    localStorage.setItem(outboxStorageKey(agentId), JSON.stringify([entry]));
+    mocks.fetch = vi.fn().mockResolvedValue({
+      ok: false,
+      status: 401,
+      json: async () => ({ error: { message: "Unauthorized" } }),
+    }) as unknown as typeof mocks.fetch;
+    vi.stubGlobal("fetch", mocks.fetch);
+
+    render(<CallCenter />);
+    await waitFor(() =>
+      expect(screen.getByTestId("cc-outbox-result").textContent).toContain(
+        "أعد تسجيل الدخول"
+      )
+    );
+    expect(outboxEntries()).toHaveLength(1);
+  });
+
+  it("never stores customer data or the session token inside the outbox", () => {
+    setViewport(390);
+    render(<CallCenter />);
+    fireEvent.click(
+      screen.getByRole("button", { name: "تأكيد الطلب ABD-000007" })
+    );
+    vi.useFakeTimers();
+    fireEvent.click(screen.getByRole("button", { name: "نعم، تأكيد" }));
+    const raw = localStorage.getItem(outboxStorageKey(agentId)) ?? "";
+    expect(raw).toContain("expectedUpdatedAt");
+    expect(raw).not.toContain("سارة");
+    expect(raw).not.toContain("0661998877");
+    expect(raw).not.toContain("ABD-000007");
+    expect(raw).not.toContain(token);
+    expect(localStorage.getItem(outboxStorageKey(agentId + 1))).toBeNull();
   });
 
   it("desktop renders only the table and updates through the status select", () => {
@@ -364,28 +521,16 @@ describe("Call Center agent orders", () => {
     fireEvent.change(screen.getByLabelText("تحديث حالة ABD-000007"), {
       target: { value: "confirmed" },
     });
-    expect(mocks.update).toHaveBeenLastCalledWith({
+    expect(mocks.fetch).toHaveBeenCalledWith(
+      "/api/trpc/callCenter.updateOrderStatus",
+      expect.objectContaining({ method: "POST" })
+    );
+    expect(fetchBody(0).json).toMatchObject({
       token,
       orderId: 7,
       fulfillmentStatus: "confirmed",
-    });
-
-    fireEvent.change(screen.getByLabelText("تحديث حالة ABD-000007"), {
-      target: { value: "cancelled" },
-    });
-    expect(mocks.update).toHaveBeenLastCalledWith({
-      token,
-      orderId: 7,
-      fulfillmentStatus: "cancelled",
-    });
-
-    fireEvent.change(screen.getByLabelText("تحديث حالة ABD-000007"), {
-      target: { value: "customer_unresponsive" },
-    });
-    expect(mocks.update).toHaveBeenLastCalledWith({
-      token,
-      orderId: 7,
-      fulfillmentStatus: "customer_unresponsive",
+      expectedStatus: "new",
+      expectedUpdatedAt: orderUpdatedAt,
     });
   });
 

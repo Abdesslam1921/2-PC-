@@ -1603,6 +1603,457 @@ async function scenarioI(ctx: E2eContext): Promise<ScenarioResult> {
   );
 }
 
+async function scenarioJ(ctx: E2eContext): Promise<ScenarioResult> {
+  return runPageScenario(
+    ctx,
+    "J-callcenter-outbox-offline-return",
+    ctx.browsers.chromium,
+    { viewport: { width: 390, height: 844 }, timeoutMs: 90_000 },
+    async ({ page }) => {
+      const store = await newStore(ctx, "j", "E2E J CallCenter Outbox");
+      const productId = await createProductFixture(ctx.conn, store, {
+        title: "E2E J Product",
+        price: "2100.00",
+        inventory: 10,
+      });
+      const orderNumber = `E2E-CCJ-${RUN_SHORT}`;
+      const orderId = await createOrderFixture(ctx.conn, store, {
+        orderNumber,
+        productId,
+        productTitle: "E2E J Product",
+        price: "2100.00",
+        customerName: "E2E J Customer",
+        customerPhone: "0557000111",
+      });
+      const password = "E2ePass#12345";
+      const email = `e2e-ccj-${RUN_SHORT}@e2e.invalid`;
+      const agentId = await createAgentFixture(ctx.conn, store, {
+        name: "E2E J Agent",
+        email,
+        password,
+      });
+      await queryRows(
+        ctx.conn,
+        "UPDATE call_center_agents SET generalOrderRate = '50.00', completedOrderRate = '70.00' WHERE id = ?",
+        [agentId]
+      );
+      await queryRows(
+        ctx.conn,
+        "UPDATE store_order_items SET confirmationAgentId = ? WHERE orderId = ?",
+        [agentId, orderId]
+      );
+
+      await page.goto(`${ctx.baseUrl}/call-center/login`, {
+        waitUntil: "domcontentloaded",
+        timeout: 90_000,
+      });
+      await page.getByPlaceholder("agent@example.com").fill(email);
+      await page.locator('input[type="password"]').fill(password);
+      const loginPromise = page.waitForResponse(
+        r => r.url().includes("/api/trpc/callCenter.login"),
+        { timeout: 60_000 }
+      );
+      await page.getByRole("button", { name: /تسجيل الدخول/ }).click();
+      const loginResponse = await loginPromise;
+      assert(
+        loginResponse.status() === 200,
+        `Call center login failed: HTTP ${loginResponse.status()}`
+      );
+      await page.waitForURL(/\/call-center\/agent/, { timeout: 60_000 });
+      await page
+        .locator('[data-testid="cc-orders-cards"]')
+        .waitFor({ timeout: 60_000 });
+
+      const updatePattern = "**/api/trpc/callCenter.updateOrderStatus*";
+      await page.route(updatePattern, route => route.abort());
+
+      const confirmButton = page.getByRole("button", {
+        name: `تأكيد الطلب ${orderNumber}`,
+      });
+      await confirmButton.waitFor({ timeout: 30_000 });
+      await confirmButton.click();
+      await page.getByText("تأكيد الإجراء").waitFor({ timeout: 20_000 });
+      await page.getByRole("button", { name: /نعم، تأكيد/ }).click();
+      await page
+        .getByRole("status")
+        .filter({ hasText: "محفوظ على الجهاز" })
+        .waitFor({ timeout: 20_000 });
+
+      const outboxKey = `abdou_cc_outbox_v1:${agentId}`;
+      const readOutbox = async () =>
+        (await page.evaluate(key => {
+          const raw = localStorage.getItem(key);
+          return raw ? JSON.parse(raw) : [];
+        }, outboxKey)) as Array<{
+          actionId: string;
+          orderId: number;
+          expectedStatus: string;
+          targetStatus: string;
+          expectedUpdatedAt: string;
+        }>;
+      const beforeReload = await readOutbox();
+      assert(
+        beforeReload.length === 1 &&
+          beforeReload[0].orderId === orderId &&
+          beforeReload[0].expectedStatus === "new" &&
+          beforeReload[0].targetStatus === "confirmed",
+        `Outbox entry not saved correctly before send: ${JSON.stringify(beforeReload)}`
+      );
+      const rawOutbox = await page.evaluate(
+        key => localStorage.getItem(key) ?? "",
+        outboxKey
+      );
+      assert(
+        !rawOutbox.includes("E2E J Customer") &&
+          !rawOutbox.includes("0557000111"),
+        "Outbox entry must not contain customer data."
+      );
+      const token = await page.evaluate(
+        () => localStorage.getItem("abdou_call_center_token") ?? ""
+      );
+      assert(token.length >= 32, "Agent token missing for outbox check.");
+      assert(
+        !rawOutbox.includes(token),
+        "Outbox entry must not contain the session token."
+      );
+
+      const beforeStatus = await queryRows(
+        ctx.conn,
+        "SELECT fulfillmentStatus FROM store_orders WHERE id = ?",
+        [orderId]
+      );
+      assert(
+        beforeStatus[0]?.fulfillmentStatus === "new",
+        `Order changed while offline: ${beforeStatus[0]?.fulfillmentStatus}`
+      );
+      const stockBefore = await queryRows(
+        ctx.conn,
+        "SELECT inventory FROM store_products WHERE id = ?",
+        [productId]
+      );
+      assert(
+        Number(stockBefore[0]?.inventory) === 10,
+        `Inventory changed while offline: ${stockBefore[0]?.inventory}`
+      );
+
+      await page.reload({ waitUntil: "domcontentloaded", timeout: 90_000 });
+      await page
+        .locator('[data-testid="cc-orders-cards"]')
+        .waitFor({ timeout: 60_000 });
+      const afterReload = await readOutbox();
+      assert(
+        afterReload.length === 1 &&
+          afterReload[0].orderId === orderId,
+        `Outbox entry lost after reload: ${JSON.stringify(afterReload)}`
+      );
+
+      await page.unroute(updatePattern);
+      await page.evaluate(() => {
+        window.dispatchEvent(new Event("online"));
+      });
+
+      let statusAfter = "";
+      const startedAt = Date.now();
+      while (Date.now() - startedAt < 15_000) {
+        const rows = await queryRows(
+          ctx.conn,
+          "SELECT fulfillmentStatus FROM store_orders WHERE id = ?",
+          [orderId]
+        );
+        statusAfter = String(rows[0]?.fulfillmentStatus ?? "");
+        if (statusAfter === "confirmed") break;
+        await new Promise(resolve => setTimeout(resolve, 250));
+      }
+      assert(
+        statusAfter === "confirmed",
+        `Order status after reconnect is "${statusAfter}" (expected confirmed).`
+      );
+      const inventory = await queryRows(
+        ctx.conn,
+        "SELECT inventory FROM store_products WHERE id = ?",
+        [productId]
+      );
+      assert(
+        Number(inventory[0]?.inventory) === 9,
+        `Expected inventory 9 after outbox confirm, got ${inventory[0]?.inventory}.`
+      );
+      const attribution = await queryRows(
+        ctx.conn,
+        "SELECT confirmationSource, confirmationAgentId, normalConfirmationCostSnapshot FROM store_order_items WHERE orderId = ?",
+        [orderId]
+      );
+      assert(
+        attribution[0]?.confirmationSource === "call_center" &&
+          Number(attribution[0]?.confirmationAgentId) === agentId &&
+          String(attribution[0]?.normalConfirmationCostSnapshot) === "50.00",
+        `Commission snapshot mismatch: ${JSON.stringify(attribution[0])}`
+      );
+      await page.waitForFunction(
+        key => {
+          const raw = localStorage.getItem(key);
+          return !raw || JSON.parse(raw).length === 0;
+        },
+        outboxKey,
+        { timeout: 20_000 }
+      );
+      await page
+        .locator('[data-testid="cc-outbox-result"]')
+        .waitFor({ timeout: 20_000 });
+
+      // Concurrent identical actions on a second order: one effect, one email
+      // attempt (email dispatch itself is asserted in router unit tests).
+      const order2Number = `E2E-CCJ2-${RUN_SHORT}`;
+      const order2Id = await createOrderFixture(ctx.conn, store, {
+        orderNumber: order2Number,
+        productId,
+        productTitle: "E2E J Product",
+        price: "2100.00",
+        customerName: "E2E J Customer 2",
+        customerPhone: "0557000222",
+      });
+      await queryRows(
+        ctx.conn,
+        "UPDATE store_order_items SET confirmationAgentId = ? WHERE orderId = ?",
+        [agentId, order2Id]
+      );
+      const order2Row = await queryRows(
+        ctx.conn,
+        "SELECT DATE_FORMAT(updatedAt, '%Y-%m-%dT%H:%i:%s.000Z') AS expectedUpdatedAt FROM store_orders WHERE id = ?",
+        [order2Id]
+      );
+      const expectedUpdatedAt2 = String(order2Row[0].expectedUpdatedAt);
+      const statuses = (await page.evaluate(
+        async ({ tokenValue, id, expectedUpdatedAt }) => {
+          const body = JSON.stringify({
+            json: {
+              token: tokenValue,
+              orderId: id,
+              fulfillmentStatus: "confirmed",
+              expectedStatus: "new",
+              expectedUpdatedAt,
+              actionId: "concurrent-same-action-j",
+              ageMs: 500,
+            },
+          });
+          const options = {
+            method: "POST",
+            credentials: "include" as const,
+            headers: { "content-type": "application/json" },
+            body,
+          };
+          return Promise.all([
+            fetch("/api/trpc/callCenter.updateOrderStatus", options).then(
+              response => response.status
+            ),
+            fetch("/api/trpc/callCenter.updateOrderStatus", options).then(
+              response => response.status
+            ),
+          ]);
+        },
+        { tokenValue: token, id: order2Id, expectedUpdatedAt: expectedUpdatedAt2 }
+      )) as number[];
+      assert(
+        statuses.every(status => status === 200),
+        `Concurrent duplicate actions should both be 200 (applied + no-op), got ${JSON.stringify(statuses)}.`
+      );
+      const order2State = await queryRows(
+        ctx.conn,
+        "SELECT fulfillmentStatus FROM store_orders WHERE id = ?",
+        [order2Id]
+      );
+      assert(
+        order2State[0]?.fulfillmentStatus === "confirmed",
+        `Duplicate concurrent action did not confirm order: ${JSON.stringify(order2State[0])}`
+      );
+      const inventoryAfterDuplicate = await queryRows(
+        ctx.conn,
+        "SELECT inventory FROM store_products WHERE id = ?",
+        [productId]
+      );
+      assert(
+        Number(inventoryAfterDuplicate[0]?.inventory) === 8,
+        `Duplicate concurrent action deducted stock twice: ${inventoryAfterDuplicate[0]?.inventory}`
+      );
+      const attribution2 = await queryRows(
+        ctx.conn,
+        "SELECT confirmationSource, normalConfirmationCostSnapshot FROM store_order_items WHERE orderId = ?",
+        [order2Id]
+      );
+      assert(
+        attribution2[0]?.confirmationSource === "call_center" &&
+          String(attribution2[0]?.normalConfirmationCostSnapshot) === "50.00",
+        `Duplicate concurrent action commission mismatch: ${JSON.stringify(attribution2[0])}`
+      );
+
+      return {
+        storeId: store.id,
+        orderId,
+        outboxAfterReload: afterReload.length,
+        statusAfter,
+        inventory: Number(inventoryAfterDuplicate[0]?.inventory),
+        concurrentStatuses: statuses,
+        concurrentInventory: Number(inventoryAfterDuplicate[0]?.inventory),
+      };
+    }
+  );
+}
+
+async function scenarioK(ctx: E2eContext): Promise<ScenarioResult> {
+  return runPageScenario(
+    ctx,
+    "K-callcenter-outbox-conflict-owner-edit",
+    ctx.browsers.chromium,
+    { viewport: { width: 390, height: 844 }, timeoutMs: 90_000 },
+    async ({ page }) => {
+      const store = await newStore(ctx, "k", "E2E K CallCenter Conflict");
+      const productId = await createProductFixture(ctx.conn, store, {
+        title: "E2E K Product",
+        price: "1900.00",
+        inventory: 10,
+      });
+      const orderNumber = `E2E-CCK-${RUN_SHORT}`;
+      const orderId = await createOrderFixture(ctx.conn, store, {
+        orderNumber,
+        productId,
+        productTitle: "E2E K Product",
+        price: "1900.00",
+        customerName: "E2E K Customer",
+        customerPhone: "0557000333",
+      });
+      const password = "E2ePass#12345";
+      const email = `e2e-cck-${RUN_SHORT}@e2e.invalid`;
+      const agentId = await createAgentFixture(ctx.conn, store, {
+        name: "E2E K Agent",
+        email,
+        password,
+      });
+      await queryRows(
+        ctx.conn,
+        "UPDATE store_order_items SET confirmationAgentId = ? WHERE orderId = ?",
+        [agentId, orderId]
+      );
+
+      await page.goto(`${ctx.baseUrl}/call-center/login`, {
+        waitUntil: "domcontentloaded",
+        timeout: 90_000,
+      });
+      await page.getByPlaceholder("agent@example.com").fill(email);
+      await page.locator('input[type="password"]').fill(password);
+      const loginPromise = page.waitForResponse(
+        r => r.url().includes("/api/trpc/callCenter.login"),
+        { timeout: 60_000 }
+      );
+      await page.getByRole("button", { name: /تسجيل الدخول/ }).click();
+      await loginPromise;
+      await page.waitForURL(/\/call-center\/agent/, { timeout: 60_000 });
+      await page
+        .locator('[data-testid="cc-orders-cards"]')
+        .waitFor({ timeout: 60_000 });
+
+      const updatePattern = "**/api/trpc/callCenter.updateOrderStatus*";
+      await page.route(updatePattern, route => route.abort());
+      const confirmButton = page.getByRole("button", {
+        name: `تأكيد الطلب ${orderNumber}`,
+      });
+      await confirmButton.waitFor({ timeout: 30_000 });
+      await confirmButton.click();
+      await page.getByText("تأكيد الإجراء").waitFor({ timeout: 20_000 });
+      await page.getByRole("button", { name: /نعم، تأكيد/ }).click();
+      await page
+        .getByRole("status")
+        .filter({ hasText: "محفوظ على الجهاز" })
+        .waitFor({ timeout: 20_000 });
+      const outboxKey = `abdou_cc_outbox_v1:${agentId}`;
+      const saved = await page.evaluate(
+        key => JSON.parse(localStorage.getItem(key) ?? "[]").length,
+        outboxKey
+      );
+      assert(saved === 1, `Expected one saved outbox entry, got ${saved}.`);
+
+      // Owner updates the order to cancelled while the agent is offline.
+      const ownerUpdate = await trpcCall(
+        ctx,
+        "orders.updateStatus",
+        store.id,
+        { orderId, fulfillmentStatus: "cancelled" }
+      );
+      assert(
+        ownerUpdate.status === 200 && ownerUpdate.ok,
+        `Owner status update failed: HTTP ${ownerUpdate.status} ${ownerUpdate.message}`
+      );
+      const ownerState = await queryRows(
+        ctx.conn,
+        "SELECT fulfillmentStatus FROM store_orders WHERE id = ?",
+        [orderId]
+      );
+      assert(
+        ownerState[0]?.fulfillmentStatus === "cancelled",
+        `Owner update did not cancel order: ${JSON.stringify(ownerState[0])}`
+      );
+
+      await page.unroute(updatePattern);
+      await page.evaluate(() => {
+        window.dispatchEvent(new Event("online"));
+      });
+      await page
+        .locator('[data-testid="cc-outbox-result"]')
+        .waitFor({ timeout: 20_000 });
+      const resultText = (
+        await page.locator('[data-testid="cc-outbox-result"]').innerText()
+      ).trim();
+      assert(
+        resultText.includes("تغيّرت حالة الطلب"),
+        `Expected conflict message, got: ${resultText}`
+      );
+      await page.waitForFunction(
+        key => {
+          const raw = localStorage.getItem(key);
+          return !raw || JSON.parse(raw).length === 0;
+        },
+        outboxKey,
+        { timeout: 20_000 }
+      );
+
+      const finalState = await queryRows(
+        ctx.conn,
+        "SELECT fulfillmentStatus FROM store_orders WHERE id = ?",
+        [orderId]
+      );
+      assert(
+        finalState[0]?.fulfillmentStatus === "cancelled",
+        `Stale outbox action overwrote owner status: ${JSON.stringify(finalState[0])}`
+      );
+      const inventory = await queryRows(
+        ctx.conn,
+        "SELECT inventory FROM store_products WHERE id = ?",
+        [productId]
+      );
+      assert(
+        Number(inventory[0]?.inventory) === 10,
+        `Stale outbox action changed inventory: ${inventory[0]?.inventory}`
+      );
+      const attribution = await queryRows(
+        ctx.conn,
+        "SELECT confirmationSource, confirmationAgentId FROM store_order_items WHERE orderId = ?",
+        [orderId]
+      );
+      assert(
+        attribution[0]?.confirmationSource !== "call_center",
+        `Stale outbox action created a commission snapshot: ${JSON.stringify(attribution[0])}`
+      );
+
+      return {
+        storeId: store.id,
+        orderId,
+        conflictMessage: resultText,
+        finalStatus: finalState[0]?.fulfillmentStatus,
+        inventory: Number(inventory[0]?.inventory),
+        confirmationSource: attribution[0]?.confirmationSource ?? null,
+      };
+    }
+  );
+}
+
 export async function runAllScenarios(ctx: E2eContext) {
   const only = (process.env.E2E_ONLY ?? "")
     .split(",")
@@ -1621,6 +2072,8 @@ export async function runAllScenarios(ctx: E2eContext) {
     ["G-cod-no-abandoned-regression", () => scenarioG(ctx)],
     ["H-theme-first-paint-regression", () => scenarioH(ctx)],
     ["I-body-limits-max-uploads", () => scenarioI(ctx)],
+    ["J-callcenter-outbox-offline-return", () => scenarioJ(ctx)],
+    ["K-callcenter-outbox-conflict-owner-edit", () => scenarioK(ctx)],
   ];
   for (const [name, run] of tasks) {
     if (enabled(name)) await run();

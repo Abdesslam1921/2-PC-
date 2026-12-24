@@ -23,7 +23,12 @@ import {
   router,
   getStoreId,
 } from "../_core/trpc";
+import {
+  notifyCallCenterAgents,
+  statusChangeEventFor,
+} from "../callCenterNotifications";
 
+const CALL_CENTER_ACTION_MAX_AGE_MS = 15 * 60 * 1000;
 const productIds = z.array(z.number().int().positive()).max(100);
 const rate = z.string().regex(/^\d{1,9}(?:\.\d{1,2})?$/, "أدخل سعرًا صحيحًا.");
 const agentFields = z.object({
@@ -172,16 +177,88 @@ export const callCenterRouter = router({
           "phone_cancelled",
           "fake",
         ]),
+        expectedStatus: z.enum([
+          "new",
+          "review",
+          "confirmed",
+          "processing",
+          "at_carrier",
+          "shipped",
+          "delivered",
+          "returned",
+          "cancelled",
+          "customer_unresponsive",
+          "phone_cancelled",
+          "fake",
+          "abandoned",
+        ]),
+        expectedUpdatedAt: z.string().trim().min(10).max(64),
+        actionId: z.string().trim().min(8).max(64),
+        ageMs: z.number().int().min(0).max(24 * 60 * 60 * 1000),
       })
     )
     .mutation(async ({ input }) => {
       try {
-        return await updateCallCenterOrderStatus(
-          input.token,
-          input.orderId,
-          input.fulfillmentStatus
-        );
+        if (input.ageMs > CALL_CENTER_ACTION_MAX_AGE_MS) {
+          throw new TRPCError({
+            code: "BAD_REQUEST",
+            message: "انتهت صلاحية الإجراء. أعد المحاولة.",
+          });
+        }
+        const expectedUpdatedAt = new Date(input.expectedUpdatedAt);
+        if (Number.isNaN(expectedUpdatedAt.getTime())) {
+          throw new TRPCError({
+            code: "BAD_REQUEST",
+            message: "وقت حالة الطلب غير صالح. أعد تحميل الصفحة.",
+          });
+        }
+        const result = await updateCallCenterOrderStatus({
+          token: input.token,
+          orderId: input.orderId,
+          fulfillmentStatus: input.fulfillmentStatus,
+          expectedStatus: input.expectedStatus,
+          expectedUpdatedAt,
+        });
+        if (result.outcome === "conflict") {
+          throw new TRPCError({
+            code: "CONFLICT",
+            message: "تغيّرت حالة الطلب. حدّث القائمة وأعد المحاولة.",
+          });
+        }
+        if (result.outcome === "applied") {
+          const order = result.order;
+          const orderNotification = {
+            orderNumber: order.orderNumber,
+            customerName: order.customerName,
+            customerPhone: order.customerPhone,
+            total: order.total,
+            wilaya: order.wilaya,
+            deliveryMethod: order.deliveryMethod,
+            fulfillmentStatus: order.fulfillmentStatus,
+          };
+          const storeId = order.storeId ?? 0;
+          void notifyCallCenterAgents(
+            storeId,
+            order.id,
+            statusChangeEventFor(order.fulfillmentStatus),
+            orderNotification
+          );
+          if (
+            ["at_carrier", "shipped", "delivered", "returned"].includes(
+              order.fulfillmentStatus
+            )
+          ) {
+            void notifyCallCenterAgents(
+              storeId,
+              order.id,
+              "follow_up",
+              orderNotification
+            );
+          }
+        }
+        return result.order;
       } catch (error) {
+        if (error instanceof TRPCError) throw error;
         throw new TRPCError({
           code: "BAD_REQUEST",
           message:

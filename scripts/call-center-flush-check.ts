@@ -84,7 +84,11 @@ const isProbeStore = async (): Promise<boolean> => {
 const flush = async (
   port: number,
   orderId: number,
-  fulfillmentStatus: "confirmed" | "cancelled"
+  fulfillmentStatus: "confirmed" | "cancelled",
+  expectedStatus: string,
+  expectedUpdatedAt: string,
+  actionId: string,
+  ageMs = 1000
 ) => {
   const response = await fetch(
     `http://127.0.0.1:${port}/api/trpc/callCenter.updateOrderStatus`,
@@ -94,7 +98,15 @@ const flush = async (
       credentials: "include",
       keepalive: true,
       body: JSON.stringify({
-        json: { token: TOKEN, orderId, fulfillmentStatus },
+        json: {
+          token: TOKEN,
+          orderId,
+          fulfillmentStatus,
+          expectedStatus,
+          expectedUpdatedAt,
+          actionId,
+          ageMs,
+        },
       }),
     }
   );
@@ -208,8 +220,27 @@ try {
   });
   const port = (server.address() as AddressInfo).port;
 
+  const stateRow = async (orderId: number) =>
+    (
+      await q(
+        connA,
+        `SELECT fulfillmentStatus,
+                DATE_FORMAT(updatedAt, '%Y-%m-%dT%H:%i:%s.000Z') AS expectedUpdatedAt
+           FROM store_orders WHERE id = ?`,
+        [orderId]
+      )
+    )[0] as { fulfillmentStatus: string; expectedUpdatedAt: string };
+
   // 1) confirmed via the exact keepalive flush body
-  const confirmed = await flush(port, orderA.id, "confirmed");
+  const stateA = await stateRow(orderA.id);
+  const confirmed = await flush(
+    port,
+    orderA.id,
+    "confirmed",
+    stateA.fulfillmentStatus,
+    stateA.expectedUpdatedAt,
+    `probe-confirm-${RUN_ID}`
+  );
   let confirmedJson: any = null;
   try {
     confirmedJson = JSON.parse(confirmed.text);
@@ -248,7 +279,15 @@ try {
   );
 
   // 2) cancelled via the same body shape
-  const cancelled = await flush(port, orderB.id, "cancelled");
+  const stateB = await stateRow(orderB.id);
+  const cancelled = await flush(
+    port,
+    orderB.id,
+    "cancelled",
+    stateB.fulfillmentStatus,
+    stateB.expectedUpdatedAt,
+    `probe-cancel-${RUN_ID}`
+  );
   let cancelledJson: any = null;
   try {
     cancelledJson = JSON.parse(cancelled.text);
@@ -284,6 +323,63 @@ try {
       rowB?.inventoryDeductedAt == null &&
       stockAfterCancel === 9,
     `status=${rowB?.fulfillmentStatus} deductedAt=${rowB?.inventoryDeductedAt} inventory=${stockAfterCancel}`
+  );
+
+  // 3) replaying the same confirmed action is a no-op (no extra stock deduction)
+  const replay = await flush(
+    port,
+    orderA.id,
+    "confirmed",
+    "new",
+    stateA.expectedUpdatedAt,
+    `probe-confirm-${RUN_ID}`
+  );
+  const stockAfterReplay = Number(
+    (
+      await q(
+        connA,
+        "SELECT inventory FROM store_products WHERE id = ?",
+        [productId]
+      )
+    )[0]?.inventory
+  );
+  check(
+    "replayed action: HTTP 200 no-op and inventory stays 9",
+    replay.response.status === 200 && stockAfterReplay === 9,
+    `status=${replay.response.status} inventory=${stockAfterReplay}`
+  );
+
+  // 4) stale expected status that is not the target → HTTP 409 conflict
+  const conflict = await flush(
+    port,
+    orderB.id,
+    "confirmed",
+    "new",
+    stateB.expectedUpdatedAt,
+    `probe-conflict-${RUN_ID}`
+  );
+  const rowBConflict = await stateRow(orderB.id);
+  check(
+    "stale action: HTTP 409 and current status stays cancelled",
+    conflict.response.status === 409 &&
+      rowBConflict.fulfillmentStatus === "cancelled",
+    `status=${conflict.response.status} db=${rowBConflict.fulfillmentStatus}`
+  );
+
+  // 5) expired action is rejected before the DB transaction
+  const expired = await flush(
+    port,
+    orderA.id,
+    "cancelled",
+    "confirmed",
+    stateA.expectedUpdatedAt,
+    `probe-expired-${RUN_ID}`,
+    15 * 60 * 1000 + 1
+  );
+  check(
+    "expired action (ageMs > 15m): HTTP 400",
+    expired.response.status === 400,
+    `status=${expired.response.status}`
   );
 } catch (error) {
   check(
