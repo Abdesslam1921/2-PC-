@@ -1,11 +1,47 @@
 // @vitest-environment jsdom
 
 import { fireEvent, render, screen } from "@testing-library/react";
+import { useState } from "react";
 import { describe, expect, it, vi } from "vitest";
 import FloatingChatbot from "./FloatingChatbot";
 
 const sent = vi.fn();
 const sentOwner = vi.fn();
+
+vi.mock("@/components/AIChatBox", () => ({
+  AIChatBox: ({
+    messages,
+    onSendMessage,
+    placeholder,
+  }: {
+    messages: Array<{ role: string; content: string }>;
+    onSendMessage: (content: string) => void;
+    placeholder?: string;
+  }) => {
+    const [value, setValue] = useState("");
+    return (
+      <div>
+        {messages.map((message, index) => (
+          <p key={index}>{message.content}</p>
+        ))}
+        <textarea
+          placeholder={placeholder}
+          value={value}
+          onChange={event => setValue(event.target.value)}
+          onKeyDown={event => {
+            if (event.key === "Enter" && !event.shiftKey) {
+              event.preventDefault();
+              const content = value.trim();
+              if (!content) return;
+              onSendMessage(content);
+              setValue("");
+            }
+          }}
+        />
+      </div>
+    );
+  },
+}));
 
 vi.mock("@/lib/trpc", () => ({
   trpc: {
@@ -38,9 +74,7 @@ describe("FloatingChatbot", () => {
     fireEvent.click(screen.getByRole("button", { name: "فتح الشاتبوت" }));
     expect(screen.getByText("مساعد التسوق")).toBeTruthy();
     const input = await screen.findByPlaceholderText(
-      "اكتب سؤالك عن المنتجات...",
-      {},
-      { timeout: 5000 }
+      "اكتب سؤالك عن المنتجات..."
     );
     fireEvent.change(input, { target: { value: "هل يوجد منتج متوفر؟" } });
     fireEvent.keyDown(input, { key: "Enter", code: "Enter" });
@@ -59,9 +93,7 @@ describe("FloatingChatbot", () => {
     fireEvent.click(screen.getByRole("button", { name: "فتح الشاتبوت" }));
     expect(screen.getByText("مساعد صاحب المتجر")).toBeTruthy();
     const input = await screen.findByPlaceholderText(
-      "اسأل عن إدارة متجرك...",
-      {},
-      { timeout: 5000 }
+      "اسأل عن إدارة متجرك..."
     );
     fireEvent.change(input, { target: { value: "ما حالة الربحية؟" } });
     fireEvent.keyDown(input, { key: "Enter", code: "Enter" });

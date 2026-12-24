@@ -1,11 +1,11 @@
 /* @vitest-environment jsdom */
 
 import {
+  act,
   cleanup,
   fireEvent,
   render,
   screen,
-  waitFor,
 } from "@testing-library/react";
 import React from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -137,9 +137,16 @@ describe("ProductLanding", () => {
     expect(mainImage?.getAttribute("loading")).toBe("eager");
     expect(mainImage?.getAttribute("fetchpriority")).toBeNull();
     expect(screen.getByText("حقيبة عملية")).toBeTruthy();
-    await waitFor(() =>
-      expect(screen.getByRole("option", { name: /الجزائر/ })).toBeTruthy()
-    );
+    await act(async () => {
+      await Promise.resolve();
+      await Promise.resolve();
+      await Promise.resolve();
+    });
+    expect(
+      Array.from(
+        (screen.getByLabelText("الولاية") as HTMLSelectElement).options
+      ).some(option => option.textContent?.includes("الجزائر"))
+    ).toBe(true);
     fireEvent.change(screen.getByPlaceholderText("الاسم واللقب"), {
       target: { value: "ليلى أحمد" },
     });
@@ -152,9 +159,9 @@ describe("ProductLanding", () => {
     fireEvent.change(screen.getByLabelText("البلدية"), {
       target: { value: "بئر مراد رايس" },
     });
-    fireEvent.click(screen.getByRole("button", { name: "زيادة الكمية" }));
+    fireEvent.click(screen.getByLabelText("زيادة الكمية"));
     fireEvent.click(
-      screen.getByRole("button", { name: "تأكيد الطلب والدفع عند الاستلام" })
+      screen.getByText("تأكيد الطلب والدفع عند الاستلام").closest("button")!
     );
     expect(mocks.createOrder).toHaveBeenCalledWith(
       expect.objectContaining({
@@ -164,7 +171,7 @@ describe("ProductLanding", () => {
         lines: [{ productId: 7, variantId: 11, quantity: 2 }],
       })
     );
-  }, 15000);
+  });
 
   it("shows the not-available empty state when the product does not exist", () => {
     mocks.product = null;

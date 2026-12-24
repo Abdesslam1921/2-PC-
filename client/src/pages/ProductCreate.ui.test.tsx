@@ -1,14 +1,13 @@
 /* @vitest-environment jsdom */
 
 import {
+  act,
   cleanup,
   fireEvent,
   render,
   screen,
-  waitFor,
   within,
 } from "@testing-library/react";
-import userEvent from "@testing-library/user-event";
 import React from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import ProductCreate from "./ProductCreate";
@@ -100,10 +99,9 @@ function setViewport(width: number) {
   });
 }
 
-async function exerciseVariantLayout(layout: "mobile" | "tablet" | "desktop") {
-  const user = userEvent.setup();
+function exerciseVariantLayout(layout: "mobile" | "tablet" | "desktop") {
   render(<ProductCreate />);
-  await user.click(screen.getByRole("switch", { name: "تفعيل المتغيرات" }));
+  fireEvent.click(screen.getByRole("switch", { name: "تفعيل المتغيرات" }));
 
   if (layout === "mobile") {
     expect(screen.getByTestId("variants-cards")).toBeTruthy();
@@ -113,7 +111,10 @@ async function exerciseVariantLayout(layout: "mobile" | "tablet" | "desktop") {
   } else {
     expect(screen.getByTestId("variants-table")).toBeTruthy();
     expect(screen.queryByTestId("variants-cards")).toBeNull();
-    const headers = screen.getAllByRole("columnheader").map(h => h.textContent);
+    const table = screen.getByTestId("variants-table");
+    const headers = Array.from(table.querySelectorAll("th")).map(
+      h => h.textContent
+    );
     if (layout === "tablet") {
       expect(headers).toEqual(["المتغير", "الصورة", "التسعير", "المخزون", "متاح"]);
     } else {
@@ -181,36 +182,50 @@ describe("ProductCreate variant interactions", () => {
   });
   afterEach(() => cleanup());
 
-  it("adds and removes a color option, then regenerates the variant rows", async () => {
-    const user = userEvent.setup();
+  it("adds and removes a color option, then regenerates the variant rows", () => {
     render(<ProductCreate />);
 
     // The form has several switches; target the variants one by its label.
-    await user.click(screen.getByRole("switch", { name: "تفعيل المتغيرات" }));
-    expect(screen.getAllByRole("row")).toHaveLength(7);
+    fireEvent.click(screen.getByRole("switch", { name: "تفعيل المتغيرات" }));
+    const rowCount = () =>
+      screen.getByTestId("variants-table").querySelectorAll("tr").length;
+    expect(rowCount()).toBe(7);
 
-    await user.type(screen.getByPlaceholderText("أضف لونًا"), "أزرق");
-    await user.click(screen.getByRole("button", { name: "إضافة لون" }));
+    fireEvent.change(screen.getByPlaceholderText("أضف لونًا"), {
+      target: { value: "أزرق" },
+    });
+    fireEvent.click(screen.getByLabelText("إضافة لون"));
     expect(screen.getByRole("button", { name: /أزرق/ })).toBeTruthy();
 
-    await user.click(screen.getByRole("button", { name: "تطبيق المتغيرات" }));
-    expect(screen.getAllByRole("row")).toHaveLength(10);
+    fireEvent.click(screen.getByRole("button", { name: "تطبيق المتغيرات" }));
+    expect(rowCount()).toBe(10);
 
-    await user.click(screen.getByRole("button", { name: /أزرق/ }));
+    fireEvent.click(screen.getByRole("button", { name: /أزرق/ }));
     expect(screen.queryByRole("button", { name: /أزرق/ })).toBeNull();
 
-    await user.click(screen.getByRole("button", { name: "تطبيق المتغيرات" }));
-    expect(screen.getAllByRole("row")).toHaveLength(7);
-  }, 15000);
+    fireEvent.click(screen.getByRole("button", { name: "تطبيق المتغيرات" }));
+    expect(rowCount()).toBe(7);
+  });
 
   it("shows digital delivery settings and sends the uploaded file metadata", async () => {
-    const user = userEvent.setup();
-    render(<ProductCreate />);
-    await user.type(
-      screen.getByPlaceholderText("مثال: تيشيرت قطن أساسي"),
-      "كتاب رقمي"
+    vi.stubGlobal(
+      "FileReader",
+      class {
+        result: string | null = null;
+        onload: (() => void) | null = null;
+        onerror: (() => void) | null = null;
+        readAsDataURL() {
+          this.result = "data:application/pdf;base64,cGRmLWNvbnRlbnQ=";
+          queueMicrotask(() => this.onload?.());
+        }
+      }
     );
-    await user.click(screen.getByRole("button", { name: /منتج رقمي/ }));
+    render(<ProductCreate />);
+    fireEvent.change(
+      screen.getByPlaceholderText("مثال: تيشيرت قطن أساسي"),
+      { target: { value: "كتاب رقمي" } }
+    );
+    fireEvent.click(screen.getByRole("button", { name: /منتج رقمي/ }));
     const file = new File(["pdf-content"], "guide.pdf", {
       type: "application/pdf",
     });
@@ -219,16 +234,17 @@ describe("ProductCreate variant interactions", () => {
     ) as HTMLInputElement;
     fireEvent.change(fileInput, { target: { files: [file] } });
     expect(screen.getByText("guide.pdf")).toBeTruthy();
-    await user.click(screen.getAllByRole("button", { name: "حفظ المنتج" })[0]);
-    await waitFor(() =>
-      expect(mocks.mutateAsync).toHaveBeenCalledWith(
-        expect.objectContaining({
-          productKind: "digital",
-          digitalMaxDownloads: 5,
-          digitalLinkValidityHours: 72,
-          digitalFile: expect.objectContaining({ fileName: "guide.pdf" }),
-        })
-      )
+    fireEvent.click(screen.getAllByRole("button", { name: "حفظ المنتج" })[0]);
+    await act(async () => {
+      for (let index = 0; index < 20; index += 1) await Promise.resolve();
+    });
+    expect(mocks.mutateAsync).toHaveBeenCalledWith(
+      expect.objectContaining({
+        productKind: "digital",
+        digitalMaxDownloads: 5,
+        digitalLinkValidityHours: 72,
+        digitalFile: expect.objectContaining({ fileName: "guide.pdf" }),
+      })
     );
   });
 
@@ -243,72 +259,73 @@ describe("ProductCreate variant interactions", () => {
   });
 
   it("saves owner-only Costs & Profitability settings", async () => {
-    const user = userEvent.setup();
     render(<ProductCreate />);
-    await user.type(
+    fireEvent.change(
       screen.getByPlaceholderText("مثال: تيشيرت قطن أساسي"),
-      "منتج الربحية"
+      { target: { value: "منتج الربحية" } }
     );
-    await user.click(
+    fireEvent.click(
       screen.getByRole("button", { name: /تكلفة إجمالية للمخزون/ })
     );
     const costSection = screen
       .getByText("Costs & Profitability")
       .closest("section")!;
     const totalCost = within(costSection).getAllByPlaceholderText("0.00")[0];
-    await user.type(totalCost, "1200");
+    fireEvent.change(totalCost, { target: { value: "1200" } });
     const quantityInput = screen.getByPlaceholderText("1");
-    await user.clear(quantityInput);
-    await user.type(quantityInput, "10");
+    fireEvent.change(quantityInput, { target: { value: "10" } });
     const returnInput = within(costSection)
       .getAllByPlaceholderText("0.00")
       .at(-1)!;
-    await user.type(returnInput, "150");
-    await user.click(
+    fireEvent.change(returnInput, { target: { value: "150" } });
+    fireEvent.click(
       within(costSection).getByRole("checkbox", { name: "الروتور مجاني" })
     );
-    await user.click(screen.getAllByRole("button", { name: "حفظ المنتج" })[0]);
-    await waitFor(() =>
-      expect(mocks.mutateAsync).toHaveBeenCalledWith(
-        expect.objectContaining({
-          costAccountingMode: "stock_total",
-          costQuantity: 10,
-          productCostTotal: "1200",
-          returnCostPerOrder: "150",
-          returnDeliveryFree: true,
-        })
-      )
+    fireEvent.click(screen.getAllByRole("button", { name: "حفظ المنتج" })[0]);
+    await act(async () => {
+      await Promise.resolve();
+      await Promise.resolve();
+    });
+    expect(mocks.mutateAsync).toHaveBeenCalledWith(
+      expect.objectContaining({
+        costAccountingMode: "stock_total",
+        costQuantity: 10,
+        productCostTotal: "1200",
+        returnCostPerOrder: "150",
+        returnDeliveryFree: true,
+      })
     );
   });
 
-  it("desktop renders only the full variants table and edits every field", async () => {
-    await exerciseVariantLayout("desktop");
+  it("desktop renders only the full variants table and edits every field", () => {
+    exerciseVariantLayout("desktop");
   });
 
-  it("tablet renders only the compact grouped variants table and edits every field", async () => {
+  it("tablet renders only the compact grouped variants table and edits every field", () => {
     setViewport(768);
-    await exerciseVariantLayout("tablet");
+    exerciseVariantLayout("tablet");
   });
 
-  it("mobile renders only variant cards with 44px inputs and edits every field", async () => {
+  it("mobile renders only variant cards with 44px inputs and edits every field", () => {
     setViewport(390);
-    await exerciseVariantLayout("mobile");
+    exerciseVariantLayout("mobile");
   });
 
   it("saves a product to the independent catalog and returns to the products list", async () => {
-    const user = userEvent.setup();
     render(<ProductCreate />);
 
-    await user.type(
+    fireEvent.change(
       screen.getByPlaceholderText("مثال: تيشيرت قطن أساسي"),
-      "حقيبة مستقلة"
+      { target: { value: "حقيبة مستقلة" } }
     );
-    await user.click(screen.getAllByRole("button", { name: "حفظ المنتج" })[0]);
+    fireEvent.click(screen.getAllByRole("button", { name: "حفظ المنتج" })[0]);
 
-    await waitFor(() =>
-      expect(mocks.mutateAsync).toHaveBeenCalledWith(
-        expect.objectContaining({ title: "حقيبة مستقلة", status: "draft" })
-      )
+    await act(async () => {
+      await Promise.resolve();
+      await Promise.resolve();
+    });
+    expect(mocks.mutateAsync).toHaveBeenCalledWith(
+      expect.objectContaining({ title: "حقيبة مستقلة", status: "draft" })
     );
     expect(mocks.setLocation).toHaveBeenCalledWith("/products");
   });
