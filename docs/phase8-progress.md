@@ -63,6 +63,39 @@
 
 ## سجل التنفيذ
 
+### 8.2.0 — سكربت `create-owner` + تأكيد الدفع
+- commit `e730d38` (والترتيب في `533e09d`)
+- `scripts/create-owner.ts`: dry-run افتراضي ثم `--apply`؛ يرفض قاعدة غير فارغة؛ كلمة المرور تُقرأ من `OWNER_PASSWORD` أو `--password-stdin` فقط ولا تُطبع في أي مخرج/سجل؛ إنشاء حساب المالك ببريد + bcrypt hash ثم المتجر عبر `createStoreWithDefaultStorefront` (Modern v1 + draft v1) مع تراجع عن المستخدم عند فشل إنشاء المتجر.
+- `server/createOwner.ts`: منطق قابل للاختبار (تحليل الوسائط، التحقق، العزل عن المتجر المحجوز `store-1`، التنفيذ والتراجع).
+- اختبارات: `server/createOwner.test.ts` (10) + `server/createOwnerScript.contract.test.ts` (3) + `server/storeCreation.test.ts` (7).
+- فحص حي: `scripts/create-owner-check.ts` على قاعدة مؤقتة فارغة (schema منسوخ، ثم تُحذف): **11/11 PASS** (dry-run بلا كتابة، رفض `--apply` بلا كلمة سر، إنشاء مالك واحد بكلمة سر hash، متجر واحد مع Modern v1 + draft v1، عدم ظهور كلمة السر/hash في المخرج، رفض التشغيل الثاني على قاعدة غير فارغة). التشغيل على قاعدة التطوير الحالية رفض بأمان (`مستخدمون: 4 · متاجر: 21`) بلا كتابة.
+- تأكيد الدفع: `main` عند `d8e9ea7` ووسم `phase-8.1` مدفوعان إلى `origin` (تحقق `git ls-remote`).
+
+### 8.2.1 — قياس baseline waterfall لصفحة المنتج (الإنتاج)
+- commit: `e2e/waterfall.ts` (سكربت القياس المعزول؛ fixture مؤقت يُنشأ ويُحذف؛ `store-1` checksum قبل/بعد `f0d44fab77f2` بلا تغيير؛ لا migration).
+- الظروف: `pnpm build` + `node dist/index.js`، Slow 4G (150ms RTT · 200KB/s down · 93.75KB/s up) + CPU×4، 390×844 DPR1، كاش متصفح بارد لكل تشغيل (context جديد + CDP cache disabled + clearBrowserCache)، 5 تشغيلات ووسيط. صورة المنتج: 930×900 عبر `processAndStoreImage` (WebP بـ`srcset`).
+- وسيط LCP عبر التشغيلات: **6,652ms** (التشغيلات: 8,516 · 6,524 · 6,632 · 6,652 · 6,772). عنصر LCP: `IMG.aspect-square.w-full` (variant `w640`).
+- تفصيل الوسيط:
+
+| المقياس | الوسيط |
+|---|---|
+| TTFB (HTML) | 645ms (التشغيل الأول بارد السيرفر: 1,804ms) |
+| نهاية HTML | 667ms |
+| FCP | 3,216ms |
+| DOMContentLoaded / load | 2,600ms / 2,608ms |
+| LCP / CLS | 6,652ms / 0 |
+| JS | 244,676B في 17 طلبًا (ينتهي عند 3,168ms) |
+| CSS | 37,822B (طلب واحد) |
+| الخطوط | 68,416B في طلبين (Rubik Arabic 32,768 + Latin 35,648؛ تنتهي 1,870ms) |
+| الصور | 273,792B في طلبين (`w640` 232,478 + `w320` 41,314؛ تنتهي 6,624ms) |
+| ملفات JSON للعنوان | 360,316B في طلبين (`algeria_cities` 348,045 + `ecotrack_bureaux` 12,271) |
+| طلبات API | 3 طلبات = 3,531B |
+| `publicConfig` + `publicGet` | مجمّعان في طلب واحد (`storefront.publicConfig,products.publicGet`) = 1,944B، يبدأ 3,218ms وينتهي 3,706ms (مدة 520ms) |
+| إجمالي الطلبات / البايتات | 28 / 990,397B |
+
+- أين يمضي الوقت في baseline: TTFB الخادم (حل المتجر + استعلام SEO للمنتج + حل إعداد المتجر للثيم) ثم تنزيل/تفسير 244KB JS + 38KB CSS + 68KB خطوط (JS ينتهي ~3.2s) ← طلب `/api/trpc` المجمّع (~3.2s→3.7s) ← رسم React ثم طلب صورة LCP (`w640` 232KB) الذي ينافسه تنزيل 360KB JSON لنموذج COD يبدأ فور mount (ينتهي ~6.6s). النتيجة LCP وسيط 6,652ms.
+- الملفات: `e2e/waterfall.ts`؛ النتيجة الخام في `e2e-artifacts/waterfall/baseline.json` (مجلد artifacts غير متتبَّع).
+
 ### 8.1.1 — إغلاق التسجيل العام + إصلاح ربط كلمة السر
 - commit `5807caa`
 - `server/_core/authPolicy.ts` (جديد): `isPublicRegistrationEnabled` (غير مضبوط = مغلق في production فقط)، `isGoogleLoginAvailable` (مغلق افتراضيًا).
