@@ -22,7 +22,7 @@ import {
   resetLoginRateLimit,
 } from "../_core/loginRateLimit";
 import { getDb } from "../db";
-import { publicProcedure, router } from "../_core/trpc";
+import { protectedProcedure, publicProcedure, router } from "../_core/trpc";
 
 const emailSchema = z
   .string()
@@ -127,11 +127,14 @@ export const authRouter = router({
       }
       const user: User = fetched;
 
-      const token = await createSessionToken({
-        openId: user.openId,
-        email: user.email,
-        name: user.name,
-      });
+      const token = await createSessionToken(
+        {
+          openId: user.openId,
+          email: user.email,
+          name: user.name,
+        },
+        { passwordHash: user.passwordHash }
+      );
       ctx.res.cookie(SESSION_COOKIE_NAME, token, {
         ...getSessionCookieOptions(ctx.req),
         maxAge: SESSION_MAX_AGE_MS,
@@ -190,17 +193,86 @@ export const authRouter = router({
         .set({ lastSignedIn: new Date() })
         .where(eq(users.id, user.id));
 
-      const token = await createSessionToken({
-        openId: user.openId,
-        email: user.email,
-        name: user.name,
-      });
+      const token = await createSessionToken(
+        {
+          openId: user.openId,
+          email: user.email,
+          name: user.name,
+        },
+        { passwordHash: user.passwordHash }
+      );
       ctx.res.cookie(SESSION_COOKIE_NAME, token, {
         ...getSessionCookieOptions(ctx.req),
         maxAge: SESSION_MAX_AGE_MS,
       });
 
       return toPublicUser(user);
+    }),
+
+  changePassword: protectedProcedure
+    .input(
+      z.object({
+        currentPassword: z
+          .string()
+          .min(1, "كلمة المرور الحالية مطلوبة.")
+          .max(128, "كلمة المرور طويلة جدًا."),
+        newPassword: z
+          .string()
+          .min(8, "كلمة المرور الجديدة يجب أن تكون 8 أحرف على الأقل.")
+          .max(128, "كلمة المرور الجديدة طويلة جدًا."),
+      })
+    )
+    .mutation(async ({ ctx, input }) => {
+      if (!ctx.user.passwordHash) {
+        throw new TRPCError({
+          code: "BAD_REQUEST",
+          message: "هذا الحساب لا يحتوي على كلمة مرور. استخدم الدخول عبر مزوّد آخر.",
+        });
+      }
+      const currentValid = await verifyPassword(
+        input.currentPassword,
+        ctx.user.passwordHash
+      );
+      if (!currentValid) {
+        throw new TRPCError({
+          code: "UNAUTHORIZED",
+          message: "كلمة المرور الحالية غير صحيحة.",
+        });
+      }
+      if (input.currentPassword === input.newPassword) {
+        throw new TRPCError({
+          code: "BAD_REQUEST",
+          message: "كلمة المرور الجديدة يجب أن تختلف عن الحالية.",
+        });
+      }
+      const db = await getDb();
+      if (!db) {
+        throw new TRPCError({
+          code: "INTERNAL_SERVER_ERROR",
+          message: "قاعدة البيانات غير متاحة حاليًا.",
+        });
+      }
+
+      const newPasswordHash = await hashPassword(input.newPassword);
+      await db
+        .update(users)
+        .set({ passwordHash: newPasswordHash, lastSignedIn: new Date() })
+        .where(eq(users.id, ctx.user.id));
+
+      const token = await createSessionToken(
+        {
+          openId: ctx.user.openId,
+          email: ctx.user.email,
+          name: ctx.user.name,
+        },
+        { passwordHash: newPasswordHash }
+      );
+      ctx.res.cookie(SESSION_COOKIE_NAME, token, {
+        ...getSessionCookieOptions(ctx.req),
+        maxAge: SESSION_MAX_AGE_MS,
+      });
+
+      return { success: true } as const;
     }),
 
   logout: publicProcedure.mutation(({ ctx }) => {

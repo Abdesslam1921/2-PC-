@@ -118,10 +118,12 @@ export function registerGoogleAuthRoutes(app: Express) {
 
       let openId: string;
       let name: string | null;
+      let passwordHash: string | null = null;
 
       if (existing) {
         openId = existing.openId;
         name = existing.name ?? profile.name ?? null;
+        passwordHash = existing.passwordHash ?? null;
         await db
           .update(users)
           .set({
@@ -146,7 +148,10 @@ export function registerGoogleAuthRoutes(app: Express) {
         });
       }
 
-      const token = await createSessionToken({ openId, email, name });
+      const token = await createSessionToken(
+        { openId, email, name },
+        { passwordHash }
+      );
       res.cookie(SESSION_COOKIE_NAME, token, {
         ...getSessionCookieOptions(req),
         maxAge: SESSION_MAX_AGE_MS,

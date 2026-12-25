@@ -154,7 +154,38 @@ export default function Settings() {
   const [domain, setDomain] = useState("");
   const [verificationCode, setVerificationCode] = useState("");
   const [domainEnabled, setDomainEnabled] = useState(false);
+  const [currentPassword, setCurrentPassword] = useState("");
+  const [newPassword, setNewPassword] = useState("");
+  const [confirmPassword, setConfirmPassword] = useState("");
+  const [passwordError, setPasswordError] = useState("");
   const connecteurs = trpc.connecteurs.list.useQuery();
+  const changePassword = trpc.auth.changePassword.useMutation({
+    onSuccess: () => {
+      toast.success("تم تغيير كلمة المرور وإبطال الجلسات الأخرى.");
+      setCurrentPassword("");
+      setNewPassword("");
+      setConfirmPassword("");
+      setPasswordError("");
+    },
+    onError: error => toast.error(error.message),
+  });
+  const submitPasswordChange = (event: React.FormEvent) => {
+    event.preventDefault();
+    setPasswordError("");
+    if (!currentPassword) {
+      setPasswordError("أدخل كلمة المرور الحالية.");
+      return;
+    }
+    if (newPassword.length < 8) {
+      setPasswordError("كلمة المرور الجديدة يجب أن تكون 8 أحرف على الأقل.");
+      return;
+    }
+    if (newPassword !== confirmPassword) {
+      setPasswordError("تأكيد كلمة المرور غير مطابق.");
+      return;
+    }
+    changePassword.mutate({ currentPassword, newPassword });
+  };
   const saveDomain = trpc.connecteurs.save.useMutation({
     onSuccess: async () => {
       toast.success("تم حفظ إعدادات النطاق");
@@ -340,6 +371,85 @@ export default function Settings() {
                         className="mt-2 h-11 w-full rounded-xl bg-[#F6F7F2] px-3 text-sm text-[#9AA39C] outline-none"
                       />
                     </label>
+                    <form
+                      onSubmit={submitPasswordChange}
+                      noValidate
+                      className="rounded-2xl border border-[#EEF0E8] p-4"
+                    >
+                      <div className="flex items-center gap-2">
+                        <LockKeyhole className="size-4 text-[var(--brand)]" />
+                        <p className="font-extrabold text-[#1F2A25]">
+                          تغيير كلمة المرور
+                        </p>
+                      </div>
+                      <p className="mt-1 text-xs leading-5 text-[#8A938D]">
+                        سيتم إبطال الجلسات الأخرى تلقائيًا بعد التغيير.
+                      </p>
+                      <div className="mt-4 space-y-3">
+                        <label className="block">
+                          <span className="mb-1.5 block text-xs font-extrabold text-[#5C665F]">
+                            كلمة المرور الحالية
+                          </span>
+                          <input
+                            type="password"
+                            dir="ltr"
+                            autoComplete="current-password"
+                            value={currentPassword}
+                            onChange={event =>
+                              setCurrentPassword(event.target.value)
+                            }
+                            className="h-11 w-full rounded-xl border border-[#E3E1D8] px-3 text-sm font-bold text-[#1F2A25] outline-none transition focus:border-[var(--brand)] focus:ring-4 focus:ring-[var(--brand)]/10"
+                          />
+                        </label>
+                        <label className="block">
+                          <span className="mb-1.5 block text-xs font-extrabold text-[#5C665F]">
+                            كلمة المرور الجديدة
+                          </span>
+                          <input
+                            type="password"
+                            dir="ltr"
+                            autoComplete="new-password"
+                            value={newPassword}
+                            onChange={event =>
+                              setNewPassword(event.target.value)
+                            }
+                            className="h-11 w-full rounded-xl border border-[#E3E1D8] px-3 text-sm font-bold text-[#1F2A25] outline-none transition focus:border-[var(--brand)] focus:ring-4 focus:ring-[var(--brand)]/10"
+                          />
+                        </label>
+                        <label className="block">
+                          <span className="mb-1.5 block text-xs font-extrabold text-[#5C665F]">
+                            تأكيد كلمة المرور الجديدة
+                          </span>
+                          <input
+                            type="password"
+                            dir="ltr"
+                            autoComplete="new-password"
+                            value={confirmPassword}
+                            onChange={event =>
+                              setConfirmPassword(event.target.value)
+                            }
+                            className="h-11 w-full rounded-xl border border-[#E3E1D8] px-3 text-sm font-bold text-[#1F2A25] outline-none transition focus:border-[var(--brand)] focus:ring-4 focus:ring-[var(--brand)]/10"
+                          />
+                        </label>
+                      </div>
+                      {passwordError && (
+                        <p
+                          role="alert"
+                          className="mt-3 rounded-xl border border-[#F3D2CB] bg-[#FCE8E4] px-3 py-2 text-xs font-bold text-[#A63D28]"
+                        >
+                          {passwordError}
+                        </p>
+                      )}
+                      <Button
+                        type="submit"
+                        disabled={changePassword.isPending}
+                        className="btn-press mt-4 min-h-11 w-full rounded-xl bg-[var(--brand)] font-extrabold text-white shadow-cta hover:bg-[var(--brand-strong)]"
+                      >
+                        {changePassword.isPending
+                          ? "جارٍ التحديث…"
+                          : "تحديث كلمة المرور"}
+                      </Button>
+                    </form>
                     <Button
                       variant="outline"
                       onClick={logout}
