@@ -7,6 +7,7 @@ import { createServer as createViteServer } from "vite";
 import viteConfig from "../../vite.config";
 import { applySeoToHtml } from "../seoRoutes";
 import { applyStorefrontThemeToHtml } from "../storefrontThemeHtml";
+import { applyProductBootToHtml } from "../storefrontBootHtml";
 import { injectAiFeaturesMeta } from "../runtimeFlagsHtml";
 
 export async function setupVite(app: Express, server: Server) {
@@ -40,6 +41,12 @@ export async function setupVite(app: Express, server: Server) {
       template = await applySeoToHtml(req, template, res.locals.store ?? null);
       template = injectAiFeaturesMeta(template);
       template = await applyStorefrontThemeToHtml(
+        req,
+        template,
+        res.locals.store ?? null,
+        { nonce: res.locals.cspNonce }
+      );
+      template = await applyProductBootToHtml(
         req,
         template,
         res.locals.store ?? null,
@@ -103,9 +110,15 @@ export function serveStatic(app: Express) {
         res.locals.store ?? null
       );
       const runtimeHtml = injectAiFeaturesMeta(seoHtml);
-      const page = await applyStorefrontThemeToHtml(
+      const themedHtml = await applyStorefrontThemeToHtml(
         req,
         runtimeHtml,
+        res.locals.store ?? null,
+        { nonce: res.locals.cspNonce }
+      );
+      const page = await applyProductBootToHtml(
+        req,
+        themedHtml,
         res.locals.store ?? null,
         { nonce: res.locals.cspNonce }
       );

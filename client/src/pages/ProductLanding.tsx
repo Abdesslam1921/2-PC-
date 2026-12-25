@@ -17,6 +17,7 @@ import {
 import { DigitalOrderForm } from "@/components/DigitalOrderForm";
 import { SharkCodExitPopup } from "@/components/SharkCodExitPopup";
 import { trpc } from "@/lib/trpc";
+import { readBootProduct } from "@/lib/productBoot";
 import { useOptionalCart } from "@/contexts/CartContext";
 import {
   ArrowRight,
@@ -48,9 +49,15 @@ export default function ProductLanding() {
   const cart = useOptionalCart();
   const addItem = cart?.addItem ?? (() => undefined);
   const id = Number(params?.id);
+  const bootProduct = useMemo(() => readBootProduct(id), [id]);
   const productQuery = trpc.products.publicGet.useQuery(
     { id },
-    { enabled: Number.isFinite(id) }
+    {
+      enabled: Number.isFinite(id),
+      initialData: bootProduct ?? undefined,
+      initialDataUpdatedAt: bootProduct ? Date.now() : undefined,
+      staleTime: bootProduct ? 30_000 : 0,
+    }
   );
   const [imageIndex, setImageIndex] = useState(0);
   const [selectedVariantId, setSelectedVariantId] = useState<

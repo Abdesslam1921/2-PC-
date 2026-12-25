@@ -96,6 +96,14 @@
 - أين يمضي الوقت في baseline: TTFB الخادم (حل المتجر + استعلام SEO للمنتج + حل إعداد المتجر للثيم) ثم تنزيل/تفسير 244KB JS + 38KB CSS + 68KB خطوط (JS ينتهي ~3.2s) ← طلب `/api/trpc` المجمّع (~3.2s→3.7s) ← رسم React ثم طلب صورة LCP (`w640` 232KB) الذي ينافسه تنزيل 360KB JSON لنموذج COD يبدأ فور mount (ينتهي ~6.6s). النتيجة LCP وسيط 6,652ms.
 - الملفات: `e2e/waterfall.ts`؛ النتيجة الخام في `e2e-artifacts/waterfall/baseline.json` (مجلد artifacts غير متتبَّع).
 
+### 8.2.2 — التجربة (أ): حقن بيانات المنتج في HTML (مقبولة)
+- `server/storefrontBootHtml.ts` (جديد): استخراج/إعادة استخدام المنتج العام المحصور بـ`store.id` من SEO guard أو `getPublicStoreProduct(id, store.id)`؛ رفض أي `storeId` مختلف؛ تنقية بـ`toPublicProduct` (إزالة حقول التكلفة والمراجع الرقمية)؛ تسلسل JSON مع تهريب `< > & U+2028 U+2029` (`\u003c`...) وحقن `<script id="sf-boot-product" type="application/json">` قبل `</body>` (idempotent + CSP nonce)؛ أي فشل يترك HTML كما هو.
+- `server/_core/vite.ts`: الحقن في dev وproduction بعد حقن الثيم.
+- `client/src/lib/productBoot.ts` + `client/src/pages/ProductLanding.tsx`: قراءة الحمولة والتحقق من `id` وتطابق المصفوفات، ثم `initialData` + `staleTime: 30s` لاستعلام `products.publicGet` (إزالة انتظار الطلب في أول رسم).
+- اختبارات: `server/storefrontBootHtml.test.ts` (5: تهريب XSS/`</script>`، إزالة حقول خاصة، idempotent/nonce، رفض مسارات/طرق/متاجر مختلفة، فشل resolver) + `client/src/lib/productBoot.test.ts` (3: id صحيح/مختلف/JSON تالف/نوع خاطئ/مفقود) + `ProductLanding.ui.test.tsx`.
+- القياس بعد التجربة (نفس الظروف، 5 تشغيلات ووسيط): **LCP = 6,080ms** (التشغيلات: 7,772 · 6,080 · 6,132 · 5,516 · 5,644) مقابل 6,652ms baseline → **−572ms (−8.6%)**. `publicGet`: **0 طلبات** (كان ضمن batch بحجم 1,944B)؛ طلبات API 3→2 (3,531B→2,618B)؛ `publicConfig` صار داخل batch الإعدادات (1,695B، 721ms)؛ إجمالي الطلبات 27؛ JS 244,919B؛ الخطوط 68,416B؛ الصور 274,418B؛ TTFB 808ms؛ `store-1` checksum بلا تغيير، cleanup leftovers `{}`.
+- القرار: **إبقاء التجربة** (تحسّن LCP وإزالة طلب `publicGet`). النتيجة الخام: `e2e-artifacts/waterfall/exp-a-product-boot.json`.
+
 ### 8.1.1 — إغلاق التسجيل العام + إصلاح ربط كلمة السر
 - commit `5807caa`
 - `server/_core/authPolicy.ts` (جديد): `isPublicRegistrationEnabled` (غير مضبوط = مغلق في production فقط)، `isGoogleLoginAvailable` (مغلق افتراضيًا).
