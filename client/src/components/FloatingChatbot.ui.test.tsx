@@ -1,8 +1,8 @@
 // @vitest-environment jsdom
 
-import { fireEvent, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { useState } from "react";
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import FloatingChatbot from "./FloatingChatbot";
 
 const sent = vi.fn();
@@ -68,7 +68,31 @@ vi.mock("@/lib/trpc", () => ({
   },
 }));
 
+function setAiMeta(content: "enabled" | "disabled") {
+  let meta = document.querySelector<HTMLMetaElement>(
+    'meta[name="app-ai-features"]'
+  );
+  if (!meta) {
+    meta = document.createElement("meta");
+    meta.name = "app-ai-features";
+    document.head.appendChild(meta);
+  }
+  meta.content = content;
+}
+
+afterEach(() => {
+  cleanup();
+  document.querySelector('meta[name="app-ai-features"]')?.remove();
+});
+
 describe("FloatingChatbot", () => {
+  it("hides the chatbot entirely when AI is disabled", () => {
+    setAiMeta("disabled");
+    const { container } = render(<FloatingChatbot audience="buyer" />);
+    expect(container.innerHTML).toBe("");
+    expect(screen.queryByRole("button", { name: "فتح الشاتبوت" })).toBeNull();
+  });
+
   it("opens the buyer assistant and sends a conversation message", async () => {
     render(<FloatingChatbot audience="buyer" />);
     fireEvent.click(screen.getByRole("button", { name: "فتح الشاتبوت" }));

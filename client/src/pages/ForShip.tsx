@@ -687,31 +687,14 @@ export default function ForShip() {
     setUploadingOrderId(orderId);
 
     try {
-      // Get the session token from cookies
-      const cookies = document.cookie
-        .split('; ')
-        .reduce((acc, cookie) => {
-          const [name, value] = cookie.split('=');
-          acc[name] = value;
-          return acc;
-        }, {} as Record<string, string>);
-      
-      const token = cookies['app_session_id'];
-      
-      if (!token) {
-        throw new Error("لم يتم العثور على جلسة مستخدم");
-      }
-
-      // Upload the file to the server
+      // Upload the file using the HttpOnly session cookie (same-origin fetch).
       const formData = new FormData();
       formData.append('file', file);
       formData.append('orderId', orderId.toString());
       
       const uploadResponse = await fetch('/api/upload-whatsapp-media', {
         method: 'POST',
-        headers: {
-          'Authorization': `Bearer ${token}`
-        },
+        credentials: 'include',
         body: formData
       });
       

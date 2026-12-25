@@ -7,6 +7,7 @@ import { createServer as createViteServer } from "vite";
 import viteConfig from "../../vite.config";
 import { applySeoToHtml } from "../seoRoutes";
 import { applyStorefrontThemeToHtml } from "../storefrontThemeHtml";
+import { injectAiFeaturesMeta } from "../runtimeFlagsHtml";
 
 export async function setupVite(app: Express, server: Server) {
   const serverOptions = {
@@ -37,6 +38,7 @@ export async function setupVite(app: Express, server: Server) {
       // always reload the index.html file from disk incase it changes
       let template = await fs.promises.readFile(clientTemplate, "utf-8");
       template = await applySeoToHtml(req, template, res.locals.store ?? null);
+      template = injectAiFeaturesMeta(template);
       template = await applyStorefrontThemeToHtml(
         req,
         template,
@@ -100,9 +102,10 @@ export function serveStatic(app: Express) {
         cachedHtml,
         res.locals.store ?? null
       );
+      const runtimeHtml = injectAiFeaturesMeta(seoHtml);
       const page = await applyStorefrontThemeToHtml(
         req,
-        seoHtml,
+        runtimeHtml,
         res.locals.store ?? null,
         { nonce: res.locals.cspNonce }
       );

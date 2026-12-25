@@ -1,21 +1,36 @@
 import type { Request, Response } from "express";
-import { and, eq } from "drizzle-orm";
+import { and, eq, isNotNull } from "drizzle-orm";
 import { metaAdAccounts } from "../drizzle/schema";
 import { getDb } from "./db";
 import { syncMetaAdAccount } from "./metaAdsSync";
-import { sdk } from "./_core/sdk";
+import { isAuthorizedCronRequest } from "./_core/cronAuth";
 
 export async function handleMetaAdsScheduledSync(req: Request, res: Response) {
   try {
-    const user = await sdk.authenticateRequest(req);
-    if (!user.isCron || !user.taskUid)
+    if (!isAuthorizedCronRequest(req)) {
       return res.status(403).json({ error: "cron-only" });
+    }
+    const taskUid = String(
+      req.query.taskUid ??
+        (req.body && typeof req.body === "object"
+          ? (req.body as { taskUid?: unknown }).taskUid
+          : "") ??
+        ""
+    ).trim();
+    if (!taskUid) {
+      return res.status(400).json({ error: "taskUid-required" });
+    }
     const db = await getDb();
     if (!db) return res.status(503).json({ error: "database-unavailable" });
     const [account] = await db
       .select()
       .from(metaAdAccounts)
-      .where(eq(metaAdAccounts.scheduleCronTaskUid, user.taskUid))
+      .where(
+        and(
+          eq(metaAdAccounts.scheduleCronTaskUid, taskUid),
+          isNotNull(metaAdAccounts.scheduleCronTaskUid)
+        )
+      )
       .limit(1);
     if (!account) return res.json({ ok: true, skipped: "orphan" });
     const dateStop = new Date().toISOString().slice(0, 10);
@@ -34,7 +49,7 @@ export async function handleMetaAdsScheduledSync(req: Request, res: Response) {
       .where(
         and(
           eq(metaAdAccounts.id, account.id),
-          eq(metaAdAccounts.scheduleCronTaskUid, user.taskUid)
+          eq(metaAdAccounts.scheduleCronTaskUid, taskUid)
         )
       );
     return res.json({ ok: true, ...result });

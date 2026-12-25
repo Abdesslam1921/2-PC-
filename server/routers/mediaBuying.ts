@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { assertAiEnabled } from "../_core/aiFeatures";
 import { router, protectedProcedure, getStoreId } from "../_core/trpc";
 import { askMediaBuyingAi, prepareCampaignDraft } from "../mediaBuyingAi";
 import { createMetaOAuthUrl } from "../metaOAuth";
@@ -49,14 +50,16 @@ const draftSchema = z.object({
 export const mediaBuyingRouter = router({
   ask: protectedProcedure
     .input(z.object({ messages: z.array(messageSchema).min(1).max(30) }))
-    .mutation(({ ctx, input }) =>
-      askMediaBuyingAi(getStoreId(ctx), input.messages)
-    ),
+    .mutation(({ ctx, input }) => {
+      assertAiEnabled();
+      return askMediaBuyingAi(getStoreId(ctx), input.messages);
+    }),
   preview: protectedProcedure
     .input(z.object({ messages: z.array(messageSchema).min(1).max(30) }))
-    .mutation(({ ctx, input }) =>
-      prepareCampaignDraft(getStoreId(ctx), input.messages)
-    ),
+    .mutation(({ ctx, input }) => {
+      assertAiEnabled();
+      return prepareCampaignDraft(getStoreId(ctx), input.messages);
+    }),
   startOAuth: protectedProcedure.mutation(({ ctx }) =>
     createMetaOAuthUrl(ctx.user.id, getStoreId(ctx), ctx.req)
   ),

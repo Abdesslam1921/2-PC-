@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { assertAiEnabled } from "../_core/aiFeatures";
 import { askBuyerChatbot, askStoreOwnerChatbot } from "../chatbot";
 import {
   protectedProcedure,
@@ -18,12 +19,14 @@ const messagesInput = z.object({
 export const chatbotRouter = router({
   buyer: publicProcedure
     .input(messagesInput)
-    .mutation(({ ctx, input }) =>
-      askBuyerChatbot(ctx.store?.id ?? undefined, input.messages)
-    ),
+    .mutation(({ ctx, input }) => {
+      assertAiEnabled();
+      return askBuyerChatbot(ctx.store?.id ?? undefined, input.messages);
+    }),
   owner: protectedProcedure
     .input(messagesInput)
-    .mutation(({ ctx, input }) =>
-      askStoreOwnerChatbot(getStoreId(ctx), input.messages)
-    ),
+    .mutation(({ ctx, input }) => {
+      assertAiEnabled();
+      return askStoreOwnerChatbot(getStoreId(ctx), input.messages);
+    }),
 });

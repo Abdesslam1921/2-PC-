@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { TrpcContext } from "../_core/context";
 
 const mocks = vi.hoisted(() => ({
@@ -137,6 +137,7 @@ const draft = {
 describe("landings.createAiDraft", () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    vi.stubEnv("AI_FEATURES_ENABLED", "true");
     mocks.getStoreProductById.mockResolvedValue(product);
     mocks.createLandingGeneration.mockResolvedValue(81);
     mocks.generateLandingDraft.mockResolvedValue({
@@ -157,6 +158,24 @@ describe("landings.createAiDraft", () => {
       sections: draft.sections,
     });
     mocks.discardLandingGeneration.mockResolvedValue(undefined);
+  });
+
+  afterEach(() => {
+    vi.unstubAllEnvs();
+  });
+
+  it("is blocked by the AI kill switch before touching generation", async () => {
+    vi.stubEnv("AI_FEATURES_ENABLED", "false");
+    const caller = appRouter.createCaller(context());
+    await expect(
+      caller.landings.createAiDraft({
+        productId: 7,
+        pageLength: "short",
+        settings: {},
+      })
+    ).rejects.toMatchObject({ code: "PRECONDITION_FAILED" });
+    expect(mocks.createLandingGeneration).not.toHaveBeenCalled();
+    expect(mocks.generateLandingDraft).not.toHaveBeenCalled();
   });
 
   it("generates and persists an AIDA draft from the owner's real product", async () => {

@@ -12,6 +12,7 @@ import { createStoreWithDefaultStorefront } from "../storeCreation";
 import { selfHealStorefrontForOwner } from "../storefrontDb";
 import { verifyPassword } from "../_core/auth";
 import { getSessionCookieOptions } from "../_core/cookies";
+import { assertAiEnabled } from "../_core/aiFeatures";
 import { invokeLLM } from "../_core/llm";
 import { ACTIVE_STORE_COOKIE, listStoresForOwner } from "../_core/stores";
 import { protectedProcedure, router } from "../_core/trpc";
@@ -127,6 +128,7 @@ export const storesRouter = router({
       })
     )
     .mutation(async ({ input }) => {
+      assertAiEnabled();
       const result = await invokeLLM({
         messages: [
           {
@@ -184,6 +186,7 @@ export const storesRouter = router({
       })
     )
     .mutation(async ({ input }) => {
+      assertAiEnabled();
       const result = await invokeLLM({
         messages: [
           {

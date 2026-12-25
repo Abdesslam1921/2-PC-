@@ -1,5 +1,6 @@
 import { Button } from "@/components/ui/button";
 import { trpc } from "@/lib/trpc";
+import { isAiUiEnabled } from "@/lib/runtimeFlags";
 import { zodResolver } from "@hookform/resolvers/zod";
 import {
   AlertCircle,
@@ -81,6 +82,7 @@ const textareaClass =
   "w-full rounded-xl border border-[#E3E1D8] bg-white px-4 py-3 text-sm font-bold leading-6 text-[#1F2A25] outline-none transition placeholder:text-[#9AA39D] focus:border-[var(--brand)] focus:ring-4 focus:ring-[var(--brand)]/10 resize-y min-h-[120px]";
 
 export default function StoreCreate() {
+  const aiEnabled = isAiUiEnabled();
   const [, setLocation] = useLocation();
   const [step, setStep] = useState<1 | 2>(1);
   const [templateId, setTemplateId] = useState<string | null>(null);
@@ -166,8 +168,9 @@ export default function StoreCreate() {
           إنشاء متجر جديد
         </h1>
         <p className="mt-2 text-sm text-[#79837D]">
-          اختر قالبًا جاهزًا أو ولّد هوية بصرية بالذكاء الاصطناعي، ثم أدخل
-          تفاصيل المتجر.
+          {aiEnabled
+            ? "اختر قالبًا جاهزًا أو ولّد هوية بصرية بالذكاء الاصطناعي، ثم أدخل تفاصيل المتجر."
+            : "اختر قالبًا جاهزًا، ثم أدخل تفاصيل المتجر."}
         </p>
       </div>
 
@@ -257,6 +260,7 @@ export default function StoreCreate() {
             </div>
           </section>
 
+          {aiEnabled && (
           <section className="rounded-[24px] border border-[#E7E9E2] bg-white p-5 shadow-soft">
             <h2 className="flex items-center gap-2 text-base font-extrabold text-[#1F2A25]">
               <Sparkles className="size-5 text-[var(--brand)]" />
@@ -289,6 +293,7 @@ export default function StoreCreate() {
               توليد الهوية بالذكاء الاصطناعي
             </Button>
           </section>
+          )}
         </div>
       ) : (
         <form

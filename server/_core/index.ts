@@ -4,7 +4,6 @@ import express, { type Response as ExpressResponse } from "express";
 import { createServer } from "http";
 import net from "net";
 import { createExpressMiddleware } from "@trpc/server/adapters/express";
-import { registerOAuthRoutes } from "./oauth";
 import { registerStorageProxy } from "./storageProxy";
 import { registerDigitalMediaRoute } from "./digitalMedia";
 import { registerGoogleOAuthRoutes } from "../googleOAuth";
@@ -22,15 +21,16 @@ import { serveStatic, setupVite } from "./vite";
 import { ENV } from "./env";
 import { assertProductionEnv } from "./productionEnvGuard";
 import { applyTrustProxy } from "./trustProxy";
-import * as db from "../db";
-import { sdk } from "./sdk";
-import { COOKIE_NAME, ONE_YEAR_MS } from "@shared/const";
 import { getSessionCookieOptions } from "./cookies";
 import { resolveStoreByRequest, getActiveStoreForUser } from "./stores";
 import { registerSeoRoutes } from "../seoRoutes";
 import { registerDevLoginRoute } from "./devLogin";
 import { parse as parseCookieHeader } from "cookie";
-import { verifySessionToken } from "./auth";
+import {
+  getUserFromRequest,
+  getUserFromSessionToken,
+  SESSION_COOKIE_NAME,
+} from "./auth";
 import { bodyLimitErrorHandler, createBodyLimitMiddleware } from "./bodyLimits";
 import { parseFormData, PayloadTooLargeError } from "../fileUpload";
 import { resolveCallCenterOrderForMedia } from "../callCenterDb";
@@ -84,16 +84,14 @@ async function startServer() {
       authenticate: async req => {
         const cookies = parseCookieHeader(req.headers.cookie ?? "");
         const tokens: string[] = [];
-        const appSession = cookies[COOKIE_NAME];
-        if (appSession) tokens.push(appSession);
-        const legacySession = cookies["session"];
-        if (legacySession) tokens.push(legacySession);
+        const sessionToken = cookies[SESSION_COOKIE_NAME];
+        if (sessionToken) tokens.push(sessionToken);
         const authHeader = req.headers.authorization;
         if (typeof authHeader === "string" && authHeader.startsWith("Bearer ")) {
           tokens.push(authHeader.slice(7));
         }
         for (const token of tokens) {
-          if (await verifySessionToken(token)) return true;
+          if (await getUserFromSessionToken(token)) return true;
         }
         return false;
       },
@@ -171,20 +169,10 @@ async function startServer() {
   // File upload endpoint for WhatsApp media (owner dashboard)
   app.post("/api/upload-whatsapp-media", async (req, res) => {
     try {
-      // Verify authentication
-      const authHeader = req.headers.authorization;
-      if (!authHeader || !authHeader.startsWith("Bearer ")) {
-        return res.status(401).json({ error: "Unauthorized" });
-      }
-
-      const token = authHeader.substring(7);
-      const session = await sdk.verifySession(token);
-      if (!session) {
-        return res.status(401).json({ error: "Invalid token" });
-      }
-      const user = await db.getUserByOpenId(session.openId);
+      // Verify authentication from the HttpOnly session cookie or Bearer token.
+      const user = await getUserFromRequest(req);
       if (!user) {
-        return res.status(401).json({ error: "Invalid token" });
+        return res.status(401).json({ error: "Unauthorized" });
       }
       const store = await getActiveStoreForUser(user.id, req);
       if (!store) {
@@ -294,7 +282,6 @@ async function startServer() {
 
   registerStorageProxy(app);
   registerDigitalMediaRoute(app);
-  registerOAuthRoutes(app);
   registerGoogleOAuthRoutes(app);
   registerGoogleAuthRoutes(app);
   registerMetaOAuthRoutes(app);

@@ -1,7 +1,6 @@
 import type { CreateExpressContextOptions } from "@trpc/server/adapters/express";
 import type { Store, User } from "../../drizzle/schema";
-import { getUserFromSessionCookie } from "./auth";
-import { sdk } from "./sdk";
+import { getUserFromRequest } from "./auth";
 import { getActiveStoreForUser, resolveStoreByRequest } from "./stores";
 
 export type TrpcContext = {
@@ -18,18 +17,10 @@ export async function createContext(
   let user: User | null = null;
 
   try {
-    user = await sdk.authenticateRequest(opts.req);
+    user = await getUserFromRequest(opts.req);
   } catch (error) {
     // Authentication is optional for public procedures.
     user = null;
-  }
-
-  if (!user) {
-    try {
-      user = await getUserFromSessionCookie(opts.req);
-    } catch (error) {
-      user = null;
-    }
   }
 
   let store: Store | null = null;

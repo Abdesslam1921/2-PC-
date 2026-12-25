@@ -2,6 +2,7 @@ import { useAuth } from "@/_core/hooks/useAuth";
 import { EmptyState } from "@/components/EmptyState";
 import { PageIntro } from "@/components/PageIntro";
 import { Button } from "@/components/ui/button";
+import { isAiUiEnabled } from "@/lib/runtimeFlags";
 import { trpc } from "@/lib/trpc";
 import {
   AlertCircle,
@@ -149,6 +150,7 @@ function AbTestingCard({ onClick }: { onClick: () => void }) {
 }
 
 export default function Funnels() {
+  const aiEnabled = isAiUiEnabled();
   const [location, setLocation] = useLocation();
   const { isAuthenticated } = useAuth();
   const isCreateFlow = location === "/funnels/create";
@@ -174,14 +176,20 @@ export default function Funnels() {
             </Button>
           }
         />
-        <section className="grid gap-7 md:grid-cols-2">
-          <FunnelPathCard
-            title="فانل بالذكاء الاصطناعي"
-            description="نحلل المنتج ونبني نسخة AIDA ومشاهد إعلانية فريدة، ثم نحفظ المسودة تلقائيًا."
-            icon={Wand2}
-            primary
-            onClick={() => setLocation("/funnels/ai")}
-          />
+        <section
+          className={
+            aiEnabled ? "grid gap-7 md:grid-cols-2" : "grid gap-7"
+          }
+        >
+          {aiEnabled && (
+            <FunnelPathCard
+              title="فانل بالذكاء الاصطناعي"
+              description="نحلل المنتج ونبني نسخة AIDA ومشاهد إعلانية فريدة، ثم نحفظ المسودة تلقائيًا."
+              icon={Wand2}
+              primary
+              onClick={() => setLocation("/funnels/ai")}
+            />
+          )}
           <FunnelPathCard
             title="ارفع تصميمك الخاص"
             description="ارفع تصميمك أو صفحته الجاهزة، وسنجهّز عليه نموذج الطلب وعناصر التحويل."
@@ -189,9 +197,11 @@ export default function Funnels() {
             onClick={() => setLocation("/funnels/import")}
           />
         </section>
-        <section className="mt-7">
-          <AbTestingCard onClick={() => setLocation("/funnels/ab-testing")} />
-        </section>
+        {aiEnabled && (
+          <section className="mt-7">
+            <AbTestingCard onClick={() => setLocation("/funnels/ab-testing")} />
+          </section>
+        )}
         <section className="mt-8 flex flex-wrap items-center justify-center gap-x-6 gap-y-3 rounded-[22px] border border-[#DFE9E1] bg-[var(--brand-soft)] p-5 text-xs font-bold text-[#41564B]">
           <span className="flex items-center gap-2">
             <Sparkles className="size-4 text-[var(--brand)]" />

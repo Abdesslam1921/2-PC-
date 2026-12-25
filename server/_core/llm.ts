@@ -1,4 +1,5 @@
 import { ENV } from "./env";
+import { assertAiEnabled } from "./aiFeatures";
 
 export type Role = "system" | "user" | "assistant" | "tool" | "function";
 
@@ -343,6 +344,7 @@ const fetchWithBackoff = async (
 export async function invokeLLM(
   params: InvokeParams & { apiKey?: string; apiUrl?: string; model?: string }
 ): Promise<InvokeResult> {
+  assertAiEnabled();
   const apiKey = params.apiKey || ENV.forgeApiKey;
   const apiUrl = params.apiUrl || ENV.forgeApiUrl;
   const model = params.model;
@@ -446,6 +448,7 @@ export type ModelsResponse = {
 };
 
 export async function listLLMModels(): Promise<ModelsResponse> {
+  assertAiEnabled();
   assertApiKey();
 
   const url =

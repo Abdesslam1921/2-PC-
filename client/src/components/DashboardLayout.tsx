@@ -1,4 +1,5 @@
 import { useAuth } from "@/_core/hooks/useAuth";
+import { isAiUiEnabled } from "@/lib/runtimeFlags";
 import { BrandLockup } from "@/components/BrandLockup";
 import { DashboardLayoutSkeleton } from "@/components/DashboardLayoutSkeleton";
 import { StoreSwitcher } from "@/components/StoreSwitcher";
@@ -392,6 +393,8 @@ export function NavigationLinks({ onNavigate }: { onNavigate?: () => void }) {
       </div>
     );
   };
+  const aiEnabled = isAiUiEnabled();
+  const aiOnlyPaths = new Set(["/media-buying", "/ai-analytics"]);
   return (
     <nav aria-label="التنقل الرئيسي" className="space-y-1">
       {navigationGroups.map(group => (
@@ -403,6 +406,7 @@ export function NavigationLinks({ onNavigate }: { onNavigate?: () => void }) {
           </p>
           <div className="space-y-0.5">
             {group.paths.map(path => {
+              if (!aiEnabled && aiOnlyPaths.has(path)) return null;
               const item = dashboardNavigation.find(
                 entry => entry.path === path
               );

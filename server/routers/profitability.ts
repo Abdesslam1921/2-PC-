@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { parse as parseCookie } from "cookie";
-import { COOKIE_NAME } from "@shared/const";
+import { SESSION_COOKIE_NAME } from "../_core/auth";
 import {
   getMetaAdAccountSecret,
   getProfitabilitySettings,
@@ -12,6 +12,7 @@ import {
   saveProfitabilitySettings,
 } from "../profitabilityDb";
 import { TRPCError } from "@trpc/server";
+import { assertAiEnabled } from "../_core/aiFeatures";
 import { protectedProcedure, router, getStoreId } from "../_core/trpc";
 import { getProfitabilityReport } from "../profitabilityReport";
 import { syncMetaAdAccount } from "../metaAdsSync";
@@ -42,9 +43,10 @@ export const profitabilityRouter = router({
   report: protectedProcedure.query(({ ctx }) =>
     getProfitabilityReport(getStoreId(ctx))
   ),
-  analyzeCampaigns: protectedProcedure.mutation(({ ctx }) =>
-    analyzeProfitabilityCampaigns(getStoreId(ctx))
-  ),
+  analyzeCampaigns: protectedProcedure.mutation(({ ctx }) => {
+    assertAiEnabled();
+    return analyzeProfitabilityCampaigns(getStoreId(ctx));
+  }),
   settings: protectedProcedure.query(({ ctx }) =>
     getProfitabilitySettings(getStoreId(ctx))
   ),
@@ -135,7 +137,7 @@ export const profitabilityRouter = router({
     )
     .mutation(async ({ ctx, input }) => {
       const sessionToken =
-        parseCookie(ctx.req.headers.cookie ?? "")[COOKIE_NAME] ?? "";
+        parseCookie(ctx.req.headers.cookie ?? "")[SESSION_COOKIE_NAME] ?? "";
       if (!sessionToken)
         throw new TRPCError({
           code: "UNAUTHORIZED",

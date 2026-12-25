@@ -1,7 +1,10 @@
 import type { Express } from "express";
-import { COOKIE_NAME, ONE_YEAR_MS } from "@shared/const";
+import {
+  SESSION_COOKIE_NAME,
+  SESSION_MAX_AGE_MS,
+  createSessionToken,
+} from "./auth";
 import * as db from "../db";
-import { sdk } from "./sdk";
 import { getSessionCookieOptions } from "./cookies";
 import { ENV } from "./env";
 
@@ -30,13 +33,18 @@ export function registerDevLoginRoute(app: Express): void {
         loginMethod: "dev",
         lastSignedIn: new Date(),
       });
-      const token = await sdk.createSessionToken(openId, {
-        name: "Dev Owner",
-        expiresInMs: ONE_YEAR_MS,
-      });
-      res.cookie(COOKIE_NAME, token, {
+      const user = await db.getUserByOpenId(openId);
+      if (!user) {
+        res.status(500).json({ error: "Dev user not found" });
+        return;
+      }
+      const token = await createSessionToken(
+        { openId: user.openId, email: user.email, name: user.name },
+        { passwordHash: user.passwordHash }
+      );
+      res.cookie(SESSION_COOKIE_NAME, token, {
         ...getSessionCookieOptions(req),
-        maxAge: ONE_YEAR_MS,
+        maxAge: SESSION_MAX_AGE_MS,
       });
       res.redirect("/");
     } catch (error) {

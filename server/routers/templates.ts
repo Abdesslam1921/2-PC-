@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { getStoreThemeSettings, saveStoreThemeSettings } from "../db";
+import { assertAiEnabled } from "../_core/aiFeatures";
 import { invokeLLM } from "../_core/llm";
 import { protectedProcedure, router } from "../_core/trpc";
 import { getStoreId } from "../_core/trpc";
@@ -144,6 +145,7 @@ export const templatesRouter = router({
   generate: protectedProcedure
     .input(z.object({ prompt: z.string().trim().min(12).max(1600) }))
     .mutation(async ({ input }) => {
+      assertAiEnabled();
       const response = await invokeLLM({
         messages: [
           {

@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const mocks = vi.hoisted(() => ({
   processAndStoreImage: vi.fn(),
@@ -19,9 +19,24 @@ import { generateImage } from "./imageGeneration";
 const originalFetch = globalThis.fetch;
 
 describe("generateImage storage scoping", () => {
+  beforeEach(() => {
+    vi.stubEnv("AI_FEATURES_ENABLED", "true");
+  });
+
   afterEach(() => {
     globalThis.fetch = originalFetch;
+    vi.unstubAllEnvs();
     vi.clearAllMocks();
+  });
+
+  it("is blocked when the AI kill switch is off", async () => {
+    vi.stubEnv("AI_FEATURES_ENABLED", "false");
+    globalThis.fetch = vi.fn() as unknown as typeof fetch;
+    await expect(generateImage({ prompt: "scene", storeId: 7 })).rejects.toMatchObject({
+      code: "PRECONDITION_FAILED",
+    });
+    expect(globalThis.fetch).not.toHaveBeenCalled();
+    expect(mocks.processAndStoreImage).not.toHaveBeenCalled();
   });
 
   it("stores generated images under generated/<storeId>/ through the image pipeline", async () => {

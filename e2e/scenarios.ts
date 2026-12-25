@@ -192,7 +192,7 @@ async function addOwnerCookies(
 ) {
   await context.addCookies([
     {
-      name: "app_session_id",
+      name: "session",
       value: token,
       domain: "localhost",
       path: "/",
@@ -213,7 +213,7 @@ async function addOwnerCookies(
 }
 
 function cookieHeader(token: string, storeId: number) {
-  return `app_session_id=${token}; active_store_id=${storeId}`;
+  return `session=${token}; active_store_id=${storeId}`;
 }
 
 function normalizeTrpcResponse(body: any) {
@@ -2492,22 +2492,39 @@ async function scenarioM(ctx: E2eContext): Promise<ScenarioResult> {
         "Profitability 390"
       );
 
-      // AI analytics / wilaya conversion at 390px.
+      // AI analytics is gated by the AI kill switch (off by default).
       await page.goto(`${ctx.baseUrl}/ai-analytics`, {
         waitUntil: "domcontentloaded",
         timeout: 90_000,
       });
-      await page
-        .locator('[data-testid="wilaya-cards"]')
-        .waitFor({ timeout: 60_000 });
-      assert(
-        (await page.locator('[data-testid="wilaya-table"]').count()) === 0,
-        "AI analytics wilaya table must not be mounted on mobile."
-      );
-      assert(
-        (await page.locator('[data-testid="wilaya-card"]').count()) >= 1,
-        "Expected at least one wilaya card on mobile."
-      );
+      const aiGateVisible =
+        (await page.locator('[data-testid="ai-features-disabled"]').count()) >
+        0;
+      if (aiGateVisible) {
+        assert(
+          (await page
+            .getByText("ميزات الذكاء الاصطناعي معطلة حاليًا")
+            .count()) > 0,
+          "AI analytics disabled state must explain that AI is off."
+        );
+        assert(
+          (await page.locator('[data-testid="wilaya-table"]').count()) === 0 &&
+            (await page.locator('[data-testid="wilaya-cards"]').count()) === 0,
+          "AI analytics content must not render while AI is disabled."
+        );
+      } else {
+        await page
+          .locator('[data-testid="wilaya-cards"]')
+          .waitFor({ timeout: 60_000 });
+        assert(
+          (await page.locator('[data-testid="wilaya-table"]').count()) === 0,
+          "AI analytics wilaya table must not be mounted on mobile."
+        );
+        assert(
+          (await page.locator('[data-testid="wilaya-card"]').count()) >= 1,
+          "Expected at least one wilaya card on mobile."
+        );
+      }
       const analyticsOverflow = await assertNoHorizontalOverflow(
         page,
         "AI analytics 390"

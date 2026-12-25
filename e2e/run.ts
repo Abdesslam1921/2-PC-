@@ -26,15 +26,16 @@ import { runPerformance } from "./perf";
 import { runAllScenarios, type ScenarioResult } from "./scenarios";
 import { startServer, type ServerHandle } from "./server";
 
-async function createSessionToken(owner: {
+async function createE2eSessionToken(owner: {
   openId: string;
   name: string;
+  email?: string | null;
 }) {
   const secret = process.env.JWT_SECRET;
   if (!secret) throw new Error("JWT_SECRET is required.");
   return new SignJWT({
     openId: owner.openId,
-    appId: process.env.VITE_APP_ID ?? "",
+    email: owner.email ?? null,
     name: owner.name,
   })
     .setProtectedHeader({ alg: "HS256", typ: "JWT" })
@@ -103,12 +104,12 @@ async function main() {
         webkit.launch(),
       ]);
       const fixtures = await buildHeavyFixtures();
-      const token = await createSessionToken(owner);
+      const token = await createE2eSessionToken(owner);
       const ctx = {
         conn,
         owner,
         token,
-        ownerCookieHeader: `app_session_id=${token}`,
+        ownerCookieHeader: `session=${token}`,
         baseUrl: E2E_BASE_URL,
         browsers: {
           chromium: chromiumBrowser,

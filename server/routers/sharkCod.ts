@@ -25,7 +25,9 @@ import {
   router,
   getStoreId,
 } from "../_core/trpc";
+import { assertAiEnabled } from "../_core/aiFeatures";
 import { invokeLLM } from "../_core/llm";
+import { toPublicAiSettings } from "../aiSettingsPublic";
 
 export const SHARK_COD_EVENT_TYPES = [
   "view",
@@ -168,8 +170,8 @@ export const sharkCodRouter = router({
     .query(async ({ ctx, input }) =>
       getWilayaConversionIntelligence(getStoreId(ctx), input?.productId ?? null)
     ),
-  aiSettings: protectedProcedure.query(({ ctx }) =>
-    getAiSettings(getStoreId(ctx))
+  aiSettings: protectedProcedure.query(async ({ ctx }) =>
+    toPublicAiSettings(await getAiSettings(getStoreId(ctx)))
   ),
   saveAiSettings: protectedProcedure
     .input(
@@ -180,8 +182,12 @@ export const sharkCodRouter = router({
         model: z.string().trim().min(1).max(120),
       })
     )
-    .mutation(async ({ ctx, input }) => saveAiSettings(getStoreId(ctx), input)),
+    .mutation(async ({ ctx, input }) => {
+      assertAiEnabled();
+      return toPublicAiSettings(await saveAiSettings(getStoreId(ctx), input));
+    }),
   generateRecommendations: protectedProcedure.mutation(async ({ ctx }) => {
+    assertAiEnabled();
     const analytics = await getSharkCodAnalytics(getStoreId(ctx));
     const aiSettings = await getAiSettings(getStoreId(ctx));
     const prompt = `أنت مستشار تجربة عملاء ذكي لمنصة تجارة إلكترونية عربية. بناءً على بيانات متجر العميل التالية، أعطِ 3 توصيات عملية ومحددة باللغة العربية لتحسين معدل إتمام الطلب وتقليل الهروب.
@@ -214,6 +220,7 @@ export const sharkCodRouter = router({
   generateProductRecommendations: protectedProcedure
     .input(z.object({ productId: z.number().int().positive() }))
     .mutation(async ({ ctx, input }) => {
+      assertAiEnabled();
       const aiSettings = await getAiSettings(getStoreId(ctx));
       const product = await getStoreProductById(
         getStoreId(ctx),
@@ -246,6 +253,7 @@ export const sharkCodRouter = router({
       return { recommendations: items.slice(0, 5) };
     }),
 generateWilayaRecommendations: protectedProcedure.mutation(async ({ ctx }) => {
+    assertAiEnabled();
     const wilayaData = await getWilayaConversionIntelligence(getStoreId(ctx));
     const aiSettings = await getAiSettings(getStoreId(ctx));
     if (!wilayaData.length) return { recommendations: ["لا توجد بيانات كافية للتحليل."] };
@@ -332,6 +340,7 @@ ${topWilayas}
       return { recorded: true } as const;
     }),
   generateCroAudit: protectedProcedure.mutation(async ({ ctx }) => {
+    assertAiEnabled();
     const storeId = getStoreId(ctx);
     const aiSettings = await getAiSettings(storeId);
     const snapshot = await getCroAuditSnapshot(storeId);

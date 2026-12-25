@@ -21,6 +21,7 @@ import {
   router,
   getStoreId,
 } from "../_core/trpc";
+import { assertAiEnabled } from "../_core/aiFeatures";
 import { storageGetSignedUrl } from "../storage";
 
 const settingsInput = z.object({
@@ -72,6 +73,7 @@ export const landingsRouter = router({
       })
     )
     .mutation(async ({ ctx, input }) => {
+      assertAiEnabled();
       const product = await getStoreProductById(
         getStoreId(ctx),
         input.productId
@@ -185,6 +187,7 @@ export const landingsRouter = router({
   regenerateScenes: protectedProcedure
     .input(z.object({ id: z.number().int().positive() }))
     .mutation(async ({ ctx, input }) => {
+      assertAiEnabled();
       const page = await getLandingPageForOwner(getStoreId(ctx), input.id);
       if (!page)
         throw new TRPCError({

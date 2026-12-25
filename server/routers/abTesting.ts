@@ -2,6 +2,7 @@ import { TRPCError } from "@trpc/server";
 import { z } from "zod";
 import { getAiSettings, getStoreProductById } from "../db";
 import { ENV } from "../_core/env";
+import { assertAiEnabled } from "../_core/aiFeatures";
 import { invokeLLM } from "../_core/llm";
 import { getStoreId, protectedProcedure, router } from "../_core/trpc";
 
@@ -92,6 +93,7 @@ export const abTestingRouter = router({
       })
     )
     .mutation(async ({ ctx, input }) => {
+      assertAiEnabled();
       const product = await getStoreProductById(
         getStoreId(ctx),
         input.productId

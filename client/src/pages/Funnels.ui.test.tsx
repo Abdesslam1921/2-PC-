@@ -75,4 +75,26 @@ describe("Funnels", () => {
     await user.click(startButtons[1]);
     expect(mocks.setLocation).toHaveBeenCalledWith("/funnels/import");
   });
+
+  it("hides AI funnel options and A/B testing when AI is disabled", async () => {
+    const meta = document.createElement("meta");
+    meta.name = "app-ai-features";
+    meta.content = "disabled";
+    document.head.appendChild(meta);
+    try {
+      mocks.path = "/funnels/create";
+      const user = userEvent.setup();
+      render(<Funnels />);
+      expect(screen.queryByText("فانل بالذكاء الاصطناعي")).toBeNull();
+      expect(
+        screen.queryByText("اختبار A/B بالذكاء الاصطناعي")
+      ).toBeNull();
+      const startButtons = screen.getAllByRole("button", { name: "ابدأ الآن" });
+      expect(startButtons).toHaveLength(1);
+      await user.click(startButtons[0]);
+      expect(mocks.setLocation).toHaveBeenCalledWith("/funnels/import");
+    } finally {
+      meta.remove();
+    }
+  });
 });

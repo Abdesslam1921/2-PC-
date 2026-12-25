@@ -3,6 +3,7 @@ import { EmptyState } from "@/components/EmptyState";
 import { Button } from "@/components/ui/button";
 import { EntityCard } from "@/components/dashboard/EntityCard";
 import { ResponsiveView } from "@/components/dashboard/ResponsiveView";
+import { isAiUiEnabled } from "@/lib/runtimeFlags";
 import { trpc } from "@/lib/trpc";
 import { Check, Eye, EyeOff, Link2, Plus, Save, Trash2 } from "lucide-react";
 import { useEffect, useState } from "react";
@@ -435,6 +436,7 @@ function ProfitByOrder({ rows }: { rows: ByOrderRow[] }) {
 }
 
 export default function Profitability() {
+  const aiEnabled = isAiUiEnabled();
   const reportQuery = trpc.profitability.report.useQuery();
   const settingsQuery = trpc.profitability.settings.useQuery();
   const accountsQuery = trpc.profitability.metaAccounts.useQuery();
@@ -971,6 +973,7 @@ export default function Profitability() {
         </div>
       </section>
 
+      {aiEnabled && (
       <section className="dash-profit-ai mt-5 rounded-[24px] border border-[#D8E6DD] bg-[var(--brand-soft)] p-5 shadow-soft sm:p-7">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
@@ -1048,6 +1051,7 @@ export default function Profitability() {
           </p>
         )}
       </section>
+      )}
 
       <section className="dash-profit-orders mt-5 rounded-[24px] border border-[#E7E9E2] bg-white p-5 shadow-soft sm:p-7">
         <div className="flex flex-wrap items-center justify-between gap-3">

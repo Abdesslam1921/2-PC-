@@ -66,4 +66,19 @@ describe("Dashboard sidebar sub-navigation (accordion)", () => {
     for (const label of OFFERS) expect(screen.getByText(label)).toBeTruthy();
     for (const label of ORDERS) expect(screen.queryByText(label)).toBeNull();
   });
+
+  it("hides AI-only navigation entries when AI is disabled", () => {
+    const meta = document.createElement("meta");
+    meta.name = "app-ai-features";
+    meta.content = "disabled";
+    document.head.appendChild(meta);
+    try {
+      renderAt("/orders");
+      expect(screen.queryByText("AI Media Buying")).toBeNull();
+      expect(screen.queryByText("التحليل بالذكاء الاصطناعي")).toBeNull();
+      expect(screen.getByText("الطلبات العامة")).toBeTruthy();
+    } finally {
+      meta.remove();
+    }
+  });
 });

@@ -251,7 +251,7 @@ beforeEach(() => {
   });
   vi.stubGlobal("confirm", mocks.confirm);
   vi.stubGlobal("fetch", mocks.fetch);
-  document.cookie = "app_session_id=test-session-token; path=/";
+  document.cookie = "session=test-session-token; path=/";
   setViewport(1440);
 });
 

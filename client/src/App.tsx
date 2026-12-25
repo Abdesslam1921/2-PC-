@@ -4,6 +4,7 @@ import { CartProvider } from "@/contexts/CartContext";
 import { lazy, Suspense, useEffect } from "react";
 import { Route, Switch, useLocation } from "wouter";
 import { IdentityShell } from "./components/IdentityShell";
+import { AiFeatureGate } from "./components/AiFeatureGate";
 import ErrorBoundary from "./components/ErrorBoundary";
 import { ThemeProvider } from "./contexts/ThemeContext";
 import StorePublic from "@/pages/StorePublic";
@@ -124,7 +125,9 @@ function Router() {
           path="/media-buying"
           component={() => (
             <DashboardPage>
-              <MediaBuying />
+              <AiFeatureGate>
+                <MediaBuying />
+              </AiFeatureGate>
             </DashboardPage>
           )}
         />
@@ -132,7 +135,9 @@ function Router() {
           path="/ai-analytics"
           component={() => (
             <DashboardPage>
-              <AiAnalytics />
+              <AiFeatureGate>
+                <AiAnalytics />
+              </AiFeatureGate>
             </DashboardPage>
           )}
         />
@@ -236,7 +241,9 @@ function Router() {
           path="/funnels/ai"
           component={() => (
             <DashboardPage>
-              <FunnelAiSetup />
+              <AiFeatureGate>
+                <FunnelAiSetup />
+              </AiFeatureGate>
             </DashboardPage>
           )}
         />
@@ -252,7 +259,9 @@ function Router() {
           path="/funnels/ab-testing"
           component={() => (
             <DashboardPage>
-              <FunnelAbTesting />
+              <AiFeatureGate>
+                <FunnelAbTesting />
+              </AiFeatureGate>
             </DashboardPage>
           )}
         />
@@ -318,7 +327,9 @@ function Router() {
           path="/templates/ai"
           component={() => (
             <DashboardPage>
-              <TemplateAi />
+              <AiFeatureGate>
+                <TemplateAi />
+              </AiFeatureGate>
             </DashboardPage>
           )}
         />

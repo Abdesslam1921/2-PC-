@@ -3,7 +3,7 @@ import type { Express, Request, Response } from "express";
 import { parse as parseCookie } from "cookie";
 import { saveGoogleOAuthConnection } from "./db";
 import { ENV } from "./_core/env";
-import { sdk } from "./_core/sdk";
+import { getUserFromRequest } from "./_core/auth";
 import { getActiveStoreForUser } from "./_core/stores";
 
 const STATE_COOKIE = "__Host-google_oauth_state";
@@ -101,7 +101,8 @@ function clearStateCookie(res: Response) {
 export function registerGoogleOAuthRoutes(app: Express) {
   app.get("/api/google/oauth/start", async (req, res) => {
     try {
-      const user = await sdk.authenticateRequest(req);
+      const user = await getUserFromRequest(req);
+      if (!user) throw new Error("unauthenticated");
       const store = await getActiveStoreForUser(user.id, req);
       const spreadsheetId = String(req.query.spreadsheetId ?? "").trim();
       if (!spreadsheetId)

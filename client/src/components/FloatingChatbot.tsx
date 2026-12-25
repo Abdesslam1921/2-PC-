@@ -4,6 +4,7 @@ import { cn } from "@/lib/utils";
 import mascotUrl from "@/assets/mascot.svg";
 import { ShieldCheck, X } from "lucide-react";
 import { lazy, Suspense, useState } from "react";
+import { isAiUiEnabled } from "@/lib/runtimeFlags";
 import { trpc } from "@/lib/trpc";
 
 /**
@@ -63,6 +64,7 @@ export default function FloatingChatbot({
       setMessages(current => [...current, { role: "assistant", content }]),
   }) ?? { mutate: () => undefined, isPending: false };
   const mutation = audience === "owner" ? ownerChat : buyerChat;
+  if (!isAiUiEnabled()) return null;
   const handleSend = (content: string) => {
     const nextMessages = [...messages, { role: "user" as const, content }];
     setMessages(nextMessages);

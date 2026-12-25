@@ -4,6 +4,7 @@ import { Check, Eye, LayoutTemplate, Loader2, Sparkles } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
+import { isAiUiEnabled } from "@/lib/runtimeFlags";
 import { trpc } from "@/lib/trpc";
 import { toast } from "sonner";
 import { ModernStorefront } from "@/storefront/ModernStorefront";
@@ -192,13 +193,15 @@ export default function Templates() {
             )}
           </div>
         </div>
-        <Button
-          onClick={() => setLocation("/templates/ai")}
-          className="h-12 rounded-2xl brand-shine cta-gradient px-5 font-extrabold"
-        >
-          <Sparkles className="ml-2 size-4" />
-          إنشاء قالب بالذكاء الاصطناعي
-        </Button>
+        {isAiUiEnabled() && (
+          <Button
+            onClick={() => setLocation("/templates/ai")}
+            className="h-12 rounded-2xl brand-shine cta-gradient px-5 font-extrabold"
+          >
+            <Sparkles className="ml-2 size-4" />
+            إنشاء قالب بالذكاء الاصطناعي
+          </Button>
+        )}
       </div>
 
       {templateDefaults.isLoading ? (

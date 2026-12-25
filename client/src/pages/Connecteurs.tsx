@@ -21,6 +21,7 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 import { useLocation, useRoute } from "wouter";
+import { isAiUiEnabled } from "@/lib/runtimeFlags";
 import { trpc } from "@/lib/trpc";
 import { PageIntro } from "@/components/PageIntro";
 
@@ -581,6 +582,7 @@ type NegotiatorRuleForm = {
 };
 
 export default function Connecteurs() {
+  const aiEnabled = isAiUiEnabled();
   const [, params] = useRoute("/connecteurs/:kind");
   const [, setLocation] = useLocation();
   const selectedKind = (params?.kind as Kind | undefined) ?? null;
@@ -1336,16 +1338,19 @@ export default function Connecteurs() {
     if (card.kind === "negotiator") return negotiatorConnected;
     return connectedKinds.has(genericKind(card.kind));
   };
+  const availableCards = aiEnabled
+    ? cards
+    : cards.filter(card => card.kind !== "negotiator");
   const selectedCard =
-    cards.find(card => card.kind === selectedKind) ?? null;
+    availableCards.find(card => card.kind === selectedKind) ?? null;
   const listedCards =
     appsTab === "installed"
-      ? cards.filter(card =>
+      ? availableCards.filter(card =>
           card.kind === "cod_trust"
             ? isCardConnected(card)
             : isCardConnected(card) && forms[card.kind].enabled
         )
-      : cards;
+      : availableCards;
 
   if (!selectedCard) {
     return (
@@ -1982,6 +1987,7 @@ export default function Connecteurs() {
                             </p>
                           )}
 
+                          {aiEnabled && (
                           <div className="mt-4">
                             <button
                               type="button"
@@ -2025,6 +2031,7 @@ export default function Connecteurs() {
                               </p>
                             )}
                           </div>
+                          )}
                         </div>
                       </div>
                       <div className="rounded-2xl border border-[#E7E9E2] bg-white p-4 shadow-soft">
