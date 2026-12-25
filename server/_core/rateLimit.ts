@@ -40,6 +40,11 @@ export function checkRateLimit(
   return true;
 }
 
+/** Clear the counter for one key (used after a successful login). */
+export function resetRateLimit(key: string) {
+  buckets.delete(key);
+}
+
 /** Test helper: clear all counters. */
 export function resetRateLimits() {
   buckets.clear();

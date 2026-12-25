@@ -16,6 +16,11 @@ import {
   isGoogleLoginAvailable,
   isPublicRegistrationEnabled,
 } from "../_core/authPolicy";
+import {
+  checkLoginRateLimit,
+  loginClientIp,
+  resetLoginRateLimit,
+} from "../_core/loginRateLimit";
 import { getDb } from "../db";
 import { publicProcedure, router } from "../_core/trpc";
 
@@ -143,6 +148,16 @@ export const authRouter = router({
       })
     )
     .mutation(async ({ ctx, input }) => {
+      const email = input.email.trim().toLowerCase();
+      const ip = loginClientIp(ctx.req);
+      if (!checkLoginRateLimit(ip, email)) {
+        throw new TRPCError({
+          code: "TOO_MANY_REQUESTS",
+          message:
+            "تم تجاوز عدد محاولات تسجيل الدخول. حاول مرة أخرى بعد قليل.",
+        });
+      }
+
       const db = await getDb();
       if (!db) {
         throw new TRPCError({
@@ -151,7 +166,6 @@ export const authRouter = router({
         });
       }
 
-      const email = input.email.trim().toLowerCase();
       const [user] = await db
         .select()
         .from(users)
@@ -168,6 +182,8 @@ export const authRouter = router({
           message: "البريد الإلكتروني أو كلمة المرور غير صحيحة.",
         });
       }
+
+      resetLoginRateLimit(ip, email);
 
       await db
         .update(users)
