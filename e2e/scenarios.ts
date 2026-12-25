@@ -2497,6 +2497,14 @@ async function scenarioM(ctx: E2eContext): Promise<ScenarioResult> {
         waitUntil: "domcontentloaded",
         timeout: 90_000,
       });
+      await page.waitForFunction(
+        () =>
+          document.querySelector('[data-testid="ai-features-disabled"]') ||
+          document.querySelector('[data-testid="wilaya-cards"]') ||
+          document.querySelector('[data-testid="wilaya-table"]'),
+        undefined,
+        { timeout: 60_000 }
+      );
       const aiGateVisible =
         (await page.locator('[data-testid="ai-features-disabled"]').count()) >
         0;

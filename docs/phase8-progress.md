@@ -46,4 +46,51 @@
 
 ## سجل التنفيذ
 
-_(يُحدَّث بعد كل commit)_
+### 8.1.1 — إغلاق التسجيل العام + إصلاح ربط كلمة السر
+- commit `5807caa`
+- `server/_core/authPolicy.ts` (جديد): `isPublicRegistrationEnabled` (غير مضبوط = مغلق في production فقط)، `isGoogleLoginAvailable` (مغلق افتراضيًا).
+- `server/routers/auth.ts`: إجراء `auth.config` + رفض `register` عند وجود بريد مسبقًا **دون** ربط كلمة سر (منع استحواذ الحساب).
+- `server/googleAuth.ts`: بوابة `/api/google/auth/*` عبر `isGoogleLoginAvailable`.
+- `client/src/pages/Login.tsx`: إخفاء زر «حساب جديد» وزر Google حسب الحالة.
+- اختبارات: `authPolicy.test.ts`، `auth.register.test.ts`، `Login.ui.test.tsx`.
+
+### 8.1.2 — حد محاولات تسجيل الدخول
+- commit `cd35586`
+- `server/_core/loginRateLimit.ts` (جديد): 10 محاولات/15د لكل (IP+email) و50/15د لكل IP، مع تصفير العدّاد بعد نجاح الدخول.
+- `server/_core/rateLimit.ts`: `resetRateLimit`.
+- `auth.login`: 429 برسالة عربية عند التجاوز.
+- اختبارات: `loginRateLimit.test.ts`، `auth.loginRateLimit.test.ts`.
+
+### 8.1.3 — تغيير كلمة السر + إبطال الجلسات + سكربت إعادة تعيين
+- commit `bbaed53`
+- `server/_core/auth.ts`: claim `pwv` مشتق من `passwordHash` في JWT الجلسة + التحقق منه في كل طلب → إبطال الجلسات القديمة **بلا migration**.
+- `auth.changePassword` (الإعدادات) + نموذج تغيير كلمة السر في `Settings.tsx`.
+- `scripts/reset-password.ts`: dry-run افتراضي + `--apply` + توليد كلمة مؤقتة مرة واحدة.
+- `server/passwordReset.ts`: دوال نقية قابلة للاختبار.
+- اختبارات: `auth.sessionVersion.test.ts`، `auth.changePassword.test.ts`، `passwordReset.test.ts`، `passwordResetScript.contract.test.ts`، `Settings.ui.test.tsx`.
+
+### 8.1.4 — مفتاح إيقاف AI + إخفاء apiKey + إيقاف مسار Manus SDK
+- commit `36f46e0` (+ `f37aea4` لإخفاء أزرار AI في LandingPreview)
+- `AI_FEATURES_ENABLED` (افتراضي مغلق/fail-closed) + `assertAiEnabled` مركزي في `invokeLLM`/`generateImage`/`listLLMModels`/`listImageModels` + حراس على إجراءات AI في tRPC.
+- حقن `<meta name="app-ai-features">` من السيرفر (dev + prod) + `isAiUiEnabled()` لإخفاء واجهات AI (قائمة، شات، أزرار توليد، مسارات AI، FunnelAbTesting، TemplateAi، MediaBuying، AiAnalytics…).
+- `sharkCod.aiSettings`/`saveAiSettings` يرجّعان `toPublicAiSettings` (بدون apiKey أبدًا).
+- إزالة `sdk.authenticateRequest` من السياق وكل المسارات؛ الجلسة فقط `session`؛ جدولة محلية بسر `CRON_SECRET`؛ حذف `sdk.ts`/`oauth.ts`/`manusTypes.ts`/`ManusDialog.tsx`/`Map.tsx`/`const.ts`؛ إزالة `VITE_FRONTEND_FORGE_API_KEY`.
+- اختبارات: `aiFeatures.test.ts`، `aiKillSwitch.test.ts`، `sharkCod.aiSettings.test.ts`، `aiSettingsPublic.test.ts`، `runtimeFlagsHtml.test.ts`، `cronAuth.test.ts`، `manusRemoval.contract.test.ts` + اختبارات واجهة (`AiFeatureGate`، `FloatingChatbot`، `Funnels`، `DashboardSidebarNav`).
+
+### 8.1.5 — تعديل اسم المتجر + حذف مفاتيح الإشعارات الوهمية
+- commit `d6f43ce`
+- `stores.updateName` (محصور بمالك المتجر النشط) + `invalidatePublicConfig` بعد التعديل.
+- `Settings.tsx`: حقل «اسم المتجر» + حفظ، واستبدال مفاتيح `Switch defaultChecked` غير المحفوظة بحالة حقيقية تُدار من Connecteurs.
+- اختبارات: `stores.updateName.test.ts`، `Settings.ui.test.tsx`.
+
+### 8.1.6 — التحقق النهائي
+- `pnpm check` ✅
+- `pnpm test` ✅ (148 ملفًا، 941 اختبارًا ناجحًا)
+- `pnpm e2e` ✅ (14/14)
+- وسم `phase-8.1`
+
+## ملاحظات تشغيلية
+
+- **البريد مؤجل**: لا يوجد «نسيت كلمة المرور» ولا إرسال بريد؛ إعادة التعيين عبر `scripts/reset-password.ts`.
+- **الإطلاق يتطلب** في `.env`: `ALLOW_PUBLIC_REGISTRATION=false`، `GOOGLE_LOGIN_ENABLED=false`، `AI_FEATURES_ENABLED=false`، و`CRON_SECRET` (≥16 حرفًا) إذا استُخدمت `/api/scheduled/*` محليًا.
+- **لا migration** في 8.1؛ كل التغييرات تشغيلية/كودية.
