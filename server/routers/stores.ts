@@ -1,5 +1,5 @@
 import { TRPCError } from "@trpc/server";
-import { eq } from "drizzle-orm";
+import { and, eq } from "drizzle-orm";
 import { z } from "zod";
 import {
   landingPages,
@@ -16,6 +16,7 @@ import { assertAiEnabled } from "../_core/aiFeatures";
 import { invokeLLM } from "../_core/llm";
 import { ACTIVE_STORE_COOKIE, listStoresForOwner } from "../_core/stores";
 import { protectedProcedure, router } from "../_core/trpc";
+import { invalidatePublicConfig } from "../storefrontPublicConfigCache";
 
 const slugSchema = z
   .string()
@@ -101,6 +102,64 @@ export const storesRouter = router({
           message: "تعذر إنشاء المتجر.",
         });
       }
+    }),
+
+  updateName: protectedProcedure
+    .input(
+      z.object({
+        name: z
+          .string()
+          .trim()
+          .min(2, "اسم المتجر مطلوب (حرفان على الأقل).")
+          .max(160, "اسم المتجر طويل جدًا."),
+      })
+    )
+    .mutation(async ({ ctx, input }) => {
+      const storeId = ctx.store?.id;
+      if (!storeId) {
+        throw new TRPCError({
+          code: "BAD_REQUEST",
+          message: "المتجر غير متاح. أنشئ متجرًا أولًا.",
+        });
+      }
+      const db = await getDb();
+      if (!db) {
+        throw new TRPCError({
+          code: "INTERNAL_SERVER_ERROR",
+          message: "قاعدة البيانات غير متاحة حاليًا.",
+        });
+      }
+      const [owned] = await db
+        .select({ id: stores.id })
+        .from(stores)
+        .where(
+          and(eq(stores.id, storeId), eq(stores.ownerId, ctx.user.id))
+        )
+        .limit(1);
+      if (!owned) {
+        throw new TRPCError({
+          code: "NOT_FOUND",
+          message: "المتجر غير موجود أو لا تملك صلاحية تعديله.",
+        });
+      }
+      const name = input.name.trim();
+      await db
+        .update(stores)
+        .set({ name })
+        .where(and(eq(stores.id, storeId), eq(stores.ownerId, ctx.user.id)));
+      invalidatePublicConfig(storeId);
+      const [updated] = await db
+        .select()
+        .from(stores)
+        .where(and(eq(stores.id, storeId), eq(stores.ownerId, ctx.user.id)))
+        .limit(1);
+      if (!updated) {
+        throw new TRPCError({
+          code: "INTERNAL_SERVER_ERROR",
+          message: "تعذر تحميل بيانات المتجر بعد التحديث.",
+        });
+      }
+      return updated;
     }),
 
   setActive: protectedProcedure

@@ -1,12 +1,14 @@
 // @vitest-environment jsdom
 
-import { fireEvent, render, screen } from "@testing-library/react";
-import { describe, expect, it, vi } from "vitest";
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import Settings from "./Settings";
 
 const setLocation = vi.fn();
 const saveDomain = vi.fn();
 const changePassword = vi.fn();
+const updateStoreName = vi.fn();
+const refetchStore = vi.fn();
 
 vi.mock("@/_core/hooks/useAuth", () => ({
   useAuth: () => ({
@@ -21,6 +23,17 @@ vi.mock("@/lib/trpc", () => ({
     auth: {
       changePassword: {
         useMutation: () => ({ mutate: changePassword, isPending: false }),
+      },
+    },
+    stores: {
+      active: {
+        useQuery: () => ({
+          data: { name: "متجر عبدو" },
+          refetch: refetchStore,
+        }),
+      },
+      updateName: {
+        useMutation: () => ({ mutate: updateStoreName, isPending: false }),
       },
     },
     connecteurs: {
@@ -43,6 +56,8 @@ vi.mock("@/lib/trpc", () => ({
 }));
 
 describe("Settings", () => {
+  afterEach(() => cleanup());
+
   it("starts with profile, opens the menu sections, and saves a domain", () => {
     render(<Settings />);
     expect(screen.getByRole("heading", { name: "الملف الشخصي" })).toBeTruthy();
@@ -86,5 +101,36 @@ describe("Settings", () => {
       currentPassword: "old-password",
       newPassword: "new-password",
     });
+  });
+
+  it("edits and saves the store name from settings", () => {
+    render(<Settings />);
+    const input = screen.getByPlaceholderText("اسم المتجر") as HTMLInputElement;
+    expect(input.value).toBe("متجر عبدو");
+    fireEvent.change(input, { target: { value: "  متجر جديد  " } });
+    fireEvent.click(screen.getByRole("button", { name: /حفظ اسم المتجر/ }));
+    expect(updateStoreName).toHaveBeenCalledWith({ name: "متجر جديد" });
+
+    fireEvent.change(input, { target: { value: "x" } });
+    fireEvent.click(screen.getByRole("button", { name: /حفظ اسم المتجر/ }));
+    expect(screen.getByRole("alert").textContent).toContain(
+      "اسم المتجر مطلوب"
+    );
+  });
+
+  it("shows honest notifications state without fake switches", () => {
+    render(<Settings />);
+    fireEvent.click(screen.getByRole("button", { name: /القائمة/ }));
+    fireEvent.click(screen.getAllByRole("button", { name: /الإشعارات/ })[1]);
+    expect(screen.getByRole("heading", { name: "الإشعارات" })).toBeTruthy();
+    expect(screen.queryAllByRole("switch")).toHaveLength(0);
+    expect(screen.queryByText("تحديثات المتجر")).toBeNull();
+    expect(
+      screen.getByText(/لا توجد مفاتيح إشعارات محلية غير محفوظة/)
+    ).toBeTruthy();
+    fireEvent.click(
+      screen.getByRole("button", { name: /فتح Connecteurs لإدارة الإشعارات/ })
+    );
+    expect(setLocation).toHaveBeenCalledWith("/connecteurs");
   });
 });

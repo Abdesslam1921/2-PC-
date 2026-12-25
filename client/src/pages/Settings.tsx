@@ -3,7 +3,7 @@ import { PageIntro } from "@/components/PageIntro";
 import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
 import { trpc } from "@/lib/trpc";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useLocation } from "wouter";
 import { toast } from "sonner";
 import {
@@ -158,7 +158,38 @@ export default function Settings() {
   const [newPassword, setNewPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
   const [passwordError, setPasswordError] = useState("");
+  const [storeName, setStoreName] = useState("");
+  const [storeNameError, setStoreNameError] = useState("");
   const connecteurs = trpc.connecteurs.list.useQuery();
+  const activeStore = trpc.stores.active.useQuery(undefined, {
+    retry: false,
+  });
+  useEffect(() => {
+    if (activeStore.data?.name) setStoreName(activeStore.data.name);
+  }, [activeStore.data?.name]);
+  const updateStoreName = trpc.stores.updateName.useMutation({
+    onSuccess: updated => {
+      toast.success("تم تحديث اسم المتجر.");
+      setStoreName(updated.name);
+      setStoreNameError("");
+      void activeStore.refetch();
+    },
+    onError: error => toast.error(error.message),
+  });
+  const submitStoreName = (event: React.FormEvent) => {
+    event.preventDefault();
+    setStoreNameError("");
+    const trimmed = storeName.trim();
+    if (trimmed.length < 2) {
+      setStoreNameError("اسم المتجر مطلوب (حرفان على الأقل).");
+      return;
+    }
+    if (trimmed.length > 160) {
+      setStoreNameError("اسم المتجر طويل جدًا.");
+      return;
+    }
+    updateStoreName.mutate({ name: trimmed });
+  };
   const changePassword = trpc.auth.changePassword.useMutation({
     onSuccess: () => {
       toast.success("تم تغيير كلمة المرور وإبطال الجلسات الأخرى.");
@@ -196,6 +227,9 @@ export default function Settings() {
   const domainConnector = (connecteurs.data as Connecteur[] | undefined)?.find(
     item => item.kind === "facebook_domain"
   );
+  const enabledChannels = (
+    (connecteurs.data as Connecteur[] | undefined) ?? []
+  ).filter(item => item.enabled).length;
   const selected = menu.find(item => item.id === active) ?? menu[0];
 
   const openSection = (id: Section) => {
@@ -341,6 +375,44 @@ export default function Settings() {
                         </p>
                       </div>
                     </div>
+                    <form
+                      onSubmit={submitStoreName}
+                      noValidate
+                      className="rounded-2xl border border-[#EEF0E8] p-4"
+                    >
+                      <label className="block">
+                        <span className="text-xs font-extrabold text-[#5C665F]">
+                          اسم المتجر
+                        </span>
+                        <input
+                          value={storeName}
+                          onChange={event => setStoreName(event.target.value)}
+                          placeholder="اسم المتجر"
+                          autoComplete="organization"
+                          className="mt-2 h-11 w-full rounded-xl border border-[#E3E1D8] px-3 text-sm font-bold text-[#1F2A25] outline-none transition focus:border-[var(--brand)] focus:ring-4 focus:ring-[var(--brand)]/10"
+                        />
+                      </label>
+                      {storeNameError && (
+                        <p
+                          role="alert"
+                          className="mt-3 rounded-xl border border-[#F3D2CB] bg-[#FCE8E4] px-3 py-2 text-xs font-bold text-[#A63D28]"
+                        >
+                          {storeNameError}
+                        </p>
+                      )}
+                      <Button
+                        type="submit"
+                        disabled={
+                          updateStoreName.isPending || !storeName.trim()
+                        }
+                        className="btn-press mt-4 min-h-11 w-full rounded-xl bg-[var(--brand)] font-extrabold text-white shadow-cta hover:bg-[var(--brand-strong)]"
+                      >
+                        <Save className="ml-2 size-4" />
+                        {updateStoreName.isPending
+                          ? "جارٍ الحفظ…"
+                          : "حفظ اسم المتجر"}
+                      </Button>
+                    </form>
                     <label className="block rounded-2xl border border-[#EEF0E8] p-4">
                       <span className="text-xs font-extrabold text-[#5C665F]">
                         الاسم الكامل
@@ -637,36 +709,28 @@ export default function Settings() {
             <Panel
               eyebrow="التنبيهات"
               title="الإشعارات"
-              description="فعّل القنوات وأنواع التنبيهات التي تحتاجها. إعدادات WhatsApp وTelegram وSMS المتقدمة محفوظة في مركز Connecteurs."
+              description="قنوات الإشعارات الفعلية (WhatsApp وTelegram وبريد الطلبات وغيرها) تُدار وتُحفظ من مركز Connecteurs."
             >
               <div className="space-y-3">
                 <Row
                   icon={Bell}
-                  title="إشعارات الطلبات"
-                  description="إدارة إشعارات الطلبات الجديدة وتغيّر حالتها."
+                  title="قنوات الإشعارات"
+                  description="لا توجد مفاتيح إشعارات محلية غير محفوظة في هذه الصفحة؛ كل قناة تُفعّل من Connecteurs."
                 >
-                  <Switch defaultChecked />
+                  <span className="whitespace-nowrap rounded-full bg-[var(--brand-soft)] px-3 py-1.5 text-xs font-extrabold text-[var(--brand-strong)]">
+                    {enabledChannels} قناة مفعّلة
+                  </span>
                 </Row>
-                <Row
-                  icon={Bell}
-                  title="تحديثات المتجر"
-                  description="إشعارات التحديثات والميزات الجديدة."
-                >
-                  <Switch defaultChecked />
-                </Row>
-                <Row
-                  icon={Bell}
-                  title="تنبيهات النظام"
-                  description="تنبيهات الحماية والأخطاء المهمة."
-                >
-                  <Switch defaultChecked />
-                </Row>
+                <div className="rounded-2xl border border-dashed border-[#D8E2DA] bg-[#F8FAF7] p-4 text-xs leading-6 text-[#5C665F]">
+                  لتفعيل إشعارات الطلبات أو WhatsApp أو Telegram أو بريد
+                  Call Center، افتح Connecteurs واضبط القناة المطلوبة هناك.
+                </div>
                 <Button
                   onClick={() => setLocation("/connecteurs")}
                   variant="outline"
-                  className="btn-press mt-3 w-full rounded-xl border-[#DCE5DD] font-extrabold text-[var(--brand)] transition duration-200 hover:bg-[var(--brand-soft)]"
+                  className="btn-press mt-3 min-h-11 w-full rounded-xl border-[#DCE5DD] font-extrabold text-[var(--brand)] transition duration-200 hover:bg-[var(--brand-soft)]"
                 >
-                  فتح إعدادات القنوات المتقدمة
+                  فتح Connecteurs لإدارة الإشعارات
                 </Button>
               </div>
             </Panel>
