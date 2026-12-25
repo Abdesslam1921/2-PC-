@@ -15,8 +15,9 @@ function readServerThemeHint() {
  * A published storefront uses its resolved template + merchant tokens; an
  * anomalous store without a published version uses the Modern fallback tokens
  * (matching the server's read-only Modern fallback). When the server already
- * injected the theme in `<head>`, no inline style is set while the query is
- * loading, so the first paint keeps the server theme without a flash.
+ * injected the theme in `<head>`, the publicConfig query is disabled entirely
+ * (the scoped tokens are already live) and no inline style is set, so the
+ * first paint keeps the server theme without a flash or an extra request.
  */
 export function StorefrontThemeRoot({
   children,
@@ -28,6 +29,7 @@ export function StorefrontThemeRoot({
   const [serverThemed] = useState(readServerThemeHint);
   const query =
     trpc.storefront?.publicConfig?.useQuery?.(undefined, {
+      enabled: !serverThemed,
       retry: false,
       refetchOnWindowFocus: false,
     }) ?? { data: undefined, isLoading: false };

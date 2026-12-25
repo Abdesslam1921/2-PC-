@@ -11,16 +11,20 @@ const mocks = vi.hoisted(() => ({
     config: { theme?: Record<string, unknown> };
   },
   loading: false,
+  queryOptions: [] as Array<Record<string, unknown>>,
 }));
 
 vi.mock("@/lib/trpc", () => ({
   trpc: {
     storefront: {
       publicConfig: {
-        useQuery: () => ({
-          data: mocks.loading ? undefined : mocks.publicConfig,
-          isLoading: mocks.loading,
-        }),
+        useQuery: (_input: unknown, options: Record<string, unknown>) => {
+          mocks.queryOptions.push(options);
+          return {
+            data: mocks.loading ? undefined : mocks.publicConfig,
+            isLoading: mocks.loading,
+          };
+        },
       },
     },
   },
@@ -30,6 +34,7 @@ describe("StorefrontThemeRoot", () => {
   beforeEach(() => {
     mocks.publicConfig = null;
     mocks.loading = false;
+    mocks.queryOptions = [];
     document.head.innerHTML = "";
   });
   afterEach(() => {
@@ -86,5 +91,28 @@ describe("StorefrontThemeRoot", () => {
     const root = container.querySelector("[data-sf-root]") as HTMLElement;
     expect(root).toBeTruthy();
     expect(root.getAttribute("data-sf-skin")).toBe("inner");
+  });
+
+  it("skips the publicConfig query when the server theme is already injected", () => {
+    mocks.loading = true;
+    document.head.innerHTML =
+      '<meta name="sf-theme-active" content="1"><style id="sf-theme-tokens">[data-sf-root]{--sf-color-primary:#C81E1E}</style>';
+    const { container } = render(
+      <StorefrontThemeRoot>
+        <h1>منتج</h1>
+      </StorefrontThemeRoot>
+    );
+    expect(mocks.queryOptions[0]).toMatchObject({ enabled: false });
+    const root = container.querySelector("[data-sf-root]") as HTMLElement;
+    expect(root.style.getPropertyValue("--sf-color-primary")).toBe("");
+  });
+
+  it("keeps the publicConfig query enabled without the server theme hint", () => {
+    render(
+      <StorefrontThemeRoot>
+        <h1>منتج</h1>
+      </StorefrontThemeRoot>
+    );
+    expect(mocks.queryOptions[0]).toMatchObject({ enabled: true });
   });
 });

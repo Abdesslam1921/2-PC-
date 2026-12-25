@@ -104,6 +104,12 @@
 - القياس بعد التجربة (نفس الظروف، 5 تشغيلات ووسيط): **LCP = 6,080ms** (التشغيلات: 7,772 · 6,080 · 6,132 · 5,516 · 5,644) مقابل 6,652ms baseline → **−572ms (−8.6%)**. `publicGet`: **0 طلبات** (كان ضمن batch بحجم 1,944B)؛ طلبات API 3→2 (3,531B→2,618B)؛ `publicConfig` صار داخل batch الإعدادات (1,695B، 721ms)؛ إجمالي الطلبات 27؛ JS 244,919B؛ الخطوط 68,416B؛ الصور 274,418B؛ TTFB 808ms؛ `store-1` checksum بلا تغيير، cleanup leftovers `{}`.
 - القرار: **إبقاء التجربة** (تحسّن LCP وإزالة طلب `publicGet`). النتيجة الخام: `e2e-artifacts/waterfall/exp-a-product-boot.json`.
 
+### 8.2.3 — التجربة (ب): تخطي `publicConfig` عند حقن الثيم من الخادم (مقبولة)
+- `client/src/components/StorefrontThemeRoot.tsx`: استعلام `storefront.publicConfig` أصبح `enabled: !serverThemed`؛ عند وجود `<meta name="sf-theme-active">` لا يُرسل الطلب إطلاقًا وتعتمد الصفحة على متغيرات `--sf-*` المحقونة في `<head>` (وبدونها يبقى الاستعلام مفعّلًا كالسابق).
+- اختبارات: `StorefrontThemeRoot.ui.test.tsx` (5؛ أُضيف التحقق من `enabled:false` مع وسم الثيم و`enabled:true` بدونه وعدم وجود inline style) + `ProductLanding.ui.test.tsx`.
+- القياس بعد التجربة (5 تشغيلات ووسيط): **LCP = 6,016ms** (التشغيلات: 7,396 · 5,904 · 6,016 · 5,784 · 6,236) مقابل 6,080ms بعد (أ) → **−64ms (−1.05%، ضمن ضجيج الشبكة)**؛ لكن `publicConfig`: **0 طلبات** (كان 1,695B داخل batch الإعدادات)، وطلبات API بالبايتات 2,618B→1,591B (−39%)؛ إجمالي الطلبات 27؛ JS 244,929B؛ الخطوط 68,416B؛ الصور 274,188B؛ TTFB 636ms؛ `store-1` checksum بلا تغيير، cleanup leftovers `{}`.
+- القرار: **إبقاء التجربة** (إزالة طلب `publicConfig` وخفض بايتات API؛ تحسّن LCP طفيف ضمن الضجيج). النتيجة الخام: `e2e-artifacts/waterfall/exp-b-skip-public-config.json`.
+
 ### 8.1.1 — إغلاق التسجيل العام + إصلاح ربط كلمة السر
 - commit `5807caa`
 - `server/_core/authPolicy.ts` (جديد): `isPublicRegistrationEnabled` (غير مضبوط = مغلق في production فقط)، `isGoogleLoginAvailable` (مغلق افتراضيًا).
