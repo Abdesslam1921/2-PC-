@@ -12,7 +12,7 @@
  * stores without a published version.
  */
 export const STOREFRONT_RUBIK_STACK =
-  '"Rubik", "Rubik Fallback", "Tajawal", ui-sans-serif, system-ui, sans-serif';
+  '"Rubik Storefront", "Rubik Fallback", "Tajawal", ui-sans-serif, system-ui, sans-serif';
 
 export const TEMPLATE_DEFAULT_TOKENS: Record<string, Record<string, string>> = {
   modern: {

@@ -117,6 +117,19 @@
 - القياس بعد (ج-1) (5 تشغيلات ووسيط): **LCP = 5,940ms** (6,828 · 5,652 · 5,940 · 5,260 · 5,956) مقابل 6,016ms بعد (ب) → **−76ms (−1.3%)**؛ **JS 201,155B (−43,774B / −17.9%)** في 15 طلبًا بدل 17؛ إجمالي الطلبات 25؛ الخطوط 68,416B؛ الصور 274,502B؛ API 1,585B؛ `store-1` checksum بلا تغيير، cleanup leftovers `{}`.
 - القرار: **إبقاء التجربة**. النتيجة الخام: `e2e-artifacts/waterfall/exp-c1-js.json`.
 
+### 8.2.4ب — التجربة (ج-2): تقليل خطوط صفحة المنتج (مقبولة مع ملاحظة بصرية)
+- `shared/storefront/themeDefaults.ts`: `STOREFRONT_RUBIK_STACK` يستخدم `"Rubik Storefront"` (عربي فقط) ثم `"Rubik Fallback"` المطابق للمقاييس (Arial/Roboto/Segoe) ثم Tajawal/system؛ اللوحة تبقى على `"Rubik"` كاملًا (عربي+لاتيني).
+- `client/src/index.css`: إضافة `@font-face "Rubik Storefront"` بـ`rubik-arabic.woff2` ونفس `unicode-range` العربي (الملف نفسه؛ لا أصل جديد).
+- `client/index.html`: إزالة preload `rubik-latin.woff2` فقط (يبقى preload العربي).
+- الاختبارات: `themeResolve.test.ts` + `designTokens.test.ts` + `storefrontThemeHtml.test.ts` + `sectionStyle.test.ts` (40 ناجح).
+- القياس بعد (ج-2) (5 تشغيلات ووسيط): **LCP = 5,268ms** (6,900 · 5,284 · 5,136 · 5,072 · 5,268) مقابل 5,940ms بعد (ج-1) → **−672ms (−11.3%)**؛ الخطوط **32,768B** مقابل 68,416B (**−35,648B / −52%**)؛ إجمالي الطلبات 24؛ إجمالي البايتات 909,369B؛ JS 201,176B؛ الصور 273,380B؛ JSON 360,316B؛ TTFB 591ms؛ CLS 0؛ `store-1` checksum بلا تغيير، cleanup leftovers `{}`.
+- القرار: **إبقاء التجربة** (تحسّن LCP ملموس؛ ملاحظة بصرية: الأرقام/اللاتينية في المتجر تستخدم الآن `Rubik Fallback` المطابق للمقاييس بدل وجه Rubik اللاتيني، واللوحة لا تتأثر). النتيجة الخام: `e2e-artifacts/waterfall/exp-c2-fonts.json`.
+
+### 8.2.4ج — نتيجة الهدف LCP < 3s (لم يتحقق)
+- أفضل نتيجة بعد التجارب الثلاث: **LCP وسيط 5,268ms** (من 6,652ms baseline؛ −1,384ms / −20.8%). الهدف <3s **لم يتحقق**.
+- أين يمضي الوقت (وسيط ج-2): TTFB 591ms ← تنزيل/تفسير 201KB JS + 38KB CSS + 33KB خطوط تحت Slow 4G وCPU×4 حتى نهاية JS ~2.66s ← تحميل chunks المسار (~0.4s) ← React يرسم ثم يطلب صورة LCP (`w640` = 232KB) بالتوازي مع **360KB JSON** لمواقع COD (`algeria_cities` يُجلب فور mount) + `w320` 41KB ← تنزيل ~909KB إجماليًا عند 200KB/s + RTTs = ~5.27s. العميل SPA لا يستطيع طلب صورة LCP قبل تنفيذ JS.
+- الخيار التالي المقترح (بلا تنفيذ الآن): **SSR/SSG لصفحة المنتج** (HTML يحتوي العنوان/السعر/الصورة مع `<link rel="preload" as="image" imagesrcset>` لصورة LCP) + **تأجيل تحميل JSON مواقع COD** حتى تفاعل المستخدم مع النموذج/الوصول إليه، ثم إعادة القياس بنفس السكربت قبل أي اعتماد.
+
 ### 8.1.1 — إغلاق التسجيل العام + إصلاح ربط كلمة السر
 - commit `5807caa`
 - `server/_core/authPolicy.ts` (جديد): `isPublicRegistrationEnabled` (غير مضبوط = مغلق في production فقط)، `isGoogleLoginAvailable` (مغلق افتراضيًا).
