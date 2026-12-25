@@ -1,4 +1,4 @@
-import { BrandLockup } from "@/components/BrandLockup";
+﻿import { BrandLockup } from "@/components/BrandLockup";
 import { Button } from "@/components/ui/button";
 import { trpc } from "@/lib/trpc";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -62,6 +62,14 @@ export default function Login() {
     retry: false,
     refetchOnWindowFocus: false,
   });
+  const configQuery = trpc.auth.config.useQuery(undefined, {
+    retry: false,
+    refetchOnWindowFocus: false,
+  });
+  const registrationEnabled = configQuery.data?.registrationEnabled === true;
+  const googleLoginEnabled = configQuery.data?.googleLoginEnabled === true;
+  const activeMode =
+    mode === "register" && registrationEnabled ? "register" : "login";
 
   const loginForm = useForm<LoginValues>({
     resolver: zodResolver(loginSchema),
@@ -117,17 +125,17 @@ export default function Login() {
               منصة عبدو ستور
             </p>
             <h1 className="mt-2 text-2xl font-extrabold tracking-tight text-[#1F2A25]">
-              {mode === "login" ? "تسجيل الدخول" : "إنشاء حساب جديد"}
+              {activeMode === "login" ? "تسجيل الدخول" : "إنشاء حساب جديد"}
             </h1>
             <p className="mt-2 text-sm leading-6 text-[#79837D]">
-              {mode === "login"
+              {activeMode === "login"
                 ? "أدخل بريدك وكلمة المرور للوصول إلى لوحة التحكم."
                 : "أنشئ حسابًا جديدًا للبدء في إدارة متجرك."}
             </p>
           </div>
 
           <div className="p-6">
-            {mode === "login" ? (
+            {activeMode === "login" ? (
               <form onSubmit={submitLogin} noValidate className="space-y-4">
                 <label className="block">
                   <span className="mb-2 block text-xs font-extrabold text-[#46524C]">
@@ -259,48 +267,54 @@ export default function Login() {
               </form>
             )}
 
-            <div className="relative my-5 text-center">
-              <span className="absolute inset-x-0 top-1/2 h-px bg-[#EDEEE6]" />
-              <span className="relative z-10 bg-white px-3 text-xs font-bold text-[#8A938D]">
-                أو
-              </span>
-            </div>
+            {googleLoginEnabled && (
+              <>
+                <div className="relative my-5 text-center">
+                  <span className="absolute inset-x-0 top-1/2 h-px bg-[#EDEEE6]" />
+                  <span className="relative z-10 bg-white px-3 text-xs font-bold text-[#8A938D]">
+                    أو
+                  </span>
+                </div>
 
-            {googleError && (
-              <div className="mb-4">
-                <FormError message="تعذر تسجيل الدخول عبر Google. حاول مرة أخرى." />
-              </div>
+                {googleError && (
+                  <div className="mb-4">
+                    <FormError message="تعذر تسجيل الدخول عبر Google. حاول مرة أخرى." />
+                  </div>
+                )}
+
+                <button
+                  type="button"
+                  onClick={() => {
+                    window.location.href = "/api/google/auth/start";
+                  }}
+                  className="btn-press flex h-12 w-full items-center justify-center gap-3 rounded-2xl border border-[#E3E1D8] bg-white font-extrabold text-[#3D4A43] transition duration-200 hover:bg-[#F6F7F2]"
+                >
+                  <GoogleIcon />
+                  {activeMode === "login"
+                    ? "تسجيل الدخول عبر Google"
+                    : "التسجيل عبر Google"}
+                </button>
+              </>
             )}
 
-            <button
-              type="button"
-              onClick={() => {
-                window.location.href = "/api/google/auth/start";
-              }}
-              className="btn-press flex h-12 w-full items-center justify-center gap-3 rounded-2xl border border-[#E3E1D8] bg-white font-extrabold text-[#3D4A43] transition duration-200 hover:bg-[#F6F7F2]"
-            >
-              <GoogleIcon />
-              {mode === "login"
-                ? "تسجيل الدخول عبر Google"
-                : "التسجيل عبر Google"}
-            </button>
-
-            <div className="mt-5 border-t border-[#EEF0E8] pt-4 text-center">
-              <button
-                type="button"
-                onClick={() => {
-                  setMode(current =>
-                    current === "login" ? "register" : "login"
-                  );
-                  loginForm.clearErrors();
-                  registerForm.clearErrors();
-                }}
-                className="inline-flex items-center gap-1.5 text-sm font-extrabold text-[var(--brand)] transition duration-200 hover:gap-2.5 hover:text-[var(--brand-strong)]"
-              >
-                {mode === "login" ? "حساب جديد" : "لدي حساب بالفعل"}
-                <ArrowRight className="size-4" />
-              </button>
-            </div>
+            {registrationEnabled && (
+              <div className="mt-5 border-t border-[#EEF0E8] pt-4 text-center">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setMode(current =>
+                      current === "login" ? "register" : "login"
+                    );
+                    loginForm.clearErrors();
+                    registerForm.clearErrors();
+                  }}
+                  className="inline-flex items-center gap-1.5 text-sm font-extrabold text-[var(--brand)] transition duration-200 hover:gap-2.5 hover:text-[var(--brand-strong)]"
+                >
+                  {activeMode === "login" ? "حساب جديد" : "لدي حساب بالفعل"}
+                  <ArrowRight className="size-4" />
+                </button>
+              </div>
+            )}
           </div>
         </div>
 

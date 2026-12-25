@@ -12,6 +12,10 @@ import {
   verifyPassword,
 } from "../_core/auth";
 import { getSessionCookieOptions } from "../_core/cookies";
+import {
+  isGoogleLoginAvailable,
+  isPublicRegistrationEnabled,
+} from "../_core/authPolicy";
 import { getDb } from "../db";
 import { publicProcedure, router } from "../_core/trpc";
 
@@ -32,6 +36,11 @@ export const authRouter = router({
     ctx.user ? toPublicUser(ctx.user) : null
   ),
 
+  config: publicProcedure.query(() => ({
+    registrationEnabled: isPublicRegistrationEnabled(),
+    googleLoginEnabled: isGoogleLoginAvailable(),
+  })),
+
   register: publicProcedure
     .input(
       z.object({
@@ -48,6 +57,13 @@ export const authRouter = router({
       })
     )
     .mutation(async ({ ctx, input }) => {
+      if (!isPublicRegistrationEnabled()) {
+        throw new TRPCError({
+          code: "FORBIDDEN",
+          message: "التسجيل العام مغلق حاليًا.",
+        });
+      }
+
       const db = await getDb();
       if (!db) {
         throw new TRPCError({
@@ -65,72 +81,46 @@ export const authRouter = router({
         .where(eq(users.email, email))
         .limit(1);
 
-      if (existing?.passwordHash) {
+      if (existing) {
+        // Never attach a password to an existing account without proving email
+        // ownership via a verification flow (account-takeover prevention).
         throw new TRPCError({
           code: "CONFLICT",
-          message: "هذا البريد الإلكتروني مستخدم بالفعل.",
+          message: "هذا البريد الإلكتروني مستخدم بالفعل. سجّل الدخول بحسابك.",
         });
       }
 
-      let user: User;
+      const openId = `email_${nanoid(24)}`;
+      const [created] = await db.insert(users).values({
+        openId,
+        name: input.name.trim(),
+        email,
+        loginMethod: "email",
+        passwordHash,
+        role: "user",
+        lastSignedIn: new Date(),
+      });
 
-      if (existing) {
-        // Link a password to an existing account (e.g. from OAuth) so its data
-        // and role are preserved instead of creating a duplicate owner.
-        await db
-          .update(users)
-          .set({
-            passwordHash,
-            name: input.name.trim(),
-            lastSignedIn: new Date(),
-          })
-          .where(eq(users.id, existing.id));
-
-        const [updated] = await db
-          .select()
-          .from(users)
-          .where(eq(users.id, existing.id))
-          .limit(1);
-        if (!updated) {
-          throw new TRPCError({
-            code: "INTERNAL_SERVER_ERROR",
-            message: "تعذر تحميل الحساب.",
-          });
-        }
-        user = updated;
-      } else {
-        const openId = `email_${nanoid(24)}`;
-        const [created] = await db.insert(users).values({
-          openId,
-          name: input.name.trim(),
-          email,
-          loginMethod: "email",
-          passwordHash,
-          role: "user",
-          lastSignedIn: new Date(),
+      const userId = Number(created?.insertId);
+      if (!userId) {
+        throw new TRPCError({
+          code: "INTERNAL_SERVER_ERROR",
+          message: "تعذر إنشاء الحساب.",
         });
-
-        const userId = Number(created?.insertId);
-        if (!userId) {
-          throw new TRPCError({
-            code: "INTERNAL_SERVER_ERROR",
-            message: "تعذر إنشاء الحساب.",
-          });
-        }
-
-        const [fetched] = await db
-          .select()
-          .from(users)
-          .where(eq(users.id, userId))
-          .limit(1);
-        if (!fetched) {
-          throw new TRPCError({
-            code: "INTERNAL_SERVER_ERROR",
-            message: "تعذر تحميل الحساب.",
-          });
-        }
-        user = fetched;
       }
+
+      const [fetched] = await db
+        .select()
+        .from(users)
+        .where(eq(users.id, userId))
+        .limit(1);
+      if (!fetched) {
+        throw new TRPCError({
+          code: "INTERNAL_SERVER_ERROR",
+          message: "تعذر تحميل الحساب.",
+        });
+      }
+      const user: User = fetched;
 
       const token = await createSessionToken({
         openId: user.openId,

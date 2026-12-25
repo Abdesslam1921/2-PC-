@@ -11,6 +11,7 @@ import {
   createSessionToken,
 } from "./_core/auth";
 import { getSessionCookieOptions } from "./_core/cookies";
+import { isGoogleLoginAvailable } from "./_core/authPolicy";
 import { ENV } from "./_core/env";
 
 const STATE_COOKIE = "google_auth_state";
@@ -25,6 +26,9 @@ function redirectUri(req: Request) {
 
 export function registerGoogleAuthRoutes(app: Express) {
   app.get("/api/google/auth/start", (req, res) => {
+    if (!isGoogleLoginAvailable()) {
+      return res.status(503).send("تسجيل الدخول عبر Google مطفأ حاليًا.");
+    }
     if (!ENV.googleOAuthClientId || !ENV.googleOAuthClientSecret) {
       return res.status(503).send("إعدادات Google OAuth غير مكتملة.");
     }
@@ -52,6 +56,9 @@ export function registerGoogleAuthRoutes(app: Express) {
   });
 
   app.get("/api/google/auth/callback", async (req, res) => {
+    if (!isGoogleLoginAvailable()) {
+      return res.status(403).send("تسجيل الدخول عبر Google مطفأ حاليًا.");
+    }
     const code = String(req.query.code ?? "");
     const state = String(req.query.state ?? "");
     const cookieState = parseCookie(req.headers.cookie ?? "")[STATE_COOKIE];
