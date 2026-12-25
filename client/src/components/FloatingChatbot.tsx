@@ -1,5 +1,4 @@
 import type { Message } from "@/components/AIChatBox";
-import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import mascotUrl from "@/assets/mascot.svg";
 import { ShieldCheck, X } from "lucide-react";
@@ -99,15 +98,14 @@ export default function FloatingChatbot({
                 </p>
               </div>
             </div>
-            <Button
-              variant="ghost"
-              size="icon"
+            <button
+              type="button"
               onClick={() => setOpen(false)}
-              className="rounded-xl text-[var(--sf-color-primary-foreground,#FFFFFF)] hover:bg-white/15 hover:text-[var(--sf-color-primary-foreground,#FFFFFF)]"
+              className="grid size-9 place-items-center rounded-xl text-[var(--sf-color-primary-foreground,#FFFFFF)] transition hover:bg-white/15 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-current"
               aria-label="إغلاق الشاتبوت"
             >
               <X className="size-4" />
-            </Button>
+            </button>
           </div>
           <div className="flex items-center gap-2 border-b border-[var(--sf-color-border,#EAE8E0)] bg-[var(--sf-color-surface-muted,#F7F6F1)] px-4 py-2 text-[11px] font-bold text-[var(--sf-color-text-muted,#66716B)]">
             <ShieldCheck className="size-3.5 text-[var(--sf-color-primary-ink,var(--sf-color-primary,var(--brand)))]" />

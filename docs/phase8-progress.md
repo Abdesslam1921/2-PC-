@@ -110,6 +110,13 @@
 - القياس بعد التجربة (5 تشغيلات ووسيط): **LCP = 6,016ms** (التشغيلات: 7,396 · 5,904 · 6,016 · 5,784 · 6,236) مقابل 6,080ms بعد (أ) → **−64ms (−1.05%، ضمن ضجيج الشبكة)**؛ لكن `publicConfig`: **0 طلبات** (كان 1,695B داخل batch الإعدادات)، وطلبات API بالبايتات 2,618B→1,591B (−39%)؛ إجمالي الطلبات 27؛ JS 244,929B؛ الخطوط 68,416B؛ الصور 274,188B؛ TTFB 636ms؛ `store-1` checksum بلا تغيير، cleanup leftovers `{}`.
 - القرار: **إبقاء التجربة** (إزالة طلب `publicConfig` وخفض بايتات API؛ تحسّن LCP طفيف ضمن الضجيج). النتيجة الخام: `e2e-artifacts/waterfall/exp-b-skip-public-config.json`.
 
+### 8.2.4أ — التجربة (ج-1): تقليل JS صفحة المنتج (مقبولة)
+- `client/src/App.tsx`: إزالة `TooltipProvider` من غلاف التطبيق العام (لم يكن مستخدمًا في صفحات المتجر؛ `Tooltip`/`sidebar` يوفّران provider خاصًا بهما) → توقف تحميل `radix-vendor` (42,374B) في صفحة المنتج.
+- `client/src/components/FloatingChatbot.tsx`: استبدال `Button` (يعتمد `@radix-ui/react-slot`) بزر `<button>` أصلي بنفس التنسيق والوصولية → إزالة حزمة `button` (1,400B) من صفحة المنتج.
+- اختبار عقد: `client/src/components/storefrontBundle.contract.test.ts` + `FloatingChatbot.ui.test.tsx` + `ProductLanding.ui.test.tsx` + `StorePublic.ui.test.tsx`.
+- القياس بعد (ج-1) (5 تشغيلات ووسيط): **LCP = 5,940ms** (6,828 · 5,652 · 5,940 · 5,260 · 5,956) مقابل 6,016ms بعد (ب) → **−76ms (−1.3%)**؛ **JS 201,155B (−43,774B / −17.9%)** في 15 طلبًا بدل 17؛ إجمالي الطلبات 25؛ الخطوط 68,416B؛ الصور 274,502B؛ API 1,585B؛ `store-1` checksum بلا تغيير، cleanup leftovers `{}`.
+- القرار: **إبقاء التجربة**. النتيجة الخام: `e2e-artifacts/waterfall/exp-c1-js.json`.
+
 ### 8.1.1 — إغلاق التسجيل العام + إصلاح ربط كلمة السر
 - commit `5807caa`
 - `server/_core/authPolicy.ts` (جديد): `isPublicRegistrationEnabled` (غير مضبوط = مغلق في production فقط)، `isGoogleLoginAvailable` (مغلق افتراضيًا).

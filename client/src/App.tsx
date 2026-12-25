@@ -1,5 +1,4 @@
 import { Toaster } from "@/components/ui/sonner";
-import { TooltipProvider } from "@/components/ui/tooltip";
 import { CartProvider } from "@/contexts/CartContext";
 import { lazy, Suspense, useEffect } from "react";
 import { Route, Switch, useLocation } from "wouter";
@@ -364,12 +363,10 @@ function App() {
   return (
     <ErrorBoundary resetKey={location}>
       <ThemeProvider defaultTheme="light">
-        <TooltipProvider>
-          <Toaster position="top-center" dir="rtl" richColors closeButton />
-          <CartProvider>
-            <Router />
-          </CartProvider>
-        </TooltipProvider>
+        <Toaster position="top-center" dir="rtl" richColors closeButton />
+        <CartProvider>
+          <Router />
+        </CartProvider>
       </ThemeProvider>
     </ErrorBoundary>
   );
