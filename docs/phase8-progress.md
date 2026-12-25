@@ -130,6 +130,17 @@
 - أين يمضي الوقت (وسيط ج-2): TTFB 591ms ← تنزيل/تفسير 201KB JS + 38KB CSS + 33KB خطوط تحت Slow 4G وCPU×4 حتى نهاية JS ~2.66s ← تحميل chunks المسار (~0.4s) ← React يرسم ثم يطلب صورة LCP (`w640` = 232KB) بالتوازي مع **360KB JSON** لمواقع COD (`algeria_cities` يُجلب فور mount) + `w320` 41KB ← تنزيل ~909KB إجماليًا عند 200KB/s + RTTs = ~5.27s. العميل SPA لا يستطيع طلب صورة LCP قبل تنفيذ JS.
 - الخيار التالي المقترح (بلا تنفيذ الآن): **SSR/SSG لصفحة المنتج** (HTML يحتوي العنوان/السعر/الصورة مع `<link rel="preload" as="image" imagesrcset>` لصورة LCP) + **تأجيل تحميل JSON مواقع COD** حتى تفاعل المستخدم مع النموذج/الوصول إليه، ثم إعادة القياس بنفس السكربت قبل أي اعتماد.
 
+### 8.2.5 — Accessibility: صفحة المنتج + نموذج COD
+- أداة الفحص: `e2e/a11y-audit.ts` (fixture بمنتج + صورتين + متغيّرين، production build، 390×844): فحص DOM آلي (لغة/اتجاه/عنوان، h1 وترتيب العناوين، landmarks، أسماء العناصر التفاعلية، تسميات الحقول، alt الصور، IDs مكررة، مراجع ARIA معلّقة، aria-pressed/aria-controls، أسماء الحوارات) + فحص شجرة AX عبر CDP + **جولة لوحة مفاتيح حقيقية** (Tab لكل العناصر القابلة للتركيز، مؤشر التركيز، Enter/Space للأكورديون والاختيارات، والتحقق من انتقال التركيز لأول حقل غير صالح عند إرسال COD فارغ).
+- نتيجة baseline (`e2e-artifacts/a11y/baseline-a11y.json`): **12 مخالفة** — زرّا صور مصغّرة بلا اسم (ووردا أيضًا كعقدتين بلا اسم في AX)، زرّا طريقة التوصيل بلا `aria-pressed`، زرّا المتغيّرات بلا `aria-pressed`، 5 أزرار FAQ بلا `aria-controls`. الجولة: 22/22 عنصرًا قابلًا للتركيز تم الوصول إليها، ولا مشاكل في مؤشر التركيز، والتحقق من COD والـFAQ والدلالات الأخرى سليمة.
+- الإصلاحات:
+  - `client/src/pages/ProductLanding.tsx`: `type="button"` + `aria-label="عرض الصورة N من M"` + `aria-pressed` للصور المصغّرة؛ `role="group"` + `aria-label` + `aria-pressed` للمتغيّرات؛ `id`/`aria-controls` لأزرار FAQ ولوحات `role="region"` + `aria-labelledby` + `hidden` عند الإغلاق.
+  - `client/src/components/DirectCodOrderForm.tsx`: `aria-pressed` لزرّي «إلى المنزل»/«إلى المكتب».
+  - `client/src/components/MessageOrderWidget.tsx`: `aria-label` لزر إغلاق نافذة الرسالة.
+  - اختبارات: `ProductLanding.ui.test.tsx` (حالة جديدة للأسماء/aria-pressed/FAQ).
+- نتيجة بعد الإصلاح (`e2e-artifacts/a11y/after-a11y.json`): **0 مخالفات**؛ 22/22 عنصرًا قابلًا للتركيز، مؤشر تركيز ظاهر للجميع، Enter/Space يعملان لاختيار التوصيل والمتغيّرات والـFAQ، وإرسال COD فارغ ينقل التركيز لأول حقل غير صالح برسالة صالحة؛ `store-1` checksum بلا تغيير، cleanup leftovers `{}`.
+- ملاحظة: الفحص «اليدوي بلوحة المفاتيح» نُفّذ آليًا بمفاتيح لوحة مفاتيح حقيقية في Chromium عبر Playwright؛ اختبار جهاز/بشر حقيقي ما زال ضمن بوابة ما قبل الإطلاق المؤجلة.
+
 ### 8.1.1 — إغلاق التسجيل العام + إصلاح ربط كلمة السر
 - commit `5807caa`
 - `server/_core/authPolicy.ts` (جديد): `isPublicRegistrationEnabled` (غير مضبوط = مغلق في production فقط)، `isGoogleLoginAvailable` (مغلق افتراضيًا).

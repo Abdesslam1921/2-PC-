@@ -291,7 +291,10 @@ export default function ProductLanding() {
                   {product.images.map((image, index) => (
                     <button
                       key={image.id}
+                      type="button"
                       onClick={() => setImageIndex(index)}
+                      aria-label={`عرض الصورة ${index + 1} من ${product.images.length}`}
+                      aria-pressed={index === imageIndex}
                       className={`size-18 shrink-0 overflow-hidden rounded-2xl border-2 transition duration-200 ${index === imageIndex ? "border-[var(--sf-color-primary,var(--brand))]" : "border-transparent opacity-70 hover:opacity-100"}`}
                     >
                       <ResponsiveImage
@@ -395,11 +398,17 @@ export default function ProductLanding() {
                   <p className="text-sm font-extrabold text-[var(--sf-color-text,#2E3833)]">
                     الخيارات المتاحة
                   </p>
-                  <div className="mt-3 flex flex-wrap gap-2">
+                  <div
+                    className="mt-3 flex flex-wrap gap-2"
+                    role="group"
+                    aria-label="الخيارات المتاحة"
+                  >
                     {availableVariants.map(variant => (
                       <button
                         key={variant.id}
+                        type="button"
                         onClick={() => setSelectedVariantId(variant.id)}
+                        aria-pressed={selectedVariant?.id === variant.id}
                         className={`btn-press inline-flex min-h-11 items-center rounded-xl border px-3.5 py-2 text-xs font-extrabold ${selectedVariant?.id === variant.id ? "border-[var(--sf-color-primary,var(--brand))] bg-[var(--sf-color-surface-muted,var(--brand-soft))] text-[var(--sf-color-primary-ink,var(--sf-color-primary,var(--brand)))]" : "border-[var(--sf-color-border,#E5E3DA)] bg-[var(--sf-color-surface,#FFFFFF)] text-[var(--sf-color-text-muted,#5B6660)] hover:border-[var(--sf-color-border,#B9CFC3)]"}`}
                       >
                         {[variant.color, variant.size]
@@ -829,8 +838,10 @@ function FaqSection({ isDigital }: { isDigital: boolean }) {
             >
               <button
                 type="button"
+                id={`faq-button-${index}`}
                 onClick={() => setOpenIndex(open ? null : index)}
                 aria-expanded={open}
+                aria-controls={`faq-panel-${index}`}
                 className="flex w-full items-center justify-between gap-3 px-5 py-4 text-right"
               >
                 <span className="text-sm font-extrabold text-[var(--sf-color-text,var(--ink))]">
@@ -840,11 +851,16 @@ function FaqSection({ isDigital }: { isDigital: boolean }) {
                   className={`size-4 shrink-0 text-[var(--sf-color-primary-ink,var(--sf-color-primary,var(--brand)))] transition-transform duration-200 ${open ? "rotate-180" : ""}`}
                 />
               </button>
-              {open && (
+              <div
+                id={`faq-panel-${index}`}
+                role="region"
+                aria-labelledby={`faq-button-${index}`}
+                hidden={!open}
+              >
                 <p className="animate-fade-up border-t border-[var(--sf-color-border,#EFEDE6)] px-5 py-4 text-sm leading-7 text-[var(--sf-color-text-muted,#66716B)]">
                   {item.a}
                 </p>
-              )}
+              </div>
             </div>
           );
         })}

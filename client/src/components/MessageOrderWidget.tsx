@@ -99,6 +99,7 @@ export function MessageOrderWidget({ productId }: MessageOrderWidgetProps) {
             <button
               type="button"
               onClick={() => setOpen(false)}
+              aria-label="إغلاق نافذة الطلب عبر الرسالة"
               className="grid size-8 place-items-center rounded-lg text-[var(--sf-color-text-muted,#576B66)] hover:bg-[var(--sf-color-surface-muted,#F1F3EE)]"
             >
               <X className="size-4" />

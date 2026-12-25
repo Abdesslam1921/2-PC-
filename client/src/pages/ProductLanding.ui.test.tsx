@@ -202,4 +202,66 @@ describe("ProductLanding", () => {
       "text-[var(--sf-color-primary-foreground,#FFFFFF)]"
     );
   });
+
+  it("exposes accessible names and pressed states for images, variants, delivery and FAQ", () => {
+    mocks.product = {
+      ...sampleProduct,
+      images: [
+        { id: 1, url: "/bag-1.jpg", altText: "حقيبة عملية" },
+        { id: 2, url: "/bag-2.jpg", altText: "حقيبة عملية - خلف" },
+      ],
+      variants: [
+        sampleProduct.variants[0],
+        {
+          ...sampleProduct.variants[0],
+          id: 12,
+          color: "أبيض",
+          size: "كبير",
+        },
+      ],
+    };
+    render(<ProductLanding />);
+    const firstImage = screen.getByRole("button", {
+      name: "عرض الصورة 1 من 2",
+    });
+    const secondImage = screen.getByRole("button", {
+      name: "عرض الصورة 2 من 2",
+    });
+    expect(firstImage.getAttribute("aria-pressed")).toBe("true");
+    expect(secondImage.getAttribute("aria-pressed")).toBe("false");
+    expect(
+      screen.getByRole("button", { name: "أسود · متوسط" }).getAttribute(
+        "aria-pressed"
+      )
+    ).toBe("true");
+    expect(
+      screen.getByRole("button", { name: "أبيض · كبير" }).getAttribute(
+        "aria-pressed"
+      )
+    ).toBe("false");
+    expect(
+      screen.getByRole("button", { name: "إلى المنزل" }).getAttribute(
+        "aria-pressed"
+      )
+    ).toBe("true");
+    expect(
+      screen.getByRole("button", { name: "إلى المكتب" }).getAttribute(
+        "aria-pressed"
+      )
+    ).toBe("false");
+
+    const faqButton = screen.getByRole("button", {
+      name: "كيف أدفع قيمة الطلب؟",
+    });
+    const controls = faqButton.getAttribute("aria-controls");
+    expect(controls).toBeTruthy();
+    const panel = document.getElementById(controls!);
+    expect(panel).toBeTruthy();
+    expect(panel?.getAttribute("role")).toBe("region");
+    expect(faqButton.getAttribute("aria-expanded")).toBe("true");
+    expect(panel?.hasAttribute("hidden")).toBe(false);
+    fireEvent.click(faqButton);
+    expect(faqButton.getAttribute("aria-expanded")).toBe("false");
+    expect(panel?.hasAttribute("hidden")).toBe(true);
+  });
 });

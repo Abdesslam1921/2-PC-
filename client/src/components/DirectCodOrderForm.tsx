@@ -983,6 +983,7 @@ export function DirectCodOrderForm({
             <button
               type="button"
               onClick={() => setDeliveryMethod("home")}
+              aria-pressed={deliveryMethod === "home"}
               className={`btn-press flex items-center justify-center gap-2 rounded-xl px-3 py-2.5 text-sm font-extrabold ${deliveryMethod === "home" ? "bg-[var(--sf-color-surface,#FFFFFF)] text-[var(--sf-color-primary-ink,var(--sf-color-primary,var(--brand)))] shadow-soft" : "text-[var(--sf-color-text-muted,#79837D)] hover:text-[var(--sf-color-text-muted,#4A554F)]"}`}
             >
               <Truck className="size-4" />
@@ -991,6 +992,7 @@ export function DirectCodOrderForm({
             <button
               type="button"
               onClick={() => setDeliveryMethod("office")}
+              aria-pressed={deliveryMethod === "office"}
               className={`btn-press flex items-center justify-center gap-2 rounded-xl px-3 py-2.5 text-sm font-extrabold ${deliveryMethod === "office" ? "bg-[var(--sf-color-surface,#FFFFFF)] text-[var(--sf-color-primary-ink,var(--sf-color-primary,var(--brand)))] shadow-soft" : "text-[var(--sf-color-text-muted,#79837D)] hover:text-[var(--sf-color-text-muted,#4A554F)]"}`}
             >
               <MapPin className="size-4" />
