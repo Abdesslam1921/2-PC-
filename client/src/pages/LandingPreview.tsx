@@ -20,6 +20,7 @@ import {
 } from "@/components/DirectCodOrderForm";
 import { SharkCodExitPopup } from "@/components/SharkCodExitPopup";
 import type { SharkCodExitPopupHandle } from "@/components/SharkCodExitPopup";
+import { isAiUiEnabled } from "@/lib/runtimeFlags";
 import { trpc } from "@/lib/trpc";
 import { loadConfiguredPixels, PixelIds } from "@/lib/pixels";
 import { toast } from "sonner";
@@ -182,12 +183,14 @@ export default function LandingPreview() {
           title="المسودة غير متاحة"
           description="ربما حُذفت المسودة أو أن الرابط غير صحيح. يمكنك إنشاء صفحة جديدة في أي وقت."
           action={
-            <Button
-              onClick={() => setLocation("/funnels/ai")}
-              className="btn-press rounded-xl bg-[var(--brand)] shadow-cta hover:bg-[var(--brand-strong)]"
-            >
-              العودة لإعداد AI
-            </Button>
+            isAiUiEnabled() ? (
+              <Button
+                onClick={() => setLocation("/funnels/ai")}
+                className="btn-press rounded-xl bg-[var(--brand)] shadow-cta hover:bg-[var(--brand-strong)]"
+              >
+                العودة لإعداد AI
+              </Button>
+            ) : undefined
           }
         />
       </div>
@@ -277,29 +280,33 @@ export default function LandingPreview() {
                 {approve.isPending ? "جارٍ الحفظ…" : "اعتماد وحفظ الفانل"}
               </Button>
             )}
-            <Button
-              variant="outline"
-              disabled={regenerate.isPending}
-              onClick={() => regenerate.mutate({ id })}
-              className="btn-press rounded-xl border-[#D8DCD0] bg-white text-[#1F2A25] hover:bg-[var(--paper)]"
-            >
-              {regenerate.isPending ? (
-                <Loader2 className="ml-2 size-4 animate-spin" />
-              ) : (
-                <RefreshCw className="ml-2 size-4 text-[var(--brand)]" />
-              )}
-              {regenerate.isPending
-                ? "جارٍ بناء المشاهد…"
-                : "إعادة توليد المشاهد"}
-            </Button>
-            <Button
-              variant="outline"
-              onClick={() => setLocation("/funnels/ai")}
-              className="btn-press rounded-xl border-[#D8DCD0] bg-white text-[#1F2A25] hover:bg-[var(--paper)]"
-            >
-              <ArrowRight className="ml-2 size-4" />
-              إعداد صفحة جديدة
-            </Button>
+            {isAiUiEnabled() && (
+              <>
+                <Button
+                  variant="outline"
+                  disabled={regenerate.isPending}
+                  onClick={() => regenerate.mutate({ id })}
+                  className="btn-press rounded-xl border-[#D8DCD0] bg-white text-[#1F2A25] hover:bg-[var(--paper)]"
+                >
+                  {regenerate.isPending ? (
+                    <Loader2 className="ml-2 size-4 animate-spin" />
+                  ) : (
+                    <RefreshCw className="ml-2 size-4 text-[var(--brand)]" />
+                  )}
+                  {regenerate.isPending
+                    ? "جارٍ بناء المشاهد…"
+                    : "إعادة توليد المشاهد"}
+                </Button>
+                <Button
+                  variant="outline"
+                  onClick={() => setLocation("/funnels/ai")}
+                  className="btn-press rounded-xl border-[#D8DCD0] bg-white text-[#1F2A25] hover:bg-[var(--paper)]"
+                >
+                  <ArrowRight className="ml-2 size-4" />
+                  إعداد صفحة جديدة
+                </Button>
+              </>
+            )}
           </div>
         </div>
         <div className="overflow-hidden rounded-[24px] border border-[#E7E9E2] bg-white shadow-soft animate-fade-up">
