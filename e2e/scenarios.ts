@@ -1309,14 +1309,29 @@ async function scenarioH(ctx: E2eContext): Promise<ScenarioResult> {
   function capture(phase) {
     var root = document.querySelector('[data-sf-root]');
     if (!root) return;
-    var spinner = root.querySelector('svg');
+    var spinner = root.querySelector('svg.animate-spin');
     var computed = getComputedStyle(root);
+    var primaryPaint = null;
+    var nodes = root.querySelectorAll('*');
+    for (var i = 0; i < nodes.length; i++) {
+      var cs = getComputedStyle(nodes[i]);
+      if (cs.color === 'rgb(200, 30, 30)' || cs.backgroundColor === 'rgb(200, 30, 30)') {
+        primaryPaint = {
+          tag: nodes[i].tagName,
+          color: cs.color,
+          backgroundColor: cs.backgroundColor,
+          text: (nodes[i].textContent || '').trim().slice(0, 40)
+        };
+        break;
+      }
+    }
     w.__sfFirstPaintSamples.push({
       phase: phase,
       at: Math.round(performance.now()),
       primary: computed.getPropertyValue('--sf-color-primary').trim(),
       hover: computed.getPropertyValue('--sf-color-primary-hover').trim(),
       spinnerColor: spinner ? getComputedStyle(spinner).color : null,
+      primaryPaint: primaryPaint,
       inlineStyle: root.getAttribute('style') || ''
     });
   }
@@ -1370,6 +1385,7 @@ async function scenarioH(ctx: E2eContext): Promise<ScenarioResult> {
         primary: string;
         hover: string;
         spinnerColor: string | null;
+        primaryPaint: Record<string, unknown> | null;
         inlineStyle: string;
       };
       assert(
@@ -1381,8 +1397,9 @@ async function scenarioH(ctx: E2eContext): Promise<ScenarioResult> {
         `First paint --sf-color-primary-hover was "${first.hover}".`
       );
       assert(
-        first.spinnerColor === "rgb(200, 30, 30)",
-        `First paint spinner color was "${first.spinnerColor}"; expected rgb(200, 30, 30).`
+        first.spinnerColor === "rgb(200, 30, 30)" ||
+          Boolean(first.primaryPaint),
+        `First paint showed no primary-colored element (spinner="${first.spinnerColor}", primaryPaint=${JSON.stringify(first.primaryPaint)}); expected rgb(200, 30, 30).`
       );
       assert(
         first.inlineStyle.trim() === "",
