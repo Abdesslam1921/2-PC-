@@ -20,8 +20,8 @@
 |---|---|---|
 | 8.1 | الأمان والحساب | مكتمل |
 | 8.2 | سرعة صفحة المنتج + Accessibility (هذا اليوم) | مكتمل (وسم `phase-8.2`) |
-| 8.3 | الصفحات القانونية وبيانات المتجر | لم يبدأ (التالي) |
-| 8.4+ | بقية بنود الإطلاق | لم يبدأ |
+| 8.3 | الصفحات القانونية وبيانات المتجر | مكتمل (وسم `phase-8.3`) |
+| 8.4+ | بقية بنود الإطلاق | لم يبدأ (التالي) |
 
 > **ترتيب الإطلاق المعتمد:** 8.2 = سرعة صفحة المنتج وAccessibility، ثم 8.3 = الصفحات القانونية وبيانات المتجر، ثم بقية بنود الإطلاق.
 
@@ -161,6 +161,34 @@
 - **قيود ملتزمة:** لا migration جديدة؛ لا لمس لمتجر `store-1` (checksum ثابت)؛ كل fixture مؤقت يُنشأ ويُحذف (`leftovers=0`).
 - **ملاحظة Accessibility:** الفحص الآلي/بلوحة المفاتيح عبر `e2e/a11y-audit.ts` (Chromium حقيقي) — 12 مخالفة قبل الإصلاح → **0 مخالفات** بعده، 22/22 عنصرًا قابلًا للتركيز، مؤشر تركيز ظاهر، Enter/Space واختبار إرسال COD فارغ يعملان. اختبار جهاز/بشر حقيقي ما زال مؤجلًا ضمن بوابة ما قبل الإطلاق.
 - **الـcommits (بالترتيب):** `533e09d` ترتيب الخطة · `e730d38` create-owner · `685e21d` waterfall baseline · `5c6b93b` حقن المنتج · `ff01f5c` تخطي publicConfig · `120c81c` تقليل JS · `f77dd0a` تقليل الخطوط · `dea46df` Accessibility · ثم commit تحديث سيناريو H وهذا التقرير.
+
+### 8.3 — الصفحات القانونية وبيانات المتجر (مكتملة، بلا migration)
+- **القرار المعماري للتخزين (بلا migration):** بيانات الاتصال والصفحات القانونية تُحفظ داخل عمود `stores.aiStyleConfig` الموجود أصلًا كـJSON تحت المفتاح `storePublicSettings` (قراءة/كتابة عبر `server/storePublicSettings.ts`)، مع الحفاظ على أي مفاتيح أخرى في نفس العمود؛ لا جدول/عمود جديد ولا SQL مطلوب.
+- **المشترك:** `shared/storefront/storePublicSettings.ts` (أنواع، تطبيع/تقصير/حدود، مسارات `/store/privacy|terms|returns`، نصوص افتراضية عربية عند ترك الحقل فارغًا، فحص `legalPageFromPath`).
+- **الخادم:**
+  - `server/storefrontPublicSettingsHtml.ts`: حقن `<script id="sf-store-public" type="application/json">` (JSON مُهرَّب بـ`\u003c...`) لصفحات المتجر العامة فقط ومع متجر محدد؛ لا حقن للوحة/المسارات الخاصة.
+  - `server/_core/vite.ts`: الحقن في dev وproduction بعد boot المنتج.
+  - `server/routers/storefront.ts`: `storefront.publicSettings` عام ومحصور بـ`ctx.store` (null بلا متجر).
+  - `server/routers/stores.ts`: `stores.getPublicSettings` (محمي) و`stores.updatePublicSettings` (محمي + تحقق ملكية المتجر + تحقق بريد + إبطال كاش `publicConfig`).
+  - SEO/ثيم: تصنيف `public-legal` + `buildLegalSeo` (عنوان/وصف/canonical/robots/JSON-LD) + مسارات القانونية ضمن حقن ثيم المتجر.
+- **العميل:**
+  - مسارات `/store/privacy` و`/store/terms` و`/store/returns` عبر `LegalPage` (ثيم المتجر، محتوى قابل للتعديل/افتراضي، معلومات اتصال، RC/NIF فقط عند تعميرها، روابط متبادلة).
+  - `StorePublicSettingsProvider` + `useStorePublicSettings`: يقرأ الحمولة المحقونة أولًا (بلا طلب شبكة)، ويسقط إلى `storefront.publicSettings` عند غيابها.
+  - روابط الصفحات القانونية في تذييل القوالب الأربعة (`FooterHelp`/`FooterInlineLinks`) + تذييل صفحة المنتج + تحت نموذج COD، وعرض الهاتف/البريد/العنوان/RC/NIF الاختيارية فقط إذا عُمرت.
+  - `/settings`: قسم جديد «المتجر والقانونية» لتعديل حقول الاتصال وRC/NIF ونصوص الخصوصية/الشروط/الإرجاع وحفظها.
+- **الأمان/العزل:** React يعرض النصوص كنص عادي (بلا HTML)، الحمولة تُهرَّب من `</script>`/HTML، القراءة عامة لمتجر الطلب فقط، والتعديل محصور بمالك المتجر النشط.
+- **اختبارات جديدة:** `server/storePublicSettings.test.ts` (3)، `server/storefrontPublicSettingsHtml.test.ts` (3)، `server/routers/stores.publicSettings.test.ts` (4)، `server/routers/storefront.publicSettings.test.ts` (2)، `client/src/pages/LegalPage.ui.test.tsx` (2)، `client/src/storefront/StorePublicSettingsContext.ui.test.tsx` (3)، إضافات لـ`Settings.ui.test.tsx` و`ProductLanding.ui.test.tsx` و`DirectCodOrderForm.ui.test.tsx` و`FooterExtras.ui.test.tsx` وSEO/theme tests.
+- **E2E:** سيناريو جديد `N-legal-pages-store-info` (تعديل الإعدادات في قاعدة المتجر المؤقت، ظهور الروابط في التذييل ونموذج COD، صفحة الخصوصية بمحتواها المخصص ومعلومات الاتصال/RC/NIF وcanonical، ثم إفراغ الحقول والتحقق من إخفاء الاختياري واستخدام النص الافتراضي). كما حُدَّث سيناريو C وG لتركيز حقل الاسم قبل انتظار قائمة الولايات (نتيجة تأجيل JSON في 8.2ب-1).
+- **القيود:** لا migration جديدة؛ `store-1` لم يُلمس (checksum `f0d44fab77f2` ثابت في كل تشغيلات القياس والـe2e).
+
+### 8.3.2 — التحقق النهائي (2026-12-26)
+- `pnpm check` ✅
+- `pnpm test` ✅ — **159 ملفًا ناجحًا + 4 متخطاة** (163)؛ **991 اختبارًا ناجحًا + 5 متخطاة** (996).
+- `pnpm e2e` ✅ — **15/15 PASS** (artifacts: `e2e-artifacts/20261226080455-yd12`) بما فيها `N-legal-pages-store-info`؛ `cleanup stores=18 leftovers=0 store1Unchanged=true`؛ checksum `store-1` `f0d44fab77f2` قبل/بعد.
+- **ملخص 8.2ب (قياس Waterfall):**
+  - تأجيل JSON الولايات/البلديات: A/B بنفس السكربت والجهاز — LCP وسيط **6,024ms → 5,736ms (−4.8%)**، إجمالي البايتات **909,965B → 549,496B (−39.6%)**، JSON عند التحميل الأول 360,316B → 0B، الطلبات 24 → 22.
+  - preload صورة LCP من الخادم: LCP وسيط **5,736ms → 5,660ms (−1.3%)**، نهاية تحميل صورة LCP **5,706ms → 3,202ms**، إجمالي 549,496B → 508,429B، 22 → 21 طلبًا. (الجهاز كان تحت حمل خارجي متفاوت؛ الأرقام A/B أُخذت متتاليًا بنفس الطريقة، وLCP تحت 3s ما زال غير محقق — الخيار التالي المقترح SSR/SSG + preload + تأجيل JSON بلا تنفيذ).
+- **الـcommits الجديدة:** `29fcdbf` تأجيل JSON الولايات (8.2ب-1) · `0f1c4c5` preload صورة LCP (8.2ب-2) · `01e5cbd` الصفحات القانونية وبيانات المتجر (8.3).
 
 ### 8.2ب-1 — تأجيل تحميل JSON الولايات والبلديات حتى التفاعل مع نموذج COD (مقبولة)
 - `client/src/components/DirectCodOrderForm.tsx`: `locationsRequested` يبدأ `false`؛ لا يُجلب `algeria_cities…json` إلا عند أول تفاعل مع قسم النموذج (`onPointerDownCapture`/`onFocusCapture`/`onFocus`/`onPointerDown` على حقل الولاية). اختيار الولاية يبقى مفعّلًا مع خيار «جارٍ تحميل الولايات...» و`aria-busy`؛ ملف المكاتب (`ecotrack_bureaux`) لا يُجلب إلا بعد طلب الولايات + اختيار «إلى المكتب». زر التأكيد لم يعد معطلًا بانتظار الولايات (التحقق الأصلي `required` يتولى التوجيه).
