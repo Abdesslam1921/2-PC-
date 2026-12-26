@@ -1,0 +1,14 @@
+# Install as /etc/cron.d/abdou-store (root:root 0644).
+# The 6th column is the Linux user to run as (required in /etc/cron.d).
+# Create /var/log/abdou-store first (owned by root, mode 0750).
+SHELL=/bin/sh
+PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
+
+# Optional scheduled sync endpoints (protected by CRON_SECRET).
+# In-process Ecotrack auto-sync also runs inside the app; cron is a safe retry.
+*/10 * * * * abdou /opt/abdou-store/deploy/cron/run-scheduled.sh forshipSync
+*/15 * * * * abdou /opt/abdou-store/deploy/cron/run-scheduled.sh metaAdsSync
+
+# Nightly off-server backup: MySQL logical dump + file_storage archive.
+# Configure BACKUP_REMOTE (and SSH key) in /etc/abdou-store/backup.env first.
+30 2 * * * root /opt/abdou-store/deploy/backup/backup.sh >> /var/log/abdou-store/backup.log 2>&1

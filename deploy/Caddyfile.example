@@ -1,0 +1,35 @@
+# Caddy v2 example for a single store on its own subdomain (no wildcard).
+# Replace shop.example.com and admin@example.com with real values.
+# Caddy obtains/renews the HTTPS certificate automatically.
+#
+# App env MUST set:
+#   HOST=127.0.0.1
+#   PORT=3000
+#   TRUST_PROXY=1   (or loopback when Caddy runs on the same host)
+#
+# Upload limit: products.create accepts up to 140MB JSON; allow 150MB here.
+
+{
+	email admin@example.com
+}
+
+shop.example.com {
+	encode zstd gzip
+
+	request_body {
+		max_size 150MB
+	}
+
+	header {
+		Strict-Transport-Security "max-age=31536000"
+		X-Content-Type-Options "nosniff"
+		Referrer-Policy "strict-origin-when-cross-origin"
+		-Server
+	}
+
+	reverse_proxy 127.0.0.1:3000 {
+		header_up Host {host}
+		header_up X-Forwarded-Proto {scheme}
+		header_up X-Forwarded-Host {host}
+	}
+}

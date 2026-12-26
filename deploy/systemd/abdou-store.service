@@ -1,0 +1,40 @@
+[Unit]
+Description=Abdou Store (Node.js) — single-store SaaS
+Documentation=file:/opt/abdou-store/docs/deploy.md
+After=network-online.target mysql.service
+Wants=network-online.target mysql.service
+
+[Service]
+Type=simple
+User=abdou
+Group=abdou
+WorkingDirectory=/opt/abdou-store
+EnvironmentFile=/etc/abdou-store/abdou-store.env
+# Adjust if `which node` returns a different path (e.g. /usr/bin/node).
+ExecStart=/usr/bin/node /opt/abdou-store/dist/index.js
+Restart=always
+RestartSec=5
+KillSignal=SIGTERM
+TimeoutStopSec=30
+KillMode=mixed
+LimitNOFILE=65535
+UMask=0027
+
+# Hardening — the app only writes local media under file_storage/
+NoNewPrivileges=true
+PrivateDevices=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+ReadWritePaths=/opt/abdou-store/file_storage
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectControlGroups=true
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+
+StandardOutput=journal
+StandardError=journal
+SyslogIdentifier=abdou-store
+
+[Install]
+WantedBy=multi-user.target

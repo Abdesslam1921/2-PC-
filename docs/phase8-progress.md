@@ -272,3 +272,9 @@
 - **سكربت bootstrap:** `scripts/bootstrap-db.mjs` — `--scan-only` يفحص توافق MySQL 8 دون اتصال؛ بدون `--scan-only` يتحقق من إصدار الخادم (MySQL 8.0.13+، ويرفض MariaDB)، يضبط `SET NAMES utf8mb4`، ويشغّل كل الهجرات عبر `drizzle-orm/mysql2/migrator` (نفس جدول `__drizzle_migrations`)؛ مع `--create-database` و`MYSQL_ADMIN_URL` ينشئ قاعدة `utf8mb4` أولاً. أُضيف `pnpm db:bootstrap` و`pnpm db:migrate`.
 - **اختبارات:** `server/mysql8Compatibility.contract.test.ts` (3) — فحص كل ملفات `drizzle/*.sql` + تشغيل `--scan-only` فعلياً.
 - **الحالة على MySQL 8 فارغ:** **لم يُشغَّل بعد** — لا يوجد MySQL مثبت على جهاز التنفيذ (لا خدمة/منفذ 3306/Docker/WSL). لذلك لم تُشغَّل `pnpm test`/`pnpm e2e`/السكربتات الحية على قاعدة MySQL 8 فارغة بعد. خطوات تثبيت MySQL 8 على Windows في التقرير النهائي؛ التوقف مطلوب قبل هذه الخطوة.
+
+### 8.4.2 — ملفات نشر Linux: .env.example كامل + systemd + Caddy/nginx (HTTPS + TRUST_PROXY + حد الرفع) + cron
+- `.env.example`: كامل ومصنّف (وقت التشغيل/النطاق، MySQL 8 `utf8mb4`، `TRUST_PROXY=1`، مفاتيح `JWT_SECRET`/`SECRETS_ENCRYPTION_KEY`/`MEDIA_SIGNING_KEY`، مفاتيح الإطلاق `ALLOW_PUBLIC_REGISTRATION=false`/`GOOGLE_LOGIN_ENABLED=false`/`AI_FEATURES_ENABLED=false`/`CRON_SECRET`، تخزين محلي بلا Forge، تكاملات اختيارية).
+- `deploy/systemd/abdou-store.service`: مستخدم `abdou`، `EnvironmentFile=/etc/abdou-store/abdou-store.env`، `HOST=127.0.0.1`، `ReadWritePaths=/opt/abdou-store/file_storage`، تحصين systemd، إعادة تشغيل تلقائية.
+- `deploy/Caddyfile.example` و`deploy/nginx.conf.example`: HTTPS على نطاق فرعي واحد (بلا wildcard)، `request_body max_size 150MB` / `client_max_body_size 150m`، ترويسات `X-Forwarded-*` مع `TRUST_PROXY=1`، HTTP→HTTPS.
+- `deploy/cron/run-scheduled.sh` + `deploy/crontab.example`: استدعاء `/api/scheduled/forshipSync` و`/api/scheduled/metaAdsSync` بسر `CRON_SECRET` من ملف البيئة دون طباعته، وجدولة النسخ الاحتياطي الليلي.
