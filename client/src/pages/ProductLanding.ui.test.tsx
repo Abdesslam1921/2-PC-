@@ -137,6 +137,8 @@ describe("ProductLanding", () => {
     expect(mainImage?.getAttribute("loading")).toBe("eager");
     expect(mainImage?.getAttribute("fetchpriority")).toBeNull();
     expect(screen.getByText("حقيبة عملية")).toBeTruthy();
+    const nameInput = screen.getByPlaceholderText("الاسم واللقب");
+    fireEvent.focus(nameInput);
     await act(async () => {
       await Promise.resolve();
       await Promise.resolve();
@@ -147,7 +149,7 @@ describe("ProductLanding", () => {
         (screen.getByLabelText("الولاية") as HTMLSelectElement).options
       ).some(option => option.textContent?.includes("الجزائر"))
     ).toBe(true);
-    fireEvent.change(screen.getByPlaceholderText("الاسم واللقب"), {
+    fireEvent.change(nameInput, {
       target: { value: "ليلى أحمد" },
     });
     fireEvent.change(screen.getByPlaceholderText("05xxxxxxxx"), {

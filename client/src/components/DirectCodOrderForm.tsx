@@ -253,7 +253,11 @@ export function DirectCodOrderForm({
   const [selectedBureau, setSelectedBureau] = useState("");
   const [bureaux, setBureaux] = useState<EcotrackBureau[]>([]);
   const [locations, setLocations] = useState<AlgerianLocation[]>([]);
+  const [locationsRequested, setLocationsRequested] = useState(false);
   const [locationsError, setLocationsError] = useState(false);
+  const locationsLoading =
+    locationsRequested && !locations.length && !locationsError;
+  const requestLocations = () => setLocationsRequested(true);
   const [confirmed, setConfirmed] = useState<{
     orderNumber: string;
     total: string;
@@ -452,7 +456,11 @@ export function DirectCodOrderForm({
     pixelIds.snapchat,
   ]);
   useEffect(() => {
-    if (!bureauSourceUrl) {
+    if (
+      !bureauSourceUrl ||
+      !locationsRequested ||
+      deliveryMethod !== "office"
+    ) {
       setBureaux([]);
       return;
     }
@@ -468,9 +476,11 @@ export function DirectCodOrderForm({
     return () => {
       active = false;
     };
-  }, [bureauSourceUrl]);
+  }, [bureauSourceUrl, deliveryMethod, locationsRequested]);
   useEffect(() => {
+    if (!locationsRequested) return;
     let active = true;
+    setLocationsError(false);
     fetch(LOCATIONS_URL)
       .then(response =>
         response.ok
@@ -486,7 +496,7 @@ export function DirectCodOrderForm({
     return () => {
       active = false;
     };
-  }, []);
+  }, [locationsRequested]);
   useEffect(
     () => setQuantity(current => Math.max(1, Math.min(current, maxQuantity))),
     [maxQuantity]
@@ -733,6 +743,7 @@ export function DirectCodOrderForm({
     <section
       id={formId}
       dir="rtl"
+      onPointerDownCapture={requestLocations}
       className={`scroll-mt-24 overflow-hidden rounded-[28px] border border-[var(--sf-color-border,#E7E5DC)] bg-[var(--sf-color-surface,#FFFFFF)] shadow-lift ${className}`}
     >
       <div className="border-b border-[var(--sf-color-border,#EFEDE5)] bg-[linear-gradient(135deg,var(--sf-color-surface-muted,var(--brand-soft)),var(--sf-color-surface,#FBF6EC))] p-5 sm:p-6">
@@ -792,7 +803,12 @@ export function DirectCodOrderForm({
           )}
         </div>
       </div>
-      <form ref={formRef} onSubmit={submit} className="p-5 sm:p-6">
+      <form
+        ref={formRef}
+        onSubmit={submit}
+        onFocusCapture={requestLocations}
+        className="p-5 sm:p-6"
+      >
         {deliveryFree || quoteFreeDelivery ? (
           <div className="mb-5 flex items-center gap-2.5 rounded-2xl border border-[#BFE6CF] bg-[#E8F7EE] px-4 py-3 text-sm font-extrabold text-[#0B7A4B]">
             <Truck className="size-5 shrink-0" />
@@ -878,11 +894,17 @@ export function DirectCodOrderForm({
                 clearInvalid(event);
                 updateWilaya(event.target.value);
               }}
-              disabled={!wilayas.length}
-              className={`${fieldClass} appearance-none disabled:cursor-wait`}
+              onFocus={requestLocations}
+              onPointerDown={requestLocations}
+              aria-busy={locationsLoading || undefined}
+              className={`${fieldClass} appearance-none`}
             >
               <option value="">
-                {locationsError ? "تعذر تحميل الولايات" : "اختر الولاية"}
+                {locationsError
+                  ? "تعذر تحميل الولايات"
+                  : locationsLoading
+                    ? "جارٍ تحميل الولايات..."
+                    : "اختر الولاية"}
               </option>
               {wilayas.map(wilaya => (
                 <option key={wilaya.code} value={wilaya.name}>
@@ -1204,7 +1226,7 @@ export function DirectCodOrderForm({
           </div>
         )}
         <button
-          disabled={createOrder.isPending || !wilayas.length}
+          disabled={createOrder.isPending}
           type="submit"
           className="btn-press animate-cta-pulse mt-6 flex h-14 w-full items-center justify-center gap-2 rounded-2xl text-base font-extrabold text-[var(--sf-color-primary-foreground,#FFFFFF)] disabled:cursor-not-allowed disabled:opacity-55 disabled:[animation:none]"
           style={{ backgroundColor: accentColor }}

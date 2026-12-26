@@ -102,10 +102,12 @@ describe("DirectCodOrderForm", () => {
         maxQuantity={3}
       />
     );
+    const nameInput = screen.getByPlaceholderText("الاسم واللقب");
+    fireEvent.focus(nameInput);
     await waitFor(() =>
       expect(screen.getByRole("option", { name: /وهران/ })).toBeTruthy()
     );
-    fireEvent.change(screen.getByPlaceholderText("الاسم واللقب"), {
+    fireEvent.change(nameInput, {
       target: { value: "ليلى أحمد" },
     });
     fireEvent.change(screen.getByPlaceholderText("05xxxxxxxx"), {
@@ -132,6 +134,47 @@ describe("DirectCodOrderForm", () => {
     expect(
       screen.getByRole("link", { name: "خروج" }).getAttribute("href")
     ).toBe("/");
+  });
+
+  it("defers wilaya JSON and bureaux until the form is interacted with", async () => {
+    const fetchMock = vi.fn((url: unknown) =>
+      Promise.resolve({
+        ok: true,
+        json: () =>
+          Promise.resolve(
+            typeof url === "string" && url.includes("ecotrack_bureaux")
+              ? []
+              : [
+                  {
+                    commune_name: "السانية",
+                    wilaya_code: "31",
+                    wilaya_name: "وهران",
+                  },
+                ]
+          ),
+      })
+    );
+    vi.stubGlobal("fetch", fetchMock);
+    render(
+      <DirectCodOrderForm
+        productId={7}
+        productTitle="حقيبة"
+        price="2400.00"
+        maxQuantity={3}
+      />
+    );
+    expect(fetchMock).not.toHaveBeenCalled();
+    fireEvent.focus(screen.getByPlaceholderText("الاسم واللقب"));
+    await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(1));
+    expect(String(fetchMock.mock.calls[0][0])).toContain("algeria_cities");
+    fireEvent.click(screen.getByRole("button", { name: "إلى المكتب" }));
+    await waitFor(() =>
+      expect(
+        fetchMock.mock.calls.some(call =>
+          String(call[0]).includes("ecotrack_bureaux")
+        )
+      ).toBe(true)
+    );
   });
 
   it("shows quantity tiers inside the form and toggles the chosen one", () => {

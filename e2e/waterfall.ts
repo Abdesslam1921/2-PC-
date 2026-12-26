@@ -222,6 +222,21 @@ async function measureRun(browser: Browser, url: string, productTitle: string) {
   });
   try {
     const page = await context.newPage();
+    page.on("pageerror", error =>
+      console.error("[wf][pageerror]", error.message)
+    );
+    page.on("requestfailed", request =>
+      console.error(
+        "[wf][requestfailed]",
+        request.url(),
+        request.failure()?.errorText
+      )
+    );
+    page.on("response", response => {
+      if (response.status() >= 400) {
+        console.error("[wf][http]", response.status(), response.url());
+      }
+    });
     await page.addInitScript(LCP_INIT_SCRIPT);
     const client = await context.newCDPSession(page);
     await client.send("Network.enable");
@@ -247,9 +262,24 @@ async function measureRun(browser: Browser, url: string, productTitle: string) {
       .waitForLoadState("networkidle", { timeout: 60_000 })
       .catch(() => undefined);
     await page.waitForTimeout(800);
+    await page
+      .getByText(productTitle, { exact: false })
+      .first()
+      .waitFor({ timeout: 30_000 })
+      .catch(() => undefined);
+    await page.waitForTimeout(3000);
     const visible = await page.getByText(productTitle, { exact: false }).count();
     if (!visible) {
-      throw new Error(`Product title not rendered on ${url}`);
+      const bodyText = await page.locator("body").innerText().catch(() => "");
+      const hasBoot = await page
+        .locator("#sf-boot-product")
+        .count()
+        .catch(() => 0);
+      throw new Error(
+        `Product title not rendered on ${url} (boot=${hasBoot}, body=${bodyText
+          .replace(/\s+/g, " ")
+          .slice(0, 300)})`
+      );
     }
 
     const raw = await page.evaluate(() => {

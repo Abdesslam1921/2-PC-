@@ -162,6 +162,15 @@
 - **ملاحظة Accessibility:** الفحص الآلي/بلوحة المفاتيح عبر `e2e/a11y-audit.ts` (Chromium حقيقي) — 12 مخالفة قبل الإصلاح → **0 مخالفات** بعده، 22/22 عنصرًا قابلًا للتركيز، مؤشر تركيز ظاهر، Enter/Space واختبار إرسال COD فارغ يعملان. اختبار جهاز/بشر حقيقي ما زال مؤجلًا ضمن بوابة ما قبل الإطلاق.
 - **الـcommits (بالترتيب):** `533e09d` ترتيب الخطة · `e730d38` create-owner · `685e21d` waterfall baseline · `5c6b93b` حقن المنتج · `ff01f5c` تخطي publicConfig · `120c81c` تقليل JS · `f77dd0a` تقليل الخطوط · `dea46df` Accessibility · ثم commit تحديث سيناريو H وهذا التقرير.
 
+### 8.2ب-1 — تأجيل تحميل JSON الولايات والبلديات حتى التفاعل مع نموذج COD (مقبولة)
+- `client/src/components/DirectCodOrderForm.tsx`: `locationsRequested` يبدأ `false`؛ لا يُجلب `algeria_cities…json` إلا عند أول تفاعل مع قسم النموذج (`onPointerDownCapture`/`onFocusCapture`/`onFocus`/`onPointerDown` على حقل الولاية). اختيار الولاية يبقى مفعّلًا مع خيار «جارٍ تحميل الولايات...» و`aria-busy`؛ ملف المكاتب (`ecotrack_bureaux`) لا يُجلب إلا بعد طلب الولايات + اختيار «إلى المكتب». زر التأكيد لم يعد معطلًا بانتظار الولايات (التحقق الأصلي `required` يتولى التوجيه).
+- اختبارات: `DirectCodOrderForm.ui.test.tsx` (اختبار جديد: لا fetch قبل التفاعل ثم fetch عند focus ثم bureaux عند اختيار المكتب) + تحديث `ProductLanding.ui.test.tsx`.
+- قياس عادل A/B بنفس السكربت والجهاز (5 تشغيلات ووسيط، Slow 4G + CPU×4، 390×844، كاش بارد):
+  - قبل (جلب فوري): **LCP 6,024ms** (6,520 · 6,956 · 6,024 · 5,496 · 5,140)؛ JSON 360,316B في طلبين؛ إجمالي 909,965B؛ 24 طلبًا؛ نهاية الصورة 5,954ms.
+  - بعد (تأجيل): **LCP 5,736ms** (7,692 · 5,736 · 4,812 · 5,760 · 5,468) → **−288ms (−4.8%)**؛ JSON **0B** عند التحميل الأول; إجمالي **549,496B (−39.6%)**؛ 22 طلبًا؛ نهاية الصورة 5,706ms؛ JS 201,406B؛ الخطوط 32,768B؛ TTFB 501ms.
+- ملاحظة: الجهاز كان تحت حمل خارجي متفاوت أثناء القياس؛ أُجري A/B متتاليًا بنفس الظروف، والتحسّن واضح أيضًا في البايتات/الطلبات. `store-1` checksum بلا تغيير، cleanup leftovers `{}`.
+- القرار: **إبقاء التجربة**. النتائج الخام: `e2e-artifacts/waterfall/ab-old-eager-locations.json` و`ab-new-defer-locations.json`.
+
 ### 8.1.1 — إغلاق التسجيل العام + إصلاح ربط كلمة السر
 - commit `5807caa`
 - `server/_core/authPolicy.ts` (جديد): `isPublicRegistrationEnabled` (غير مضبوط = مغلق في production فقط)، `isGoogleLoginAvailable` (مغلق افتراضيًا).
