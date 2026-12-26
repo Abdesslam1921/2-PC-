@@ -57,7 +57,7 @@ describe("deployment artifacts contract", () => {
     const cron = read("deploy/crontab.example");
     expect(cron).toContain("run-scheduled.sh");
     expect(cron).toContain("forshipSync");
-    expect(cron).toContain("metaAdsSync");
+    expect(cron).toContain("metaAdsSync <TASK_UID>");
     expect(cron).toContain("deploy/backup/backup.sh");
     const runner = read("deploy/cron/run-scheduled.sh");
     expect(runner).toContain("x-cron-secret");
@@ -92,5 +92,27 @@ describe("deployment artifacts contract", () => {
     expect(drill).toContain("--manifest");
     expect(drill).toContain("RESTORE_FROM_REMOTE");
     expect(drill).toContain("RESTORE DRILL PASS");
+
+    const backupEnv = read("deploy/backup.env.example");
+    expect(backupEnv).toContain("BACKUP_REMOTE=");
+    expect(backupEnv).not.toMatch(/[A-Za-z]:[\\/](dev|Users|Windows)/);
+  });
+
+  it("deploy guide covers empty-server setup, create-owner, post-deploy checks and rollback", () => {
+    const doc = read("docs/deploy.md");
+    for (const needle of [
+      "bootstrap-db.mjs",
+      "create-owner.ts",
+      "TRUST_PROXY=1",
+      "150MB",
+      "restore-drill.sh",
+      "backup.sh",
+      "فحص ما بعد النشر",
+      "التراجع",
+      "phase-8.4-store-public-settings.md",
+    ]) {
+      expect(doc).toContain(needle);
+    }
+    expect(doc).not.toContain("C:/dev");
   });
 });

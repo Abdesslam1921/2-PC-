@@ -7,7 +7,9 @@ PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
 # Optional scheduled sync endpoints (protected by CRON_SECRET).
 # In-process Ecotrack auto-sync also runs inside the app; cron is a safe retry.
 */10 * * * * abdou /opt/abdou-store/deploy/cron/run-scheduled.sh forshipSync
-*/15 * * * * abdou /opt/abdou-store/deploy/cron/run-scheduled.sh metaAdsSync
+# metaAdsSync requires the per-account taskUid (from meta_ad_accounts.scheduleCronTaskUid);
+# enable only for accounts that have one:
+# */15 * * * * abdou /opt/abdou-store/deploy/cron/run-scheduled.sh metaAdsSync <TASK_UID>
 
 # Nightly off-server backup: MySQL logical dump + file_storage archive.
 # Configure BACKUP_REMOTE (and SSH key) in /etc/abdou-store/backup.env first.

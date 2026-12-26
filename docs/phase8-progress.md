@@ -286,3 +286,9 @@
 - **إزالة مسارات Windows من سكربتات النسخ/الاسترجاع:** `scripts/db-backup.mjs` (كان `C:/dev/abdou-store-main`؛ صار `process.cwd()`/مسار السكربت مع `--env-file`/`--out-dir`/`--name` + manifest)، `scripts/db-restore-check.mjs` (نفس الإصلاح + دعم `.sql.gz` + `--manifest` + `RESTORE_ADMIN_URL`/`MYSQL_ADMIN_URL`)، `scripts/db-restore-inplace.mjs` (نفس الإصلاح).
 - **اختبارات:** `server/deployArtifacts.contract.test.ts` (5؛ يغطي `.env.example`، systemd، Caddy/nginx، cron، وخلو سكربتات النسخ/الاسترجاع من مسارات Windows) + `bash -n` للسكربتات و`node --check` لسكربتات Node — ناجحة.
 - **ملاحظة:** تمرين الاسترجاع الفعلي على MySQL 8 لم يُشغَّل بعد (نفس مانع عدم توفر MySQL 8 محلياً)؛ السكربتات جاهزة للتشغيل حسب `docs/deploy.md`.
+
+### 8.4.4 — دليل النشر `docs/deploy.md` خطوة بخطوة (من سيرفر فارغ إلى create-owner + فحص ما بعد النشر + التراجع)
+- `docs/deploy.md` (بالعربية): المتطلبات، تثبيت Node/pnpm/MySQL 8، المستخدم والمجلدات، إنشاء القاعدة والمستخدم `utf8mb4`، جلب التطبيق والبناء، ملف `/etc/abdou-store/abdou-store.env` والمفاتيح، `bootstrap-db.mjs` على قاعدة فارغة، `create-owner` (dry-run ثم `--apply` بكلمة سر من env)، systemd، DNS على نطاق فرعي واحد + HTTPS عبر Caddy أو nginx مع حد رفع 150MB و`TRUST_PROXY=1`، cron، النسخ الاحتياطي خارج السيرفر وتمرين الاسترجاع (`restore-drill.sh` مع `RESTORE_FROM_REMOTE=1`)، فحص ما بعد النشر (HTTP/SEO/cookies/DB/file_storage)، والتراجع (تطبيق/هجرة 8.4/استرجاع كامل مع الحفاظ على المفاتيح).
+- `deploy/backup.env.example` لملف إعداد النسخ (root 0600).
+- تصحيح `deploy/cron/run-scheduled.sh` ليدعم `metaAdsSync <taskUid>` (الـendpoint يتطلب `taskUid`)، وتعديل `deploy/crontab.example` لتعليق metaAdsSync مع placeholder بدلاً من مهمة ستفشل بـ400.
+- اختبار العقد `server/deployArtifacts.contract.test.ts` أصبح 6 اختبارات (يشمل تغطية `docs/deploy.md`).
