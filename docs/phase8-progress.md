@@ -278,3 +278,11 @@
 - `deploy/systemd/abdou-store.service`: مستخدم `abdou`، `EnvironmentFile=/etc/abdou-store/abdou-store.env`، `HOST=127.0.0.1`، `ReadWritePaths=/opt/abdou-store/file_storage`، تحصين systemd، إعادة تشغيل تلقائية.
 - `deploy/Caddyfile.example` و`deploy/nginx.conf.example`: HTTPS على نطاق فرعي واحد (بلا wildcard)، `request_body max_size 150MB` / `client_max_body_size 150m`، ترويسات `X-Forwarded-*` مع `TRUST_PROXY=1`، HTTP→HTTPS.
 - `deploy/cron/run-scheduled.sh` + `deploy/crontab.example`: استدعاء `/api/scheduled/forshipSync` و`/api/scheduled/metaAdsSync` بسر `CRON_SECRET` من ملف البيئة دون طباعته، وجدولة النسخ الاحتياطي الليلي.
+
+### 8.4.3 — نسخ احتياطي خارج السيرفر للقاعدة وfile_storage + تمرين استرجاع (بلا مسارات Windows)
+- **سكربتات Linux جاهزة:**
+  - `deploy/backup/backup.sh`: قفل `flock`، إنشاء dump منطقي للقاعدة عبر `scripts/db-backup.mjs` مع manifest لعدد صفوف كل جدول، gzip، أرشفة `file_storage` إلى tar.gz مع manifest (عدد الملفات/البايتات)، `SHA256SUMS`، رفع بـ`rsync` عبر SSH إلى `BACKUP_REMOTE` (خارج السيرفر)، التحقق من checksums عن بعد، واحتفاظ محلي/بعيد (`BACKUP_RETENTION_DAYS`). لا يطبع أي سر.
+  - `deploy/backup/restore-drill.sh`: يجلب النسخة من `BACKUP_REMOTE` عند `RESTORE_FROM_REMOTE=1` أو غياب النسخة المحلية، يتحقق من `SHA256SUMS`، يسترجع القاعدة في قاعدة scratch ثم يحذفها ويقارن عدّ الصفوف مع manifest، ويفك أرشيف `file_storage` ويقارن عدد الملفات/البايتات، ثم يطبع `RESTORE DRILL PASS`.
+- **إزالة مسارات Windows من سكربتات النسخ/الاسترجاع:** `scripts/db-backup.mjs` (كان `C:/dev/abdou-store-main`؛ صار `process.cwd()`/مسار السكربت مع `--env-file`/`--out-dir`/`--name` + manifest)، `scripts/db-restore-check.mjs` (نفس الإصلاح + دعم `.sql.gz` + `--manifest` + `RESTORE_ADMIN_URL`/`MYSQL_ADMIN_URL`)، `scripts/db-restore-inplace.mjs` (نفس الإصلاح).
+- **اختبارات:** `server/deployArtifacts.contract.test.ts` (5؛ يغطي `.env.example`، systemd، Caddy/nginx، cron، وخلو سكربتات النسخ/الاسترجاع من مسارات Windows) + `bash -n` للسكربتات و`node --check` لسكربتات Node — ناجحة.
+- **ملاحظة:** تمرين الاسترجاع الفعلي على MySQL 8 لم يُشغَّل بعد (نفس مانع عدم توفر MySQL 8 محلياً)؛ السكربتات جاهزة للتشغيل حسب `docs/deploy.md`.

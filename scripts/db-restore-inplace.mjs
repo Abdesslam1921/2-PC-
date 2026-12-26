@@ -17,8 +17,10 @@
  */
 import { createConnection } from "mysql2/promise";
 import fs from "node:fs";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
 
-const ROOT = "C:/dev/abdou-store-main";
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const PREFIX = "rc_";
 const args = process.argv.slice(2);
 const cleanupOnly = args.includes("--cleanup");
@@ -27,13 +29,21 @@ const verifyOnly = args.includes("--verify");
 const storesOnly = args.includes("--stores");
 const dumpPath = args.find(a => !a.startsWith("--"));
 
-const env = fs.readFileSync(`${ROOT}/.env`, "utf8");
-const m = env.match(/^\s*DATABASE_URL\s*=\s*(.+)\s*$/m);
-if (!m) {
-  console.error("DATABASE_URL not found in .env");
-  process.exit(1);
+let url = (process.env.DATABASE_URL ?? "").trim();
+if (!url) {
+  const envPath = path.join(ROOT, ".env");
+  if (!fs.existsSync(envPath)) {
+    console.error("DATABASE_URL not set and .env not found");
+    process.exit(1);
+  }
+  const env = fs.readFileSync(envPath, "utf8");
+  const m = env.match(/^\s*DATABASE_URL\s*=\s*(.+)\s*$/m);
+  if (!m) {
+    console.error("DATABASE_URL not found in .env");
+    process.exit(1);
+  }
+  url = m[1].trim().replace(/^['"]|['"]$/g, "");
 }
-const url = m[1].trim().replace(/^['"]|['"]$/g, "");
 
 async function listPrefixed(conn) {
   const [rows] = await conn.query(
