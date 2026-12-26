@@ -6,7 +6,7 @@ import {
 } from "../shared/storefront/storePublicSettings";
 import { requestPath } from "./seoRoutes";
 import { escapeJsonForHtml } from "./storefrontBootHtml";
-import { readStorePublicSettings } from "./storePublicSettings";
+import { readStorePublicSettingsFromStore } from "./storePublicSettings";
 
 export const STORE_PUBLIC_SCRIPT_ID = "sf-store-public";
 
@@ -27,12 +27,12 @@ export function isStorefrontPublicSettingsPath(path: string): boolean {
 }
 
 export function buildStorePublicPayload(
-  store: Pick<Store, "name" | "aiStyleConfig">
+  store: Pick<Store, "name" | "storePublicSettings" | "aiStyleConfig">
 ): StorePublicPayload {
   return normalizeStorePublicPayload(
     {
       storeName: store.name,
-      ...readStorePublicSettings(store.aiStyleConfig),
+      ...readStorePublicSettingsFromStore(store),
     },
     store.name
   );
@@ -54,7 +54,10 @@ export function injectStorePublicSettingsHtml(
 export function applyStorePublicSettingsToHtml(
   req: Request & { path?: string; route?: { path?: string } },
   html: string,
-  store: Pick<Store, "id" | "name" | "aiStyleConfig"> | null | undefined
+  store:
+    | Pick<Store, "id" | "name" | "storePublicSettings" | "aiStyleConfig">
+    | null
+    | undefined
 ): string {
   if (req.method !== "GET" && req.method !== "HEAD") return html;
   if (!store) return html;

@@ -22,7 +22,7 @@ import { evaluatePublishedSnapshots } from "../storefrontSnapshotHealth";
 import { logStorefrontNormalization } from "../storefrontNormalizationLog";
 import { isStorefrontVersionConflict } from "../storefrontConcurrency";
 import { invalidatePublicConfig } from "../storefrontPublicConfigCache";
-import { readStorePublicSettings } from "../storePublicSettings";
+import { readStorePublicSettingsFromStore } from "../storePublicSettings";
 import {
   resolvePublicConfigForStore,
   type PublicConfigPayload,
@@ -206,7 +206,7 @@ export const storefrontRouter = router({
     if (!ctx.store) return null;
     return {
       storeName: ctx.store.name,
-      ...readStorePublicSettings(ctx.store.aiStyleConfig),
+      ...readStorePublicSettingsFromStore(ctx.store),
     };
   }),
 

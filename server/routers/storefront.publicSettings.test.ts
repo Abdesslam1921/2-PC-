@@ -19,20 +19,19 @@ const store = {
   slug: "privacy-store",
   language: "dz-ar",
   templateId: null,
-  aiStyleConfig: JSON.stringify({
-    storePublicSettings: {
-      contact: {
-        phone: "0550111222",
-        email: "privacy@example.com",
-        address: "وهران",
-        rc: "RC-55",
-        nif: "NIF-55",
-      },
-      legal: {
-        privacy: "سياسة الخصوصية",
-        terms: "الشروط",
-        returns: "الإرجاع",
-      },
+  aiStyleConfig: null,
+  storePublicSettings: JSON.stringify({
+    contact: {
+      phone: "0550111222",
+      email: "privacy@example.com",
+      address: "وهران",
+      rc: "RC-55",
+      nif: "NIF-55",
+    },
+    legal: {
+      privacy: "سياسة الخصوصية",
+      terms: "الشروط",
+      returns: "الإرجاع",
     },
   }),
   isActive: true,
@@ -60,5 +59,28 @@ describe("storefront.publicSettings", () => {
   it("fails closed without a resolved store", async () => {
     const caller = appRouter.createCaller(context(null));
     await expect(caller.storefront.publicSettings()).resolves.toBeNull();
+  });
+
+  it("reads legacy aiStyleConfig only when the dedicated column is empty", async () => {
+    const legacyStore = {
+      ...store,
+      storePublicSettings: null,
+      aiStyleConfig: JSON.stringify({
+        storePublicSettings: {
+          contact: {
+            phone: "0550333444",
+            email: "",
+            address: "",
+            rc: "RC-OLD",
+            nif: "",
+          },
+          legal: { privacy: "قديم", terms: "", returns: "" },
+        },
+      }),
+    } as TrpcContext["store"];
+    const caller = appRouter.createCaller(context(legacyStore));
+    const result = await caller.storefront.publicSettings();
+    expect(result?.contact.phone).toBe("0550333444");
+    expect(result?.contact.rc).toBe("RC-OLD");
   });
 });

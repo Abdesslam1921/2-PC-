@@ -349,7 +349,7 @@ export async function createAgentFixture(
 export async function checksumStore1(conn: Pool) {
   const storeRows = await queryRows(
     conn,
-    "SELECT id, ownerId, name, slug, language, templateId, aiStyleConfig, isActive FROM stores WHERE id = 30001 OR slug = 'store-1' ORDER BY id"
+    "SELECT id, ownerId, name, slug, language, templateId, aiStyleConfig, storePublicSettings, isActive FROM stores WHERE id = 30001 OR slug = 'store-1' ORDER BY id"
   );
   const ids = storeRows.map(row => Number(row.id));
   if (!ids.length) {

@@ -9,40 +9,67 @@ function isPlainObject(value: unknown): value is Record<string, unknown> {
   return Boolean(value) && typeof value === "object" && !Array.isArray(value);
 }
 
-/**
- * Store contact + legal pages live inside the existing `stores.aiStyleConfig`
- * JSON column under `storePublicSettings` (no schema migration). Unknown keys
- * written by other features are always preserved on write.
- */
-export function readStorePublicSettings(
-  aiStyleConfig: string | null | undefined
-): StorePublicSettings {
-  if (!aiStyleConfig) return EMPTY_STORE_PUBLIC_SETTINGS;
+function parseSettingsColumn(
+  raw: string | null | undefined
+): StorePublicSettings | null {
+  if (!raw) return null;
   try {
-    const parsed: unknown = JSON.parse(aiStyleConfig);
-    if (!isPlainObject(parsed)) return EMPTY_STORE_PUBLIC_SETTINGS;
-    if (!(STORE_PUBLIC_SETTINGS_KEY in parsed)) {
-      return EMPTY_STORE_PUBLIC_SETTINGS;
-    }
-    return normalizeStorePublicSettings(parsed[STORE_PUBLIC_SETTINGS_KEY]);
+    const parsed: unknown = JSON.parse(raw);
+    if (!isPlainObject(parsed)) return null;
+    return normalizeStorePublicSettings(parsed);
   } catch {
-    return EMPTY_STORE_PUBLIC_SETTINGS;
+    return null;
   }
 }
 
-export function writeStorePublicSettings(
-  existing: string | null | undefined,
+function readLegacyAiStyleConfig(
+  aiStyleConfig: string | null | undefined
+): StorePublicSettings | null {
+  if (!aiStyleConfig) return null;
+  try {
+    const parsed: unknown = JSON.parse(aiStyleConfig);
+    if (!isPlainObject(parsed)) return null;
+    if (!(STORE_PUBLIC_SETTINGS_KEY in parsed)) return null;
+    return normalizeStorePublicSettings(parsed[STORE_PUBLIC_SETTINGS_KEY]);
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Store contact + legal pages live in `stores.storePublicSettings` (JSON text).
+ * The legacy `stores.aiStyleConfig` location is read only as a fallback for
+ * rows that have not been migrated yet; writes always target the new column.
+ */
+export function readStorePublicSettings(
+  storePublicSettings: string | null | undefined,
+  legacyAiStyleConfig?: string | null
+): StorePublicSettings {
+  return (
+    parseSettingsColumn(storePublicSettings) ??
+    readLegacyAiStyleConfig(legacyAiStyleConfig) ??
+    EMPTY_STORE_PUBLIC_SETTINGS
+  );
+}
+
+export function readStorePublicSettingsFromStore(
+  store:
+    | {
+        storePublicSettings?: string | null;
+        aiStyleConfig?: string | null;
+      }
+    | null
+    | undefined
+): StorePublicSettings {
+  if (!store) return EMPTY_STORE_PUBLIC_SETTINGS;
+  return readStorePublicSettings(
+    store.storePublicSettings,
+    store.aiStyleConfig
+  );
+}
+
+export function serializeStorePublicSettings(
   settings: StorePublicSettings
 ): string {
-  let base: Record<string, unknown> = {};
-  if (existing) {
-    try {
-      const parsed: unknown = JSON.parse(existing);
-      if (isPlainObject(parsed)) base = parsed;
-    } catch {
-      /* corrupt JSON: replace with a clean object */
-    }
-  }
-  base[STORE_PUBLIC_SETTINGS_KEY] = normalizeStorePublicSettings(settings);
-  return JSON.stringify(base);
+  return JSON.stringify(normalizeStorePublicSettings(settings));
 }

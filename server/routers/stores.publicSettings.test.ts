@@ -20,18 +20,16 @@ const storeRow = {
   slug: "store",
   language: "dz-ar",
   templateId: null,
-  aiStyleConfig: JSON.stringify({
-    primaryColor: "#123456",
-    storePublicSettings: {
-      contact: {
-        phone: "0550000000",
-        email: "old@example.com",
-        address: "",
-        rc: "",
-        nif: "",
-      },
-      legal: { privacy: "قديم", terms: "", returns: "" },
+  aiStyleConfig: JSON.stringify({ primaryColor: "#123456" }),
+  storePublicSettings: JSON.stringify({
+    contact: {
+      phone: "0550000000",
+      email: "old@example.com",
+      address: "",
+      rc: "",
+      nif: "",
     },
+    legal: { privacy: "قديم", terms: "", returns: "" },
   }),
   isActive: true,
   createdAt: new Date(),
@@ -81,9 +79,7 @@ beforeEach(() => {
   vi.clearAllMocks();
   lastUpdate = null;
   mocks.getDb.mockResolvedValue({
-    select: vi.fn(() =>
-      selectChain([{ id: 7, aiStyleConfig: storeRow.aiStyleConfig }])
-    ),
+    select: vi.fn(() => selectChain([{ id: 7 }])),
     update: vi.fn(() => ({
       set: (values: Record<string, unknown>) => ({
         where: async () => {
@@ -120,16 +116,38 @@ describe("stores public settings (contact + legal pages)", () => {
     expect(result?.legal.privacy).toBe("قديم");
   });
 
-  it("updates settings, preserves unrelated aiStyleConfig keys and invalidates the public cache", async () => {
+  it("falls back to legacy aiStyleConfig when the dedicated column is empty", async () => {
+    const legacyStore = {
+      ...storeRow,
+      storePublicSettings: null,
+      aiStyleConfig: JSON.stringify({
+        storePublicSettings: {
+          contact: { phone: "0550999999", email: "", address: "", rc: "", nif: "" },
+          legal: { privacy: "قديم من aiStyleConfig", terms: "", returns: "" },
+        },
+      }),
+    };
+    const caller = appRouter.createCaller({
+      ...context(),
+      store: legacyStore,
+      storeId: legacyStore.id,
+    });
+    const result = await caller.stores.getPublicSettings();
+    expect(result?.contact.phone).toBe("0550999999");
+    expect(result?.legal.privacy).toBe("قديم من aiStyleConfig");
+  });
+
+  it("updates only the dedicated column and invalidates the public cache", async () => {
     const caller = appRouter.createCaller(context());
     const result = await caller.stores.updatePublicSettings(input);
     expect(result.contact.rc).toBe("RC-7");
     expect(result.legal.returns).toBe("إرجاع جديد");
     expect(mocks.invalidatePublicConfig).toHaveBeenCalledWith(7);
-    const saved = JSON.parse(String(lastUpdate?.aiStyleConfig));
-    expect(saved.primaryColor).toBe("#123456");
-    expect(saved.storePublicSettings.contact.nif).toBe("NIF-7");
-    expect(saved.storePublicSettings.legal.terms).toBe("شروط جديدة");
+    expect(lastUpdate?.aiStyleConfig).toBeUndefined();
+    const saved = JSON.parse(String(lastUpdate?.storePublicSettings));
+    expect(saved.contact.nif).toBe("NIF-7");
+    expect(saved.legal.terms).toBe("شروط جديدة");
+    expect(JSON.stringify(saved)).not.toContain("primaryColor");
   });
 
   it("enforces tenant ownership", async () => {

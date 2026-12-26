@@ -258,3 +258,11 @@
 - **البريد مؤجل**: لا يوجد «نسيت كلمة المرور» ولا إرسال بريد؛ إعادة التعيين عبر `scripts/reset-password.ts`.
 - **الإطلاق يتطلب** في `.env`: `ALLOW_PUBLIC_REGISTRATION=false`، `GOOGLE_LOGIN_ENABLED=false`، `AI_FEATURES_ENABLED=false`، و`CRON_SECRET` (≥16 حرفًا) إذا استُخدمت `/api/scheduled/*` محليًا.
 - **لا migration** في 8.1؛ كل التغييرات تشغيلية/كودية.
+
+### 8.4.0 — نقل storePublicSettings إلى عمود مخصص (migration مولّدة بانتظار الموافقة) + تصحيح قائمة الأعمدة الميتة
+- **migration مولّدة وغير مطبقة:** `drizzle/0070_store_public_settings.sql` (+ `drizzle/meta/0070_snapshot.json` + `_journal.json`): `ALTER TABLE stores ADD storePublicSettings text` ثم نسخ `aiStyleConfig.$.storePublicSettings` إلى العمود الجديد ثم إزالة المفتاح القديم مع الحفاظ على المفاتيح الأخرى. SQL الكامل + استعلامات الفحص + ترتيب التراجع في `docs/migrations/phase-8.4-store-public-settings.md`.
+- **فحص قاعدة التطوير (قراءة فقط):** `stores_total=21 · legacy_nonnull=0 · rows_to_copy=0` (TiDB `8.0.11-TiDB-v8.5.3-serverless` / `abdou_store_dev`).
+- **الكود:** `drizzle/schema.ts` أضاف العمود؛ `server/storePublicSettings.ts` يقرأ العمود الجديد مع fallback مؤقت للقراءة من `aiStyleConfig` ويكتب فقط في `storePublicSettings`؛ تحديث `server/routers/stores.ts` و`server/routers/storefront.ts` و`server/storefrontPublicSettingsHtml.ts`؛ تحديث `e2e/scenarios.ts` (سيناريو N) و`e2e/db.ts` (checksum يشمل العمود الجديد).
+- **قائمة الأعمدة الميتة:** صُحّحت في `docs/phase7-progress.md` و`docs/pre-launch-checklist.md`: `templateId` ميت قديم؛ `aiStyleConfig` لم يكن ميتاً (استُخدم في 8.3) ويعود ميتاً بعد تطبيق هجرة 8.4 فقط، ولا يُحذف أي عمود الآن.
+- **اختبارات:** تحديث/إضافة `server/storePublicSettings.test.ts` (4)، `server/routers/stores.publicSettings.test.ts` (5)، `server/routers/storefront.publicSettings.test.ts` (3)، `server/storefrontPublicSettingsHtml.test.ts` (4)، وعقد `server/storePublicSettingsMigration.contract.test.ts` (3) — كلها ناجحة.
+- **لم يُطبَّق أي migration**؛ التطبيق بانتظار موافقة المالك الصريحة.

@@ -12,21 +12,19 @@ const html =
 const storeA = {
   id: 1,
   name: "متجر أ",
-  aiStyleConfig: JSON.stringify({
-    primaryColor: "#111111",
-    storePublicSettings: {
-      contact: {
-        phone: "0550000001",
-        email: "a@example.com",
-        address: "عنوان أ",
-        rc: "RC-A",
-        nif: "NIF-A",
-      },
-      legal: {
-        privacy: "خصوصية أ </script><script>alert(1)</script>",
-        terms: "شروط أ",
-        returns: "إرجاع أ",
-      },
+  aiStyleConfig: JSON.stringify({ primaryColor: "#111111" }),
+  storePublicSettings: JSON.stringify({
+    contact: {
+      phone: "0550000001",
+      email: "a@example.com",
+      address: "عنوان أ",
+      rc: "RC-A",
+      nif: "NIF-A",
+    },
+    legal: {
+      privacy: "خصوصية أ </script><script>alert(1)</script>",
+      terms: "شروط أ",
+      returns: "إرجاع أ",
     },
   }),
 };
@@ -34,17 +32,16 @@ const storeA = {
 const storeB = {
   id: 2,
   name: "متجر ب",
-  aiStyleConfig: JSON.stringify({
-    storePublicSettings: {
-      contact: {
-        phone: "0550000002",
-        email: "",
-        address: "",
-        rc: "",
-        nif: "",
-      },
-      legal: { privacy: "خصوصية ب", terms: "", returns: "" },
+  aiStyleConfig: null,
+  storePublicSettings: JSON.stringify({
+    contact: {
+      phone: "0550000002",
+      email: "",
+      address: "",
+      rc: "",
+      nif: "",
     },
+    legal: { privacy: "خصوصية ب", terms: "", returns: "" },
   }),
 };
 
@@ -93,6 +90,30 @@ describe("storefront public settings HTML injection", () => {
       buildStorePublicPayload(storeA)
     );
     expect(again.match(/id="sf-store-public"/g)).toHaveLength(1);
+  });
+
+  it("reads legacy aiStyleConfig rows when the dedicated column is null", () => {
+    const legacyStore = {
+      id: 3,
+      name: "متجر قديم",
+      storePublicSettings: null,
+      aiStyleConfig: JSON.stringify({
+        storePublicSettings: {
+          contact: {
+            phone: "0550000003",
+            email: "",
+            address: "",
+            rc: "RC-3",
+            nif: "",
+          },
+          legal: { privacy: "قديم", terms: "", returns: "" },
+        },
+      }),
+    };
+    const out = buildStorePublicPayload(legacyStore);
+    expect(out.contact.phone).toBe("0550000003");
+    expect(out.contact.rc).toBe("RC-3");
+    expect(out.legal.privacy).toBe("قديم");
   });
 
   it("only injects on storefront paths, GET/HEAD, and with a resolved store", () => {

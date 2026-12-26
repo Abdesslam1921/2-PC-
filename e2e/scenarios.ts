@@ -2656,17 +2656,14 @@ async function scenarioN(ctx: E2eContext): Promise<ScenarioResult> {
       };
       await queryRows(
         ctx.conn,
-        "UPDATE stores SET aiStyleConfig = ? WHERE id = ?",
+        "UPDATE stores SET storePublicSettings = ? WHERE id = ?",
         [
           JSON.stringify({
-            primaryColor: "#0F766E",
-            storePublicSettings: {
-              contact,
-              legal: {
-                privacy: customPrivacy,
-                terms: "",
-                returns: "",
-              },
+            contact,
+            legal: {
+              privacy: customPrivacy,
+              terms: "",
+              returns: "",
             },
           }),
           store.id,
@@ -2748,13 +2745,11 @@ async function scenarioN(ctx: E2eContext): Promise<ScenarioResult> {
 
       await queryRows(
         ctx.conn,
-        "UPDATE stores SET aiStyleConfig = ? WHERE id = ?",
+        "UPDATE stores SET storePublicSettings = ? WHERE id = ?",
         [
           JSON.stringify({
-            storePublicSettings: {
-              contact: { phone: "", email: "", address: "", rc: "", nif: "" },
-              legal: { privacy: "", terms: "", returns: "" },
-            },
+            contact: { phone: "", email: "", address: "", rc: "", nif: "" },
+            legal: { privacy: "", terms: "", returns: "" },
           }),
           store.id,
         ]

@@ -18,8 +18,8 @@ import { ACTIVE_STORE_COOKIE, listStoresForOwner } from "../_core/stores";
 import { protectedProcedure, router } from "../_core/trpc";
 import { invalidatePublicConfig } from "../storefrontPublicConfigCache";
 import {
-  readStorePublicSettings,
-  writeStorePublicSettings,
+  readStorePublicSettingsFromStore,
+  serializeStorePublicSettings,
 } from "../storePublicSettings";
 import { normalizeStorePublicSettings } from "../../shared/storefront/storePublicSettings";
 
@@ -171,7 +171,7 @@ export const storesRouter = router({
     if (!ctx.store) return null;
     return {
       storeName: ctx.store.name,
-      ...readStorePublicSettings(ctx.store.aiStyleConfig),
+      ...readStorePublicSettingsFromStore(ctx.store),
     };
   }),
 
@@ -217,7 +217,7 @@ export const storesRouter = router({
         });
       }
       const [owned] = await db
-        .select({ id: stores.id, aiStyleConfig: stores.aiStyleConfig })
+        .select({ id: stores.id })
         .from(stores)
         .where(and(eq(stores.id, storeId), eq(stores.ownerId, ctx.user.id)))
         .limit(1);
@@ -228,13 +228,9 @@ export const storesRouter = router({
         });
       }
       const normalized = normalizeStorePublicSettings(input);
-      const nextConfig = writeStorePublicSettings(
-        owned.aiStyleConfig,
-        normalized
-      );
       await db
         .update(stores)
-        .set({ aiStyleConfig: nextConfig })
+        .set({ storePublicSettings: serializeStorePublicSettings(normalized) })
         .where(and(eq(stores.id, storeId), eq(stores.ownerId, ctx.user.id)));
       invalidatePublicConfig(storeId);
       return {

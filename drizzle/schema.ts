@@ -50,6 +50,8 @@ export const stores = mysqlTable("stores", {
   language: varchar("language", { length: 16 }).default("dz-ar").notNull(),
   templateId: varchar("templateId", { length: 80 }),
   aiStyleConfig: text("aiStyleConfig"),
+  /** JSON string: store contact info + legal pages (moved out of aiStyleConfig in 8.4). */
+  storePublicSettings: text("storePublicSettings"),
   isActive: boolean("isActive").default(true).notNull(),
   createdAt: timestamp("createdAt").defaultNow().notNull(),
   updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
