@@ -266,3 +266,9 @@
 - **قائمة الأعمدة الميتة:** صُحّحت في `docs/phase7-progress.md` و`docs/pre-launch-checklist.md`: `templateId` ميت قديم؛ `aiStyleConfig` لم يكن ميتاً (استُخدم في 8.3) ويعود ميتاً بعد تطبيق هجرة 8.4 فقط، ولا يُحذف أي عمود الآن.
 - **اختبارات:** تحديث/إضافة `server/storePublicSettings.test.ts` (4)، `server/routers/stores.publicSettings.test.ts` (5)، `server/routers/storefront.publicSettings.test.ts` (3)، `server/storefrontPublicSettingsHtml.test.ts` (4)، وعقد `server/storePublicSettingsMigration.contract.test.ts` (3) — كلها ناجحة.
 - **لم يُطبَّق أي migration**؛ التطبيق بانتظار موافقة المالك الصريحة.
+
+### 8.4.1 — توافق MySQL 8 (تصحيح الهجرات + سكربت bootstrap) — التحقق الحي متوقف على تثبيت MySQL 8
+- **اكتشاف عدم توافق:** الهجرتان القديمتان `0055_omniscient_agent_brand.sql` و`0056_lame_maria_hill.sql` كانتا تستخدمان `ADD COLUMN IF NOT EXISTS` (صيغة MariaDB غير مدعومة في MySQL 8). أُزيلت العبارة من الهجرتين (تبقى `CREATE TABLE IF NOT EXISTS` وهي مدعومة في MySQL 8). الهجرات الأخرى فُحصت آلياً: لا `IF EXISTS` على الأعمدة/الفهارس ولا BOM.
+- **سكربت bootstrap:** `scripts/bootstrap-db.mjs` — `--scan-only` يفحص توافق MySQL 8 دون اتصال؛ بدون `--scan-only` يتحقق من إصدار الخادم (MySQL 8.0.13+، ويرفض MariaDB)، يضبط `SET NAMES utf8mb4`، ويشغّل كل الهجرات عبر `drizzle-orm/mysql2/migrator` (نفس جدول `__drizzle_migrations`)؛ مع `--create-database` و`MYSQL_ADMIN_URL` ينشئ قاعدة `utf8mb4` أولاً. أُضيف `pnpm db:bootstrap` و`pnpm db:migrate`.
+- **اختبارات:** `server/mysql8Compatibility.contract.test.ts` (3) — فحص كل ملفات `drizzle/*.sql` + تشغيل `--scan-only` فعلياً.
+- **الحالة على MySQL 8 فارغ:** **لم يُشغَّل بعد** — لا يوجد MySQL مثبت على جهاز التنفيذ (لا خدمة/منفذ 3306/Docker/WSL). لذلك لم تُشغَّل `pnpm test`/`pnpm e2e`/السكربتات الحية على قاعدة MySQL 8 فارغة بعد. خطوات تثبيت MySQL 8 على Windows في التقرير النهائي؛ التوقف مطلوب قبل هذه الخطوة.

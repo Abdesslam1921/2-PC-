@@ -3,10 +3,10 @@ CREATE TABLE IF NOT EXISTS `message_order_settings` (
 	`ownerId` int NOT NULL,
 	`storeId` int NOT NULL,
 	`enabled` boolean NOT NULL DEFAULT false,
-	`title` varchar(180) NOT NULL DEFAULT 'الطلب عبر الرسالة',
+	`title` varchar(180) NOT NULL DEFAULT 'Ø§Ù„Ø·Ù„Ø¨ Ø¹Ø¨Ø± Ø§Ù„Ø±Ø³Ø§Ù„Ø©',
 	`welcomeMessage` text NOT NULL,
 	`instructions` text NOT NULL,
-	`buttonText` varchar(180) NOT NULL DEFAULT 'أرسل طلبك الآن',
+	`buttonText` varchar(180) NOT NULL DEFAULT 'Ø£Ø±Ø³Ù„ Ø·Ù„Ø¨Ùƒ Ø§Ù„Ø¢Ù†',
 	`createdAt` timestamp NOT NULL DEFAULT (now()),
 	`updatedAt` timestamp NOT NULL DEFAULT (now()) ON UPDATE CURRENT_TIMESTAMP,
 	CONSTRAINT `message_order_settings_id` PRIMARY KEY(`id`),
@@ -30,5 +30,5 @@ CREATE TABLE IF NOT EXISTS `message_orders` (
 	CONSTRAINT `message_orders_id` PRIMARY KEY(`id`)
 );--> statement-breakpoint
 ALTER TABLE `store_connecteurs` MODIFY COLUMN `kind` enum('meta_capi','tiktok_capi','snapchat_capi','facebook_domain','cloudflare_turnstile','google_sheets','abandoned_orders','notifications','message_order') NOT NULL;--> statement-breakpoint
-ALTER TABLE `store_products` ADD COLUMN IF NOT EXISTS `upsellViewType` enum('product','landing') DEFAULT 'product' NOT NULL;--> statement-breakpoint
-ALTER TABLE `store_products` ADD COLUMN IF NOT EXISTS `upsellLandingPageId` int;
+ALTER TABLE `store_products` ADD COLUMN `upsellViewType` enum('product','landing') DEFAULT 'product' NOT NULL;--> statement-breakpoint
+ALTER TABLE `store_products` ADD COLUMN `upsellLandingPageId` int;
