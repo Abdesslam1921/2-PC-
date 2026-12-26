@@ -1,9 +1,12 @@
 import { describe, expect, it, vi } from "vitest";
 import {
   BOOT_PRODUCT_SCRIPT_ID,
+  LCP_IMAGE_SIZES,
+  LCP_PRELOAD_LINK_ID,
   applyProductBootToHtml,
   escapeJsonForHtml,
   injectProductBootHtml,
+  injectProductImagePreloadHtml,
   stripProductBootTag,
 } from "./storefrontBootHtml";
 
@@ -141,6 +144,50 @@ describe("product boot HTML injection", () => {
       { resolveProduct: async () => bootPayload() as any }
     );
     expect(noStore).toBe(html);
+  });
+
+  it("preloads the LCP image in <head> with matching srcset and sizes", async () => {
+    const out = await applyProductBootToHtml(
+      req("/p/5"),
+      html,
+      { id: 7, name: "Store" },
+      { resolveProduct: async () => bootPayload() as any }
+    );
+    const link = out.match(
+      new RegExp(`<link[^>]*id="${LCP_PRELOAD_LINK_ID}"[^>]*>`)
+    )?.[0];
+    expect(link).toBeTruthy();
+    expect(link).toContain('rel="preload"');
+    expect(link).toContain('as="image"');
+    expect(link).toContain('href="/manus-storage/products/7/a-w640.webp"');
+    expect(link).toContain(
+      'imagesrcset="/manus-storage/products/7/a-w320.webp 320w, /manus-storage/products/7/a-w640.webp 640w"'
+    );
+    expect(link).toContain(`imagesizes="${LCP_IMAGE_SIZES}"`);
+    expect(out.indexOf(LCP_PRELOAD_LINK_ID)).toBeLessThan(out.indexOf("</head>"));
+    expect(out.match(new RegExp(`id="${LCP_PRELOAD_LINK_ID}"`, "g"))).toHaveLength(
+      1
+    );
+  });
+
+  it("escapes/strips unsafe preload URLs and stays idempotent without images", () => {
+    const unsafe = injectProductImagePreloadHtml(
+      html,
+      '/x.webp" onload="alert(1)'
+    );
+    expect(unsafe).toBe(html);
+    expect(
+      injectProductImagePreloadHtml(html, "javascript:alert(1)")
+    ).toBe(html);
+    expect(injectProductImagePreloadHtml(html, "//evil.example/x.webp")).toBe(
+      html
+    );
+
+    const safe = injectProductImagePreloadHtml(html, "/x.jpg");
+    expect(safe).toContain('href="/x.jpg"');
+    expect(safe).not.toContain("imagesrcset=");
+    expect(injectProductImagePreloadHtml(safe, "/x.jpg")).toBe(safe);
+    expect(injectProductImagePreloadHtml(safe, null)).toBe(html);
   });
 
   it("leaves HTML untouched for missing/mismatched/incomplete products and resolver errors", async () => {

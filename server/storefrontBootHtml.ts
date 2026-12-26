@@ -1,9 +1,12 @@
 import type { Request } from "express";
 import type { Store } from "../drizzle/schema";
+import { buildResponsiveSrcSet } from "../shared/media/responsiveImage";
 import { getPublicStoreProduct, toPublicProduct } from "./db";
 import { requestPath, seoStateFor } from "./seoRoutes";
 
 export const BOOT_PRODUCT_SCRIPT_ID = "sf-boot-product";
+export const LCP_PRELOAD_LINK_ID = "sf-lcp-preload";
+export const LCP_IMAGE_SIZES = "(max-width: 1024px) 100vw, 560px";
 
 export type StorefrontBootProductResolver = (
   id: number,
@@ -14,6 +17,28 @@ const BOOT_TAG_RE = new RegExp(
   `<script[^>]*id=["']${BOOT_PRODUCT_SCRIPT_ID}["'][^>]*>[\\s\\S]*?<\\/script>`,
   "gi"
 );
+const LCP_PRELOAD_TAG_RE = new RegExp(
+  `<link[^>]*id=["']${LCP_PRELOAD_LINK_ID}["'][^>]*>`,
+  "gi"
+);
+
+function escapeHtmlAttribute(value: string): string {
+  return value
+    .replace(/&/g, "&amp;")
+    .replace(/"/g, "&quot;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;");
+}
+
+function safePublicImageUrl(value: unknown): string | null {
+  if (typeof value !== "string") return null;
+  const url = value.trim();
+  if (!url || url.length > 600) return null;
+  if (/[\s"'<>]/.test(url)) return null;
+  if (url.startsWith("//")) return null;
+  if (!url.startsWith("/") && !/^https?:\/\//i.test(url)) return null;
+  return url;
+}
 
 /**
  * Serialize JSON for an inline `application/json` block inside HTML.
@@ -55,6 +80,29 @@ export function injectProductBootHtml(
     return clean.replace(/<\/body>/i, `${tag}</body>`);
   }
   return `${clean}${tag}`;
+}
+
+export function stripLcpPreloadTag(html: string): string {
+  return html.replace(LCP_PRELOAD_TAG_RE, "");
+}
+
+export function injectProductImagePreloadHtml(
+  html: string,
+  imageUrl: unknown
+): string {
+  const clean = stripLcpPreloadTag(html);
+  const safeUrl = safePublicImageUrl(imageUrl);
+  if (!safeUrl) return clean;
+  const srcSet = buildResponsiveSrcSet(safeUrl);
+  const href = escapeHtmlAttribute(safeUrl);
+  const srcSetAttr = srcSet
+    ? ` imagesrcset="${escapeHtmlAttribute(srcSet)}" imagesizes="${LCP_IMAGE_SIZES}"`
+    : "";
+  const tag = `<link id="${LCP_PRELOAD_LINK_ID}" rel="preload" as="image" href="${href}"${srcSetAttr}>`;
+  if (/<\/head>/i.test(clean)) {
+    return clean.replace(/<\/head>/i, `${tag}</head>`);
+  }
+  return `${tag}${clean}`;
 }
 
 export type ApplyProductBootOptions = {
@@ -127,9 +175,13 @@ export async function applyProductBootToHtml(
     const safeProduct = toPublicProduct(
       candidate as Parameters<typeof toPublicProduct>[0]
     );
-    return injectProductBootHtml(html, safeProduct, {
+    const firstImage = (
+      safeProduct as { images?: Array<{ url?: unknown }> }
+    ).images?.[0];
+    const withBoot = injectProductBootHtml(html, safeProduct, {
       nonce: options.nonce,
     });
+    return injectProductImagePreloadHtml(withBoot, firstImage?.url);
   } catch (error) {
     console.warn("[storefront-boot] product injection failed:", error);
     return html;

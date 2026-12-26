@@ -171,6 +171,17 @@
 - ملاحظة: الجهاز كان تحت حمل خارجي متفاوت أثناء القياس؛ أُجري A/B متتاليًا بنفس الظروف، والتحسّن واضح أيضًا في البايتات/الطلبات. `store-1` checksum بلا تغيير، cleanup leftovers `{}`.
 - القرار: **إبقاء التجربة**. النتائج الخام: `e2e-artifacts/waterfall/ab-old-eager-locations.json` و`ab-new-defer-locations.json`.
 
+### 8.2ب-2 — إعادة تجربة preload لصورة LCP من الخادم (مقبولة)
+- `shared/media/responsiveImage.ts` (جديد): نقل `buildResponsiveSrcSet` لمصدر مشترك بين العميل والخادم (نفس `planImageWidths`).
+- `client/src/components/ResponsiveImage.tsx`: يستورد/يعيد تصدير الدالة المشتركة (لا تغيير سلوك).
+- `server/storefrontBootHtml.ts`: إضافة `injectProductImagePreloadHtml` + `applyProductBootToHtml` يحقن `<link id="sf-lcp-preload" rel="preload" as="image" href imagesrcset imagesizes="(max-width: 1024px) 100vw, 560px">` في `<head>` لأول صورة منتج (نفس بيانات الـboot المحصورة بالمتجر): تحقق من رابط الصورة الآمن (رفض `"`/مسافات/`javascript:`/`//`)، تهريب HTML، idempotent، ويتجاهل بلا صورة.
+- اختبارات: `server/storefrontBootHtml.test.ts` (7؛ أُضيف preload/srcset/sizes + رفض الروابط الخطرة + idempotence) + `ResponsiveImage.ui.test.tsx`.
+- القياس (نفس الظروف، 5 تشغيلات ووسيط):
+  - قبل (بعد 8.2ب-1): LCP 5,736ms؛ نهاية صورة LCP 5,706ms؛ 273,592B صور في طلبين؛ 549,496B إجماليًا؛ 22 طلبًا.
+  - بعد preload: **LCP 5,660ms** (7,236 · 5,508 · 5,660 · 5,268 · 6,036) → **−76ms (−1.3%)**؛ **نهاية تحميل صورة LCP 3,202ms (قبل ~5,706ms)**؛ صور 232,442B في طلب واحد؛ إجمالي 508,429B؛ 21 طلبًا؛ JS 201,399B؛ الخطوط 32,768B؛ TTFB 585ms؛ CLS 0.
+- ملاحظة: بعد preload صار LCP مساويًا لوقت أول رسم (FCP 5,660ms) تقريبًا لأن الصورة جاهزة قبل رسم React تحت CPU×4؛ التحسّن الأساسي هو بدء تحميل صورة LCP مع HTML بدل انتظار تنفيذ JS. الجهاز ما زال تحت حمل متفاوت؛ القرار حسب تحسّن LCP + نهاية الصورة. `store-1` checksum بلا تغيير.
+- القرار: **إبقاء التجربة**. النتيجة الخام: `e2e-artifacts/waterfall/exp-8-2b-2-lcp-preload.json`.
+
 ### 8.1.1 — إغلاق التسجيل العام + إصلاح ربط كلمة السر
 - commit `5807caa`
 - `server/_core/authPolicy.ts` (جديد): `isPublicRegistrationEnabled` (غير مضبوط = مغلق في production فقط)، `isGoogleLoginAvailable` (مغلق افتراضيًا).
