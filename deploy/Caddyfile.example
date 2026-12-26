@@ -1,5 +1,6 @@
 # Caddy v2 example for a single store on its own subdomain (no wildcard).
 # Replace shop.example.com and admin@example.com with real values.
+# Temporary GCE/sslip.io example: shop.34-1-2-3.sslip.io
 # Caddy obtains/renews the HTTPS certificate automatically.
 #
 # App env MUST set:

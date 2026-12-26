@@ -33,6 +33,6 @@ describe("phase 8.4 storePublicSettings migration contract", () => {
     expect(doc).toContain("rows_to_copy");
     expect(doc).toContain("rows_copied");
     expect(doc).toContain("JSON_SET");
-    expect(doc).toContain("بانتظار الموافقة");
+    expect(doc).toContain("معتمدة ومطبقة على قاعدة التطوير");
   });
 });

@@ -110,6 +110,10 @@ describe("deployment artifacts contract", () => {
       "فحص ما بعد النشر",
       "التراجع",
       "phase-8.4-store-public-settings.md",
+      "sslip.io",
+      "gcloud compute instances create",
+      "gcloud compute firewall-rules create",
+      "abdou_store_dev",
     ]) {
       expect(doc).toContain(needle);
     }

@@ -17,8 +17,10 @@ import {
 import {
   checksumStore1,
   cleanupE2eData,
+  countStaleE2eLeftovers,
   createOwner,
   queryRows,
+  sweepStaleE2eData,
   verifyCleanup,
 } from "./db";
 import { buildHeavyFixtures } from "./fixtures";
@@ -54,6 +56,9 @@ async function main() {
   let checksumBefore: Awaited<ReturnType<typeof checksumStore1>> | undefined;
   let checksumAfter: Awaited<ReturnType<typeof checksumStore1>> | undefined;
   let leftovers: Record<string, number> = {};
+  let staleCleanup:
+    | Awaited<ReturnType<typeof sweepStaleE2eData>>
+    | undefined;
   let owner:
     | { id: number; openId: string; name: string; email: string }
     | undefined;
@@ -80,6 +85,24 @@ async function main() {
     console.log(
       `[e2e] store-1 checksum before=${checksumBefore.hash.slice(0, 12)} versions=${checksumBefore.versionCount} products=${checksumBefore.productCount} orders=${checksumBefore.orderCount}`
     );
+    staleCleanup = await sweepStaleE2eData(conn);
+    if (
+      staleCleanup.sweptOwners > 0 ||
+      staleCleanup.sweptStores.length > 0 ||
+      staleCleanup.skippedOwners.length > 0 ||
+      staleCleanup.probeDirsRemoved > 0
+    ) {
+      console.log(
+        `[e2e] stale leftovers swept: owners=${staleCleanup.sweptOwners} stores=${staleCleanup.sweptStores.length} ids=[${staleCleanup.sweptStores.map(s => s.id).join(",")}] probeDirs=${staleCleanup.probeDirsRemoved} skipped=${staleCleanup.skippedOwners.length}`
+      );
+      if (staleCleanup.skippedOwners.length > 0) {
+        console.error(
+          `[e2e] stale leftovers skipped: ${JSON.stringify(staleCleanup.skippedOwners)}`
+        );
+      }
+    } else {
+      console.log("[e2e] stale leftovers swept: none");
+    }
     const perfMode: "dev" | "production" =
       process.env.E2E_PERF_MODE === "production" ? "production" : "dev";
     const skipScenarios =
@@ -187,6 +210,13 @@ async function main() {
             [probeDir]
           );
           leftovers = await verifyCleanup(conn, owner.id, storeIds, [probeDir]);
+          const staleRemaining = await countStaleE2eLeftovers(conn);
+          if (staleRemaining.stores > 0) {
+            leftovers.stale_e2e_stores = staleRemaining.stores;
+          }
+          if (staleRemaining.users > 0) {
+            leftovers.stale_e2e_users = staleRemaining.users;
+          }
           checksumAfter = await checksumStore1(conn);
           const store1Unchanged =
             checksumBefore?.hash === checksumAfter.hash &&
@@ -257,6 +287,7 @@ async function main() {
     perfError: perfError ?? null,
     scenarios: results,
     perf: perfSummary ?? null,
+    staleCleanup: staleCleanup ?? null,
     cleanup: cleanupReport ?? null,
     checksumBefore: checksumBefore ?? null,
     checksumAfter: checksumAfter ?? null,

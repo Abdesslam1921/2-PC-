@@ -1,6 +1,7 @@
 # nginx example for a single store on its own subdomain (no wildcard).
 # Replace shop.example.com with the real store hostname and obtain a
 # certificate (e.g. certbot --nginx -d shop.example.com).
+# Temporary GCE/sslip.io example: shop.34-1-2-3.sslip.io
 #
 # App env MUST set:
 #   HOST=127.0.0.1

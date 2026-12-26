@@ -596,3 +596,114 @@ export async function verifyCleanup(
   }
   return leftovers;
 }
+
+export type StaleE2eSweepSummary = {
+  sweptOwners: number;
+  sweptStores: Array<{ id: number; slug: string; ownerId: number }>;
+  skippedOwners: Array<{ id: number; openId: string; reason: string }>;
+  cleaned: Record<string, number>;
+  probeDirsRemoved: number;
+};
+
+/**
+ * Sweep e2e leftovers from previous interrupted runs before the current run
+ * starts. Only touches users with openId LIKE 'e2e-%', stores owned by them
+ * whose slug starts with 'e2e-', their store-scoped rows, and their files.
+ * Never touches store-1, non-e2e stores, or an owner with a non-e2e store.
+ */
+export async function sweepStaleE2eData(
+  conn: Pool,
+  keepOpenId: string = OWNER_OPEN_ID
+): Promise<StaleE2eSweepSummary> {
+  const staleUsers = await queryRows<{ id: number; openId: string }>(
+    conn,
+    "SELECT id, openId FROM users WHERE openId LIKE 'e2e-%' AND openId <> ? ORDER BY id",
+    [keepOpenId]
+  );
+  const cleaned: Record<string, number> = {};
+  const sweptStores: StaleE2eSweepSummary["sweptStores"] = [];
+  const skippedOwners: StaleE2eSweepSummary["skippedOwners"] = [];
+  let sweptOwners = 0;
+
+  const storageRoot = path.join(ROOT, "file_storage");
+  const probeDirs: string[] = [];
+  if (fs.existsSync(storageRoot)) {
+    for (const entry of fs.readdirSync(storageRoot, { withFileTypes: true })) {
+      if (entry.isDirectory() && entry.name.startsWith("e2e-probe-")) {
+        probeDirs.push(path.join(storageRoot, entry.name));
+      }
+    }
+  }
+
+  for (const user of staleUsers) {
+    const owned = await queryRows<{ id: number; slug: string }>(
+      conn,
+      "SELECT id, slug FROM stores WHERE ownerId = ? ORDER BY id",
+      [user.id]
+    );
+    const protectedHit = owned.find(
+      row => Number(row.id) === 30001 || row.slug === "store-1"
+    );
+    if (protectedHit) {
+      throw new Error(
+        `Refusing stale e2e sweep: e2e user ${user.id} owns protected store ${JSON.stringify(protectedHit)}.`
+      );
+    }
+    const nonE2e = owned.filter(row => !String(row.slug).startsWith("e2e-"));
+    if (nonE2e.length) {
+      skippedOwners.push({
+        id: user.id,
+        openId: user.openId,
+        reason: `owns non-e2e store(s): ${nonE2e.map(row => row.slug).join(",")}`,
+      });
+      continue;
+    }
+    const storeIds = owned.map(row => Number(row.id));
+    const result = await cleanupE2eData(conn, user.id, storeIds);
+    for (const [table, count] of Object.entries(result.cleaned)) {
+      cleaned[table] = (cleaned[table] ?? 0) + count;
+    }
+    sweptOwners += 1;
+    for (const row of owned) {
+      sweptStores.push({
+        id: Number(row.id),
+        slug: row.slug,
+        ownerId: user.id,
+      });
+    }
+  }
+
+  let probeDirsRemoved = 0;
+  for (const dir of probeDirs) {
+    if (fs.existsSync(dir)) {
+      fs.rmSync(dir, { recursive: true, force: true });
+      probeDirsRemoved += 1;
+    }
+  }
+
+  return {
+    sweptOwners,
+    sweptStores,
+    skippedOwners,
+    cleaned,
+    probeDirsRemoved,
+  };
+}
+
+export async function countStaleE2eLeftovers(conn: Pool) {
+  const storeRows = await queryRows<{ c: number }>(
+    conn,
+    `SELECT COUNT(*) AS c
+     FROM stores s
+     JOIN users u ON u.id = s.ownerId
+     WHERE u.openId LIKE 'e2e-%' AND s.slug LIKE 'e2e-%'`
+  );
+  const userRows = await queryRows<{ c: number }>(
+    conn,
+    "SELECT COUNT(*) AS c FROM users WHERE openId LIKE 'e2e-%'"
+  );
+  return {
+    stores: Number(storeRows[0]?.c ?? 0),
+    users: Number(userRows[0]?.c ?? 0),
+  };
+}
