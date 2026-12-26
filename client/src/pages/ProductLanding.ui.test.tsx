@@ -205,6 +205,40 @@ describe("ProductLanding", () => {
     );
   });
 
+  it("shows legal links under COD and in the footer with optional contact/RC/NIF from boot", () => {
+    const script = document.createElement("script");
+    script.id = "sf-store-public";
+    script.type = "application/json";
+    script.textContent = JSON.stringify({
+      storeName: "متجر الاختبار",
+      contact: {
+        phone: "0550111222",
+        email: "owner@example.com",
+        address: "وهران",
+        rc: "RC-777",
+        nif: "NIF-777",
+      },
+      legal: { privacy: "خصوصية", terms: "", returns: "" },
+    });
+    document.body.appendChild(script);
+    try {
+      render(<ProductLanding />);
+      for (const label of [
+        "سياسة الخصوصية",
+        "الشروط والأحكام",
+        "سياسة الإرجاع",
+      ]) {
+        expect(screen.getAllByRole("link", { name: label }).length).toBeGreaterThanOrEqual(2);
+      }
+      expect(screen.getAllByText("0550111222").length).toBeGreaterThanOrEqual(1);
+      expect(screen.getAllByText("owner@example.com").length).toBeGreaterThanOrEqual(1);
+      expect(screen.getByText("RC-777")).toBeTruthy();
+      expect(screen.getByText("NIF-777")).toBeTruthy();
+    } finally {
+      script.remove();
+    }
+  });
+
   it("exposes accessible names and pressed states for images, variants, delivery and FAQ", () => {
     mocks.product = {
       ...sampleProduct,

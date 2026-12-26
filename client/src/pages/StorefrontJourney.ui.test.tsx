@@ -110,10 +110,12 @@ describe("Storefront shopping journey", () => {
       })
     );
     render(<ProductLanding />);
+    const nameInput = screen.getByPlaceholderText("الاسم واللقب");
+    fireEvent.focus(nameInput);
     await waitFor(() =>
       expect(screen.getByRole("option", { name: /وهران/ })).toBeTruthy()
     );
-    fireEvent.change(screen.getByPlaceholderText("الاسم واللقب"), {
+    fireEvent.change(nameInput, {
       target: { value: "ريم علي" },
     });
     fireEvent.change(screen.getByPlaceholderText("05xxxxxxxx"), {

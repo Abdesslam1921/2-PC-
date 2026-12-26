@@ -2,6 +2,11 @@ import { BrandLockup } from "@/components/BrandLockup";
 import { ResponsiveImage } from "@/components/ResponsiveImage";
 import { LCP_FETCH_PRIORITY } from "@/lib/perfFlags";
 import { StorefrontThemeRoot } from "@/components/StorefrontThemeRoot";
+import { StorePublicSettingsProvider } from "@/storefront/StorePublicSettingsContext";
+import {
+  StoreContactDetails,
+  StoreLegalLinks,
+} from "@/storefront/StoreLegalInfo";
 import FloatingChatbot from "@/components/FloatingChatbot";
 import { ContactBar } from "@/components/ContactBar";
 import { ContentGuard } from "@/components/ContentGuard";
@@ -230,6 +235,7 @@ export default function ProductLanding() {
       </StorefrontThemeRoot>
     );
   return (
+    <StorePublicSettingsProvider>
     <StorefrontThemeRoot>
       <div
         dir="rtl"
@@ -602,6 +608,15 @@ export default function ProductLanding() {
           <p className="max-w-md text-xs leading-6 text-[var(--sf-color-text-muted,#79837D)]">
             متجر عربي مستقل — الدفع عند الاستلام، وتوصيل لكل ولايات الوطن.
           </p>
+          <StoreContactDetails
+            className="text-center"
+            labelClassName="text-[var(--sf-color-text-muted,#576B66)]"
+            valueClassName="text-[var(--sf-color-text-muted,#576B66)]"
+          />
+          <StoreLegalLinks
+            className="justify-center"
+            linkClassName="text-xs font-extrabold text-[var(--sf-color-text-muted,#576B66)] hover:text-[var(--sf-color-primary,var(--brand))]"
+          />
           <p className="text-[11px] font-medium text-[var(--sf-color-text-muted,#576B66)]">
             © {new Date().getFullYear()} عبدو ستور. جميع الحقوق محفوظة.
           </p>
@@ -683,6 +698,7 @@ export default function ProductLanding() {
       <FloatingChatbot audience="buyer" />
       </div>
     </StorefrontThemeRoot>
+    </StorePublicSettingsProvider>
   );
 }
 

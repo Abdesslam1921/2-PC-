@@ -43,5 +43,8 @@ describe("storefront footer links touch targets", () => {
     );
     expectAnchorsTappable(container);
     expect(container.querySelectorAll("a").length).toBeGreaterThanOrEqual(8);
+    for (const path of ["/store/privacy", "/store/terms", "/store/returns"]) {
+      expect(container.querySelector(`a[href="${path}"]`)).toBeTruthy();
+    }
   });
 });

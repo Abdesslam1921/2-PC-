@@ -4,6 +4,7 @@ import {
   buildBundleSeo,
   buildCategorySeo,
   buildGenericSeo,
+  buildLegalSeo,
   buildProductSeo,
   buildStoreSeo,
   canonicalPath,
@@ -357,6 +358,24 @@ describe("OG image variant wiring", () => {
     expect(
       (categoryModel.jsonLd[0] as Record<string, any>).image
     ).toBe(`${origin}${processedProductImage}`);
+  });
+});
+
+describe("legal SEO model", () => {
+  it("builds indexable policy pages with store-specific titles and canonical URLs", () => {
+    const privacy = buildLegalSeo({
+      store,
+      origin,
+      path: "/store/privacy?utm=x",
+    });
+    expect(privacy.title).toBe("سياسة الخصوصية | متجر النور");
+    expect(privacy.canonical).toBe(`${origin}/store/privacy`);
+    expect(privacy.robots).toBe("index,follow");
+    expect(privacy.siteName).toBe("متجر النور");
+    const terms = buildLegalSeo({ store, origin, path: "/store/terms" });
+    expect(terms.title).toBe("الشروط والأحكام | متجر النور");
+    const returns = buildLegalSeo({ store, origin, path: "/store/returns" });
+    expect(returns.title).toBe("سياسة الإرجاع | متجر النور");
   });
 });
 

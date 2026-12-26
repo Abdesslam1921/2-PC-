@@ -22,6 +22,7 @@ import { evaluatePublishedSnapshots } from "../storefrontSnapshotHealth";
 import { logStorefrontNormalization } from "../storefrontNormalizationLog";
 import { isStorefrontVersionConflict } from "../storefrontConcurrency";
 import { invalidatePublicConfig } from "../storefrontPublicConfigCache";
+import { readStorePublicSettings } from "../storePublicSettings";
 import {
   resolvePublicConfigForStore,
   type PublicConfigPayload,
@@ -198,6 +199,15 @@ export const storefrontRouter = router({
   publicConfig: publicProcedure.query(async ({ ctx }) => {
     if (!ctx.store) return null;
     return resolvePublicConfigForStore(ctx.store);
+  }),
+
+  /** Public: store contact info + legal pages (no config/theme payload). */
+  publicSettings: publicProcedure.query(({ ctx }) => {
+    if (!ctx.store) return null;
+    return {
+      storeName: ctx.store.name,
+      ...readStorePublicSettings(ctx.store.aiStyleConfig),
+    };
   }),
 
   /** Owner: current draft + latest published + history. */

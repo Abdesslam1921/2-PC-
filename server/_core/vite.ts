@@ -8,6 +8,7 @@ import viteConfig from "../../vite.config";
 import { applySeoToHtml } from "../seoRoutes";
 import { applyStorefrontThemeToHtml } from "../storefrontThemeHtml";
 import { applyProductBootToHtml } from "../storefrontBootHtml";
+import { applyStorePublicSettingsToHtml } from "../storefrontPublicSettingsHtml";
 import { injectAiFeaturesMeta } from "../runtimeFlagsHtml";
 
 export async function setupVite(app: Express, server: Server) {
@@ -51,6 +52,11 @@ export async function setupVite(app: Express, server: Server) {
         template,
         res.locals.store ?? null,
         { nonce: res.locals.cspNonce }
+      );
+      template = applyStorePublicSettingsToHtml(
+        req,
+        template,
+        res.locals.store ?? null
       );
       template = template.replace(
         `src="/src/main.tsx"`,
@@ -116,11 +122,16 @@ export function serveStatic(app: Express) {
         res.locals.store ?? null,
         { nonce: res.locals.cspNonce }
       );
-      const page = await applyProductBootToHtml(
+      const bootedHtml = await applyProductBootToHtml(
         req,
         themedHtml,
         res.locals.store ?? null,
         { nonce: res.locals.cspNonce }
+      );
+      const page = applyStorePublicSettingsToHtml(
+        req,
+        bootedHtml,
+        res.locals.store ?? null
       );
       // The HTML is per-store (title/canonical/OG): it must never be stored by
       // a shared cache unless the cache keys on Host.

@@ -136,6 +136,20 @@ describe("DirectCodOrderForm", () => {
     ).toBe("/");
   });
 
+  it("renders the three legal page links under the order form", () => {
+    const { container } = render(
+      <DirectCodOrderForm
+        productId={7}
+        productTitle="حقيبة"
+        price="2400.00"
+        maxQuantity={3}
+      />
+    );
+    for (const path of ["/store/privacy", "/store/terms", "/store/returns"]) {
+      expect(container.querySelector(`a[href="${path}"]`)).toBeTruthy();
+    }
+  });
+
   it("defers wilaya JSON and bureaux until the form is interacted with", async () => {
     const fetchMock = vi.fn((url: unknown) =>
       Promise.resolve({

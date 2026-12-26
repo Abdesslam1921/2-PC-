@@ -8,6 +8,7 @@ const setLocation = vi.fn();
 const saveDomain = vi.fn();
 const changePassword = vi.fn();
 const updateStoreName = vi.fn();
+const updateLegalSettings = vi.fn();
 const refetchStore = vi.fn();
 
 vi.mock("@/_core/hooks/useAuth", () => ({
@@ -34,6 +35,28 @@ vi.mock("@/lib/trpc", () => ({
       },
       updateName: {
         useMutation: () => ({ mutate: updateStoreName, isPending: false }),
+      },
+      getPublicSettings: {
+        useQuery: () => ({
+          data: {
+            storeName: "متجر عبدو",
+            contact: {
+              phone: "0550000000",
+              email: "",
+              address: "",
+              rc: "",
+              nif: "",
+            },
+            legal: { privacy: "", terms: "", returns: "" },
+          },
+          refetch: vi.fn(),
+        }),
+      },
+      updatePublicSettings: {
+        useMutation: () => ({
+          mutate: updateLegalSettings,
+          isPending: false,
+        }),
       },
     },
     connecteurs: {
@@ -116,6 +139,47 @@ describe("Settings", () => {
     expect(screen.getByRole("alert").textContent).toContain(
       "اسم المتجر مطلوب"
     );
+  });
+
+  it("edits and saves store contact, RC/NIF and legal pages", () => {
+    render(<Settings />);
+    fireEvent.click(screen.getByRole("button", { name: /القائمة/ }));
+    fireEvent.click(
+      screen.getAllByRole("button", { name: /المتجر والقانونية/ })[1]
+    );
+    expect(
+      screen.getByRole("heading", { name: "المتجر والقانونية" })
+    ).toBeTruthy();
+    const phone = screen.getByDisplayValue("0550000000");
+    fireEvent.change(phone, { target: { value: "0661234567" } });
+    fireEvent.change(screen.getAllByPlaceholderText("اختياري")[0], {
+      target: { value: "RC-9988" },
+    });
+    fireEvent.change(
+      screen.getAllByPlaceholderText(
+        "اتركه فارغًا لاستخدام النص الافتراضي"
+      )[0],
+      { target: { value: "نص سياسة الخصوصية المخصص" } }
+    );
+    fireEvent.click(
+      screen.getByRole("button", {
+        name: /حفظ معلومات المتجر والصفحات القانونية/,
+      })
+    );
+    expect(updateLegalSettings).toHaveBeenCalledWith({
+      contact: {
+        phone: "0661234567",
+        email: "",
+        address: "",
+        rc: "RC-9988",
+        nif: "",
+      },
+      legal: {
+        privacy: "نص سياسة الخصوصية المخصص",
+        terms: "",
+        returns: "",
+      },
+    });
   });
 
   it("shows honest notifications state without fake switches", () => {

@@ -17,6 +17,11 @@ import { invokeLLM } from "../_core/llm";
 import { ACTIVE_STORE_COOKIE, listStoresForOwner } from "../_core/stores";
 import { protectedProcedure, router } from "../_core/trpc";
 import { invalidatePublicConfig } from "../storefrontPublicConfigCache";
+import {
+  readStorePublicSettings,
+  writeStorePublicSettings,
+} from "../storePublicSettings";
+import { normalizeStorePublicSettings } from "../../shared/storefront/storePublicSettings";
 
 const slugSchema = z
   .string()
@@ -160,6 +165,82 @@ export const storesRouter = router({
         });
       }
       return updated;
+    }),
+
+  getPublicSettings: protectedProcedure.query(({ ctx }) => {
+    if (!ctx.store) return null;
+    return {
+      storeName: ctx.store.name,
+      ...readStorePublicSettings(ctx.store.aiStyleConfig),
+    };
+  }),
+
+  updatePublicSettings: protectedProcedure
+    .input(
+      z.object({
+        contact: z.object({
+          phone: z.string().trim().max(60).default(""),
+          email: z
+            .string()
+            .trim()
+            .max(320)
+            .refine(
+              value =>
+                !value || /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value),
+              "البريد الإلكتروني غير صالح."
+            )
+            .default(""),
+          address: z.string().trim().max(400).default(""),
+          rc: z.string().trim().max(80).default(""),
+          nif: z.string().trim().max(80).default(""),
+        }),
+        legal: z.object({
+          privacy: z.string().trim().max(20000).default(""),
+          terms: z.string().trim().max(20000).default(""),
+          returns: z.string().trim().max(20000).default(""),
+        }),
+      })
+    )
+    .mutation(async ({ ctx, input }) => {
+      const storeId = ctx.store?.id;
+      if (!storeId) {
+        throw new TRPCError({
+          code: "BAD_REQUEST",
+          message: "المتجر غير متاح. أنشئ متجرًا أولًا.",
+        });
+      }
+      const db = await getDb();
+      if (!db) {
+        throw new TRPCError({
+          code: "INTERNAL_SERVER_ERROR",
+          message: "قاعدة البيانات غير متاحة حاليًا.",
+        });
+      }
+      const [owned] = await db
+        .select({ id: stores.id, aiStyleConfig: stores.aiStyleConfig })
+        .from(stores)
+        .where(and(eq(stores.id, storeId), eq(stores.ownerId, ctx.user.id)))
+        .limit(1);
+      if (!owned) {
+        throw new TRPCError({
+          code: "NOT_FOUND",
+          message: "المتجر غير موجود أو لا تملك صلاحية تعديله.",
+        });
+      }
+      const normalized = normalizeStorePublicSettings(input);
+      const nextConfig = writeStorePublicSettings(
+        owned.aiStyleConfig,
+        normalized
+      );
+      await db
+        .update(stores)
+        .set({ aiStyleConfig: nextConfig })
+        .where(and(eq(stores.id, storeId), eq(stores.ownerId, ctx.user.id)));
+      invalidatePublicConfig(storeId);
+      return {
+        storeName: ctx.store?.name ?? "",
+        ...normalized,
+      };
     }),
 
   setActive: protectedProcedure

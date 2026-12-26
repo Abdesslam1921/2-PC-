@@ -12,6 +12,7 @@ import { SECTION_LABELS } from "@shared/storefront/sectionFields";
 import { benefitRows, categoryTiles, footerData } from "@/storefront/sectionData";
 import {
   FooterInlineLinks,
+  FooterStoreContact,
   SignatureFlourish,
   signatureStyle,
 } from "@/storefront/FooterExtras";
@@ -493,6 +494,11 @@ export function BoutiqueStorefront({
                             {footer.returns ? <p>الإرجاع: {footer.returns}</p> : null}
                           </div>
                         ) : null}
+                        <FooterStoreContact
+                          className="mx-auto mt-1 max-w-[52ch]"
+                          itemClass="text-[12px]"
+                          mutedClass="text-[11.5px] font-light"
+                        />
                       </>
                     );
                   })()}

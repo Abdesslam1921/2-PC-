@@ -8,6 +8,11 @@
 import { useId } from "react";
 import { footerData, phoneHref, whatsappHref } from "@/storefront/sectionData";
 import type { StorefrontSection } from "@shared/storefront/storefrontConfig";
+import { LEGAL_PAGE_KEYS, LEGAL_PAGE_META } from "@shared/storefront/storePublicSettings";
+import {
+  StoreContactDetails,
+  StoreLegalLinks,
+} from "@/storefront/StoreLegalInfo";
 
 type Tone = {
   itemClass?: string;
@@ -37,6 +42,35 @@ export function FooterStoreLinks({
   );
 }
 
+export function FooterLegalLinks({
+  itemClass = "mb-1 text-[13px]",
+}: { itemClass?: string }) {
+  return (
+    <div className="mt-1">
+      <StoreLegalLinks linkClassName={itemClass} />
+    </div>
+  );
+}
+
+/** Optional contact / RC / NIF lines: rendered only for filled fields. */
+export function FooterStoreContact({
+  itemClass = "text-[13px]",
+  mutedClass = "text-[11.5px] opacity-80",
+  className = "mt-2",
+}: {
+  itemClass?: string;
+  mutedClass?: string;
+  className?: string;
+} & Tone) {
+  return (
+    <StoreContactDetails
+      className={className}
+      labelClassName={itemClass}
+      valueClassName={mutedClass}
+    />
+  );
+}
+
 /** Help column with the editable answer for each entry. */
 export function FooterHelp({
   footer,
@@ -60,6 +94,11 @@ export function FooterHelp({
       ) : (
         <span className={itemClass}>اتصل بنا</span>
       )}
+      <StoreLegalLinks
+        className="mt-1 flex-col items-start gap-0"
+        linkClassName={`${itemClass} inline-flex min-h-11 items-center`}
+      />
+      <FooterStoreContact itemClass={itemClass} mutedClass={subClass} />
     </>
   );
 }
@@ -137,6 +176,11 @@ export function FooterInlineLinks({
           {footer.phone}
         </a>
       ) : null}
+      {LEGAL_PAGE_KEYS.map(key => (
+        <a key={key} href={LEGAL_PAGE_META[key].path} className={linkClass}>
+          {LEGAL_PAGE_META[key].label}
+        </a>
+      ))}
     </>
   );
 }

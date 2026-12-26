@@ -11,6 +11,7 @@ import { SECTION_LABELS } from "@shared/storefront/sectionFields";
 import { benefitRows, categoryTiles, footerData } from "@/storefront/sectionData";
 import {
   FooterInlineLinks,
+  FooterStoreContact,
   SignatureFlourish,
   signatureStyle,
 } from "@/storefront/FooterExtras";
@@ -434,6 +435,10 @@ export function MinimalStorefront({
                         <p>تتبع الطلب: {footer.trackOrder}</p>
                       ) : null}
                       {footer.returns ? <p>الإرجاع: {footer.returns}</p> : null}
+                      <FooterStoreContact
+                        itemClass="text-[12px]"
+                        mutedClass="text-[11.5px] opacity-85"
+                      />
                     </div>
                   );
                 })()}

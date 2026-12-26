@@ -15,6 +15,7 @@ import {
   buildBundleSeo,
   buildCategorySeo,
   buildGenericSeo,
+  buildLegalSeo,
   buildProductSeo,
   buildStoreSeo,
   injectRobotsMeta,
@@ -25,6 +26,7 @@ import {
   type SeoCategoryPage,
   type SeoProduct,
 } from "./seo";
+import { legalPageFromPath } from "../shared/storefront/storePublicSettings";
 
 /**
  * Server-side SEO for the customer-facing storefront.
@@ -43,6 +45,7 @@ export type SeoRouteKind =
   | "public-product"
   | "public-bundle"
   | "public-category"
+  | "public-legal"
   | "private"
   | "other";
 
@@ -108,6 +111,7 @@ const NON_HTML_PREFIXES = [
 export function classifySeoPath(path: string): SeoRouteKind {
   if (!path || path === "/" || path === "/store" || path === "/store/")
     return "public-store";
+  if (legalPageFromPath(path)) return "public-legal";
   if (
     PRIVATE_PREFIXES.some(
       prefix => path === prefix || path.startsWith(`${prefix}/`)
@@ -256,6 +260,20 @@ export function createSeoGuard(overrides: Partial<SeoGuardDeps> = {}) {
         return next();
       }
 
+      if (kind === "public-legal") {
+        if (!store) {
+          lockResponseStatus(res, 404);
+          decide(
+            req,
+            { kind, index: false, store: null, reason: "no_store" },
+            res
+          );
+          return next();
+        }
+        decide(req, { kind, index: true, store }, res);
+        return next();
+      }
+
       if (!store) {
         lockResponseStatus(res, 404);
         decide(req, { kind, index: false, store: null, reason: "no_store" }, res);
@@ -388,6 +406,12 @@ export async function applySeoToHtml(
         })
       );
     }
+    if (state.kind === "public-legal" && resolvedStore) {
+      return injectSeoHead(
+        html,
+        buildLegalSeo({ store: resolvedStore, origin, path })
+      );
+    }
     if (resolvedStore) {
       return injectSeoHead(
         html,
@@ -402,6 +426,9 @@ export async function applySeoToHtml(
 
   try {
     if (store) {
+      if (legalPageFromPath(path)) {
+        return injectSeoHead(html, buildLegalSeo({ store, origin, path }));
+      }
       const productMatch = path.match(/^\/p\/(\d+)\/?$/);
       if (productMatch) {
         const product = await getPublicStoreProduct(

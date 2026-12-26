@@ -3,7 +3,7 @@ import { PageIntro } from "@/components/PageIntro";
 import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
 import { trpc } from "@/lib/trpc";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useLocation } from "wouter";
 import { toast } from "sonner";
 import {
@@ -12,6 +12,7 @@ import {
   Check,
   ChevronLeft,
   CreditCard,
+  FileText,
   Globe2,
   LockKeyhole,
   Menu,
@@ -22,9 +23,18 @@ import {
   UserRound,
   X,
 } from "lucide-react";
+import {
+  EMPTY_STORE_PUBLIC_SETTINGS,
+  LEGAL_PAGE_KEYS,
+  LEGAL_PAGE_META,
+  type LegalPageKey,
+  type StoreContactInfo,
+  type StorePublicSettings,
+} from "@shared/storefront/storePublicSettings";
 
 type Section =
   | "profile"
+  | "legal"
   | "subscription"
   | "payments"
   | "markets"
@@ -51,6 +61,12 @@ const menu: {
     title: "الملف الشخصي",
     description: "بيانات الحساب والمعلومات الأساسية",
     icon: UserRound,
+  },
+  {
+    id: "legal",
+    title: "المتجر والقانونية",
+    description: "معلومات الاتصال والصفحات القانونية",
+    icon: FileText,
   },
   {
     id: "subscription",
@@ -164,6 +180,62 @@ export default function Settings() {
   const activeStore = trpc.stores.active.useQuery(undefined, {
     retry: false,
   });
+  const legalSettings = trpc.stores.getPublicSettings.useQuery(undefined, {
+    retry: false,
+  });
+  const [legalForm, setLegalForm] = useState<StorePublicSettings>(() => ({
+    contact: { ...EMPTY_STORE_PUBLIC_SETTINGS.contact },
+    legal: { ...EMPTY_STORE_PUBLIC_SETTINGS.legal },
+  }));
+  const lastSyncedLegalRef = useRef("");
+  useEffect(() => {
+    const data = legalSettings.data;
+    if (data?.contact && data?.legal) {
+      const next: StorePublicSettings = {
+        contact: { ...data.contact },
+        legal: { ...data.legal },
+      };
+      const serialized = JSON.stringify(next);
+      if (serialized === lastSyncedLegalRef.current) return;
+      lastSyncedLegalRef.current = serialized;
+      setLegalForm(next);
+    }
+  }, [legalSettings.data]);
+  const updateLegalSettings = trpc.stores.updatePublicSettings.useMutation({
+    onSuccess: data => {
+      toast.success("تم حفظ معلومات المتجر والصفحات القانونية.");
+      const next: StorePublicSettings = {
+        contact: { ...data.contact },
+        legal: { ...data.legal },
+      };
+      lastSyncedLegalRef.current = JSON.stringify(next);
+      setLegalForm(next);
+      void legalSettings.refetch?.();
+    },
+    onError: error => toast.error(error.message),
+  });
+  const updateContactField = (key: keyof StoreContactInfo, value: string) =>
+    setLegalForm(current => ({
+      ...current,
+      contact: { ...current.contact, [key]: value },
+    }));
+  const updateLegalField = (key: LegalPageKey, value: string) =>
+    setLegalForm(current => ({
+      ...current,
+      legal: { ...current.legal, [key]: value },
+    }));
+  const submitLegalSettings = (event: React.FormEvent) => {
+    event.preventDefault();
+    const email = legalForm.contact.email.trim();
+    if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+      toast.error("البريد الإلكتروني غير صالح.");
+      return;
+    }
+    updateLegalSettings.mutate({
+      contact: { ...legalForm.contact },
+      legal: { ...legalForm.legal },
+    });
+  };
   useEffect(() => {
     if (activeStore.data?.name) setStoreName(activeStore.data.name);
   }, [activeStore.data?.name]);
@@ -532,6 +604,140 @@ export default function Settings() {
                   </>
                 )}
               </div>
+            </Panel>
+          )}
+          {active === "legal" && (
+            <Panel
+              eyebrow="المتجر"
+              title="المتجر والقانونية"
+              description="معلومات الاتصال وحقول السجل وNIF اختيارية ولا تظهر في المتجر إلا إذا عُمرت. الصفحات القانونية قابلة للتعديل وتظهر روابطها في التذييل وتحت نموذج الطلب."
+            >
+              <form onSubmit={submitLegalSettings} noValidate className="space-y-5">
+                <div className="rounded-2xl border border-[#EEF0E8] p-4">
+                  <h2 className="text-sm font-extrabold text-[#1F2A25]">
+                    معلومات الاتصال والتسجيل
+                  </h2>
+                  <p className="mt-1 text-xs leading-6 text-[#79837D]">
+                    جميع الحقول اختيارية — يُعرض الحقل فقط إذا تم تعميره.
+                  </p>
+                  <div className="mt-4 grid gap-4 sm:grid-cols-2">
+                    <label className="block">
+                      <span className="text-xs font-extrabold text-[#5C665F]">
+                        رقم الهاتف
+                      </span>
+                      <input
+                        value={legalForm.contact.phone}
+                        onChange={event =>
+                          updateContactField("phone", event.target.value)
+                        }
+                        dir="ltr"
+                        inputMode="tel"
+                        autoComplete="tel"
+                        maxLength={60}
+                        placeholder="0550000000"
+                        className="mt-2 h-11 w-full rounded-xl border border-[#E3E1D8] px-3 text-sm font-bold text-[#1F2A25] outline-none transition focus:border-[var(--brand)] focus:ring-4 focus:ring-[var(--brand)]/10"
+                      />
+                    </label>
+                    <label className="block">
+                      <span className="text-xs font-extrabold text-[#5C665F]">
+                        البريد الإلكتروني
+                      </span>
+                      <input
+                        value={legalForm.contact.email}
+                        onChange={event =>
+                          updateContactField("email", event.target.value)
+                        }
+                        type="email"
+                        dir="ltr"
+                        autoComplete="email"
+                        maxLength={320}
+                        placeholder="contact@example.com"
+                        className="mt-2 h-11 w-full rounded-xl border border-[#E3E1D8] px-3 text-sm font-bold text-[#1F2A25] outline-none transition focus:border-[var(--brand)] focus:ring-4 focus:ring-[var(--brand)]/10"
+                      />
+                    </label>
+                    <label className="block sm:col-span-2">
+                      <span className="text-xs font-extrabold text-[#5C665F]">
+                        العنوان
+                      </span>
+                      <input
+                        value={legalForm.contact.address}
+                        onChange={event =>
+                          updateContactField("address", event.target.value)
+                        }
+                        maxLength={400}
+                        placeholder="العنوان أو مقر النشاط"
+                        className="mt-2 h-11 w-full rounded-xl border border-[#E3E1D8] px-3 text-sm font-bold text-[#1F2A25] outline-none transition focus:border-[var(--brand)] focus:ring-4 focus:ring-[var(--brand)]/10"
+                      />
+                    </label>
+                    <label className="block">
+                      <span className="text-xs font-extrabold text-[#5C665F]">
+                        رقم السجل التجاري (RC)
+                      </span>
+                      <input
+                        value={legalForm.contact.rc}
+                        onChange={event =>
+                          updateContactField("rc", event.target.value)
+                        }
+                        maxLength={80}
+                        placeholder="اختياري"
+                        className="mt-2 h-11 w-full rounded-xl border border-[#E3E1D8] px-3 text-sm font-bold text-[#1F2A25] outline-none transition focus:border-[var(--brand)] focus:ring-4 focus:ring-[var(--brand)]/10"
+                      />
+                    </label>
+                    <label className="block">
+                      <span className="text-xs font-extrabold text-[#5C665F]">
+                        رقم التعريف الجبائي (NIF)
+                      </span>
+                      <input
+                        value={legalForm.contact.nif}
+                        onChange={event =>
+                          updateContactField("nif", event.target.value)
+                        }
+                        maxLength={80}
+                        placeholder="اختياري"
+                        className="mt-2 h-11 w-full rounded-xl border border-[#E3E1D8] px-3 text-sm font-bold text-[#1F2A25] outline-none transition focus:border-[var(--brand)] focus:ring-4 focus:ring-[var(--brand)]/10"
+                      />
+                    </label>
+                  </div>
+                </div>
+                <div className="rounded-2xl border border-[#EEF0E8] p-4">
+                  <h2 className="text-sm font-extrabold text-[#1F2A25]">
+                    الصفحات القانونية
+                  </h2>
+                  <p className="mt-1 text-xs leading-6 text-[#79837D]">
+                    اترك أي حقل فارغًا لاستخدام النص الافتراضي. تُعرض الصفحات
+                    على روابط /store/privacy و/store/terms و/store/returns.
+                  </p>
+                  <div className="mt-4 space-y-4">
+                    {LEGAL_PAGE_KEYS.map(key => (
+                      <label key={key} className="block">
+                        <span className="text-xs font-extrabold text-[#5C665F]">
+                          {LEGAL_PAGE_META[key].label}
+                        </span>
+                        <textarea
+                          value={legalForm.legal[key]}
+                          onChange={event =>
+                            updateLegalField(key, event.target.value)
+                          }
+                          rows={6}
+                          maxLength={20000}
+                          placeholder="اتركه فارغًا لاستخدام النص الافتراضي"
+                          className="mt-2 w-full rounded-xl border border-[#E3E1D8] px-3 py-2.5 text-sm font-semibold leading-7 text-[#1F2A25] outline-none transition focus:border-[var(--brand)] focus:ring-4 focus:ring-[var(--brand)]/10"
+                        />
+                      </label>
+                    ))}
+                  </div>
+                </div>
+                <Button
+                  type="submit"
+                  disabled={updateLegalSettings.isPending}
+                  className="btn-press min-h-11 w-full rounded-xl bg-[var(--brand)] font-extrabold text-white shadow-cta hover:bg-[var(--brand-strong)]"
+                >
+                  <Save className="ml-2 size-4" />
+                  {updateLegalSettings.isPending
+                    ? "جارٍ الحفظ…"
+                    : "حفظ معلومات المتجر والصفحات القانونية"}
+                </Button>
+              </form>
             </Panel>
           )}
           {active === "subscription" && (

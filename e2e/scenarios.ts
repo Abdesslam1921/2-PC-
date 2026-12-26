@@ -578,6 +578,7 @@ async function scenarioC(ctx: E2eContext): Promise<ScenarioResult> {
       assert(response?.status() === 200, `Product page status ${response?.status()}.`);
       const form = page.locator("#product-order-form form");
       await form.waitFor({ timeout: 30_000 });
+      await page.getByPlaceholder("الاسم واللقب").focus();
       const submit = form.locator('button[type="submit"]');
       await page.waitForFunction(
         () => {
@@ -1193,6 +1194,7 @@ async function scenarioG(ctx: E2eContext): Promise<ScenarioResult> {
       );
       const form = page.locator("#product-order-form form");
       await form.waitFor({ timeout: 30_000 });
+      await page.getByPlaceholder("الاسم واللقب").fill("زبون اختبار G");
       await page.waitForFunction(
         () => {
           const select = document.querySelector(
@@ -1203,7 +1205,6 @@ async function scenarioG(ctx: E2eContext): Promise<ScenarioResult> {
         undefined,
         { timeout: 30_000 }
       );
-      await page.getByPlaceholder("الاسم واللقب").fill("زبون اختبار G");
       await page.getByPlaceholder("05xxxxxxxx").fill(phone);
       const selects = form.locator("select");
       await selects.nth(0).selectOption({ index: 1 });
@@ -2632,6 +2633,162 @@ async function scenarioM(ctx: E2eContext): Promise<ScenarioResult> {
   );
 }
 
+async function scenarioN(ctx: E2eContext): Promise<ScenarioResult> {
+  return runPageScenario(
+    ctx,
+    "N-legal-pages-store-info",
+    ctx.browsers.chromium,
+    { viewport: { width: 390, height: 844 }, timeoutMs: 90_000 },
+    async ({ page }) => {
+      const store = await newStore(ctx, "n", "E2E N Legal Store");
+      const productId = await createProductFixture(ctx.conn, store, {
+        title: "E2E N Legal Product",
+        price: "1800.00",
+        inventory: 5,
+      });
+      const customPrivacy = "سياسة خصوصية مخصصة لمتجر E2E N.";
+      const contact = {
+        phone: "0550123456",
+        email: "legal@e2e.invalid",
+        address: "الجزائر العاصمة",
+        rc: "RC-N-123",
+        nif: "NIF-N-456",
+      };
+      await queryRows(
+        ctx.conn,
+        "UPDATE stores SET aiStyleConfig = ? WHERE id = ?",
+        [
+          JSON.stringify({
+            primaryColor: "#0F766E",
+            storePublicSettings: {
+              contact,
+              legal: {
+                privacy: customPrivacy,
+                terms: "",
+                returns: "",
+              },
+            },
+          }),
+          store.id,
+        ]
+      );
+
+      const host = STOREFRONT_HOST(store.slug);
+      const home = await page.goto(`${host}/store`, {
+        waitUntil: "domcontentloaded",
+        timeout: 90_000,
+      });
+      assert(home?.status() === 200, `Store home status ${home?.status()}.`);
+      await page.locator("footer").first().waitFor({ timeout: 60_000 });
+      for (const path of ["/store/privacy", "/store/terms", "/store/returns"]) {
+        assert(
+          (await page.locator(`footer a[href="${path}"]`).count()) > 0,
+          `Footer is missing legal link ${path}.`
+        );
+      }
+      assert(
+        (await page.getByText("RC-N-123").count()) > 0,
+        "Footer did not show the filled RC field."
+      );
+      assert(
+        (await page.getByText("NIF-N-456").count()) > 0,
+        "Footer did not show the filled NIF field."
+      );
+
+      const privacy = await page.goto(`${host}/store/privacy`, {
+        waitUntil: "domcontentloaded",
+        timeout: 90_000,
+      });
+      assert(
+        privacy?.status() === 200,
+        `Privacy page status ${privacy?.status()}.`
+      );
+      await page
+        .getByRole("heading", { level: 1, name: "سياسة الخصوصية" })
+        .waitFor({ timeout: 30_000 });
+      await page.getByText(customPrivacy).waitFor({ timeout: 30_000 });
+      assert(
+        (await page.getByText(contact.phone).count()) > 0 &&
+          (await page.getByText(contact.email).count()) > 0 &&
+          (await page.getByText(contact.rc).count()) > 0 &&
+          (await page.getByText(contact.nif).count()) > 0,
+        "Legal page did not show the filled contact/RC/NIF fields."
+      );
+      const canonical = await page
+        .locator('link[rel="canonical"]')
+        .getAttribute("href");
+      assert(
+        Boolean(canonical && canonical.endsWith("/store/privacy")),
+        `Legal page canonical was "${canonical}".`
+      );
+
+      const product = await page.goto(`${host}/p/${productId}`, {
+        waitUntil: "domcontentloaded",
+        timeout: 90_000,
+      });
+      assert(
+        product?.status() === 200,
+        `Product page status ${product?.status()}.`
+      );
+      await page
+        .getByText("E2E N Legal Product", { exact: false })
+        .first()
+        .waitFor({ timeout: 60_000 });
+      for (const path of ["/store/privacy", "/store/terms", "/store/returns"]) {
+        assert(
+          (await page.locator(`#product-order-form a[href="${path}"]`).count()) >
+            0,
+          `COD form is missing legal link ${path}.`
+        );
+      }
+      assert(
+        (await page.getByText("RC-N-123").count()) > 0,
+        "Product footer did not show the filled RC field."
+      );
+
+      await queryRows(
+        ctx.conn,
+        "UPDATE stores SET aiStyleConfig = ? WHERE id = ?",
+        [
+          JSON.stringify({
+            storePublicSettings: {
+              contact: { phone: "", email: "", address: "", rc: "", nif: "" },
+              legal: { privacy: "", terms: "", returns: "" },
+            },
+          }),
+          store.id,
+        ]
+      );
+      await page.goto(`${host}/store/returns`, {
+        waitUntil: "domcontentloaded",
+        timeout: 90_000,
+      });
+      await page
+        .getByRole("heading", { level: 1, name: "سياسة الإرجاع" })
+        .waitFor({ timeout: 30_000 });
+      assert(
+        (await page.getByText(/تحترم إدارة|7 أيام|الإرجاع/).count()) > 0,
+        "Default returns text did not render."
+      );
+      assert(
+        (await page.getByText("RC-N-123").count()) === 0 &&
+          (await page.getByText("الهاتف:").count()) === 0 &&
+          (await page.getByRole("heading", { name: "معلومات الاتصال" }).count()) ===
+            0,
+        "Empty optional contact/RC/NIF fields must stay hidden."
+      );
+
+      return {
+        storeId: store.id,
+        productId,
+        footerLinks: 3,
+        legalPage: "/store/privacy",
+        canonical,
+      };
+    }
+  );
+}
+
 export async function runAllScenarios(ctx: E2eContext) {
   const only = (process.env.E2E_ONLY ?? "")
     .split(",")
@@ -2657,6 +2814,7 @@ export async function runAllScenarios(ctx: E2eContext) {
       "M-dashboard-tables-390-digital-profit-analytics-variants-order",
       () => scenarioM(ctx),
     ],
+    ["N-legal-pages-store-info", () => scenarioN(ctx)],
   ];
   for (const [name, run] of tasks) {
     if (enabled(name)) await run();

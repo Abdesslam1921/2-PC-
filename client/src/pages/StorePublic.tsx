@@ -1,4 +1,5 @@
 import { trpc } from "@/lib/trpc";
+import { StorePublicSettingsProvider } from "@/storefront/StorePublicSettingsContext";
 import { resolveStorefrontTokens } from "@shared/storefront/themeResolve";
 import { DEFAULT_MODERN_CONFIG } from "@shared/storefront/storefrontConfig";
 import { lazy, Suspense } from "react";
@@ -72,9 +73,11 @@ export default function StorePublic() {
 
   return (
     <Suspense fallback={<StorefrontFallback />}>
-      <div data-sf-root style={themeStyle}>
-        {template}
-      </div>
+      <StorePublicSettingsProvider>
+        <div data-sf-root style={themeStyle}>
+          {template}
+        </div>
+      </StorePublicSettingsProvider>
     </Suspense>
   );
 }

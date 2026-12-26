@@ -37,6 +37,7 @@ const Products = lazy(() => import("@/pages/Products"));
 const Categories = lazy(() => import("@/pages/Categories"));
 const Offers = lazy(() => import("@/pages/Offers"));
 const StoreCategory = lazy(() => import("@/pages/StoreCategory"));
+const LegalPage = lazy(() => import("@/pages/LegalPage"));
 const Profitability = lazy(() => import("@/pages/Profitability"));
 const MediaBuying = lazy(() => import("@/pages/MediaBuying"));
 const ForShip = lazy(() => import("@/pages/ForShip"));
@@ -332,6 +333,15 @@ function Router() {
             </DashboardPage>
           )}
         />
+        <Route path="/store/privacy">
+          {() => <LegalPage page="privacy" />}
+        </Route>
+        <Route path="/store/terms">
+          {() => <LegalPage page="terms" />}
+        </Route>
+        <Route path="/store/returns">
+          {() => <LegalPage page="returns" />}
+        </Route>
         <Route path="/store">{() => <StorePublic />}</Route>
         {/* Public category page: fail-closed on the server (no store / unknown
             slug / inactive category → NOT_FOUND). */}

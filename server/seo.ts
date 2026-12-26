@@ -1,5 +1,9 @@
 import type { Store } from "../drizzle/schema";
 import { masterVariantBase } from "../shared/media/imageVariants";
+import {
+  LEGAL_PAGE_META,
+  legalPageFromPath,
+} from "../shared/storefront/storePublicSettings";
 
 /**
  * Public-storefront SEO helpers.
@@ -432,6 +436,45 @@ export function buildCategorySeo(input: {
     locale: "ar_DZ",
     robots: "index,follow",
     jsonLd: [collectionLd, itemListLd, breadcrumbLd],
+  };
+}
+
+export function buildLegalSeo(input: {
+  store: Pick<Store, "name" | "slug">;
+  origin: string;
+  path: string;
+}): SeoModel {
+  const page = legalPageFromPath(input.path) ?? "privacy";
+  const meta = LEGAL_PAGE_META[page];
+  const canonical = absoluteUrl(input.origin, canonicalPath(input.path));
+  const title = `${meta.label} | ${input.store.name}`;
+  const description = truncate(
+    `${meta.label} لمتجر ${input.store.name} — معلومات التواصل والسياسات الخاصة بالطلبات والتوصيل والخصوصية.`,
+    160
+  );
+  return {
+    title,
+    description,
+    canonical,
+    type: "website",
+    siteName: input.store.name,
+    locale: "ar_DZ",
+    robots: "index,follow",
+    jsonLd: [
+      {
+        "@context": "https://schema.org",
+        "@type": "WebPage",
+        name: title,
+        description,
+        url: canonical,
+        inLanguage: "ar",
+        isPartOf: {
+          "@type": "WebSite",
+          name: input.store.name,
+          url: absoluteUrl(input.origin, "/"),
+        },
+      },
+    ],
   };
 }
 

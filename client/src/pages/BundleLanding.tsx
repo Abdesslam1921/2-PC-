@@ -1,5 +1,6 @@
 import { ArrowRight, BadgePercent, Loader2, ShieldCheck, Truck } from "lucide-react";
 import { StorefrontThemeRoot } from "@/components/StorefrontThemeRoot";
+import { StorePublicSettingsProvider } from "@/storefront/StorePublicSettingsContext";
 import { useRoute } from "wouter";
 import { trpc } from "@/lib/trpc";
 import { DirectCodOrderForm } from "@/components/DirectCodOrderForm";
@@ -62,6 +63,7 @@ export default function BundleLanding() {
   const currency = "DZD";
 
   return (
+    <StorePublicSettingsProvider>
     <StorefrontThemeRoot>
       <div dir="rtl" className="min-h-screen bg-[var(--sf-color-background,var(--paper,#FFFCF6))] pb-16">
         <div className="mx-auto max-w-5xl px-4 pt-6">
@@ -178,5 +180,6 @@ export default function BundleLanding() {
         </div>
       </div>
     </StorefrontThemeRoot>
+    </StorePublicSettingsProvider>
   );
 }

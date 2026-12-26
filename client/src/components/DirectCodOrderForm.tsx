@@ -23,6 +23,9 @@ import { ThankYouPopup } from "@/components/ThankYouPopup";
 import { ResponsiveImage } from "@/components/ResponsiveImage";
 import { OrderTrackingBox } from "@/components/OrderTrackingBox";
 import { PixelIds, trackPixelEvent } from "@/lib/pixels";
+import { useStorePublicSettings } from "@/storefront/StorePublicSettingsContext";
+import { StoreLegalLinks } from "@/storefront/StoreLegalInfo";
+import { phoneHref } from "@/storefront/sectionData";
 
 type AlgerianLocation = {
   commune_name: string;
@@ -251,6 +254,7 @@ export function DirectCodOrderForm({
     null
   );
   const [selectedBureau, setSelectedBureau] = useState("");
+  const publicSettings = useStorePublicSettings();
   const [bureaux, setBureaux] = useState<EcotrackBureau[]>([]);
   const [locations, setLocations] = useState<AlgerianLocation[]>([]);
   const [locationsRequested, setLocationsRequested] = useState(false);
@@ -1256,6 +1260,34 @@ export function DirectCodOrderForm({
             <Truck className="size-3.5 text-[var(--sf-color-primary-ink,var(--sf-color-primary,var(--brand)))]" />
             توصيل لـ 58 ولاية
           </span>
+        </div>
+        <div className="mt-4 border-t border-[var(--sf-color-border,#EDEBE3)] pt-3 text-center">
+          <StoreLegalLinks
+            className="justify-center"
+            linkClassName="text-[11px] font-bold text-[var(--sf-color-text-muted,#79837D)] underline-offset-2 hover:underline"
+          />
+          {publicSettings.contact.phone || publicSettings.contact.email ? (
+            <p className="mt-1 flex flex-wrap items-center justify-center gap-x-3 gap-y-1 text-[11px] font-bold text-[var(--sf-color-text-muted,#79837D)]">
+              {publicSettings.contact.phone ? (
+                <a
+                  href={phoneHref(publicSettings.contact.phone)}
+                  dir="ltr"
+                  className="inline-flex min-h-11 items-center"
+                >
+                  {publicSettings.contact.phone}
+                </a>
+              ) : null}
+              {publicSettings.contact.email ? (
+                <a
+                  href={`mailto:${encodeURIComponent(publicSettings.contact.email)}`}
+                  dir="ltr"
+                  className="inline-flex min-h-11 items-center"
+                >
+                  {publicSettings.contact.email}
+                </a>
+              ) : null}
+            </p>
+          ) : null}
         </div>
       </form>
     </section>

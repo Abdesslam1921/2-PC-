@@ -95,6 +95,9 @@ describe("storefront <head> theme injection", () => {
       "/store/category/bags",
       "/store/cart",
       "/store/checkout",
+      "/store/privacy",
+      "/store/terms",
+      "/store/returns",
     ]) {
       expect(isThemedStorefrontHtmlPath(path), path).toBe(true);
     }

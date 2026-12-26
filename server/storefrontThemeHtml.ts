@@ -6,6 +6,7 @@ import {
   resolveStorefrontThemeTokens,
 } from "../shared/storefront/themeResolve";
 import { requestPath } from "./seoRoutes";
+import { legalPageFromPath } from "../shared/storefront/storePublicSettings";
 
 const THEME_STYLE_ID = "sf-theme-tokens";
 const THEME_META_NAME = "sf-theme-active";
@@ -30,6 +31,7 @@ export function isThemedStorefrontHtmlPath(path: string): boolean {
   if (/^\/store\/category\/[^/]+\/?$/.test(path)) return true;
   if (path === "/store/cart" || path === "/store/cart/") return true;
   if (path === "/store/checkout" || path === "/store/checkout/") return true;
+  if (legalPageFromPath(path)) return true;
   return false;
 }
 

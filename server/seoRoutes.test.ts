@@ -112,6 +112,10 @@ describe("SEO route scope", () => {
     expect(classifySeoPath("/p/42")).toBe("public-product");
     expect(classifySeoPath("/b/winter")).toBe("public-bundle");
     expect(classifySeoPath("/store/category/shoes")).toBe("public-category");
+    expect(classifySeoPath("/store/privacy")).toBe("public-legal");
+    expect(classifySeoPath("/store/terms")).toBe("public-legal");
+    expect(classifySeoPath("/store/returns")).toBe("public-legal");
+    expect(isPublicSeoPath("/store/privacy")).toBe(true);
     expect(classifySeoPath("/store/cart")).toBe("private");
     expect(classifySeoPath("/store/checkout")).toBe("private");
     expect(classifySeoPath("/dashboard")).toBe("private");
