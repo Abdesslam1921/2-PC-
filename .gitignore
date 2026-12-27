@@ -115,6 +115,8 @@ client/public/__manus__/version.json
 
 # Runtime uploaded assets (merchant/user data, not source)
 file_storage/
+# Private runtime state (AI monthly usage ledger; must stay outside file_storage)
+.ai-usage/
 
 # Local debug/session logs
 .manus-logs/

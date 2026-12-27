@@ -20,13 +20,14 @@ KillMode=mixed
 LimitNOFILE=65535
 UMask=0027
 
-# Hardening — the app only writes local media under file_storage/
+# Hardening — the app writes local media under file_storage/ and the private
+# AI usage ledger under .ai-usage/ (outside the public /manus-storage root).
 NoNewPrivileges=true
 PrivateDevices=true
 PrivateTmp=true
 ProtectSystem=strict
 ProtectHome=true
-ReadWritePaths=/opt/abdou-store/file_storage
+ReadWritePaths=/opt/abdou-store/file_storage /opt/abdou-store/.ai-usage
 ProtectKernelTunables=true
 ProtectKernelModules=true
 ProtectControlGroups=true

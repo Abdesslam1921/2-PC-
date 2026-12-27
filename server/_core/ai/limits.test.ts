@@ -4,7 +4,10 @@ import os from "node:os";
 import path from "node:path";
 import {
   assertAiFeatureQuota,
+  defaultAiUsageFilePath,
   getMonthlyUsage,
+  legacyAiUsageFilePath,
+  migrateLegacyUsageFile,
   recordAiFeatureUsage,
 } from "./limits";
 import { resetRateLimits } from "../rateLimit";
@@ -75,6 +78,31 @@ describe("AI per-feature rate limits and monthly caps", () => {
     expect(
       assertAiFeatureQuota("chat_buyer", { scopeKey: "ip", now: nextMonth, env })
     ).toMatchObject({ usedThisMonth: 0 });
+  });
+
+  it("keeps the default usage ledger outside the public file_storage directory", () => {
+    const root = path.join(os.tmpdir(), "abdou-store-root");
+    const filePath = defaultAiUsageFilePath(root);
+    expect(filePath).toBe(path.join(root, ".ai-usage", "ai-usage.json"));
+    expect(filePath.startsWith(path.join(root, "file_storage"))).toBe(false);
+  });
+
+  it("migrates a legacy file_storage/ai-usage.json file outside file_storage", () => {
+    const root = fs.mkdtempSync(path.join(os.tmpdir(), "abdou-ai-migrate-"));
+    const legacy = legacyAiUsageFilePath(root);
+    const next = defaultAiUsageFilePath(root);
+    fs.mkdirSync(path.dirname(legacy), { recursive: true });
+    fs.writeFileSync(
+      legacy,
+      JSON.stringify({ "2026-12": { landing_ai: { count: 3 } } }),
+      "utf8"
+    );
+    expect(migrateLegacyUsageFile(next, legacy)).toBe(true);
+    expect(fs.existsSync(legacy)).toBe(false);
+    expect(fs.existsSync(next)).toBe(true);
+    expect(JSON.parse(fs.readFileSync(next, "utf8"))["2026-12"].landing_ai.count).toBe(3);
+    // Idempotent when nothing else is left to migrate.
+    expect(migrateLegacyUsageFile(next, legacy)).toBe(false);
   });
 
   it("keeps separate counters per feature and persists them to the usage file", () => {

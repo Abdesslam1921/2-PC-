@@ -54,7 +54,9 @@ export type AiImageResult = {
 };
 
 const RETRYABLE_STATUS = new Set([408, 425, 429, 500, 502, 503, 504]);
-const MAX_RETRIES = 2;
+const MAX_RETRIES = 4;
+const RETRY_BASE_DELAY_MS = 1000;
+const RETRY_MAX_DELAY_MS = 15_000;
 const REQUEST_TIMEOUT_MS = 120_000;
 
 function sleep(ms: number) {
@@ -85,11 +87,23 @@ async function fetchWithRetry(
       } catch {
         // ignore
       }
-      await sleep(500 * 2 ** attempt);
+      const retryAfterSeconds = Number(response.headers.get("retry-after"));
+      const retryAfterMs =
+        Number.isFinite(retryAfterSeconds) && retryAfterSeconds > 0
+          ? retryAfterSeconds * 1000
+          : 0;
+      await sleep(
+        Math.min(
+          Math.max(RETRY_BASE_DELAY_MS * 2 ** attempt, retryAfterMs),
+          RETRY_MAX_DELAY_MS
+        )
+      );
     } catch (error) {
       lastError = error;
       if (attempt === MAX_RETRIES) throw error;
-      await sleep(500 * 2 ** attempt);
+      await sleep(
+        Math.min(RETRY_BASE_DELAY_MS * 2 ** attempt, RETRY_MAX_DELAY_MS)
+      );
     }
   }
   throw lastError instanceof Error
@@ -129,9 +143,21 @@ async function readLocalStorageUrl(rawUrl: string): Promise<Buffer | null> {
     key = sanitizeStorageKey(parsed.searchParams.get("key"));
   }
   if (!key) return null;
-  const filePath = resolveWithinStorageRoot(key);
-  if (!filePath) return null;
-  return fs.readFile(filePath);
+  // Match the legacy /manus-storage lookup: old product keys were stored under
+  // products/1/... while the file on disk may live under products/... .
+  const candidateKeys = Array.from(
+    new Set([key, key.replace("/1/", "/"), key.replace("products/1/", "products/")])
+  );
+  for (const candidate of candidateKeys) {
+    const filePath = resolveWithinStorageRoot(candidate);
+    if (!filePath) continue;
+    try {
+      return await fs.readFile(filePath);
+    } catch {
+      // try the next candidate
+    }
+  }
+  return null;
 }
 
 /**
@@ -156,8 +182,13 @@ export async function loadImageReference(
   if (url.startsWith("/manus-storage/") || url.startsWith("/api/media?")) {
     const buffer = await readLocalStorageUrl(url);
     if (!buffer) throw new Error("تعذر قراءة مرجع الصورة من التخزين المحلي.");
-    const key = decodeURIComponent(url.split("?")[0]);
-    return { mimeType: ref.mimeType || mimeFromPath(key), b64Json: buffer.toString("base64") };
+    const key = url.startsWith("/api/media?")
+      ? new URL(url, "http://local.invalid").searchParams.get("key") || ""
+      : decodeURIComponent(url.split("?")[0]);
+    return {
+      mimeType: ref.mimeType || mimeFromPath(key),
+      b64Json: buffer.toString("base64"),
+    };
   }
   if (/^https?:\/\//i.test(url)) {
     const response = await fetchWithRetry(url, { method: "GET" });

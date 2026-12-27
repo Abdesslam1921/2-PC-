@@ -34,6 +34,7 @@ describe("deployment artifacts contract", () => {
     expect(unit).toContain("WorkingDirectory=/opt/abdou-store");
     expect(unit).toContain("ExecStart=/usr/bin/node /opt/abdou-store/dist/index.js");
     expect(unit).toContain("ReadWritePaths=/opt/abdou-store/file_storage");
+    expect(unit).toContain("/opt/abdou-store/.ai-usage");
     expect(unit).toContain("User=abdou");
     expect(unit).toContain("Restart=always");
   });

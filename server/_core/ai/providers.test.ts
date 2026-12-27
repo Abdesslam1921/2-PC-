@@ -238,4 +238,20 @@ describe("AI provider adapters (direct provider APIs)", () => {
     });
     expect(image).toEqual({ mimeType: "image/png", b64Json: "aGVsbG8=" });
   });
+
+  it("resolves legacy /manus-storage/products/1/ keys from file_storage/products/", async () => {
+    const fs = await import("node:fs");
+    const path = await import("node:path");
+    const key = "products/1/__ai-provider-test__.png";
+    const legacyPath = path.join(process.cwd(), "file_storage", "products", "__ai-provider-test__.png");
+    fs.mkdirSync(path.dirname(legacyPath), { recursive: true });
+    fs.writeFileSync(legacyPath, Buffer.from("fake-image"));
+    try {
+      const image = await loadImageReference({ url: `/manus-storage/${key}` });
+      expect(image.mimeType).toBe("image/png");
+      expect(Buffer.from(image.b64Json, "base64").toString()).toBe("fake-image");
+    } finally {
+      fs.rmSync(legacyPath, { force: true });
+    }
+  });
 });

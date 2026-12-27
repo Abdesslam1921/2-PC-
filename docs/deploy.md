@@ -136,7 +136,7 @@ sudo -iu abdou
 cd /opt/abdou-store
 git clone <REPO_URL> .
 git checkout <TAG_OR_COMMIT>   # phase-8.4 أو main
-mkdir -p file_storage
+mkdir -p file_storage .ai-usage
 pnpm install --frozen-lockfile
 pnpm build
 ```

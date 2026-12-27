@@ -13,10 +13,45 @@ type UsageLedger = { [month: string]: { [feature: string]: UsageEntry } };
 
 const memoryLedger: UsageLedger = {};
 
+/**
+ * The usage ledger must live OUTSIDE file_storage because that directory is
+ * exposed publicly through /manus-storage. Default: <cwd>/.ai-usage/ai-usage.json
+ * (override with AI_USAGE_FILE).
+ */
+export function defaultAiUsageFilePath(cwd: string = process.cwd()): string {
+  return path.join(cwd, ".ai-usage", "ai-usage.json");
+}
+
+export function legacyAiUsageFilePath(cwd: string = process.cwd()): string {
+  return path.join(cwd, "file_storage", "ai-usage.json");
+}
+
+export function migrateLegacyUsageFile(
+  newPath: string,
+  legacyPath: string
+): boolean {
+  if (!newPath || !legacyPath || newPath === legacyPath) return false;
+  try {
+    if (fs.existsSync(newPath) || !fs.existsSync(legacyPath)) return false;
+    fs.mkdirSync(path.dirname(newPath), { recursive: true });
+    try {
+      fs.renameSync(legacyPath, newPath);
+    } catch {
+      fs.copyFileSync(legacyPath, newPath);
+      fs.unlinkSync(legacyPath);
+    }
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 function usageFilePath(env: NodeJS.ProcessEnv): string {
   const configured = (env.AI_USAGE_FILE ?? "").trim();
   if (configured) return configured;
-  return path.join(process.cwd(), "file_storage", "ai-usage.json");
+  const current = defaultAiUsageFilePath();
+  migrateLegacyUsageFile(current, legacyAiUsageFilePath());
+  return current;
 }
 
 function monthKey(now: number): string {
