@@ -147,6 +147,7 @@ export const templatesRouter = router({
     .mutation(async ({ input }) => {
       assertAiEnabled();
       const response = await invokeLLM({
+        feature: "template_ai",
         messages: [
           {
             role: "system",

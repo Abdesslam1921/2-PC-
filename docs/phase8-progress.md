@@ -23,6 +23,7 @@
 | 8.3 | الصفحات القانونية وبيانات المتجر | مكتمل (وسم `phase-8.3`) |
 | 8.4 | تجهيز الإطلاق (هجرة storePublicSettings + MySQL 8 + ملفات Linux + نسخ احتياطي + docs/deploy) | التجهيز مكتمل؛ **بانتظار موافقة الهجرة وتثبيت MySQL 8 للتحقق الحي** (وسم `phase-8.4`) |
 | 8.4+ | بقية بنود الإطلاق | لم يبدأ |
+| 8.6 | إعادة تشغيل الـAI بلا Manus (طبقة مزودين + برومبتات + حدود + مقارنة) | الكود والاختبارات وe2e مكتملة؛ **العينة الحية ومقارنة النماذج بانتظار مفتاح مزود صالح** (وسم `phase-8.6`) |
 
 > **ترتيب الإطلاق المعتمد:** 8.2 = سرعة صفحة المنتج وAccessibility، ثم 8.3 = الصفحات القانونية وبيانات المتجر، ثم بقية بنود الإطلاق.
 
@@ -318,3 +319,59 @@
 - **إصلاح e2e:** `sweepStaleE2eData` في `e2e/db.ts` يُستدعى في `e2e/run.ts` **قبل** إنشاء مالك التشغيل الحالي: يمسح المستخدمين `openId LIKE 'e2e-%'` ومتاجرهم التي `slug` يبدأ بـ`e2e-` فقط (مع رفض العمل إن وُجد `store-1` أو متجر غير e2e للمالك)، ويحذف ملفاتهم ومجلدات `file_storage/e2e-probe-*`. وأُضيف `countStaleE2eLeftovers` لفحص أي بقايا e2e عالمية بعد التنظيف وإضافتها إلى `leftovers`.
 - **التحقق:** `pnpm check` ✅؛ `pnpm test` ✅ (163 ملفًا ناجحًا + 4 متخطاة، 1011 اختبارًا ناجحًا + 5 متخطاة)؛ `pnpm e2e` ✅ (15/15 سيناريو، `cleanup=true`، `leftovers=0`، `store1Unchanged=true`؛ الكنس أزال `owners=1 stores=15 ids=1410001..1410015`)؛ `pnpm build` ✅.
 - **قرار الاستضافة:** VM على Google Compute Engine (تجربة مجانية) + IP خارجي ثابت + Firewall 80/443 فقط + MySQL 8 على نفس الـVM + نطاق مؤقت sslip.io (`<slug>.<IP_DASHED>.sslip.io`). حُدّث `docs/deploy.md` خطوة بخطوة من إنشاء الـVM إلى `create-owner` وفحص ما بعد النشر والتراجع، مع قسم للتحقق على MySQL 8 على الـVM عبر قاعدة `abdou_store_dev` قبل إنشاء قاعدة الإنتاج. توقف التحقق المحلي على Windows (`docs/mysql8-local-verification.md`) واستُبدل بالتحقق على الـVM.
+
+### 8.6 — إعادة تشغيل الـAI بلا Manus (طبقة مزودين + برومبتات + حدود + مقارنة)
+
+#### جرد ميزات AI قبل التغيير (واجهة + API)
+
+| الميزة | API / الواجهة | ما تدير | النموذج/المسار السابق | الحالة |
+|---|---|---|---|---|
+| شات الزبون العام | `chatbot.buyer` (public) · `FloatingChatbot` في صفحة المنتج/السلة | أسئلة الزبون، اختيار المنتج، التفاوض عند تفعيله | `invokeLLM` بواسطة Forge/Manus (و`gpt-5-mini` مثبت) | معطّل بمفتاح AI؛ لا يعمل بلا Forge/مفتاح |
+| شات المالك | `chatbot.owner` (protected) · `FloatingChatbot` في `DashboardLayout` | مساعدة المالك في المنتجات/الطلبات/الربحية | `gpt-5-mini` عبر Forge/Manus | معطّل بمفتاح AI |
+| مستشار الإعلانات | `mediaBuying.ask` / `mediaBuying.preview` · `MediaBuying.tsx` | استشارة Meta Ads + مسودة حملة قابلة للمراجعة | `gpt-5-mini` | معطّل بمفتاح AI |
+| تحليل الربحية | `profitability.analyzeCampaigns` · `Profitability.tsx` | تحليل الحملات الرابحة/الخاسرة من أرقام حقيقية | `gpt-5-mini` | معطّل بمفتاح AI |
+| توليد القوالب/الهوية | `templates.generate` · `TemplateAi.tsx`، `stores.generateFromPrompt` · `StoreCreate.tsx`، `stores.generateAiTemplate` (API بلا واجهة) | قالب/ألوان/خط/اسم متجر | `invokeLLM` بلا نموذج صريح (Forge) | معطّل بمفتاح AI |
+| مولد صفحات الهبوط (نصوص) | `landings.createAiDraft` · `FunnelAiSetup.tsx` | مسودة AIDA + microCommitment + visualBrief من منتج حقيقي | `gemini-3-flash-preview` عبر Forge | معطّل بمفتاح AI |
+| توليد صور المشاهد | `landings.createAiDraft` / `regenerateScenes` · `LandingPreview.tsx` | صور مشاهد الأقسام من صورة المنتج | Forge ImageService (`MODEL_GPT_IMAGE_2`) | معطّل بمفتاح AI |
+| Shark COD / CRO | `sharkCod.generateRecommendations` · `Connecteurs.tsx`، `generateProductRecommendations`/`generateWilayaRecommendations`/`generateCroAudit` · `AiAnalytics.tsx` | توصيات تحويل، تحليل ولايات، فحص CRO | `invokeLLM` بمفتاح المتجر المحفوظ/Forge (والافتراضي `gpt-5-mini`) | معطّل بمفتاح AI؛ المفاتيح المحفوظة لا تُرجَع للواجهة |
+| اختبار A/B | `abTesting.generate` · `FunnelAbTesting.tsx` | توليد متغيرات صفحات هبوط بزوايا مختلفة | `gemini-3-flash-preview` افتراضيًا مع `AI_API_*`/مفتاح المتجر/Forge | معطّل بمفتاح AI |
+
+#### طبقة المزودين (بلا Manus، بلا migration)
+- `server/_core/ai/features.ts`: سجل 9 ميزات بمفاتيح بيئة مستقلة `<FEATURE>_ENABLED/PROVIDER/MODEL/API_KEY/RATE_LIMIT/MONTHLY_CAP`، fail-closed لكل ميزة + `AI_FEATURES_ENABLED` كقاطع رئيسي. المزودون: `google` (Google Gemini مباشرة) و`openai`/`anthropic`/`deepseek` كمزود ثانٍ للمهام الخفيفة، والتبديل عبر البيئة فقط. `GEMINI_API_KEY` (ومفاتيح بقية المزودين) تُقرأ على السيرفر فقط؛ `<FEATURE>_API_KEY` اختياري وإلا يُستعمل مفتاح المزود. لا يُرسل أي مفتاح للواجهة ولا يُطبع في السجلات (وتُحجب قيمة المفتاح من نصوص أخطاء المزود).
+- `server/_core/ai/providers.ts`: نداءات REST مباشرة:
+  - Google: `POST https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent` بترويسة `x-goog-api-key` (المفتاح ليس في الرابط)، مع `systemInstruction` و`responseJsonSchema` والصور كـ`inlineData` (تُقرأ الصور المحلية من `file_storage` على السيرفر).
+  - OpenAI/DeepSeek: `/chat/completions` متوافق OpenAI؛ Anthropic: `/v1/messages`.
+  - الصور: `responseModalities: ["TEXT","IMAGE"]` على نموذج صور Google.
+- النماذج الافتراضية (تحقق من الوثائق الرسمية بتاريخ 2026-12-27):
+  - `gemini-3.8-flash` للـlanding والإعلانات وتوليد القوالب (`$0.75/$3.75` لكل مليون توكن حتى 2026-12-31 ثم `$1.50/$7.50` من 2027-01-01 — ai.google.dev/gemini-api/docs/pricing).
+  - `gemini-3.5-flash-lite` للباقي (`$0.30/$2.50` — نفس المصدر).
+  - `gemini-3.1-flash-lite-image` للصور (`$0.25` إدخال و`$30` مخرج صور ≈ `$0.0336` لكل صورة 1K — نفس المصدر).
+  - مزودون بدلاء (تحقق): `claude-haiku-5-5` (من `$0.10/$0.50` — platform.claude.com/docs/en/models/overview)، `gpt-6-luna` (`$0.10/$0.50` — platform.openai.com/docs/models)، `deepseek-flash` = DeepSeek-V4.1-Flash-1214 (`$0.30/$1.20` peak، نصفها off-peak — api-docs.deepseek.com/quick_start/pricing).
+- `server/_core/llm.ts` و`server/_core/imageGeneration.ts`: أُعيد كتابتهما على الطبقة الجديدة؛ أُزيل مسار `forge.manus.im` و`gpt-5-mini`/`gemini-3-flash-preview` من مسار AI، وأُزيلت حقول `ENV.aiApi*` القديمة. كل مواضع الاستدعاء تمرر `feature` (مع `scopeKey` لعنوان IP في الشات العام).
+- `server/routers/sharkCod.ts` و`abTesting.ts`: أُزيل تمرير مفتاح المتجر/الـForge إلى التوليد؛ التوليد يعتمد حصريًا على مفاتيح البيئة على السيرفر.
+- الحدود (`server/_core/ai/limits.ts`): حد طلبات لكل ميزة لكل 15 دقيقة (الشات العام 20/15د لكل IP افتراضيًا) + سقف شهري (الشات العام 1500 افتراضيًا) قابلين للضبط عبر `<FEATURE>_RATE_LIMIT` و`<FEATURE>_MONTHLY_CAP`. السقف يُسجَّل بعد نجاح نداء المزود فقط في `file_storage/ai-usage.json` (قابل للتغيير عبر `AI_USAGE_FILE`)؛ العدّاد الشهري ملفي بسيط لعملية واحدة، وحد الطلبات in-process (قيود معروفة أدناه).
+
+#### البرومبتات القابلة للتعديل بلا كود
+- `prompts/darija-dz.md` (الدارجة الجزائرية + قاعدة الحقيقة الصارمة) و`prompts/landing-page.md` (AIDA وصفحات الهبوط + قاعدة الحقيقة الصارمة: **ممنوع اختراع أسعار أو تقييمات أو مخزون أو ضمانات غير موجودة في بيانات المنتج**).
+- `server/_core/ai/prompts.ts` يحمّل الملفات من `prompts/` عند كل تغيير mtime ويحقنها ضمن تعليمات النظام (`systemPromptForFeature`) في: الشات (المالك/الزبون)، Shark COD/CRO، مولد الـlanding، A/B. لا حاجة لتعديل كود عند تعديل النصوص.
+- سكربت المقارنة `scripts/ai-model-compare.ts` يستعمل نفس الدليلين.
+
+#### سكربتات جديدة
+- `pnpm ai:status` (`scripts/ai-status.ts`): يعرض لكل ميزة المزود والنموذج وهل المفتاح موجود ومصدره (مفتاح الميزة/المزود) والحدود والاستعمال الشهري — **بدون طباعة المفتاح**؛ يدعم `--json`.
+- `pnpm ai:compare` (`scripts/ai-model-compare.ts`): 10 رسائل دارجة واقعية (أسئلة زبون + تأكيد طلب) ببيانات وهمية، يجرب فقط المزودين المضبوطين (Claude Haiku 5.5 · GPT-6 Luna · DeepSeek V4.1 Flash · Gemini 3.5 Flash-Lite)، ويكتب الردود والتكلفة التقديرية في `docs/ai-model-comparison.md`.
+- `pnpm ai:landing-sample` (`scripts/ai-landing-sample.ts`): يشغّل مولد الـlanding على منتج حقيقي من المتجر (افتراضي `--store 30001`) بالدارجة ويكتب العينة والتكلفة التقديرية في `docs/ai-landing-sample.md` (نصوص فقط دون صور).
+
+#### نتيجة التشغيل الفعلي (المفتاح)
+- **لا يوجد `GEMINI_API_KEY` في `.env`** (ولا مفاتيح `OPENAI/ANTHROPIC/DEEPSEEK`). وُجد متغير بيئة عابر `GEMINI_API_KEY` بطول 14 حرفًا في جلسة الشل لكنه **غير صالح**؛ جرّب `pnpm ai:landing-sample --store 30001 --length short` (مع `AI_FEATURES_ENABLED=true` و`LANDING_AI_ENABLED=true`) على منتج حقيقي في `store-1` (id `270001` — صورته المحلية موجودة؛ المنتج `30001` صورته ناقصة على القرص) فردّ Google: `400 API_KEY_INVALID`. لذلك **لم تُنتَج عينة حقيقية ولم تُقس تكلفة فعلية** — التقدير النظري لنصوص `gemini-3.8-flash` (short 4 أقسام) هو تقريبًا `$0.007–$0.012`، وللصور `gemini-3.1-flash-lite-image` ≈ `$0.0336 × عدد المشاهد` (4 مشاهد ≈ `$0.134`) منفصلة.
+- `pnpm ai:compare` شُغّل بلا مفاتيح فكتب `docs/ai-model-comparison.md` يذكر أن المزودين الأربعة متخطَّون وطريقة إضافتها. **لا يوجد اختيار نهائي للنموذج الخفيف قبل تشغيل المقارنة بمفاتيح صالحة وقراءة الردود.**
+- **أين يُضاف المفتاح:** `GEMINI_API_KEY=<المفتاح>` في `/etc/abdou-store/abdou-store.env` على السيرفر (أو `.env` محليًا)، ثم `AI_FEATURES_ENABLED=true` و`LANDING_AI_ENABLED=true` (وللصور `LANDING_IMAGE_ENABLED=true`). لا يوضع أي مفتاح في `VITE_*`. تنبيه: متغير شل بنفس الاسم يتقدّم على `.env` في `dotenv`، لذا أزل/صحّح `GEMINI_API_KEY` في بيئة الشل عند الاختبار المحلي.
+- `.env.example`: كتلة AI جديدة بالعربية فوق كل ميزة تشرح وظيفتها + كل المتغيرات، وأُزيلت `AI_API_URL/AI_API_KEY/AI_API_MODEL` القديمة.
+
+#### الاختبارات والتحقق
+- اختبارات جديدة: `server/_core/ai/features.test.ts` (6)، `limits.test.ts` (3)، `prompts.test.ts` (4)، `providers.test.ts` (7)، `server/_core/llm.test.ts` (5)، `server/aiProviderArchitecture.contract.test.ts` (4)، وتحديث `server/_core/imageGeneration.test.ts` (4). تتغطى: fail-closed لكل ميزة، تبديل المزود/النموذج/المفتاح عبر البيئة، عدم تسريب المفتاح في الأخطاء/الحالة/عميل الواجهة، حقن البرومبتات، حد الطلبات لكل IP، السقف الشهري وتصفيته الشهر التالي، ومخططات REST لكل مزود والصور.
+- `pnpm check` ✅.
+- `pnpm test` ✅ — **169 ملفًا ناجحًا + 4 متخطاة (173)**؛ **1041 اختبارًا ناجحًا + 5 متخطاة (1046)**.
+- `pnpm e2e` ✅ — **15/15 PASS** (artifacts: `e2e-artifacts/20261227155336-puay`)؛ `cleanup=true leftovers=0 store1Unchanged=true`؛ `store-1` checksum `7a81fc9a299a` قبل/بعد.
+- **بلا migration** — لا تغيير على المخطط.
+- **قيود معروفة:** حد الطلبات in-process (ليس موزعًا)؛ عدّاد السقف الشهري ملفي لعملية واحدة (يتطلب عملية واحدة أو تخزينًا مشتركًا عند التوسع)؛ التوليد الصوري المباشر عبر Google فقط حاليًا؛ مفاتيح المتجر المحفوظة سابقًا في `ai_settings` لم تعد مستعملة في التوليد (تبقى محفوظة وغير مُرجعة للواجهة).
+- **التالي:** إضافة `GEMINI_API_KEY` صالح في `.env` وتشغيل `pnpm ai:compare` و`pnpm ai:landing-sample`، ثم قراءة الردود واعتماد النموذج الخفيف/الثقيل.

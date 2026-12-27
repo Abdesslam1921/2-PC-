@@ -26,6 +26,7 @@ import {
   getStoreId,
 } from "../_core/trpc";
 import { assertAiEnabled } from "../_core/aiFeatures";
+import { systemPromptForFeature } from "../_core/ai/prompts";
 import { invokeLLM } from "../_core/llm";
 import { toPublicAiSettings } from "../aiSettingsPublic";
 
@@ -155,6 +156,19 @@ ${JSON.stringify(snapshot, null, 2)}
 - اكتب كل شيء بالعربية مع الحفاظ على المصطلحات الإنجليزية مثل CTA و Reviews و Checkout.`;
 }
 
+const SHARK_COD_SYSTEM_BASE =
+  "أنت مساعد ذكاء اصطناعي لمتجر عبدو ستور. اعتمد حصرًا على البيانات الحقيقية المرسلة إليك، ولا تخترع أسعارًا أو تقييمات أو مخزونًا أو ضمانات أو أرقامًا غير موجودة.";
+
+function sharkCodMessages(userPrompt: string) {
+  return [
+    {
+      role: "system" as const,
+      content: systemPromptForFeature("shark_cod_ai", SHARK_COD_SYSTEM_BASE),
+    },
+    { role: "user" as const, content: userPrompt },
+  ];
+}
+
 export const sharkCodRouter = router({
   settings: protectedProcedure.query(({ ctx }) =>
     getSharkCodSettings(getStoreId(ctx))
@@ -189,7 +203,6 @@ export const sharkCodRouter = router({
   generateRecommendations: protectedProcedure.mutation(async ({ ctx }) => {
     assertAiEnabled();
     const analytics = await getSharkCodAnalytics(getStoreId(ctx));
-    const aiSettings = await getAiSettings(getStoreId(ctx));
     const prompt = `أنت مستشار تجربة عملاء ذكي لمنصة تجارة إلكترونية عربية. بناءً على بيانات متجر العميل التالية، أعطِ 3 توصيات عملية ومحددة باللغة العربية لتحسين معدل إتمام الطلب وتقليل الهروب.
 
 البيانات:
@@ -202,11 +215,9 @@ export const sharkCodRouter = router({
 
 كل recommendation يجب أن تكون جملة واحدة عملية ومحددة، ولا تعطي نصائح عامة. ركز على البيانات الظاهرة.`;
     const result = await invokeLLM({
-      messages: [{ role: "user", content: prompt }],
+      feature: "shark_cod_ai",
+      messages: sharkCodMessages(prompt),
       maxTokens: 600,
-      apiKey: aiSettings?.apiKey,
-      apiUrl: aiSettings?.apiUrl,
-      model: aiSettings?.model,
     });
     const text = result.choices[0]?.message?.content;
     if (typeof text !== "string")
@@ -220,12 +231,11 @@ export const sharkCodRouter = router({
   generateProductRecommendations: protectedProcedure
     .input(z.object({ productId: z.number().int().positive() }))
     .mutation(async ({ ctx, input }) => {
-      assertAiEnabled();
-      const aiSettings = await getAiSettings(getStoreId(ctx));
-      const product = await getStoreProductById(
-        getStoreId(ctx),
-        input.productId
-      );
+    assertAiEnabled();
+    const product = await getStoreProductById(
+      getStoreId(ctx),
+      input.productId
+    );
       if (!product) throw new Error("المنتج غير موجود.");
       const prompt = `أنت مستشعر تجربة عملاء ذكي لمنصة تجارة إلكترونية عربية. قدم 3 توصيات عملية ومحددة باللغة العربية لتحسين مبيعات المنتج التالي وتقليل الهروب من عرضه.
 
@@ -237,11 +247,9 @@ export const sharkCodRouter = router({
 
 ركز على التحسينات الممكنة في العرض، التسعير، أو المحتوى. كل توصيه جملة واحدة.`;
       const result = await invokeLLM({
-        messages: [{ role: "user", content: prompt }],
+        feature: "shark_cod_ai",
+        messages: sharkCodMessages(prompt),
         maxTokens: 400,
-        apiKey: aiSettings?.apiKey,
-        apiUrl: aiSettings?.apiUrl,
-        model: aiSettings?.model,
       });
       const text = result.choices[0]?.message?.content;
       if (typeof text !== "string")
@@ -255,7 +263,6 @@ export const sharkCodRouter = router({
 generateWilayaRecommendations: protectedProcedure.mutation(async ({ ctx }) => {
     assertAiEnabled();
     const wilayaData = await getWilayaConversionIntelligence(getStoreId(ctx));
-    const aiSettings = await getAiSettings(getStoreId(ctx));
     if (!wilayaData.length) return { recommendations: ["لا توجد بيانات كافية للتحليل."] };
     const topWilayas = wilayaData.slice(0, 10).map(w =>
       `${w.wilaya}: تحويل ${w.conversionRate}%، تأكيد ${w.confirmationRate}%، توصيل ${w.deliveryTime} يوم، رفض ${w.refusalRate}%، AOV ${w.averageOrderValue} دج، CAC ${w.cac} دج، ربح/طلب ${w.profitPerDeliveredOrder} دج`
@@ -271,11 +278,9 @@ ${topWilayas}
 
 كل توصية جملة واحدة، عملية، ومبنية على الأرقام.`;
     const result = await invokeLLM({
-      messages: [{ role: "user", content: prompt }],
+      feature: "shark_cod_ai",
+      messages: sharkCodMessages(prompt),
       maxTokens: 800,
-      apiKey: aiSettings?.apiKey,
-      apiUrl: aiSettings?.apiUrl,
-      model: aiSettings?.model,
     });
     const text = result.choices[0]?.message?.content;
     if (typeof text !== "string")
@@ -342,15 +347,12 @@ ${topWilayas}
   generateCroAudit: protectedProcedure.mutation(async ({ ctx }) => {
     assertAiEnabled();
     const storeId = getStoreId(ctx);
-    const aiSettings = await getAiSettings(storeId);
     const snapshot = await getCroAuditSnapshot(storeId);
     const result = await invokeLLM({
-      messages: [{ role: "user", content: buildCroAuditPrompt(snapshot) }],
+      feature: "shark_cod_ai",
+      messages: sharkCodMessages(buildCroAuditPrompt(snapshot)),
       response_format: { type: "json_object" },
       maxTokens: 1000,
-      apiKey: aiSettings?.apiKey,
-      apiUrl: aiSettings?.apiUrl,
-      model: aiSettings?.model,
     });
     const text = result.choices[0]?.message?.content;
     if (typeof text !== "string")

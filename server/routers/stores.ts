@@ -266,6 +266,7 @@ export const storesRouter = router({
     .mutation(async ({ input }) => {
       assertAiEnabled();
       const result = await invokeLLM({
+        feature: "template_ai",
         messages: [
           {
             role: "system",
@@ -324,6 +325,7 @@ export const storesRouter = router({
     .mutation(async ({ input }) => {
       assertAiEnabled();
       const result = await invokeLLM({
+        feature: "template_ai",
         messages: [
           {
             role: "system",

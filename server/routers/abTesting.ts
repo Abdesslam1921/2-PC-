@@ -1,8 +1,8 @@
 import { TRPCError } from "@trpc/server";
 import { z } from "zod";
-import { getAiSettings, getStoreProductById } from "../db";
-import { ENV } from "../_core/env";
+import { getStoreProductById } from "../db";
 import { assertAiEnabled } from "../_core/aiFeatures";
+import { systemPromptForFeature } from "../_core/ai/prompts";
 import { invokeLLM } from "../_core/llm";
 import { getStoreId, protectedProcedure, router } from "../_core/trpc";
 
@@ -15,7 +15,7 @@ export type AbTestingVariant = {
 };
 
 export const NO_AI_CREDIT_MESSAGE =
-  "معندكش رصيد ذكاء اصطناعي حاليًا. أضف مفتاح API في ملف .env (AI_API_KEY) أو أرسله لنا لإضافته، ثم أعد المحاولة.";
+  "ميزة الذكاء الاصطناعي غير مهيأة على الخادم حاليًا. تأكد من مفتاح المزود في ملف .env ثم أعد المحاولة.";
 
 const outputSchema = {
   name: "ai_ab_testing_variants",
@@ -61,28 +61,6 @@ function visibleContent(content: unknown) {
     .join("");
 }
 
-function resolveAi({
-  storeApiKey,
-  storeApiUrl,
-  storeModel,
-}: {
-  storeApiKey?: string | null;
-  storeApiUrl?: string | null;
-  storeModel?: string | null;
-}) {
-  const apiKey = ENV.aiApiKey || storeApiKey || "";
-  const apiUrl = ENV.aiApiUrl || storeApiUrl || "";
-  const model = ENV.aiApiModel || storeModel || "gemini-3-flash-preview";
-  return { apiKey, apiUrl, model };
-}
-
-function isMissingApiKey(error: unknown) {
-  const message = error instanceof Error ? error.message : "";
-  return /OPENAI_API_KEY is not configured|BUILT_IN_FORGE_API_KEY is not configured/i.test(
-    message
-  );
-}
-
 export const abTestingRouter = router({
   generate: protectedProcedure
     .input(
@@ -104,18 +82,6 @@ export const abTestingRouter = router({
           message: "المنتج غير موجود أو لا تملك صلاحية استخدامه.",
         });
 
-      const aiSettings = await getAiSettings(getStoreId(ctx));
-      const { apiKey, apiUrl, model } = resolveAi({
-        storeApiKey: aiSettings?.apiKey,
-        storeApiUrl: aiSettings?.apiUrl,
-        storeModel: aiSettings?.model,
-      });
-      if (!apiKey)
-        throw new TRPCError({
-          code: "PRECONDITION_FAILED",
-          message: NO_AI_CREDIT_MESSAGE,
-        });
-
       const productData = JSON.stringify({
         title: product.title,
         description: product.description,
@@ -132,29 +98,22 @@ export const abTestingRouter = router({
       });
 
       const result = await invokeLLM({
-        model,
-        apiKey,
-        apiUrl: apiUrl || undefined,
+        feature: "ab_testing",
         maxTokens: 3000,
         outputSchema,
         messages: [
           {
             role: "system",
-            content:
-              "أنت خبير تحويل CRO واختبار A/B لمتاجر عربية. أنشئ متغيرات صفحات هبوط متميزة فعليًا عن بعضها، كل متغير بزاوية بيع مختلفة وCTA مختلفة. اكتب بلغة المتجر المحددة وبنبرة محلية طبيعية. ممنوع اختراع مراجعات أو شهادات أو ادعاءات غير موجودة في بيانات المنتج. اجعل كل متغير يحمل وعدًا أو حافزًا مختلفًا (مثل: اطلب الآن، احصل عليه غدًا، الدفع عند الاستلام) بحيث يمكن قياس أي زاوية تحقق أعلى تحويل. أعد JSON فقط وفق المخطط المطلوب.",
+            content: systemPromptForFeature(
+              "ab_testing",
+              "أنت خبير تحويل CRO واختبار A/B لمتاجر عربية. أنشئ متغيرات صفحات هبوط متميزة فعليًا عن بعضها، كل متغير بزاوية بيع مختلفة وCTA مختلفة. اكتب بلغة المتجر المحددة وبنبرة محلية طبيعية. ممنوع اختراع مراجعات أو شهادات أو ادعاءات غير موجودة في بيانات المنتج. اجعل كل متغير يحمل وعدًا أو حافزًا مختلفًا (مثل: اطلب الآن، احصل عليه غدًا، الدفع عند الاستلام) بحيث يمكن قياس أي زاوية تحقق أعلى تحويل. أعد JSON فقط وفق المخطط المطلوب."
+            ),
           },
           {
             role: "user",
-            content: `اللغة/اللهجة: ${input.locale}\nبيانات المنتج الفعلية: ${productData}\nعدد المتغيرات المطلوب: ${input.count}\nأنشئ ${input.count} متغيرات، كل متغير يشمل: label (مثل Landing A)، headline قصير ومركّز على التحويل، subtext داعم، cta (نص الزر)، وangle يصف زاوية البيع التي يمثلها. اجعل الـCTA مختلفًا بوضوح بين المتغيرات.`,
+            content: `اللغة/اللهجة: ${input.locale}\nاستعمل دليل الدارجة الجزائرية عند اللهجة dz-ar ودليل صفحات الهبوط المرفق.\nبيانات المنتج الفعلية: ${productData}\nعدد المتغيرات المطلوب: ${input.count}\nأنشئ ${input.count} متغيرات، كل متغير يشمل: label (مثل Landing A)، headline قصير ومركّز على التحويل، subtext داعم، cta (نص الزر)، وangle يصف زاوية البيع التي يمثلها. اجعل الـCTA مختلفًا بوضوح بين المتغيرات.`,
           },
         ],
-      }).catch(error => {
-        if (isMissingApiKey(error))
-          throw new TRPCError({
-            code: "PRECONDITION_FAILED",
-            message: NO_AI_CREDIT_MESSAGE,
-          });
-        throw error;
       });
 
       const raw = visibleContent(result.choices[0]?.message.content ?? "");

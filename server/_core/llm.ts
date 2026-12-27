@@ -1,5 +1,14 @@
-import { ENV } from "./env";
 import { assertAiEnabled } from "./aiFeatures";
+import { assertAiFeatureReady, type AiFeature } from "./ai/features";
+import {
+  assertAiFeatureQuota,
+  recordAiFeatureUsage,
+} from "./ai/limits";
+import {
+  callAiChat,
+  type AiChatMessage,
+  type AiContentPart,
+} from "./ai/providers";
 
 export type Role = "system" | "user" | "assistant" | "tool" | "function";
 
@@ -57,7 +66,9 @@ export type ToolChoiceExplicit = {
 };
 
 export type ToolChoice =
-  ToolChoicePrimitive | ToolChoiceByName | ToolChoiceExplicit;
+  | ToolChoicePrimitive
+  | ToolChoiceByName
+  | ToolChoiceExplicit;
 
 export type InvokeParams = {
   messages: Message[];
@@ -73,6 +84,10 @@ export type InvokeParams = {
   model?: string;
   thinking?: Record<string, unknown>;
   reasoning?: Record<string, unknown>;
+  /** Which AI feature owns this call (provider/model/key/limits). */
+  feature?: AiFeature;
+  /** Optional rate-limit scope (e.g. client IP for the public buyer chat). */
+  scopeKey?: string;
 };
 
 export type ToolCall = {
@@ -121,318 +136,132 @@ const ensureArray = (
   value: MessageContent | MessageContent[]
 ): MessageContent[] => (Array.isArray(value) ? value : [value]);
 
-const normalizeContentPart = (
+function toProviderContentPart(
   part: MessageContent
-): TextContent | ImageContent | FileContent => {
-  if (typeof part === "string") {
-    return { type: "text", text: part };
-  }
-
-  if (part.type === "text") {
-    return part;
-  }
-
+): AiContentPart | null {
+  if (typeof part === "string") return { type: "text", text: part };
+  if (part.type === "text") return { type: "text", text: part.text };
   if (part.type === "image_url") {
-    return part;
+    return {
+      type: "image_url",
+      image_url: { url: part.image_url.url, detail: part.image_url.detail },
+    };
   }
-
   if (part.type === "file_url") {
-    return part;
-  }
-
-  throw new Error("Unsupported message content part");
-};
-
-const normalizeMessage = (message: Message) => {
-  const { role, name, tool_call_id } = message;
-
-  if (role === "tool" || role === "function") {
-    const content = ensureArray(message.content)
-      .map(part => (typeof part === "string" ? part : JSON.stringify(part)))
-      .join("\n");
-
     return {
-      role,
-      name,
-      tool_call_id,
-      content,
+      type: "text",
+      text: `[ملف مرفق: ${part.file_url.mime_type ?? "ملف"}]`,
     };
   }
+  return null;
+}
 
-  const contentParts = ensureArray(message.content).map(normalizeContentPart);
-
-  // If there's only text content, collapse to a single string for compatibility
-  if (contentParts.length === 1 && contentParts[0].type === "text") {
-    return {
-      role,
-      name,
-      content: contentParts[0].text,
-    };
-  }
-
-  return {
-    role,
-    name,
-    content: contentParts,
-  };
-};
-
-const normalizeToolChoice = (
-  toolChoice: ToolChoice | undefined,
-  tools: Tool[] | undefined
-): "none" | "auto" | ToolChoiceExplicit | undefined => {
-  if (!toolChoice) return undefined;
-
-  if (toolChoice === "none" || toolChoice === "auto") {
-    return toolChoice;
-  }
-
-  if (toolChoice === "required") {
-    if (!tools || tools.length === 0) {
-      throw new Error(
-        "tool_choice 'required' was provided but no tools were configured"
-      );
+function toProviderMessages(messages: Message[]): AiChatMessage[] {
+  const result: AiChatMessage[] = [];
+  for (const message of messages) {
+    const role =
+      message.role === "system"
+        ? "system"
+        : message.role === "assistant"
+          ? "assistant"
+          : "user";
+    const rawParts = ensureArray(message.content);
+    if (role === "system") {
+      const text = rawParts
+        .map(part =>
+          typeof part === "string"
+            ? part
+            : part.type === "text"
+              ? part.text
+              : ""
+        )
+        .join("\n");
+      result.push({ role: "system", content: text });
+      continue;
     }
-
-    if (tools.length > 1) {
-      throw new Error(
-        "tool_choice 'required' needs a single tool or specify the tool name explicitly"
-      );
+    const parts = rawParts
+      .map(toProviderContentPart)
+      .filter((part): part is AiContentPart => part !== null);
+    if (parts.length === 1 && parts[0].type === "text") {
+      result.push({ role, content: parts[0].text });
+    } else {
+      result.push({ role, content: parts });
     }
-
-    return {
-      type: "function",
-      function: { name: tools[0].function.name },
-    };
   }
+  return result;
+}
 
-  if ("name" in toolChoice) {
-    return {
-      type: "function",
-      function: { name: toolChoice.name },
-    };
-  }
-
-  return toolChoice;
-};
-
-const resolveApiUrl = () =>
-  ENV.forgeApiUrl && ENV.forgeApiUrl.trim().length > 0
-    ? `${ENV.forgeApiUrl.replace(/\/$/, "")}/v1/chat/completions`
-    : "https://forge.manus.im/v1/chat/completions";
-
-const assertApiKey = () => {
-  if (!ENV.forgeApiKey) {
-    throw new Error("OPENAI_API_KEY is not configured");
-  }
-};
-
-const normalizeResponseFormat = ({
-  responseFormat,
-  response_format,
-  outputSchema,
-  output_schema,
-}: {
-  responseFormat?: ResponseFormat;
-  response_format?: ResponseFormat;
-  outputSchema?: OutputSchema;
-  output_schema?: OutputSchema;
-}):
-  | { type: "json_schema"; json_schema: JsonSchema }
-  | { type: "text" }
-  | { type: "json_object" }
-  | undefined => {
-  const explicitFormat = responseFormat || response_format;
-  if (explicitFormat) {
-    if (
-      explicitFormat.type === "json_schema" &&
-      !explicitFormat.json_schema?.schema
-    ) {
-      throw new Error(
-        "responseFormat json_schema requires a defined schema object"
-      );
+function resolveJsonRequest(params: InvokeParams): {
+  jsonMode: boolean;
+  jsonSchema?: Record<string, unknown>;
+  jsonSchemaName?: string;
+} {
+  const explicit = params.responseFormat || params.response_format;
+  if (explicit) {
+    if (explicit.type === "json_schema") {
+      if (!explicit.json_schema?.schema) {
+        throw new Error(
+          "responseFormat json_schema requires a defined schema object"
+        );
+      }
+      return {
+        jsonMode: false,
+        jsonSchema: explicit.json_schema.schema,
+        jsonSchemaName: explicit.json_schema.name,
+      };
     }
-    return explicitFormat;
+    return { jsonMode: explicit.type === "json_object" };
   }
-
-  const schema = outputSchema || output_schema;
-  if (!schema) return undefined;
-
+  const schema = params.outputSchema || params.output_schema;
+  if (!schema) return { jsonMode: false };
   if (!schema.name || !schema.schema) {
     throw new Error("outputSchema requires both name and schema");
   }
-
   return {
-    type: "json_schema",
-    json_schema: {
-      name: schema.name,
-      schema: schema.schema,
-      ...(typeof schema.strict === "boolean" ? { strict: schema.strict } : {}),
-    },
+    jsonMode: false,
+    jsonSchema: schema.schema,
+    jsonSchemaName: schema.name,
   };
-};
-
-const RETRY_MAX_RETRIES = 4;
-const RETRY_BASE_DELAY_MS = 500;
-const RETRY_MAX_DELAY_MS = 30_000;
-
-type FetchInit = NonNullable<Parameters<typeof fetch>[1]>;
-
-const sleep = (ms: number) =>
-  new Promise<void>(resolve => setTimeout(resolve, ms));
-
-const parseRetryAfter = (value: string | null): number | undefined => {
-  if (!value) return undefined;
-  const seconds = Number(value);
-  if (Number.isFinite(seconds)) return Math.max(0, seconds * 1000);
-  const at = Date.parse(value);
-  return Number.isNaN(at) ? undefined : Math.max(0, at - Date.now());
-};
-
-// Equal-jitter exponential backoff. The cap/2 floor guarantees a minimum
-// delay so a misbehaving caller loop slows down instead of hammering the
-// upstream while it keeps returning errors.
-const computeBackoffDelay = (
-  attempt: number,
-  retryAfterMs?: number
-): number => {
-  const cap = Math.min(RETRY_BASE_DELAY_MS * 2 ** attempt, RETRY_MAX_DELAY_MS);
-  const jittered = cap / 2 + Math.random() * (cap / 2);
-  return Math.min(Math.max(jittered, retryAfterMs ?? 0), RETRY_MAX_DELAY_MS);
-};
-
-// Retries non-2xx responses and network errors with exponential backoff, then
-// returns the final Response so callers keep their existing error handling.
-const fetchWithBackoff = async (
-  url: string,
-  init: FetchInit
-): Promise<Response> => {
-  let lastError: unknown;
-
-  for (let attempt = 0; attempt <= RETRY_MAX_RETRIES; attempt++) {
-    try {
-      const response = await fetch(url, init);
-      if (response.ok || attempt === RETRY_MAX_RETRIES) {
-        return response;
-      }
-
-      const retryAfterMs = parseRetryAfter(response.headers.get("retry-after"));
-      try {
-        await response.body?.cancel();
-      } catch {
-        // Body already settled; nothing to clean up.
-      }
-      console.warn(
-        `LLM request retry ${attempt + 1}/${RETRY_MAX_RETRIES} after status ${response.status}`
-      );
-      await sleep(computeBackoffDelay(attempt, retryAfterMs));
-    } catch (error) {
-      lastError = error;
-      if (attempt === RETRY_MAX_RETRIES) throw error;
-      console.warn(
-        `LLM request retry ${attempt + 1}/${RETRY_MAX_RETRIES} after network error`
-      );
-      await sleep(computeBackoffDelay(attempt));
-    }
-  }
-
-  throw lastError instanceof Error
-    ? lastError
-    : new Error("LLM request failed after exhausting retries");
-};
+}
 
 export async function invokeLLM(
-  params: InvokeParams & { apiKey?: string; apiUrl?: string; model?: string }
+  params: InvokeParams
 ): Promise<InvokeResult> {
   assertAiEnabled();
-  const apiKey = params.apiKey || ENV.forgeApiKey;
-  const apiUrl = params.apiUrl || ENV.forgeApiUrl;
-  const model = params.model;
+  const feature: AiFeature = params.feature ?? "chat_owner";
+  const resolved = assertAiFeatureReady(feature);
+  assertAiFeatureQuota(feature, { scopeKey: params.scopeKey });
 
-  if (!apiKey) {
-    throw new Error("OPENAI_API_KEY is not configured");
-  }
-
-  const {
-    messages,
-    tools,
-    toolChoice,
-    tool_choice,
-    outputSchema,
-    output_schema,
-    responseFormat,
-    response_format,
-    thinking,
-    reasoning,
+  const maxTokens = params.max_tokens ?? params.maxTokens;
+  const jsonRequest = resolveJsonRequest(params);
+  const result = await callAiChat({
+    provider: resolved.provider,
+    apiKey: resolved.apiKey,
+    model: resolved.model,
+    messages: toProviderMessages(params.messages),
     maxTokens,
-    max_tokens,
-  } = params;
+    jsonMode: jsonRequest.jsonMode,
+    jsonSchema: jsonRequest.jsonSchema,
+    jsonSchemaName: jsonRequest.jsonSchemaName,
+  });
+  recordAiFeatureUsage(feature);
 
-  const payload: Record<string, unknown> = {
-    messages: messages.map(normalizeMessage),
+  return {
+    id: result.id,
+    created: Math.floor(Date.now() / 1000),
+    model: result.model || resolved.model,
+    choices: [
+      {
+        index: 0,
+        message: {
+          role: "assistant",
+          content: result.text,
+        },
+        finish_reason: result.finishReason,
+      },
+    ],
+    usage: result.usage,
   };
-
-  if (model) {
-    payload.model = model;
-  }
-
-  if (tools && tools.length > 0) {
-    payload.tools = tools;
-  }
-
-  const normalizedToolChoice = normalizeToolChoice(
-    toolChoice || tool_choice,
-    tools
-  );
-  if (normalizedToolChoice) {
-    payload.tool_choice = normalizedToolChoice;
-  }
-
-  const resolvedMaxTokens = max_tokens ?? maxTokens;
-  if (typeof resolvedMaxTokens === "number") {
-    payload.max_tokens = resolvedMaxTokens;
-  }
-
-  if (thinking) {
-    payload.thinking = thinking;
-  }
-  if (reasoning) {
-    payload.reasoning = reasoning;
-  }
-
-  const normalizedResponseFormat = normalizeResponseFormat({
-    responseFormat,
-    response_format,
-    outputSchema,
-    output_schema,
-  });
-
-  if (normalizedResponseFormat) {
-    payload.response_format = normalizedResponseFormat;
-  }
-
-  const resolvedUrl =
-    apiUrl && apiUrl.trim().length > 0
-      ? `${apiUrl.replace(/\/$/, "")}/v1/chat/completions`
-      : "https://forge.manus.im/v1/chat/completions";
-
-  const response = await fetchWithBackoff(resolvedUrl, {
-    method: "POST",
-    headers: {
-      "content-type": "application/json",
-      authorization: `Bearer ${apiKey}`,
-    },
-    body: JSON.stringify(payload),
-  });
-
-  if (!response.ok) {
-    const errorText = await response.text();
-    throw new Error(
-      `LLM invoke failed: ${response.status} ${response.statusText} – ${errorText}`
-    );
-  }
-
-  return (await response.json()) as InvokeResult;
 }
 
 export type ModelInfo = {
@@ -449,23 +278,16 @@ export type ModelsResponse = {
 
 export async function listLLMModels(): Promise<ModelsResponse> {
   assertAiEnabled();
-  assertApiKey();
-
-  const url =
-    ENV.forgeApiUrl && ENV.forgeApiUrl.trim().length > 0
-      ? `${ENV.forgeApiUrl.replace(/\/$/, "")}/v1/models`
-      : "https://forge.manus.im/v1/models";
-
-  const response = await fetchWithBackoff(url, {
-    headers: { authorization: `Bearer ${ENV.forgeApiKey}` },
-  });
-
-  if (!response.ok) {
-    const errorText = await response.text();
-    throw new Error(
-      `List LLM models failed: ${response.status} ${response.statusText} – ${errorText}`
-    );
-  }
-
-  return (await response.json()) as ModelsResponse;
+  const resolved = assertAiFeatureReady("chat_owner");
+  return {
+    object: "list",
+    data: [
+      {
+        id: resolved.model,
+        object: "model",
+        created: 0,
+        owned_by: resolved.provider,
+      },
+    ],
+  };
 }

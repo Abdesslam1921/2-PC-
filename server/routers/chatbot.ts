@@ -21,12 +21,20 @@ export const chatbotRouter = router({
     .input(messagesInput)
     .mutation(({ ctx, input }) => {
       assertAiEnabled();
-      return askBuyerChatbot(ctx.store?.id ?? undefined, input.messages);
+      return askBuyerChatbot(
+        ctx.store?.id ?? undefined,
+        input.messages,
+        ctx.req.ip || "anonymous"
+      );
     }),
   owner: protectedProcedure
     .input(messagesInput)
     .mutation(({ ctx, input }) => {
       assertAiEnabled();
-      return askStoreOwnerChatbot(getStoreId(ctx), input.messages);
+      return askStoreOwnerChatbot(
+        getStoreId(ctx),
+        input.messages,
+        `owner:${ctx.user.id}`
+      );
     }),
 });

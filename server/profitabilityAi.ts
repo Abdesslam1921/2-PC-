@@ -18,7 +18,7 @@ export async function analyzeProfitabilityCampaigns(storeId: number) {
     roas: campaign.roas,
   }));
   const response = await invokeLLM({
-    model: "gpt-5-mini",
+    feature: "profitability_ai",
     messages: [
       {
         role: "system",

@@ -1,4 +1,5 @@
 import { invokeLLM } from "./_core/llm";
+import { systemPromptForFeature } from "./_core/ai/prompts";
 import { listPublicStoreProducts } from "./db";
 import { getProfitabilityReport } from "./profitabilityReport";
 import {
@@ -32,7 +33,8 @@ function normalizeMessages(messages: ChatbotMessage[]) {
 
 export async function askStoreOwnerChatbot(
   ownerId: number,
-  messages: ChatbotMessage[]
+  messages: ChatbotMessage[],
+  scopeKey?: string
 ) {
   const report = await getProfitabilityReport(ownerId);
   const context = {
@@ -40,12 +42,13 @@ export async function askStoreOwnerChatbot(
     profitability: report.totals,
     campaigns: report.byCampaign.slice(0, 20),
   };
-  return askWithContext(OWNER_SYSTEM_PROMPT, context, messages);
+  return askWithContext("chat_owner", OWNER_SYSTEM_PROMPT, context, messages, scopeKey);
 }
 
 export async function askBuyerChatbot(
   storeId: number | undefined,
-  messages: ChatbotMessage[]
+  messages: ChatbotMessage[],
+  scopeKey?: string
 ) {
   const products = await listPublicStoreProducts(storeId ?? null);
   const context = products.slice(0, 50).map(product => ({
@@ -94,21 +97,29 @@ export async function askBuyerChatbot(
     }
   }
   return askWithContext(
+    "chat_buyer",
     systemPrompt,
     { products: context, ...(negotiation ? { negotiation } : {}) },
-    messages
+    messages,
+    scopeKey
   );
 }
 
 async function askWithContext(
+  feature: "chat_owner" | "chat_buyer",
   systemPrompt: string,
   context: unknown,
-  messages: ChatbotMessage[]
+  messages: ChatbotMessage[],
+  scopeKey?: string
 ) {
   const response = await invokeLLM({
-    model: "gpt-5-mini",
+    feature,
+    scopeKey,
     messages: [
-      { role: "system", content: systemPrompt },
+      {
+        role: "system",
+        content: systemPromptForFeature(feature, systemPrompt),
+      },
       {
         role: "user",
         content: `سياق موثوق للاستخدام:

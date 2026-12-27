@@ -1,5 +1,6 @@
 import { generateImage } from "./_core/imageGeneration";
 import { invokeLLM } from "./_core/llm";
+import { systemPromptForFeature } from "./_core/ai/prompts";
 import { storageGetSignedUrl } from "./storage";
 
 export type LandingLength = "short" | "medium" | "long";
@@ -224,14 +225,16 @@ export async function generateLandingDraft({
     imageCount: product.images.length,
   });
   const result = await invokeLLM({
-    model: "gemini-3-flash-preview",
+    feature: "landing_ai",
     maxTokens: 6000,
     outputSchema,
     messages: [
       {
         role: "system",
-        content:
-          "أنت Senior Conversion Copywriter وCreative Campaign Art Director لمتاجر عربية. أنشئ JSON فقط وفق المخطط المطلوب. اكتب بلغة المتجر المحددة وبنبرة محلية طبيعية. التزم بـAIDA. ممنوع اختراع مراجعات عملاء أو شهادات أو تقييمات أو ادعاءات غير موجودة في بيانات المنتج. المنتج في صورته الأصلية هو مصدر الحقيقة: لا تغيّر العبوة أو الشعار أو اللون أو النسب أو المادة. اجعل أزرار CTA متنوعة ومتعلقة بالمنتج والحافز المطروح في كل قسم، ولا تكرر نص «اطلب الآن» في كل الأزرار. في القسم الأخير cta/action اكتب microCommitment حقيقيًا: سؤال قصير تفاعلي واحد بلهجة محلية قبل الطلب (مثل: «واش تحب المقاس M ولا L؟»، «الكمية: 1 ولا 2؟»، «اللون اللي يعجبك؟»، «كيف تحب تستلم؟») مع 2-4 خيارات قصيرة جدًا مستمدة من متغيرات المنتج الفعلية حين تتوفر، وctaLabel مخصص بعد الاختيار يخصّص زر التأكيد (مثل «أكّد طلبية مقاس L»). microCommitment يجب أن يكون null في كل الأقسام غير قسم cta/action، ولا يطلب بيانات شخصية، ولا يخترع خيارات غير موجودة في بيانات المنتج. visualBrief ليس وصف خلفية بسيطة؛ اكتب له Conceptual Product Mockup Scene شديد الإبداع، يحدد بوضوح البيئة، الفكرة، زاوية الكاميرا، المستوى/الدعامة، الضوء، الخامات، الحركة أو الدراما البصرية، والعناصر المحيطة. يجب أن يكون كل قسم حملة مصغرة مختلفة فعليًا، لا تغير لون الخلفية فقط. لا تطلب نصًا داخل الصورة، واجعل المنتج واضحًا وغير محجوب. لا تكرر الرسالة أو البيئة بين الأقسام. اجعل النص قصيرًا ومباشرًا ومركزًا على التحويل.",
+        content: systemPromptForFeature(
+          "landing_ai",
+          "أنت Senior Conversion Copywriter وCreative Campaign Art Director لمتاجر عربية. أنشئ JSON فقط وفق المخطط المطلوب. اكتب بلغة المتجر المحددة وبنبرة محلية طبيعية. التزم بـAIDA. ممنوع اختراع مراجعات عملاء أو شهادات أو تقييمات أو ادعاءات غير موجودة في بيانات المنتج. المنتج في صورته الأصلية هو مصدر الحقيقة: لا تغيّر العبوة أو الشعار أو اللون أو النسب أو المادة. اجعل أزرار CTA متنوعة ومتعلقة بالمنتج والحافز المطروح في كل قسم، ولا تكرر نص «اطلب الآن» في كل الأزرار. في القسم الأخير cta/action اكتب microCommitment حقيقيًا: سؤال قصير تفاعلي واحد بلهجة محلية قبل الطلب (مثل: «واش تحب المقاس M ولا L؟»، «الكمية: 1 ولا 2؟»، «اللون اللي يعجبك؟»، «كيف تحب تستلم؟») مع 2-4 خيارات قصيرة جدًا مستمدة من متغيرات المنتج الفعلية حين تتوفر، وctaLabel مخصص بعد الاختيار يخصّص زر التأكيد (مثل «أكّد طلبية مقاس L»). microCommitment يجب أن يكون null في كل الأقسام غير قسم cta/action، ولا يطلب بيانات شخصية، ولا يخترع خيارات غير موجودة في بيانات المنتج. visualBrief ليس وصف خلفية بسيطة؛ اكتب له Conceptual Product Mockup Scene شديد الإبداع، يحدد بوضوح البيئة، الفكرة، زاوية الكاميرا، المستوى/الدعامة، الضوء، الخامات، الحركة أو الدراما البصرية، والعناصر المحيطة. يجب أن يكون كل قسم حملة مصغرة مختلفة فعليًا، لا تغير لون الخلفية فقط. لا تطلب نصًا داخل الصورة، واجعل المنتج واضحًا وغير محجوب. لا تكرر الرسالة أو البيئة بين الأقسام. اجعل النص قصيرًا ومباشرًا ومركزًا على التحويل."
+        ),
       },
       {
         role: "user",
@@ -276,7 +279,12 @@ export async function generateLandingDraft({
         ? normalizeMicroCommitment(section.microCommitment)
         : null,
   }));
-  return { draft, model: result.model, referenceImageUrl: signedImageUrls[0] };
+  return {
+    draft,
+    model: result.model,
+    usage: result.usage,
+    referenceImageUrl: signedImageUrls[0],
+  };
 }
 
 export type GeneratedLandingSceneSection = Omit<

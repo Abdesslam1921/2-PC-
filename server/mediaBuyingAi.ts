@@ -1,4 +1,5 @@
 import { invokeLLM } from "./_core/llm";
+import { systemPromptForFeature } from "./_core/ai/prompts";
 import { getProfitabilityReport } from "./profitabilityReport";
 
 export type MediaBuyingMessage = {
@@ -41,11 +42,14 @@ export async function askMediaBuyingAi(
     },
   };
   const response = await invokeLLM({
-    model: "gpt-5-mini",
+    feature: "media_buying",
     messages: [
       {
         role: "system",
-        content: `${MEDIA_BUYING_SYSTEM_PROMPT} ${META_KNOWLEDGE_CONTEXT}`,
+        content: systemPromptForFeature(
+          "media_buying",
+          `${MEDIA_BUYING_SYSTEM_PROMPT} ${META_KNOWLEDGE_CONTEXT}`
+        ),
       },
       {
         role: "user",
@@ -86,11 +90,14 @@ export async function prepareCampaignDraft(
 ): Promise<CampaignDraft> {
   const report = await getProfitabilityReport(storeId);
   const response = await invokeLLM({
-    model: "gpt-5-mini",
+    feature: "media_buying",
     messages: [
       {
         role: "system",
-        content: `${MEDIA_BUYING_SYSTEM_PROMPT} ${META_KNOWLEDGE_CONTEXT} أعد JSON فقط بهذه المفاتيح: name, objective, buyingType, budgetMode, dailyBudgetDzd, audience, adSets, creatives, rationale, warnings, missingInputs. استخدم null عندما لا توجد قيمة مؤكدة، ولا تخترع ميزانية أو أرقام ربح.`,
+        content: systemPromptForFeature(
+          "media_buying",
+          `${MEDIA_BUYING_SYSTEM_PROMPT} ${META_KNOWLEDGE_CONTEXT} أعد JSON فقط بهذه المفاتيح: name, objective, buyingType, budgetMode, dailyBudgetDzd, audience, adSets, creatives, rationale, warnings, missingInputs. استخدم null عندما لا توجد قيمة مؤكدة، ولا تخترع ميزانية أو أرقام ربح.`
+        ),
       },
       {
         role: "user",
