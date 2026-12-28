@@ -34,6 +34,11 @@ const BoutiqueStorefront = lazy(() =>
     default: module.BoutiqueStorefront,
   }))
 );
+const ShowcaseStorefront = lazy(() =>
+  import("@/storefront/ShowcaseStorefront").then(module => ({
+    default: module.ShowcaseStorefront,
+  }))
+);
 
 function StorefrontFallback() {
   return (
@@ -67,6 +72,8 @@ export default function StorePublic() {
     template = <BoldStorefront config={config} storeName={name} />;
   } else if (templateKey === "boutique") {
     template = <BoutiqueStorefront config={config} storeName={name} />;
+  } else if (templateKey === "showcase") {
+    template = <ShowcaseStorefront config={config} storeName={name} />;
   } else {
     template = <ModernStorefront config={config} storeName={name} />;
   }
