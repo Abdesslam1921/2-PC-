@@ -138,6 +138,16 @@ describe("template colors never fight the tokens (real CSS specificity bug)", ()
     "MinimalStorefront.tsx",
     "BoldStorefront.tsx",
     "BoutiqueStorefront.tsx",
+    "ShowcaseStorefront.tsx",
+    "showcase/ShowcaseHeader.tsx",
+    "showcase/ShowcaseHero.tsx",
+    "showcase/ShowcaseProductCard.tsx",
+    "showcase/ShowcaseSlider.tsx",
+    "showcase/ShowcaseProductGrid.tsx",
+    "showcase/ShowcasePromo.tsx",
+    "showcase/ShowcaseCategories.tsx",
+    "showcase/ShowcaseBenefits.tsx",
+    "showcase/ShowcaseFooter.tsx",
   ];
 
   it("does not put a literal text color next to a token text color", () => {

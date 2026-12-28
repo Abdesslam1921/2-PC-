@@ -4,6 +4,7 @@ import {
   DEFAULT_BOUTIQUE_CONFIG,
   DEFAULT_MINIMAL_CONFIG,
   DEFAULT_MODERN_CONFIG,
+  DEFAULT_SHOWCASE_CONFIG,
   storefrontConfigSchema,
   validateStorefrontConfig,
 } from "@shared/storefront/storefrontConfig";
@@ -35,6 +36,14 @@ describe("storefront config schema", () => {
     expect(result.ok).toBe(true);
     expect(result.data?.templateKey).toBe("boutique");
     expect(result.data?.sections.length).toBeGreaterThan(0);
+  });
+
+  it("accepts the default Showcase config", () => {
+    const result = validateStorefrontConfig(DEFAULT_SHOWCASE_CONFIG);
+    expect(result.ok).toBe(true);
+    expect(result.data?.templateKey).toBe("showcase");
+    expect(result.data?.sections.some(s => s.type === "featured_products")).toBe(true);
+    expect(result.data?.sections.some(s => s.type === "product_grid")).toBe(true);
   });
 
   it("rejects an unknown section type", () => {

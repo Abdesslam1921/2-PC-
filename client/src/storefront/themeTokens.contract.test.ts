@@ -25,18 +25,33 @@ const EDITABLE_COLOR_TOKENS = [
   "--sf-color-accent",
 ] as const;
 
-const TEMPLATES: Array<{ key: string; file: string }> = [
-  { key: "modern", file: "./ModernStorefront.tsx" },
-  { key: "minimal", file: "./MinimalStorefront.tsx" },
-  { key: "bold", file: "./BoldStorefront.tsx" },
-  { key: "boutique", file: "./BoutiqueStorefront.tsx" },
+const TEMPLATES: Array<{ key: string; files: string[] }> = [
+  { key: "modern", files: ["./ModernStorefront.tsx"] },
+  { key: "minimal", files: ["./MinimalStorefront.tsx"] },
+  { key: "bold", files: ["./BoldStorefront.tsx"] },
+  { key: "boutique", files: ["./BoutiqueStorefront.tsx"] },
+  {
+    key: "showcase",
+    files: [
+      "./ShowcaseStorefront.tsx",
+      "./showcase/ShowcaseHeader.tsx",
+      "./showcase/ShowcaseHero.tsx",
+      "./showcase/ShowcaseProductCard.tsx",
+      "./showcase/ShowcaseSlider.tsx",
+      "./showcase/ShowcaseProductGrid.tsx",
+      "./showcase/ShowcasePromo.tsx",
+      "./showcase/ShowcaseCategories.tsx",
+      "./showcase/ShowcaseBenefits.tsx",
+      "./showcase/ShowcaseFooter.tsx",
+    ],
+  },
 ];
 
 describe("storefront theme token coverage", () => {
   it.each(TEMPLATES)(
     "$key template consumes every editable color token",
-    ({ file }) => {
-      const template = source(file);
+    ({ files }) => {
+      const template = files.map(source).join("\n");
       for (const token of EDITABLE_COLOR_TOKENS) {
         expect(template).toContain(`var(${token}`);
       }
