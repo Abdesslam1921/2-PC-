@@ -11,16 +11,18 @@ import { ModernStorefront } from "@/storefront/ModernStorefront";
 import { MinimalStorefront } from "@/storefront/MinimalStorefront";
 import { BoldStorefront } from "@/storefront/BoldStorefront";
 import { BoutiqueStorefront } from "@/storefront/BoutiqueStorefront";
+import { ShowcaseStorefront } from "@/storefront/ShowcaseStorefront";
 import { resolveStorefrontTokens } from "@shared/storefront/themeResolve";
 import type { StorefrontConfig } from "@shared/storefront/storefrontConfig";
 
-type TemplateKey = "modern" | "minimal" | "bold" | "boutique";
+type TemplateKey = "modern" | "minimal" | "bold" | "boutique" | "showcase";
 
 const TEMPLATES: Array<{ key: TemplateKey; label: string; hint: string }> = [
   { key: "modern", label: "Modern", hint: "هيرو بصورة كاملة، بطاقات ناعمة، هوية تيركواز." },
   { key: "minimal", label: "Minimal", hint: "هادئ، حواف حادة، هيرو نصّي، مساحات واسعة." },
   { key: "bold", label: "Bold", hint: "تباين عالٍ، هيرو داكن، حدود سميكة، ذهبي." },
   { key: "boutique", label: "Boutique", hint: "كريمي دافئ، هيرو مقسوم بإطار، لمسات ذهبية." },
+  { key: "showcase", label: "Showcase", hint: "عرض تجاري واضح، هيرو مقسوم، سلايدر منتجات، بانر عروض متداخل." },
 ];
 
 /** Width of the simulated browser viewport used for the live thumbs. */
@@ -45,6 +47,9 @@ function TemplateSurface({
   }
   if (templateKey === "boutique") {
     return <BoutiqueStorefront config={config} storeName={storeName} />;
+  }
+  if (templateKey === "showcase") {
+    return <ShowcaseStorefront config={config} storeName={storeName} />;
   }
   return <ModernStorefront config={config} storeName={storeName} />;
 }
@@ -176,7 +181,7 @@ export default function Templates() {
             اختر تصميم متجرك
           </h1>
           <p className="mt-2 max-w-xl text-sm leading-7 text-[#73758a]">
-            أربعة قوالب بهويات بصرية مختلفة. المعاينة أدناه تعرض القالب الحقيقي
+            خمسة قوالب بهويات بصرية مختلفة. المعاينة أدناه تعرض القالب الحقيقي
             ببيانات متجرك. فعّل التصميم أو افتح المحرّر لتخصيص المحتوى والثيم.
           </p>
           <div className="mt-3 inline-flex items-center gap-2 rounded-full border border-[rgba(15,118,110,0.25)] bg-white px-3.5 py-1.5 text-[12.5px] font-bold text-[#181a2b]">

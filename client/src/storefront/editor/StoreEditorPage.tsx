@@ -12,6 +12,7 @@ import { ModernStorefront } from "@/storefront/ModernStorefront";
 import { MinimalStorefront } from "@/storefront/MinimalStorefront";
 import { BoldStorefront } from "@/storefront/BoldStorefront";
 import { BoutiqueStorefront } from "@/storefront/BoutiqueStorefront";
+import { ShowcaseStorefront } from "@/storefront/ShowcaseStorefront";
 import { ContentPanel } from "@/storefront/editor/ContentPanel";
 import { SectionSettingsDialog } from "@/storefront/editor/SectionSettingsDialog";
 import { ThemePanel } from "@/storefront/editor/ThemePanel";
@@ -226,6 +227,13 @@ export default function StoreEditorPage() {
         />
       ) : config.templateKey === "boutique" ? (
         <BoutiqueStorefront
+          config={config}
+          storeName={storeName}
+          highlightSectionId={selectedSectionId}
+          onSelectSection={selectFromPreview}
+        />
+      ) : config.templateKey === "showcase" ? (
+        <ShowcaseStorefront
           config={config}
           storeName={storeName}
           highlightSectionId={selectedSectionId}
