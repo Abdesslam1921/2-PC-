@@ -54,8 +54,8 @@ describe("storefront <head> theme injection", () => {
     expect(out).toContain(
       '<meta name="sf-theme-active" content="1" data-sf-version="1" data-sf-template="showcase">'
     );
-    expect(out).toContain("--sf-color-primary:#D62828");
-    expect(out).toContain("--sf-color-accent:#003049");
+    expect(out).toContain("--sf-color-primary:#0F5C54");
+    expect(out).toContain("--sf-color-accent:#0F5C54");
   });
 
   it("injects derived red hover/foreground for a customized theme", async () => {

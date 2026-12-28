@@ -1,7 +1,7 @@
 import type { CSSProperties } from "react";
-import { ArrowLeft, Tag } from "lucide-react";
 import { ResponsiveImage } from "@/components/ResponsiveImage";
 import type { StorefrontSection } from "@shared/storefront/storefrontConfig";
+import { RuneArrowLeftIcon } from "./runeIcons";
 import {
   SHOWCASE_WRAP,
   scrollToShowcaseTarget,
@@ -18,68 +18,58 @@ export function ShowcasePromo({
   featuredProduct?: ShowcaseProduct;
   style?: CSSProperties;
 }) {
-  const title = str(section.settings.title, "عروض خاصة بأسعار مناسبة");
-  const body = str(section.settings.body);
-  const ctaLabel = str(section.settings.ctaLabel, "تصفح العروض");
+  const title = str(section.settings.title, "اختيارات مميزة").trim();
+  const body = str(section.settings.body).trim();
+  const ctaLabel = str(section.settings.ctaLabel, "تصفح الآن").trim();
   const imageUrl =
-    str(section.settings.imageUrl) || featuredProduct?.images[0]?.url || "";
+    str(section.settings.imageUrl).trim() ||
+    featuredProduct?.images[0]?.url ||
+    "";
 
   if (!title && !body) return null;
 
   return (
     <section
       style={style}
-      className="bg-[var(--sf-color-background,#FFFFFF)] py-10 sm:py-16"
+      className="bg-[var(--sf-color-background,#F6F6F4)] py-4 sm:py-6"
     >
       <div className={SHOWCASE_WRAP}>
-        <div className="relative pt-4 sm:pl-8 sm:pt-6">
-          <div
-            aria-hidden="true"
-            className="pointer-events-none absolute inset-y-0 left-0 hidden w-[36%] rounded-[var(--sf-radius-lg,20px)] bg-[var(--sf-color-accent,#003049)] sm:block"
-          />
-
-          <div className="relative grid items-center gap-8 rounded-[var(--sf-radius-lg,20px)] border border-[var(--sf-color-border,#E2E8F0)] bg-[var(--sf-color-surface-muted,#EDF2F4)] p-6 shadow-[0_20px_50px_-34px_rgba(15,23,42,0.3)] sm:p-10 lg:grid-cols-[1.2fr_0.8fr] lg:p-12">
-            <div className="space-y-4">
-              <h2 className="max-w-[20ch] text-[24px] font-black leading-[1.22] text-[var(--sf-color-primary,#D62828)] sm:text-[36px]">
+        <div className="grid min-h-[136px] grid-cols-[1.15fr_0.85fr] overflow-hidden rounded-[var(--sf-radius-lg,16px)] border border-[var(--sf-color-border,#E6E6E1)] bg-[var(--sf-color-surface,#FFFFFF)] sm:min-h-[190px] md:grid-cols-[1.25fr_0.75fr] md:min-h-[216px]">
+          <div className="flex flex-col justify-center p-4 sm:p-7 md:p-9">
+            {title ? (
+              <h2 className="text-[16px] font-bold leading-snug text-[var(--sf-color-text,#18181B)] sm:text-[22px] md:text-[26px]">
                 {title}
               </h2>
-              {body ? (
-                <p className="max-w-[52ch] text-[14px] leading-8 text-[var(--sf-color-text-muted,#475569)] sm:text-[15px]">
-                  {body}
-                </p>
-              ) : null}
-              <div className="pt-2">
+            ) : null}
+            {body ? (
+              <p className="mt-1.5 line-clamp-2 max-w-[44ch] text-[12px] leading-relaxed text-[var(--sf-color-text-muted,#63636B)] sm:mt-2 sm:text-[14px]">
+                {body}
+              </p>
+            ) : null}
+            {ctaLabel ? (
+              <div className="mt-3 sm:mt-5">
                 <button
                   type="button"
                   onClick={() => scrollToShowcaseTarget("showcase-grid")}
-                  className="inline-flex min-h-11 items-center gap-2 rounded-full bg-[image:var(--sf-brand-fill,linear-gradient(var(--sf-color-primary,#D62828),var(--sf-color-primary,#D62828)))] bg-[var(--sf-color-primary,#D62828)] px-7 py-3 text-[14px] font-extrabold text-[var(--sf-color-primary-foreground,#FFFFFF)] transition hover:bg-none hover:bg-[var(--sf-color-primary-hover,#B31F1F)]"
+                  className="inline-flex min-h-9 items-center gap-1.5 rounded-full bg-[var(--sf-color-primary,#0F5C54)] px-4 py-1.5 text-[12px] font-bold text-[var(--sf-color-primary-foreground,#FFFFFF)] transition hover:bg-[var(--sf-color-primary-hover,#0B4640)] active:scale-[0.98] sm:min-h-10 sm:px-5 sm:text-[13px]"
                 >
                   {ctaLabel}
-                  <ArrowLeft className="size-4" />
+                  <RuneArrowLeftIcon className="size-3.5" />
                 </button>
               </div>
-            </div>
+            ) : null}
+          </div>
 
-            <div className="mx-auto w-full max-w-[340px]">
-              <div className="aspect-square overflow-hidden rounded-[var(--sf-radius-lg,20px)] border border-[var(--sf-color-border,#E2E8F0)] bg-[var(--sf-color-surface,#FFFFFF)] shadow-sm">
-                {imageUrl ? (
-                  <ResponsiveImage
-                    src={imageUrl}
-                    alt={title}
-                    sizes="(max-width: 1024px) 100vw, 340px"
-                    loading="lazy"
-                    className="size-full object-cover"
-                  />
-                ) : (
-                  <div className="grid size-full place-items-center bg-[var(--sf-color-accent,#003049)] p-6 text-center text-[var(--sf-color-text-inverted,#FFFFFF)]">
-                    <div className="space-y-3">
-                      <Tag className="mx-auto size-9 opacity-90" />
-                      <p className="text-[15px] font-extrabold">{ctaLabel}</p>
-                    </div>
-                  </div>
-                )}
-              </div>
-            </div>
+          <div className="relative min-h-[136px] bg-[var(--sf-color-surface-muted,#F2F2EE)]">
+            {imageUrl ? (
+              <ResponsiveImage
+                src={imageUrl}
+                alt={title || "عرض مميز"}
+                sizes="(max-width: 640px) 45vw, 420px"
+                loading="lazy"
+                className="size-full object-cover"
+              />
+            ) : null}
           </div>
         </div>
       </div>

@@ -1,7 +1,6 @@
-import { useMemo, useState } from "react";
+import { Fragment, useMemo, useState } from "react";
 import { useLocation } from "wouter";
 import { toast } from "sonner";
-import { Loader2 } from "lucide-react";
 import { useCart } from "@/contexts/CartContext";
 import { trpc } from "@/lib/trpc";
 import { StorefrontOffers } from "@/storefront/OfferSection";
@@ -9,6 +8,11 @@ import { SectionShell, type SectionWrapperComponent } from "@/storefront/Section
 import { storefrontAnchors } from "@/storefront/sectionIcons";
 import { SECTION_LABELS } from "@shared/storefront/sectionFields";
 import type { StorefrontConfig, StorefrontSection } from "@shared/storefront/storefrontConfig";
+import {
+  SHOWCASE_DEMO_CATEGORIES,
+  SHOWCASE_DEMO_PRODUCTS,
+  demoToShowcaseProduct,
+} from "./showcase/demoData";
 import { ShowcaseAnnouncement, ShowcaseHeader } from "./showcase/ShowcaseHeader";
 import { ShowcaseHero } from "./showcase/ShowcaseHero";
 import { ShowcaseSlider } from "./showcase/ShowcaseSlider";
@@ -17,7 +21,14 @@ import { ShowcasePromo } from "./showcase/ShowcasePromo";
 import { ShowcaseCategories } from "./showcase/ShowcaseCategories";
 import { ShowcaseBenefits } from "./showcase/ShowcaseBenefits";
 import { ShowcaseFooter, ShowcaseNewsletter, ShowcaseSignature } from "./showcase/ShowcaseFooter";
-import { resolveShowcasePrice, type ShowcaseProduct } from "./showcase/types";
+import {
+  SHOWCASE_WRAP,
+  resolveShowcasePrice,
+  str,
+  type ShowcaseChipItem,
+  type ShowcaseNavLink,
+  type ShowcaseProduct,
+} from "./showcase/types";
 
 export function ShowcaseStorefront({
   config,
@@ -35,31 +46,104 @@ export function ShowcaseStorefront({
   const [, setLocation] = useLocation();
   const { addItem, itemCount } = useCart();
   const [search, setSearch] = useState("");
+  const [activeCategory, setActiveCategory] = useState("");
+
   const productsQuery = trpc.products.publicList.useQuery();
   const categoriesQuery = trpc.categories.publicList.useQuery(undefined, { retry: false });
   const offersQuery = trpc.offers.publicList.useQuery(undefined, { retry: false });
 
-  const products = (productsQuery.data ?? []) as unknown as ShowcaseProduct[];
+  const realProducts = (productsQuery.data ?? []) as unknown as ShowcaseProduct[];
   const publicCategories = categoriesQuery.data ?? [];
+  const offers = offersQuery.data ?? [];
+  const isDemoMode = !productsQuery.isLoading && realProducts.length === 0;
   const anchors = useMemo(() => storefrontAnchors(config), [config]);
+
+  const catalog = useMemo<ShowcaseProduct[]>(
+    () => (isDemoMode ? SHOWCASE_DEMO_PRODUCTS.map(demoToShowcaseProduct) : realProducts),
+    [isDemoMode, realProducts]
+  );
 
   const collections = useMemo(() => {
     const set = new Set<string>();
-    for (const p of products) if (p.collectionName) set.add(p.collectionName);
-    return Array.from(set).slice(0, 4);
-  }, [products]);
+    for (const p of realProducts) if (p.collectionName) set.add(p.collectionName);
+    return Array.from(set).slice(0, 6);
+  }, [realProducts]);
+
+  const categoryChips = useMemo<ShowcaseChipItem[]>(() => {
+    if (publicCategories.length > 0) {
+      return publicCategories.map(c => ({ id: String(c.id), name: c.name, slug: c.slug }));
+    }
+    if (collections.length > 0) {
+      return collections.map(name => ({ id: name, name }));
+    }
+    if (isDemoMode) {
+      return SHOWCASE_DEMO_CATEGORIES.map(c => ({ id: c.id, name: c.name }));
+    }
+    return [];
+  }, [publicCategories, collections, isDemoMode]);
 
   const visible = useMemo(() => {
     const q = search.trim().toLowerCase();
-    if (!q) return products;
-    return products.filter(
-      p => p.title.toLowerCase().includes(q) || p.description.toLowerCase().includes(q)
-    );
-  }, [products, search]);
+    const cat = activeCategory.trim().toLowerCase();
+    return catalog.filter(p => {
+      if (cat) {
+        const hay = `${p.collectionName ?? ""} ${p.title} ${p.description}`.toLowerCase();
+        if (!hay.includes(cat)) return false;
+      }
+      if (q) {
+        const hay = `${p.title} ${p.description} ${p.collectionName ?? ""}`.toLowerCase();
+        if (!hay.includes(q)) return false;
+      }
+      return true;
+    });
+  }, [catalog, search, activeCategory]);
 
-  const add = (product: ShowcaseProduct) => {
+  const sections = useMemo(
+    () => [...config.sections].filter(s => s.enabled).sort((a, b) => a.order - b.order),
+    [config.sections]
+  );
+
+  const navLinks = useMemo<ShowcaseNavLink[]>(() => {
+    const links: ShowcaseNavLink[] = [];
+    for (const s of sections) {
+      if (s.type === "featured_products") {
+        links.push({ label: str(s.settings.title, "وصل حديثاً"), target: "showcase-featured" });
+      } else if (s.type === "product_grid") {
+        links.push({ label: str(s.settings.title, "الأكثر طلباً"), target: "showcase-grid" });
+      } else if (s.type === "categories") {
+        links.push({ label: str(s.settings.title, "الفئات"), target: "showcase-categories" });
+      } else if (s.type === "benefits" && (s.items?.length ?? 0) > 0) {
+        links.push({ label: str(s.settings.title, "مزايا المتجر"), target: "showcase-benefits" });
+      }
+    }
+    return links;
+  }, [sections]);
+
+  const isFiltering = Boolean(search.trim() || activeCategory.trim());
+  const hasSlider = sections.some(s => s.type === "featured_products");
+  const hasGrid = sections.some(s => s.type === "product_grid");
+
+  const { sliderProducts, gridProducts } = useMemo(() => {
+    if (isFiltering && hasGrid) return { sliderProducts: [], gridProducts: visible };
+    if (hasSlider && hasGrid && visible.length > 3) {
+      const split = Math.floor(visible.length / 2);
+      return { sliderProducts: visible.slice(0, split), gridProducts: visible.slice(split) };
+    }
+    return { sliderProducts: visible, gridProducts: visible };
+  }, [visible, isFiltering, hasSlider, hasGrid]);
+
+  const openProduct = (product: ShowcaseProduct) => {
+    if (product.isDemo && product.slug) setLocation(`/p/${product.slug}`);
+    else setLocation(`/p/${product.id}`);
+  };
+
+  const add = (product: ShowcaseProduct): boolean => {
+    if (product.isDemo || product.id < 0) {
+      toast.info("منتج تجريبي للمعاينة فقط — لا يمكن إضافته للسلة أو طلبه");
+      return false;
+    }
     const { variant, price, compareAtPrice } = resolveShowcasePrice(product);
-    if (!price) return;
+    if (!price) return false;
     addItem({
       productId: product.id,
       productKind: product.productKind,
@@ -74,18 +158,25 @@ export function ShowcaseStorefront({
           : undefined,
     });
     toast.success(`أُضيف «${product.title}» إلى السلة.`);
+    return true;
   };
 
   if (productsQuery.isLoading) {
     return (
-      <div className="grid min-h-screen place-items-center bg-[var(--sf-color-background,#FFFFFF)]">
-        <Loader2 className="size-8 animate-spin text-[var(--sf-color-primary,#D62828)]" />
+      <div className="grid min-h-screen place-items-center bg-[var(--sf-color-background,#F6F6F4)]">
+        <span
+          aria-label="جاري التحميل"
+          className="size-8 animate-spin rounded-full border-2 border-[var(--sf-color-border,#E6E6E1)] border-t-[var(--sf-color-primary,#0F5C54)]"
+        />
       </div>
     );
   }
 
-  const sections = [...config.sections].filter(s => s.enabled).sort((a, b) => a.order - b.order);
-  const openProduct = (id: number) => setLocation(`/p/${id}`);
+  const activeFilterLabel = activeCategory || (search.trim() ? `بحث: ${search.trim()}` : "");
+  const clearFilters = () => {
+    setSearch("");
+    setActiveCategory("");
+  };
 
   const renderSection = (section: StorefrontSection) => {
     switch (section.type) {
@@ -98,17 +189,29 @@ export function ShowcaseStorefront({
             storeName={storeName}
             search={search}
             onSearchChange={setSearch}
+            activeCategory={activeCategory}
+            onCategoryChange={setActiveCategory}
+            categoryChips={categoryChips}
+            navLinks={navLinks}
             itemCount={itemCount}
             onOpenCart={() => setLocation("/store/cart")}
+            onOpenCategory={slug => setLocation(`/store/category/${slug}`)}
           />
         );
       case "hero":
-        return <ShowcaseHero section={section} storeName={storeName} fallbackProduct={products[0]} />;
+        return (
+          <ShowcaseHero
+            section={section}
+            storeName={storeName}
+            fallbackProduct={catalog[0]}
+            onNavigate={href => setLocation(href)}
+          />
+        );
       case "featured_products":
         return (
           <ShowcaseSlider
             section={section}
-            products={visible}
+            products={sliderProducts}
             onOpenProduct={openProduct}
             onAddProduct={add}
           />
@@ -117,13 +220,15 @@ export function ShowcaseStorefront({
         return (
           <ShowcaseProductGrid
             section={section}
-            products={visible}
+            products={gridProducts}
+            activeFilterLabel={activeFilterLabel}
+            onClearFilter={isFiltering ? clearFilters : undefined}
             onOpenProduct={openProduct}
             onAddProduct={add}
           />
         );
       case "promo":
-        return <ShowcasePromo section={section} featuredProduct={products[1] ?? products[0]} />;
+        return <ShowcasePromo section={section} featuredProduct={catalog[1] ?? catalog[0]} />;
       case "categories":
         return (
           <ShowcaseCategories
@@ -131,24 +236,26 @@ export function ShowcaseStorefront({
             publicCategories={publicCategories}
             collections={collections}
             loading={categoriesQuery.isLoading}
+            isDemoMode={isDemoMode}
             onOpenCategory={slug => setLocation(`/store/category/${slug}`)}
-            onFilterSearch={setSearch}
+            onSelectCategory={setActiveCategory}
           />
         );
       case "benefits":
         return <ShowcaseBenefits section={section} />;
       case "offers":
-        return (
-          <StorefrontOffers
-            section={section}
-            offers={offersQuery.data ?? []}
-            template="showcase"
-          />
-        );
+        return <StorefrontOffers section={section} offers={offers} template="showcase" />;
       case "newsletter":
         return <ShowcaseNewsletter section={section} />;
       case "footer":
-        return <ShowcaseFooter section={section} storeName={storeName} anchors={anchors} />;
+        return (
+          <ShowcaseFooter
+            section={section}
+            storeName={storeName}
+            anchors={anchors}
+            navLinks={navLinks}
+          />
+        );
       case "signature":
         return <ShowcaseSignature section={section} storeName={storeName} />;
       default:
@@ -159,22 +266,33 @@ export function ShowcaseStorefront({
   return (
     <div
       dir="rtl"
-      className="min-h-screen overflow-x-clip bg-[var(--sf-color-background,#FFFFFF)] text-[var(--sf-color-text,#0F172A)]"
+      className="min-h-screen overflow-x-clip bg-[var(--sf-color-background,#F6F6F4)] text-[var(--sf-color-text,#18181B)]"
     >
       {sections.map(section => {
         const content = renderSection(section);
         if (!content) return null;
         return (
-          <SectionWrapper
-            key={section.id}
-            id={section.id}
-            label={SECTION_LABELS[section.type]}
-            settings={section.settings}
-            highlight={highlightSectionId === section.id}
-            onSelect={onSelectSection}
-          >
-            {content}
-          </SectionWrapper>
+          <Fragment key={section.id}>
+            <SectionWrapper
+              id={section.id}
+              label={SECTION_LABELS[section.type]}
+              settings={section.settings}
+              highlight={highlightSectionId === section.id}
+              onSelect={onSelectSection}
+            >
+              {content}
+            </SectionWrapper>
+            {section.type === "header" && isDemoMode ? (
+              <div className="border-b border-[var(--sf-color-border,#E6E6E1)] bg-[var(--sf-color-accent-soft,#E6F2F0)]/70 py-2">
+                <div className={`${SHOWCASE_WRAP} flex items-center justify-center gap-2 text-center text-[12px] font-medium text-[var(--sf-color-primary,#0F5C54)]`}>
+                  <span className="rounded bg-[var(--sf-color-primary,#0F5C54)] px-1.5 py-0.5 text-[10px] font-bold text-[var(--sf-color-primary-foreground,#FFFFFF)]">
+                    تجريبي
+                  </span>
+                  <span>معاينة بمحتوى تجريبي — يختفي تلقائياً عند إضافة أول منتج حقيقي</span>
+                </div>
+              </div>
+            ) : null}
+          </Fragment>
         );
       })}
     </div>

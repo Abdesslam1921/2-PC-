@@ -22,7 +22,7 @@ const TEMPLATES: Array<{ key: TemplateKey; label: string; hint: string }> = [
   { key: "minimal", label: "Minimal", hint: "هادئ، حواف حادة، هيرو نصّي، مساحات واسعة." },
   { key: "bold", label: "Bold", hint: "تباين عالٍ، هيرو داكن، حدود سميكة، ذهبي." },
   { key: "boutique", label: "Boutique", hint: "كريمي دافئ، هيرو مقسوم بإطار، لمسات ذهبية." },
-  { key: "showcase", label: "Showcase", hint: "عرض تجاري واضح، هيرو مقسوم، سلايدر منتجات، بانر عروض متداخل." },
+  { key: "showcase", label: "Showcase (تجزئة منظمة)", hint: "سلايدر هيرو للهاتف والحاسوب، شريط منتجات جديد، شبكة منظمة مع محرر سريع مخصص." },
 ];
 
 /** Width of the simulated browser viewport used for the live thumbs. */
@@ -158,7 +158,9 @@ export default function Templates() {
           if (data.seededFrom === "published") {
             toast.message("تم فتح التصميم المنشور للقالب.");
           }
-          setLocation("/store/editor");
+          setLocation(
+            templateKey === "showcase" ? "/store/template-editor" : "/store/editor"
+          );
         },
         onError: error => toast.error(error.message),
       }

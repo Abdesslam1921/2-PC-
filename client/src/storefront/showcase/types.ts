@@ -1,5 +1,7 @@
 export type ShowcaseProduct = {
   id: number;
+  slug?: string;
+  isDemo?: true;
   title: string;
   description: string;
   productKind: "physical" | "digital";
@@ -19,6 +21,17 @@ export type ShowcaseProduct = {
     available: boolean;
   }>;
 };
+
+export interface ShowcaseNavLink {
+  label: string;
+  target: string;
+}
+
+export interface ShowcaseChipItem {
+  id: string;
+  name: string;
+  slug?: string;
+}
 
 export const SHOWCASE_WRAP =
   "mx-auto w-full max-w-[var(--sf-container-max,1240px)] px-4 sm:px-6";
@@ -46,5 +59,9 @@ export function resolveShowcasePrice(product: ShowcaseProduct) {
 
 export function scrollToShowcaseTarget(id: string) {
   if (typeof document === "undefined") return;
-  document.getElementById(id)?.scrollIntoView({ behavior: "smooth" });
+  const cleanId = id.replace(/^#/, "");
+  const el = document.getElementById(cleanId);
+  if (el && typeof el.scrollIntoView === "function") {
+    el.scrollIntoView({ behavior: "smooth" });
+  }
 }

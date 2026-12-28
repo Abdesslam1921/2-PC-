@@ -3,17 +3,28 @@
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import React from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import {
+  DEFAULT_SHOWCASE_CONFIG,
+  type StorefrontConfig,
+} from "@shared/storefront/storefrontConfig";
 import { ShowcaseStorefront } from "./ShowcaseStorefront";
-import { DEFAULT_SHOWCASE_CONFIG } from "@shared/storefront/storefrontConfig";
 
 const mocks = vi.hoisted(() => ({
   products: [] as Array<Record<string, unknown>>,
+  categories: [] as Array<Record<string, unknown>>,
   addItem: vi.fn(),
   setLocation: vi.fn(),
+  toastSuccess: vi.fn(),
+  toastInfo: vi.fn(),
+  toastError: vi.fn(),
 }));
 
 vi.mock("sonner", () => ({
-  toast: { success: vi.fn(), error: vi.fn() },
+  toast: {
+    success: mocks.toastSuccess,
+    info: mocks.toastInfo,
+    error: mocks.toastError,
+  },
 }));
 vi.mock("wouter", () => ({
   useLocation: () => ["/store", mocks.setLocation],
@@ -38,7 +49,7 @@ vi.mock("@/lib/trpc", () => ({
     },
     categories: {
       publicList: {
-        useQuery: () => ({ isLoading: false, data: [], error: null }),
+        useQuery: () => ({ isLoading: false, data: mocks.categories, error: null }),
       },
     },
     offers: {
@@ -49,79 +60,217 @@ vi.mock("@/lib/trpc", () => ({
   },
 }));
 
-describe("ShowcaseStorefront", () => {
+const REAL_PRODUCTS = [
+  {
+    id: 10,
+    title: "سماعة لاسلكية برو",
+    description: "صوت نقي وبطارية طويلة",
+    productKind: "physical",
+    currency: "DZD",
+    collectionName: "إلكترونيات",
+    price: "4500",
+    compareAtPrice: "6000",
+    inventory: 12,
+    trackInventory: true,
+    continueSelling: false,
+    images: [
+      { id: 1, url: "/p1.webp", altText: "سماعة" },
+      { id: 101, url: "/p1-alt.webp", altText: "سماعة زاوية ثانية" },
+    ],
+    variants: [],
+  },
+  {
+    id: 11,
+    title: "ساعة ذكية رياضية",
+    description: "مقاومة للماء",
+    productKind: "physical",
+    currency: "DZD",
+    collectionName: "إكسسوارات",
+    price: "7200",
+    compareAtPrice: null,
+    inventory: 5,
+    trackInventory: true,
+    continueSelling: false,
+    images: [{ id: 2, url: "/p2.webp", altText: "ساعة" }],
+    variants: [],
+  },
+  {
+    id: 12,
+    title: "حقيبة ظهر عملية",
+    description: "خامة مقاومة للماء",
+    productKind: "physical",
+    currency: "DZD",
+    collectionName: "إكسسوارات",
+    price: "5400",
+    compareAtPrice: "6400",
+    inventory: 8,
+    trackInventory: true,
+    continueSelling: false,
+    images: [{ id: 3, url: "/p3.webp", altText: "حقيبة" }],
+    variants: [],
+  },
+  {
+    id: 13,
+    title: "مصباح قراءة محمول",
+    description: "إضاءة مريحة قابلة للشحن",
+    productKind: "physical",
+    currency: "DZD",
+    collectionName: "ديكور",
+    price: "3200",
+    compareAtPrice: null,
+    inventory: 15,
+    trackInventory: true,
+    continueSelling: false,
+    images: [{ id: 4, url: "/p4.webp", altText: "مصباح" }],
+    variants: [],
+  },
+];
+
+describe("ShowcaseStorefront (Direction B — Structured Retail)", () => {
   beforeEach(() => {
     mocks.products = [];
+    mocks.categories = [];
     mocks.addItem.mockReset();
     mocks.setLocation.mockReset();
+    mocks.toastSuccess.mockReset();
+    mocks.toastInfo.mockReset();
+    mocks.toastError.mockReset();
   });
   afterEach(() => cleanup());
 
-  it("renders cleanly for an empty store without products", () => {
+  it("renders demo items and banner for empty store and strictly blocks adding demo items to cart", () => {
     render(
-      <ShowcaseStorefront
-        config={DEFAULT_SHOWCASE_CONFIG}
-        storeName="متجر شو كيس"
-      />
+      <ShowcaseStorefront config={DEFAULT_SHOWCASE_CONFIG} storeName="متجر شو كيس" />
     );
-    expect(screen.getAllByText("متجر شو كيس").length).toBeGreaterThan(0);
-    expect(screen.getByRole("heading", { level: 1 })).toBeTruthy();
-    expect(screen.getAllByText("لا توجد منتجات منشورة بعد.").length).toBeGreaterThan(0);
+
+    expect(
+      screen.getByText("معاينة بمحتوى تجريبي — يختفي تلقائياً عند إضافة أول منتج حقيقي")
+    ).toBeTruthy();
+    expect(screen.getAllByText("تجريبي").length).toBeGreaterThan(0);
+
+    // 6 unique demo items split across rail (3) and grid (3) with zero duplicates
+    expect(screen.getAllByText("مصباح مكتب معدني عصري")).toHaveLength(1);
+    expect(screen.getAllByText("سماعات لاسلكية بيضاء")).toHaveLength(1);
+
+    // Clicking add-to-cart on a demo item must NOT touch CartContext
+    const addButtons = screen.getAllByRole("button", { name: "أضف إلى السلة" });
+    fireEvent.click(addButtons[0]);
+    expect(mocks.addItem).not.toHaveBeenCalled();
+    expect(mocks.toastInfo).toHaveBeenCalledWith(
+      "منتج تجريبي للمعاينة فقط — لا يمكن إضافته للسلة أو طلبه"
+    );
+
+    // Clicking a demo card navigates to /p/demo-1
+    fireEvent.click(screen.getByText("مصباح مكتب معدني عصري"));
+    expect(mocks.setLocation).toHaveBeenCalledWith("/p/demo-1");
   });
 
-  it("renders slider, grid, promo, benefits, footer and supports add-to-cart + search", () => {
-    mocks.products = [
-      {
-        id: 10,
-        title: "سماعة لاسلكية برو",
-        description: "صوت نقي وبطارية طويلة",
-        productKind: "physical",
-        currency: "DZD",
-        collectionName: "إلكترونيات",
-        price: "4500",
-        compareAtPrice: "6000",
-        inventory: 12,
-        trackInventory: true,
-        continueSelling: false,
-        images: [{ id: 1, url: "/p1.webp", altText: "سماعة" }],
-        variants: [],
-      },
-      {
-        id: 11,
-        title: "ساعة ذكية رياضية",
-        description: "مقاومة للماء",
-        productKind: "physical",
-        currency: "DZD",
-        collectionName: "إكسسوارات",
-        price: "7200",
-        compareAtPrice: null,
-        inventory: 5,
-        trackInventory: true,
-        continueSelling: false,
-        images: [{ id: 2, url: "/p2.webp", altText: "ساعة" }],
-        variants: [],
-      },
-    ];
-
+  it("hides all demo items and banner when real products exist, and adds real product with checkmark feedback", () => {
+    mocks.products = REAL_PRODUCTS;
     render(
-      <ShowcaseStorefront
-        config={DEFAULT_SHOWCASE_CONFIG}
-        storeName="متجر شو كيس"
-      />
+      <ShowcaseStorefront config={DEFAULT_SHOWCASE_CONFIG} storeName="متجر شو كيس" />
     );
 
-    expect(screen.getByRole("heading", { name: "الأكثر طلبًا" })).toBeTruthy();
-    expect(screen.getByRole("heading", { name: "كل المنتجات" })).toBeTruthy();
-    expect(screen.getByRole("heading", { name: "لماذا تختارنا" })).toBeTruthy();
-    expect(screen.getByLabelText("السابق")).toBeTruthy();
-    expect(screen.getByLabelText("التالي")).toBeTruthy();
+    expect(screen.queryByText("تجريبي")).toBeNull();
+    expect(
+      screen.queryByText("معاينة بمحتوى تجريبي — يختفي تلقائياً عند إضافة أول منتج حقيقي")
+    ).toBeNull();
 
-    fireEvent.click(screen.getAllByText("أضف إلى السلة")[0]);
+    // 4 real products split cleanly across rail (2) + grid (2) with zero overlap
+    expect(screen.getAllByText("سماعة لاسلكية برو")).toHaveLength(1);
+    expect(screen.getAllByText("مصباح قراءة محمول")).toHaveLength(1);
+
+    const firstAddBtn = screen.getAllByRole("button", { name: "أضف إلى السلة" })[0];
+    fireEvent.click(firstAddBtn);
     expect(mocks.addItem).toHaveBeenCalledTimes(1);
+    expect(firstAddBtn.getAttribute("data-added")).toBe("true");
+    expect(firstAddBtn.getAttribute("aria-label")).toBe("تمت الإضافة إلى السلة");
+  });
 
-    const searchInput = screen.getByPlaceholderText("ابحث عن منتج…");
+  it("hides announcement bar when disabled and renders it when enabled with text", () => {
+    const { rerender } = render(
+      <ShowcaseStorefront config={DEFAULT_SHOWCASE_CONFIG} storeName="متجر شو كيس" />
+    );
+    expect(
+      screen.queryByText("مرحباً بكم في المتجر — الدفع عند الاستلام متاح")
+    ).toBeNull();
+
+    const withAnnouncement: StorefrontConfig = {
+      ...DEFAULT_SHOWCASE_CONFIG,
+      sections: DEFAULT_SHOWCASE_CONFIG.sections.map(s =>
+        s.type === "announcement"
+          ? { ...s, enabled: true, settings: { ...s.settings, text: "شحن سريع لكل الولايات" } }
+          : s
+      ),
+    };
+    rerender(<ShowcaseStorefront config={withAnnouncement} storeName="متجر شو كيس" />);
+    expect(screen.getByText("شحن سريع لكل الولايات")).toBeTruthy();
+  });
+
+  it("renders responsive <picture> hero slider with desktop <source> and switches slides cleanly", () => {
+    const { container } = render(
+      <ShowcaseStorefront config={DEFAULT_SHOWCASE_CONFIG} storeName="متجر شو كيس" />
+    );
+
+    const sources = container.querySelectorAll('picture source[media="(min-width: 768px)"]');
+    expect(sources.length).toBe(2);
+    expect(sources[0].getAttribute("srcset")).toBe("/demo/showcase/hero-1-desktop.webp");
+
+    const imgs = container.querySelectorAll("picture img");
+    expect(imgs[0].getAttribute("src")).toBe("/demo/showcase/hero-1-mobile.webp");
+    expect(imgs[0].getAttribute("loading")).toBe("eager");
+    expect(imgs[1].getAttribute("loading")).toBe("lazy");
+
+    expect(screen.getByText("1 / 2")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "الشريحة التالية" }));
+    expect(screen.getByText("2 / 2")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "الشريحة السابقة" }));
+    expect(screen.getByText("1 / 2")).toBeTruthy();
+  });
+
+  it("filters cleanly via search and category chips with zero duplicate product cards", () => {
+    mocks.products = REAL_PRODUCTS;
+    render(
+      <ShowcaseStorefront config={DEFAULT_SHOWCASE_CONFIG} storeName="متجر شو كيس" />
+    );
+
+    const searchInput = screen.getByPlaceholderText("ابحث عن منتج...");
     fireEvent.change(searchInput, { target: { value: "ساعة" } });
-    expect(screen.getAllByText("ساعة ذكية رياضية").length).toBeGreaterThan(0);
+    expect(screen.getAllByText("ساعة ذكية رياضية")).toHaveLength(1);
     expect(screen.queryByText("سماعة لاسلكية برو")).toBeNull();
+
+    // Clear search and filter by header category chip
+    fireEvent.click(screen.getByRole("button", { name: "مسح البحث" }));
+    fireEvent.click(screen.getAllByRole("button", { name: "إلكترونيات" })[0]);
+    expect(screen.getAllByText("سماعة لاسلكية برو")).toHaveLength(1);
+    expect(screen.queryByText("ساعة ذكية رياضية")).toBeNull();
+  });
+
+  it("merges merchant category item images onto real categories and closes mobile drawer on Escape", () => {
+    mocks.products = REAL_PRODUCTS;
+    mocks.categories = [{ id: 1, name: "إلكترونيات", slug: "electronics", imageUrl: null }];
+    const configWithCatImg: StorefrontConfig = {
+      ...DEFAULT_SHOWCASE_CONFIG,
+      sections: DEFAULT_SHOWCASE_CONFIG.sections.map(s =>
+        s.type === "categories"
+          ? {
+              ...s,
+              items: [{ id: "c1", name: "إلكترونيات", imageUrl: "/demo/showcase/prod-4.webp" }],
+            }
+          : s
+      ),
+    };
+
+    const { container } = render(
+      <ShowcaseStorefront config={configWithCatImg} storeName="متجر شو كيس" />
+    );
+
+    const catImg = container.querySelector('#showcase-categories img[src="/demo/showcase/prod-4.webp"]');
+    expect(catImg).toBeTruthy();
+
+    fireEvent.click(screen.getByRole("button", { name: "القائمة" }));
+    expect(screen.getByRole("dialog", { name: "قائمة التنقل" })).toBeTruthy();
+    fireEvent.keyDown(window, { key: "Escape" });
+    expect(screen.queryByRole("dialog", { name: "قائمة التنقل" })).toBeNull();
   });
 });

@@ -14,6 +14,8 @@ import ProductLanding from "./ProductLanding";
 const mocks = vi.hoisted(() => ({
   createOrder: vi.fn(),
   setLocation: vi.fn(),
+  publicGetSpy: vi.fn(),
+  routeId: "7",
   publicConfig: null as null | {
     templateKey: string;
     config: { theme?: Record<string, unknown> };
@@ -50,10 +52,13 @@ vi.mock("@/lib/trpc", () => ({
   trpc: {
     products: {
       publicGet: {
-        useQuery: () => ({
-          isLoading: false,
-          data: mocks.product,
-        }),
+        useQuery: (...args: unknown[]) => {
+          mocks.publicGetSpy(...args);
+          return {
+            isLoading: false,
+            data: mocks.product,
+          };
+        },
       },
     },
     orders: {
@@ -84,13 +89,14 @@ vi.mock("@/lib/trpc", () => ({
   },
 }));
 vi.mock("wouter", () => ({
-  useLocation: () => ["/p/7", mocks.setLocation],
-  useRoute: () => [true, { id: "7" }],
+  useLocation: () => [`/p/${mocks.routeId}`, mocks.setLocation],
+  useRoute: () => [true, { id: mocks.routeId }],
 }));
 
 describe("ProductLanding", () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    mocks.routeId = "7";
     mocks.publicConfig = null;
     mocks.product = sampleProduct;
   });
@@ -299,5 +305,116 @@ describe("ProductLanding", () => {
     fireEvent.click(faqButton);
     expect(faqButton.getAttribute("aria-expanded")).toBe("false");
     expect(panel?.hasAttribute("hidden")).toBe(true);
+  });
+
+  it("supports ProductGallery thumbnail selection, counter updates, and Zoom Lightbox 2x zoom + Escape close", () => {
+    mocks.product = {
+      ...sampleProduct,
+      images: [
+        { id: 1, url: "/bag-1.jpg", altText: "حقيبة عملية" },
+        { id: 2, url: "/bag-2.jpg", altText: "حقيبة عملية - زاوية ثانية" },
+      ],
+    };
+    render(<ProductLanding />);
+
+    const counter = screen.getByTestId("gallery-counter");
+    expect(counter.getAttribute("dir")).toBe("ltr");
+    expect(counter.textContent?.trim()).toBe("1 / 2");
+
+    const firstThumb = screen.getByRole("button", { name: "عرض الصورة 1 من 2" });
+    const secondThumb = screen.getByRole("button", { name: "عرض الصورة 2 من 2" });
+    expect(firstThumb.getAttribute("aria-pressed")).toBe("true");
+    expect(secondThumb.getAttribute("aria-pressed")).toBe("false");
+
+    fireEvent.click(secondThumb);
+    expect(firstThumb.getAttribute("aria-pressed")).toBe("false");
+    expect(secondThumb.getAttribute("aria-pressed")).toBe("true");
+    expect(counter.textContent?.trim()).toBe("2 / 2");
+
+    fireEvent.click(
+      screen.getByRole("button", { name: "تكبير صورة حقيبة عملية (2 من 2)" })
+    );
+    const dialog = screen.getByRole("dialog", { name: "معاينة صور حقيبة عملية" });
+    expect(dialog.getAttribute("aria-modal")).toBe("true");
+
+    const zoomTrigger = screen.getByRole("button", { name: "تكبير الصورة مرتين" });
+    expect(zoomTrigger.getAttribute("data-zoomed")).toBe("false");
+    fireEvent.click(zoomTrigger);
+    expect(
+      screen
+        .getByRole("button", { name: "إلغاء التكبير" })
+        .getAttribute("data-zoomed")
+    ).toBe("true");
+
+    fireEvent.keyDown(window, { key: "Escape" });
+    expect(screen.queryByRole("dialog")).toBeNull();
+  });
+
+  it("renders the sticky mobile CTA with live price and hides when the order form enters view", () => {
+    let observerCallback: ((entries: IntersectionObserverEntry[]) => void) | null = null;
+    const observe = vi.fn();
+    const disconnect = vi.fn();
+    vi.stubGlobal(
+      "IntersectionObserver",
+      class {
+        constructor(cb: (entries: IntersectionObserverEntry[]) => void) {
+          observerCallback = cb;
+        }
+        observe = observe;
+        disconnect = disconnect;
+        unobserve = vi.fn();
+      }
+    );
+
+    try {
+      render(<ProductLanding />);
+      const stickyBar = screen.getByTestId("sticky-mobile-cta");
+      expect(stickyBar.className).toContain("lg:hidden");
+      expect(stickyBar.textContent).toContain("اطلب الآن — الدفع عند الاستلام");
+      expect(stickyBar.textContent).toContain("دج");
+      expect(observe).toHaveBeenCalled();
+
+      act(() => {
+        observerCallback?.([{ isIntersecting: true } as IntersectionObserverEntry]);
+      });
+      expect(screen.queryByTestId("sticky-mobile-cta")).toBeNull();
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
+  it("renders read-only /p/demo-1 with تجريبي badge, disabled cart/order controls, and zero publicGet calls", () => {
+    mocks.routeId = "demo-1";
+    mocks.product = null;
+
+    render(<ProductLanding />);
+
+    expect(mocks.publicGetSpy).not.toHaveBeenCalled();
+    expect(
+      screen.getByText("منتج تجريبي للمعاينة فقط — لا يمكن إضافته للسلة أو إرسال طلب")
+    ).toBeTruthy();
+    expect(screen.getAllByText(/تجريبي/).length).toBeGreaterThanOrEqual(2);
+    expect(screen.getByText("مصباح مكتب معدني عصري")).toBeTruthy();
+
+    const addToCartBtn = screen.getByRole("button", {
+      name: /إضافة إلى السلة/,
+    }) as HTMLButtonElement;
+    expect(addToCartBtn.disabled).toBe(true);
+
+    const submitPreviewBtn = screen.getByRole("button", {
+      name: /تأكيد الطلب والدفع عند الاستلام/,
+    }) as HTMLButtonElement;
+    expect(submitPreviewBtn.disabled).toBe(true);
+    expect(mocks.createOrder).not.toHaveBeenCalled();
+  });
+
+  it("shows the not-available empty state for unknown /p/demo-999 without calling publicGet", () => {
+    mocks.routeId = "demo-999";
+    mocks.product = null;
+
+    render(<ProductLanding />);
+
+    expect(mocks.publicGetSpy).not.toHaveBeenCalled();
+    expect(screen.getByText("هذا المنتج لم يعد متاحًا")).toBeTruthy();
   });
 });

@@ -109,12 +109,20 @@ export const storefrontSectionItemSchema = z.strictObject({
   /** Primary text: category name / benefit title. */
   name: safeText(120),
   imageUrl: safeText(600).optional(),
+  /** Optional mobile-specific image URL (e.g. hero slides). */
+  mobileImageUrl: safeText(600).optional(),
   /** Secondary text (benefit description). */
   text: safeText(300).optional(),
   /** Background color of the item (category tile / benefit card). */
   bg: safeText(120).optional(),
   /** Icon key from the approved icon list. */
   icon: safeText(40).optional(),
+  /** Optional call-to-action button label (e.g. hero slides). */
+  ctaLabel: safeText(80).optional(),
+  /** Optional call-to-action target URL/anchor (e.g. hero slides). */
+  ctaHref: safeText(300).optional(),
+  /** Optional short badge label (e.g. hero slides). */
+  badge: safeText(60).optional(),
 });
 export type StorefrontSectionItem = z.infer<typeof storefrontSectionItemSchema>;
 
@@ -174,7 +182,18 @@ export function validateStorefrontConfig(
 /** Top-level keys the current section schema understands. */
 const SECTION_KEYS = ["id", "type", "enabled", "order", "items", "settings"];
 /** Item keys the current repeatable-item schema understands. */
-const ITEM_KEYS = ["id", "name", "imageUrl", "text", "bg", "icon"];
+const ITEM_KEYS = [
+  "id",
+  "name",
+  "imageUrl",
+  "mobileImageUrl",
+  "text",
+  "bg",
+  "icon",
+  "ctaLabel",
+  "ctaHref",
+  "badge",
+];
 const SECTION_TYPE_SET = new Set<string>(STOREFRONT_SECTION_TYPES);
 
 const isPrimitive = (value: unknown): value is string | number | boolean =>
@@ -812,11 +831,11 @@ export const DEFAULT_SHOWCASE_CONFIG: StorefrontConfig = {
     {
       id: "announcement",
       type: "announcement",
-      enabled: true,
+      enabled: false,
       order: 0,
       settings: {
-        text: "توصيل سريع لكل الولايات · الدفع عند الاستلام · خدمة زبائن مباشرة",
-        subtitle: "اطلب اليوم واستلم قريبًا",
+        text: "مرحباً بكم في المتجر — الدفع عند الاستلام متاح",
+        subtitle: "تصفح المنتجات المتوفرة الآن",
       },
     },
     {
@@ -832,11 +851,32 @@ export const DEFAULT_SHOWCASE_CONFIG: StorefrontConfig = {
       enabled: true,
       order: 2,
       settings: {
-        eyebrow: "مجموعة مختارة",
-        title: "اختيارات عملية تناسب كل يوم",
-        subtitle: "منتجات منتقاة بعناية بجودة واضحة وتوصيل سريع إلى باب منزلك.",
-        ctaLabel: "تصفح المنتجات",
+        title: "تشكيلة مختارة بعناية",
+        subtitle: "",
+        ctaLabel: "تسوّق الآن",
       },
+      items: [
+        {
+          id: "hero-slide-1",
+          badge: "جديد",
+          name: "تشكيلة مختارة بعناية",
+          text: "قطع متنوعة بجودة عالية تناسب احتياجاتك اليومية.",
+          imageUrl: "/demo/showcase/hero-1-desktop.webp",
+          mobileImageUrl: "/demo/showcase/hero-1-mobile.webp",
+          ctaLabel: "تسوّق الآن",
+          ctaHref: "#showcase-featured",
+        },
+        {
+          id: "hero-slide-2",
+          badge: "إضافات جديدة",
+          name: "أبرز ما وصل للمتجر",
+          text: "تصفح أحدث المنتجات المتوفرة الآن.",
+          imageUrl: "/demo/showcase/hero-2-desktop.webp",
+          mobileImageUrl: "/demo/showcase/hero-2-mobile.webp",
+          ctaLabel: "اكتشف المزيد",
+          ctaHref: "#showcase-grid",
+        },
+      ],
     },
     {
       id: "featured_products",
@@ -844,9 +884,9 @@ export const DEFAULT_SHOWCASE_CONFIG: StorefrontConfig = {
       enabled: true,
       order: 3,
       settings: {
-        title: "الأكثر طلبًا",
-        subtitle: "تصفح أبرز القطع المتوفرة",
-        limit: 8,
+        title: "وصل حديثاً",
+        subtitle: "",
+        limit: 6,
       },
     },
     {
@@ -855,9 +895,10 @@ export const DEFAULT_SHOWCASE_CONFIG: StorefrontConfig = {
       enabled: true,
       order: 4,
       settings: {
-        title: "عروض خاصة بأسعار مناسبة",
-        body: "اختر من تشكيلة مختارة بجودة موثوقة وتوصيل سريع لكل الولايات مع الدفع عند الاستلام.",
-        ctaLabel: "تصفح العروض",
+        title: "اختيارات مميزة",
+        body: "تصفح أبرز القطع المتوفرة في المتجر.",
+        ctaLabel: "تصفح الآن",
+        imageUrl: "/demo/showcase/hero-2-mobile.webp",
       },
     },
     {
@@ -866,56 +907,36 @@ export const DEFAULT_SHOWCASE_CONFIG: StorefrontConfig = {
       enabled: true,
       order: 5,
       settings: {
-        title: "كل المنتجات",
-        subtitle: "تصفح كامل تشكيلة المتجر",
-        limit: 12,
+        title: "الأكثر طلباً",
+        subtitle: "",
+        limit: 8,
       },
-    },
-    {
-      id: "offers",
-      type: "offers",
-      enabled: true,
-      order: 6,
-      settings: { title: "عرض مميز", subtitle: "وفر أكثر مع الباقات المتوفرة" },
     },
     {
       id: "categories",
       type: "categories",
       enabled: true,
+      order: 6,
+      settings: { title: "تصفح حسب الفئة", subtitle: "" },
+    },
+    {
+      id: "offers",
+      type: "offers",
+      enabled: true,
       order: 7,
-      settings: { title: "تسوق حسب الفئة", subtitle: "اختر القسم المناسب لك" },
+      settings: { title: "الباقات", subtitle: "وفّر أكثر عند شراء الباقة" },
     },
     {
       id: "benefits",
       type: "benefits",
-      enabled: true,
+      enabled: false,
       order: 8,
-      settings: { title: "لماذا تختارنا" },
+      settings: { title: "مزايا المتجر" },
       items: [
-        {
-          id: "benefit-delivery",
-          name: "توصيل سريع",
-          text: "شحن موثوق إلى جميع الولايات.",
-          icon: "truck",
-        },
-        {
-          id: "benefit-price",
-          name: "أسعار مناسبة",
-          text: "قيمة حقيقية وعروض واضحة بدون مفاجآت.",
-          icon: "banknote",
-        },
-        {
-          id: "benefit-returns",
-          name: "إرجاع مريح",
-          text: "استبدال أو إرجاع سهل خلال 7 أيام.",
-          icon: "return",
-        },
-        {
-          id: "benefit-quality",
-          name: "جودة مضمونة",
-          text: "منتجات مفحوصة بعناية قبل الشحن.",
-          icon: "shield",
-        },
+        { id: "benefit-delivery", name: "توصيل سريع", text: "لجميع الولايات.", icon: "truck" },
+        { id: "benefit-cod", name: "دفع عند الاستلام", text: "افحص طلبك قبل الدفع.", icon: "banknote" },
+        { id: "benefit-returns", name: "إرجاع مريح", text: "وفق سياسة المتجر.", icon: "return" },
+        { id: "benefit-support", name: "تواصل مباشر", text: "دعم لاستفسارات الطلب.", icon: "shield" },
       ],
     },
     {
@@ -925,7 +946,7 @@ export const DEFAULT_SHOWCASE_CONFIG: StorefrontConfig = {
       order: 9,
       settings: {
         title: "اشترك ليصلك الجديد",
-        subtitle: "عروضنا الجديدة وتخفيضات الموسم مباشرة إلى بريدك.",
+        subtitle: "",
         ctaLabel: "اشترك",
       },
     },
@@ -939,7 +960,7 @@ export const DEFAULT_SHOWCASE_CONFIG: StorefrontConfig = {
     {
       id: "signature",
       type: "signature",
-      enabled: true,
+      enabled: false,
       order: 11,
       settings: { text: "", subtitle: "", font: "greatvibes" },
     },
