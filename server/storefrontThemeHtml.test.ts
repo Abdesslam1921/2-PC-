@@ -28,12 +28,34 @@ describe("storefront <head> theme injection", () => {
       { id: 7, name: "Store" },
       { resolve: async () => modernPayload }
     );
-    expect(out).toContain('<meta name="sf-theme-active" content="1" data-sf-version="3">');
+    expect(out).toContain(
+      '<meta name="sf-theme-active" content="1" data-sf-version="3" data-sf-template="modern">'
+    );
     expect(out).toContain('<style id="sf-theme-tokens" data-sf-version="3">');
     expect(out).toContain("[data-sf-root][data-sf-root]{");
     expect(out).toContain("--sf-color-primary:#0F766E");
     expect(out).toContain("--sf-font-heading:");
     expect(out).toContain("Rubik");
+  });
+
+  it("injects data-sf-template and default tokens for showcase template", async () => {
+    const out = await applyStorefrontThemeToHtml(
+      req("/p/12"),
+      html,
+      { id: 7, name: "Store" },
+      {
+        resolve: async () => ({
+          templateKey: "showcase",
+          config: {},
+          versionNumber: 1,
+        }),
+      }
+    );
+    expect(out).toContain(
+      '<meta name="sf-theme-active" content="1" data-sf-version="1" data-sf-template="showcase">'
+    );
+    expect(out).toContain("--sf-color-primary:#D62828");
+    expect(out).toContain("--sf-color-accent:#003049");
   });
 
   it("injects derived red hover/foreground for a customized theme", async () => {
@@ -61,7 +83,9 @@ describe("storefront <head> theme injection", () => {
       { id: 7, name: "Store" },
       { resolve: async () => null }
     );
-    expect(out).toContain('<meta name="sf-theme-active" content="1">');
+    expect(out).toContain(
+      '<meta name="sf-theme-active" content="1" data-sf-template="modern">'
+    );
     expect(out).toContain('<style id="sf-theme-tokens">');
     expect(out).toContain("--sf-color-primary:#0F766E");
     expect(out).not.toContain("data-sf-version");
@@ -117,11 +141,12 @@ describe("storefront <head> theme injection", () => {
     expect(stripStorefrontThemeTags(twice)).not.toContain("sf-theme");
   });
 
-  it("sanitizes unsafe nonce values", () => {
+  it("sanitizes unsafe nonce and templateKey values", () => {
     const head = buildStorefrontThemeHead({
-      templateKey: "modern",
+      templateKey: '"><script>alert(1)</script>',
       theme: {},
     });
+    expect(head.templateKey).toBe("modern");
     const out = injectStorefrontThemeHtml(html, head, {
       nonce: '"><script>alert(1)</script>',
     });

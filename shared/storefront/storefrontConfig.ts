@@ -21,6 +21,7 @@ export const STOREFRONT_TEMPLATE_KEYS = [
   "minimal",
   "bold",
   "boutique",
+  "showcase",
 ] as const;
 export type StorefrontTemplateKey = (typeof STOREFRONT_TEMPLATE_KEYS)[number];
 
@@ -804,11 +805,153 @@ export const DEFAULT_BOUTIQUE_CONFIG: StorefrontConfig = {
 };
 
 /** Canonical default config per approved template. */
+export const DEFAULT_SHOWCASE_CONFIG: StorefrontConfig = {
+  templateKey: "showcase",
+  theme: {},
+  sections: [
+    {
+      id: "announcement",
+      type: "announcement",
+      enabled: true,
+      order: 0,
+      settings: {
+        text: "توصيل سريع لكل الولايات · الدفع عند الاستلام · خدمة زبائن مباشرة",
+        subtitle: "اطلب اليوم واستلم قريبًا",
+      },
+    },
+    {
+      id: "header",
+      type: "header",
+      enabled: true,
+      order: 1,
+      settings: { showSearch: true, showCart: true, showAccount: false },
+    },
+    {
+      id: "hero",
+      type: "hero",
+      enabled: true,
+      order: 2,
+      settings: {
+        eyebrow: "مجموعة مختارة",
+        title: "اختيارات عملية تناسب كل يوم",
+        subtitle: "منتجات منتقاة بعناية بجودة واضحة وتوصيل سريع إلى باب منزلك.",
+        ctaLabel: "تصفح المنتجات",
+      },
+    },
+    {
+      id: "featured_products",
+      type: "featured_products",
+      enabled: true,
+      order: 3,
+      settings: {
+        title: "الأكثر طلبًا",
+        subtitle: "تصفح أبرز القطع المتوفرة",
+        limit: 8,
+      },
+    },
+    {
+      id: "promo",
+      type: "promo",
+      enabled: true,
+      order: 4,
+      settings: {
+        title: "عروض خاصة بأسعار مناسبة",
+        body: "اختر من تشكيلة مختارة بجودة موثوقة وتوصيل سريع لكل الولايات مع الدفع عند الاستلام.",
+        ctaLabel: "تصفح العروض",
+      },
+    },
+    {
+      id: "product_grid",
+      type: "product_grid",
+      enabled: true,
+      order: 5,
+      settings: {
+        title: "كل المنتجات",
+        subtitle: "تصفح كامل تشكيلة المتجر",
+        limit: 12,
+      },
+    },
+    {
+      id: "offers",
+      type: "offers",
+      enabled: true,
+      order: 6,
+      settings: { title: "عرض مميز", subtitle: "وفر أكثر مع الباقات المتوفرة" },
+    },
+    {
+      id: "categories",
+      type: "categories",
+      enabled: true,
+      order: 7,
+      settings: { title: "تسوق حسب الفئة", subtitle: "اختر القسم المناسب لك" },
+    },
+    {
+      id: "benefits",
+      type: "benefits",
+      enabled: true,
+      order: 8,
+      settings: { title: "لماذا تختارنا" },
+      items: [
+        {
+          id: "benefit-delivery",
+          name: "توصيل سريع",
+          text: "شحن موثوق إلى جميع الولايات.",
+          icon: "truck",
+        },
+        {
+          id: "benefit-price",
+          name: "أسعار مناسبة",
+          text: "قيمة حقيقية وعروض واضحة بدون مفاجآت.",
+          icon: "banknote",
+        },
+        {
+          id: "benefit-returns",
+          name: "إرجاع مريح",
+          text: "استبدال أو إرجاع سهل خلال 7 أيام.",
+          icon: "return",
+        },
+        {
+          id: "benefit-quality",
+          name: "جودة مضمونة",
+          text: "منتجات مفحوصة بعناية قبل الشحن.",
+          icon: "shield",
+        },
+      ],
+    },
+    {
+      id: "newsletter",
+      type: "newsletter",
+      enabled: false,
+      order: 9,
+      settings: {
+        title: "اشترك ليصلك الجديد",
+        subtitle: "عروضنا الجديدة وتخفيضات الموسم مباشرة إلى بريدك.",
+        ctaLabel: "اشترك",
+      },
+    },
+    {
+      id: "footer",
+      type: "footer",
+      enabled: true,
+      order: 10,
+      settings: {},
+    },
+    {
+      id: "signature",
+      type: "signature",
+      enabled: true,
+      order: 11,
+      settings: { text: "", subtitle: "", font: "greatvibes" },
+    },
+  ],
+};
+
 export const TEMPLATE_DEFAULT_CONFIGS: Record<string, StorefrontConfig> = {
   modern: DEFAULT_MODERN_CONFIG,
   minimal: DEFAULT_MINIMAL_CONFIG,
   bold: DEFAULT_BOLD_CONFIG,
   boutique: DEFAULT_BOUTIQUE_CONFIG,
+  showcase: DEFAULT_SHOWCASE_CONFIG,
 };
 
 /** Default config of a template, or null for an unknown/legacy key. */

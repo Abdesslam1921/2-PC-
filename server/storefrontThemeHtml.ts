@@ -41,6 +41,7 @@ export function stripStorefrontThemeTags(html: string): string {
 
 export type StorefrontThemeHead = {
   css: string;
+  templateKey: string;
   version: number | null;
 };
 
@@ -59,12 +60,17 @@ export function buildStorefrontThemeHead(input: {
     theme: {},
     versionNumber: null,
   };
+  // Sanitize templateKey: only allow safe alphanumeric + hyphen/underscore strings
+  let safeTemplate = "modern";
+  if (typeof source.templateKey === "string" && /^[a-z0-9_-]{1,32}$/i.test(source.templateKey)) {
+    safeTemplate = source.templateKey;
+  }
   const { tokens } = resolveStorefrontThemeTokens(
-    source.templateKey,
+    safeTemplate,
     source.theme
   );
   const css = buildStorefrontThemeCss(tokens);
-  return { css, version: source.versionNumber ?? null };
+  return { css, templateKey: safeTemplate, version: source.versionNumber ?? null };
 }
 
 function sanitizeNonce(value: unknown): string {
@@ -87,8 +93,9 @@ export function injectStorefrontThemeHtml(
   const nonce = sanitizeNonce(options.nonce);
   const versionAttr =
     head.version !== null ? ` data-sf-version="${Number(head.version)}"` : "";
+  const templateAttr = ` data-sf-template="${head.templateKey}"`;
   const nonceAttr = nonce ? ` nonce="${nonce}"` : "";
-  const meta = `<meta name="${THEME_META_NAME}" content="1"${versionAttr}>`;
+  const meta = `<meta name="${THEME_META_NAME}" content="1"${versionAttr}${templateAttr}>`;
   const style = `<style id="${THEME_STYLE_ID}"${versionAttr}${nonceAttr}>${head.css}</style>`;
   const tags = `${meta}${style}`;
   if (/<\/head>/i.test(clean)) {
