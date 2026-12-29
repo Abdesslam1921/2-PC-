@@ -13,6 +13,13 @@ import {
   type ShowcaseProduct,
 } from "./types";
 
+const DESKTOP_GRID_BY_COUNT: Record<number, string> = {
+  1: "md:grid md:grid-cols-1 md:max-w-sm md:overflow-visible md:pb-0 md:snap-none",
+  2: "md:grid md:grid-cols-2 md:overflow-visible md:pb-0 md:snap-none",
+  3: "md:grid md:grid-cols-3 md:overflow-visible md:pb-0 md:snap-none",
+  4: "md:grid md:grid-cols-4 md:overflow-visible md:pb-0 md:snap-none",
+};
+
 export function ShowcaseSlider({
   section,
   products,
@@ -37,6 +44,9 @@ export function ShowcaseSlider({
 
   if (!items.length) return null;
 
+  const useDesktopGrid = items.length <= 4;
+  const desktopGridCls = DESKTOP_GRID_BY_COUNT[items.length] ?? "";
+
   const slide = (direction: -1 | 1) => {
     const el = trackRef.current;
     if (!el || typeof el.scrollBy !== "function") return;
@@ -48,7 +58,7 @@ export function ShowcaseSlider({
     <section
       id="showcase-featured"
       style={style}
-      className="border-y border-[var(--sf-color-border,#E6E6E1)] bg-[var(--sf-color-surface,#FFFFFF)] py-5 sm:py-8"
+      className="border-y border-[var(--sf-color-border,#E6E6E1)] bg-[var(--sf-color-surface,#FFFFFF)] py-5 sm:py-7"
     >
       <div className={SHOWCASE_WRAP}>
         <div className="mb-4 flex items-center justify-between gap-3">
@@ -72,8 +82,8 @@ export function ShowcaseSlider({
               الكل
               <RuneArrowLeftIcon className="size-3.5" />
             </button>
-            {items.length > 2 ? (
-              <div className="hidden items-center gap-1.5 sm:flex">
+            {items.length > 4 ? (
+              <div className="hidden items-center gap-1.5 md:flex">
                 <button
                   type="button"
                   onClick={() => slide(1)}
@@ -97,19 +107,28 @@ export function ShowcaseSlider({
 
         <div
           ref={trackRef}
-          className="flex snap-x snap-mandatory gap-3 overflow-x-auto pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden sm:gap-4"
+          data-featured-layout={useDesktopGrid ? "desktop-grid" : "desktop-scroll"}
+          className={`flex snap-x snap-mandatory gap-3 overflow-x-auto pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden sm:gap-4 ${desktopGridCls}`}
         >
           {items.map(product => (
             <div
               key={product.id}
-              className="w-[146px] shrink-0 snap-start sm:w-[205px] md:w-[235px]"
+              className={
+                useDesktopGrid
+                  ? "w-[152px] shrink-0 snap-start sm:w-[196px] md:w-auto md:shrink"
+                  : "w-[152px] shrink-0 snap-start sm:w-[200px] md:w-[235px]"
+              }
             >
               <ShowcaseProductCard
                 product={product}
                 onOpen={onOpenProduct}
                 onAdd={onAddProduct}
                 compact
-                sizes="(max-width: 640px) 150px, 240px"
+                sizes={
+                  useDesktopGrid
+                    ? "(max-width: 768px) 160px, 33vw"
+                    : "(max-width: 640px) 160px, 240px"
+                }
               />
             </div>
           ))}

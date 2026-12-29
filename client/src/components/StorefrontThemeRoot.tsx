@@ -1,11 +1,61 @@
 import type { CSSProperties, ReactNode } from "react";
 import { useState } from "react";
 import { trpc } from "@/lib/trpc";
+import type { StorefrontConfig } from "@shared/storefront/storefrontConfig";
 import { resolveStorefrontTokens } from "@shared/storefront/themeResolve";
 
-function readServerThemeHint() {
-  if (typeof document === "undefined") return false;
-  return Boolean(document.querySelector('meta[name="sf-theme-active"]'));
+export interface StorefrontTemplateInfo {
+  templateKey: string;
+  storeName: string;
+  config: StorefrontConfig | null;
+}
+
+function readServerThemeMeta(): { active: boolean; templateKey: string | null } {
+  if (typeof document === "undefined") {
+    return { active: false, templateKey: null };
+  }
+  const meta = document.querySelector('meta[name="sf-theme-active"]');
+  if (!meta) return { active: false, templateKey: null };
+  const templateKey = meta.getAttribute("data-sf-template")?.trim() || null;
+  return { active: true, templateKey };
+}
+
+/**
+ * Resolve the active storefront template, store name, and published config.
+ * Reads `data-sf-template` synchronously from `<meta name="sf-theme-active">`
+ * when server-themed (zero extra request/flash), and from
+ * `trpc.storefront.publicConfig` otherwise (defaulting to `"modern"`).
+ */
+export function useStorefrontTemplate(): StorefrontTemplateInfo {
+  const [serverMeta] = useState(readServerThemeMeta);
+  const query =
+    trpc.storefront?.publicConfig?.useQuery?.(undefined, {
+      enabled: !serverMeta.active,
+      retry: false,
+      refetchOnWindowFocus: false,
+    }) ?? { data: undefined, isLoading: false };
+  const payload = query.data as
+    | {
+        templateKey?: string;
+        storeName?: string;
+        config?: StorefrontConfig | null;
+      }
+    | null
+    | undefined;
+
+  if (serverMeta.active) {
+    return {
+      templateKey: serverMeta.templateKey || payload?.templateKey || "modern",
+      storeName: payload?.storeName ?? "",
+      config: payload?.config ?? null,
+    };
+  }
+
+  return {
+    templateKey: payload?.templateKey || "modern",
+    storeName: payload?.storeName ?? "",
+    config: payload?.config ?? null,
+  };
 }
 
 /**
@@ -26,7 +76,8 @@ export function StorefrontThemeRoot({
   children: ReactNode;
   className?: string;
 }) {
-  const [serverThemed] = useState(readServerThemeHint);
+  const [serverMeta] = useState(readServerThemeMeta);
+  const serverThemed = serverMeta.active;
   const query =
     trpc.storefront?.publicConfig?.useQuery?.(undefined, {
       enabled: !serverThemed,

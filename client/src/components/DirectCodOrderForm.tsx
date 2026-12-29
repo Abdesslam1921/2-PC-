@@ -100,6 +100,7 @@ type DirectCodOrderFormProps = {
   onRequestUpsellDecision?: () => void;
   resumeSubmitToken?: number;
   submitLabel?: string;
+  showTrustStrip?: boolean;
   onOrderSuccess?: () => void;
 };
 declare global {
@@ -180,6 +181,7 @@ export function DirectCodOrderForm({
   onRequestUpsellDecision,
   resumeSubmitToken = 0,
   submitLabel,
+  showTrustStrip = true,
   onOrderSuccess,
 }: DirectCodOrderFormProps) {
   const formRef = useRef<HTMLFormElement>(null);
@@ -1247,20 +1249,22 @@ export function DirectCodOrderForm({
             </>
           )}
         </button>
-        <div className="mt-4 flex items-center justify-center gap-4 text-[11px] font-bold text-[var(--sf-color-text-muted,#79837D)]">
-          <span className="inline-flex items-center gap-1">
-            <ShieldCheck className="size-3.5 text-[var(--sf-color-primary-ink,var(--sf-color-primary,var(--brand)))]" />
-            لا تحتاج بطاقة بنكية
-          </span>
-          <span className="inline-flex items-center gap-1">
-            <Phone className="size-3.5 text-[var(--sf-color-primary-ink,var(--sf-color-primary,var(--brand)))]" />
-            تأكيد هاتفي قبل الإرسال
-          </span>
-          <span className="inline-flex items-center gap-1">
-            <Truck className="size-3.5 text-[var(--sf-color-primary-ink,var(--sf-color-primary,var(--brand)))]" />
-            توصيل لـ 58 ولاية
-          </span>
-        </div>
+        {showTrustStrip ? (
+          <div className="mt-4 flex items-center justify-center gap-4 text-[11px] font-bold text-[var(--sf-color-text-muted,#79837D)]">
+            <span className="inline-flex items-center gap-1">
+              <ShieldCheck className="size-3.5 text-[var(--sf-color-primary-ink,var(--sf-color-primary,var(--brand)))]" />
+              لا تحتاج بطاقة بنكية
+            </span>
+            <span className="inline-flex items-center gap-1">
+              <Phone className="size-3.5 text-[var(--sf-color-primary-ink,var(--sf-color-primary,var(--brand)))]" />
+              تأكيد هاتفي قبل الإرسال
+            </span>
+            <span className="inline-flex items-center gap-1">
+              <Truck className="size-3.5 text-[var(--sf-color-primary-ink,var(--sf-color-primary,var(--brand)))]" />
+              توصيل لـ 58 ولاية
+            </span>
+          </div>
+        ) : null}
         <div className="mt-4 border-t border-[var(--sf-color-border,#EDEBE3)] pt-3 text-center">
           <StoreLegalLinks
             className="justify-center"

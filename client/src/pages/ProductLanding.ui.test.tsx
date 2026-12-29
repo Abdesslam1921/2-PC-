@@ -9,6 +9,7 @@ import {
 } from "@testing-library/react";
 import React from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import FloatingChatbot from "@/components/FloatingChatbot";
 import ProductLanding from "./ProductLanding";
 
 const mocks = vi.hoisted(() => ({
@@ -18,7 +19,17 @@ const mocks = vi.hoisted(() => ({
   routeId: "7",
   publicConfig: null as null | {
     templateKey: string;
-    config: { theme?: Record<string, unknown> };
+    storeName?: string;
+    config: {
+      theme?: Record<string, unknown>;
+      sections?: Array<{
+        id: string;
+        type: string;
+        enabled: boolean;
+        order: number;
+        settings?: Record<string, unknown>;
+      }>;
+    };
   },
   product: null as null | Record<string, unknown>,
 }));
@@ -99,8 +110,12 @@ describe("ProductLanding", () => {
     mocks.routeId = "7";
     mocks.publicConfig = null;
     mocks.product = sampleProduct;
+    document.head.innerHTML = "";
   });
-  afterEach(() => cleanup());
+  afterEach(() => {
+    cleanup();
+    document.head.innerHTML = "";
+  });
 
   it("submits the selected live variant through the direct COD form", async () => {
     vi.stubGlobal(
@@ -307,7 +322,12 @@ describe("ProductLanding", () => {
     expect(panel?.hasAttribute("hidden")).toBe(true);
   });
 
-  it("supports ProductGallery thumbnail selection, counter updates, and Zoom Lightbox 2x zoom + Escape close", () => {
+  it("supports ProductGallery thumbnail selection with rounded-[10px], counter updates, and Zoom Lightbox 2x zoom + Escape close on showcase template", () => {
+    mocks.publicConfig = {
+      templateKey: "showcase",
+      storeName: "متجر النور",
+      config: { theme: {} },
+    };
     mocks.product = {
       ...sampleProduct,
       images: [
@@ -323,6 +343,9 @@ describe("ProductLanding", () => {
 
     const firstThumb = screen.getByRole("button", { name: "عرض الصورة 1 من 2" });
     const secondThumb = screen.getByRole("button", { name: "عرض الصورة 2 من 2" });
+    expect(firstThumb.className).toContain("rounded-[10px]");
+    expect(secondThumb.className).toContain("rounded-[10px]");
+    expect(firstThumb.className).not.toContain("rounded-xl");
     expect(firstThumb.getAttribute("aria-pressed")).toBe("true");
     expect(secondThumb.getAttribute("aria-pressed")).toBe("false");
 
@@ -350,7 +373,12 @@ describe("ProductLanding", () => {
     expect(screen.queryByRole("dialog")).toBeNull();
   });
 
-  it("renders the sticky mobile CTA with live price and hides when the order form enters view", () => {
+  it("renders the sticky mobile CTA with live price on showcase template and hides when the order form enters view", () => {
+    mocks.publicConfig = {
+      templateKey: "showcase",
+      storeName: "متجر النور",
+      config: { theme: {} },
+    };
     let observerCallback: ((entries: IntersectionObserverEntry[]) => void) | null = null;
     const observe = vi.fn();
     const disconnect = vi.fn();
@@ -383,7 +411,65 @@ describe("ProductLanding", () => {
     }
   });
 
-  it("renders read-only /p/demo-1 with تجريبي badge, disabled cart/order controls, and zero publicGet calls", () => {
+  it("renders showcase PDP with real store name + logo, never لوحة إدارة المتجر, and only الدفع عند الاستلام without default promises", () => {
+    mocks.publicConfig = {
+      templateKey: "showcase",
+      storeName: "دار الحرفية",
+      config: {
+        theme: {},
+        sections: [
+          {
+            id: "header",
+            type: "header",
+            enabled: true,
+            order: 0,
+            settings: { logoUrl: "/uploads/dar-logo.webp" },
+          },
+        ],
+      },
+    };
+    const { container } = render(<ProductLanding />);
+
+    expect(container.querySelector('[data-sf-pdp="showcase"]')).toBeTruthy();
+    expect(screen.getAllByText("دار الحرفية").length).toBeGreaterThanOrEqual(1);
+    const logoImg = container.querySelector(
+      'img[src="/uploads/dar-logo.webp"][alt="دار الحرفية"]'
+    );
+    expect(logoImg).toBeTruthy();
+    expect(screen.queryByText(/لوحة إدارة المتجر/)).toBeNull();
+    expect(screen.getAllByText("الدفع عند الاستلام").length).toBeGreaterThanOrEqual(1);
+    expect(screen.queryByText(/ضمان الاسترجاع/)).toBeNull();
+    expect(screen.queryByText(/توصيل لـ 58 ولاية/)).toBeNull();
+  });
+
+  it("keeps legacy modern template on the exact original ProductLanding layout", () => {
+    mocks.publicConfig = {
+      templateKey: "modern",
+      storeName: "متجر كلاسيكي",
+      config: { theme: {} },
+    };
+    const { container } = render(<ProductLanding />);
+
+    expect(container.querySelector('[data-sf-pdp="showcase"]')).toBeNull();
+    expect(screen.getByText("أسئلة شائعة قبل الطلب")).toBeTruthy();
+    expect(screen.getByText("ماذا قال عملاؤنا؟")).toBeTruthy();
+  });
+
+  it("hides FloatingChatbot when meta app-ai-features is disabled or enabled={false}", () => {
+    const first = render(<FloatingChatbot audience="buyer" enabled={false} />);
+    expect(first.container.innerHTML).toBe("");
+    first.unmount();
+
+    const meta = document.createElement("meta");
+    meta.name = "app-ai-features";
+    meta.content = "disabled";
+    document.head.appendChild(meta);
+
+    const second = render(<FloatingChatbot audience="buyer" variant="compact" />);
+    expect(second.container.innerHTML).toBe("");
+  });
+
+  it("renders read-only /p/demo-1 with تجريبي badge, disabled cart/order controls, no default promises, and zero publicGet calls", () => {
     mocks.routeId = "demo-1";
     mocks.product = null;
 
@@ -395,6 +481,10 @@ describe("ProductLanding", () => {
     ).toBeTruthy();
     expect(screen.getAllByText(/تجريبي/).length).toBeGreaterThanOrEqual(2);
     expect(screen.getByText("مصباح مكتب معدني عصري")).toBeTruthy();
+    expect(screen.getByText("الدفع عند الاستلام")).toBeTruthy();
+    expect(screen.queryByText(/ضمان الاسترجاع/)).toBeNull();
+    expect(screen.queryByText(/توصيل لـ 58 ولاية/)).toBeNull();
+    expect(screen.queryByText(/لوحة إدارة المتجر/)).toBeNull();
 
     const addToCartBtn = screen.getByRole("button", {
       name: /إضافة إلى السلة/,

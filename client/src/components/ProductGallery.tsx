@@ -159,7 +159,7 @@ export function ProductGallery({
               onClick={() => setIndex(index)}
               aria-label={`عرض الصورة ${index + 1} من ${count}`}
               aria-pressed={index === currentIndex}
-              className={`size-16 shrink-0 overflow-hidden rounded-xl border transition duration-200 active:scale-[0.98] sm:size-[72px] ${index === currentIndex ? "border-[var(--sf-color-primary,var(--brand))] ring-2 ring-[var(--sf-color-primary,var(--brand))]/20" : "border-[var(--sf-color-border,#E6E6E1)] opacity-75 hover:opacity-100"}`}
+              className={`size-[68px] shrink-0 overflow-hidden rounded-[10px] border-2 bg-[var(--sf-color-surface-muted,#F2F2EE)] opacity-100 transition duration-200 active:scale-[0.98] sm:size-[76px] ${index === currentIndex ? "border-[var(--sf-color-primary,#0F5C54)] ring-2 ring-[var(--sf-color-primary,#0F5C54)]/25" : "border-[var(--sf-color-border,#E6E6E1)] hover:border-[var(--sf-color-text-muted,#63636B)]"}`}
             >
               <ResponsiveImage src={image.url} alt="" sizes="72px" width={144} height={144} loading="lazy" className="size-full object-cover" />
             </button>

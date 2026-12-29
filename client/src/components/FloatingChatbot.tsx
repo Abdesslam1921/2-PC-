@@ -1,7 +1,7 @@
 import type { Message } from "@/components/AIChatBox";
 import { cn } from "@/lib/utils";
 import mascotUrl from "@/assets/mascot.svg";
-import { ShieldCheck, X } from "lucide-react";
+import { MessageCircle, ShieldCheck, X } from "lucide-react";
 import { lazy, Suspense, useState } from "react";
 import { isAiUiEnabled } from "@/lib/runtimeFlags";
 import { trpc } from "@/lib/trpc";
@@ -47,8 +47,14 @@ const prompts: Record<ChatAudience, string[]> = {
 
 export default function FloatingChatbot({
   audience,
+  enabled = true,
+  variant = "default",
+  positionClassName,
 }: {
   audience: ChatAudience;
+  enabled?: boolean;
+  variant?: "default" | "compact";
+  positionClassName?: string;
 }) {
   const [open, setOpen] = useState(false);
   const [messages, setMessages] = useState<Message[]>([
@@ -63,7 +69,8 @@ export default function FloatingChatbot({
       setMessages(current => [...current, { role: "assistant", content }]),
   }) ?? { mutate: () => undefined, isPending: false };
   const mutation = audience === "owner" ? ownerChat : buyerChat;
-  if (!isAiUiEnabled()) return null;
+  if (enabled === false || !isAiUiEnabled()) return null;
+  const isCompact = variant === "compact";
   const handleSend = (content: string) => {
     const nextMessages = [...messages, { role: "user" as const, content }];
     setMessages(nextMessages);
@@ -79,7 +86,12 @@ export default function FloatingChatbot({
     <>
       {open && (
         <div
-          className="fixed bottom-24 left-4 z-40 w-[min(92vw,390px)] overflow-hidden rounded-[26px] border border-[var(--sf-color-border,#E3EDE7)] bg-[var(--sf-color-surface,#FFFFFF)] shadow-lift sm:bottom-24 sm:left-6"
+          className={cn(
+            "fixed z-40 w-[min(92vw,390px)] overflow-hidden rounded-[26px] border border-[var(--sf-color-border,#E3EDE7)] bg-[var(--sf-color-surface,#FFFFFF)] shadow-lift",
+            isCompact
+              ? "bottom-20 left-3 sm:bottom-20 sm:left-5"
+              : "bottom-24 left-4 sm:bottom-24 sm:left-6"
+          )}
           dir="rtl"
         >
           <div className="flex items-center justify-between bg-[linear-gradient(135deg,var(--sf-color-primary,#0F766E),var(--sf-color-primary-hover,#0B5D57))] px-4 py-3.5 text-[var(--sf-color-primary-foreground,#FFFFFF)]">
@@ -141,16 +153,24 @@ export default function FloatingChatbot({
         type="button"
         onClick={() => setOpen(value => !value)}
         className={cn(
-          "fixed bottom-24 left-4 z-[41] grid place-items-center transition duration-200 hover:-translate-y-1 active:scale-95 sm:bottom-24 sm:left-6",
-          open
-            ? "size-[60px] rounded-full bg-[var(--sf-color-primary-hover,#0B5D57)] text-[var(--sf-color-primary-foreground,#FFFFFF)] shadow-cta"
-            : "size-[76px] bg-transparent"
+          "fixed z-[41] grid place-items-center transition duration-200 active:scale-95",
+          positionClassName ??
+            (isCompact
+              ? "bottom-4 left-3 lg:bottom-5 lg:left-5"
+              : "bottom-24 left-4 sm:bottom-24 sm:left-6"),
+          isCompact
+            ? "size-11 rounded-full bg-[var(--sf-color-primary,#0F5C54)] text-[var(--sf-color-primary-foreground,#FFFFFF)] shadow-md hover:bg-[var(--sf-color-primary-hover,#0B4640)]"
+            : open
+              ? "size-[60px] rounded-full bg-[var(--sf-color-primary-hover,#0B5D57)] text-[var(--sf-color-primary-foreground,#FFFFFF)] shadow-cta hover:-translate-y-1"
+              : "size-[76px] bg-transparent hover:-translate-y-1"
         )}
         aria-label={open ? "إغلاق الشاتبوت" : "فتح الشاتبوت"}
         aria-expanded={open}
       >
         {open ? (
-          <X className="size-6" />
+          <X className={isCompact ? "size-5" : "size-6"} />
+        ) : isCompact ? (
+          <MessageCircle className="size-5" />
         ) : (
           <img
             src={mascotUrl}

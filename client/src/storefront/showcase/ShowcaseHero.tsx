@@ -86,7 +86,7 @@ export function ShowcaseHero({
   };
 
   return (
-    <section style={style} className="bg-[var(--sf-color-background,#F6F6F4)] pb-4 pt-3 md:pb-6 md:pt-5">
+    <section style={style} className="bg-[var(--sf-color-background,#F6F6F4)] pb-3 pt-2.5 md:pb-5 md:pt-4">
       <div className={SHOWCASE_WRAP}>
         <div className="relative overflow-hidden rounded-[var(--sf-radius-lg,16px)] border border-[var(--sf-color-border,#E6E6E1)] bg-[var(--sf-color-surface-raised,#18181B)]">
           <div
@@ -102,7 +102,7 @@ export function ShowcaseHero({
                   key={slide.id}
                   data-slide-index={idx}
                   data-active={idx === current ? "true" : "false"}
-                  className="relative h-[236px] w-full shrink-0 snap-start overflow-hidden md:h-[420px]"
+                  className="relative h-[212px] w-full shrink-0 snap-start overflow-hidden sm:h-[236px] md:h-[320px] lg:h-[340px]"
                 >
                   {imgSrc ? (
                     <picture className="absolute inset-0 block size-full">
@@ -125,7 +125,7 @@ export function ShowcaseHero({
                     aria-hidden="true"
                     className="absolute inset-0 bg-gradient-to-t from-black/75 via-black/35 to-black/10 md:bg-gradient-to-l md:from-black/72 md:via-black/32 md:to-transparent"
                   />
-                  <div className="relative z-10 flex h-full flex-col justify-end p-5 text-[var(--sf-color-text-inverted,#FFFFFF)] md:max-w-[560px] md:justify-center md:p-12">
+                  <div className="relative z-10 flex h-full flex-col justify-end p-5 text-[var(--sf-color-text-inverted,#FFFFFF)] md:max-w-[560px] md:justify-center md:p-9 lg:p-11">
                     {slide.badge ? (
                       <span className="mb-2 inline-flex w-fit items-center rounded-full bg-[var(--sf-color-surface,#FFFFFF)]/20 px-2.5 py-0.5 text-[11px] font-semibold backdrop-blur-xs">
                         {slide.badge}

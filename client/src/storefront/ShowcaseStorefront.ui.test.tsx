@@ -207,10 +207,15 @@ describe("ShowcaseStorefront (Direction B — Structured Retail)", () => {
     expect(screen.getByText("شحن سريع لكل الولايات")).toBeTruthy();
   });
 
-  it("renders responsive <picture> hero slider with desktop <source> and switches slides cleanly", () => {
+  it("renders responsive <picture> hero slider with sleek heights, desktop <source>, and slide switching", () => {
     const { container } = render(
       <ShowcaseStorefront config={DEFAULT_SHOWCASE_CONFIG} storeName="متجر شو كيس" />
     );
+
+    const firstSlide = container.querySelector('[data-slide-index="0"]');
+    expect(firstSlide?.className).toContain("h-[212px]");
+    expect(firstSlide?.className).toContain("md:h-[320px]");
+    expect(firstSlide?.className).toContain("lg:h-[340px]");
 
     const sources = container.querySelectorAll('picture source[media="(min-width: 768px)"]');
     expect(sources.length).toBe(2);
@@ -226,6 +231,34 @@ describe("ShowcaseStorefront (Direction B — Structured Retail)", () => {
     expect(screen.getByText("2 / 2")).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "الشريحة السابقة" }));
     expect(screen.getByText("1 / 2")).toBeTruthy();
+  });
+
+  it("uses full-width desktop grid in featured rail for <=4 items and horizontal scroll with arrows for >4 items", () => {
+    // Empty store -> 3 demo items in featured rail -> md:grid-cols-3, no desktop rail arrows
+    const { container, unmount } = render(
+      <ShowcaseStorefront config={DEFAULT_SHOWCASE_CONFIG} storeName="متجر شو كيس" />
+    );
+    const demoTrack = container.querySelector('#showcase-featured [data-featured-layout]');
+    expect(demoTrack?.getAttribute("data-featured-layout")).toBe("desktop-grid");
+    expect(demoTrack?.className).toContain("md:grid-cols-3");
+    expect(screen.queryByRole("button", { name: "السابق" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "التالي" })).toBeNull();
+    unmount();
+
+    // 10 real products -> 5 items in featured rail -> desktop horizontal scroll with arrows
+    mocks.products = Array.from({ length: 10 }, (_, idx) => ({
+      ...REAL_PRODUCTS[0],
+      id: 100 + idx,
+      title: `منتج حقيقي ${idx + 1}`,
+    }));
+    const { container: c2 } = render(
+      <ShowcaseStorefront config={DEFAULT_SHOWCASE_CONFIG} storeName="متجر شو كيس" />
+    );
+    const scrollTrack = c2.querySelector('#showcase-featured [data-featured-layout]');
+    expect(scrollTrack?.getAttribute("data-featured-layout")).toBe("desktop-scroll");
+    expect(scrollTrack?.className).not.toContain("md:grid-cols-");
+    expect(screen.getByRole("button", { name: "السابق" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "التالي" })).toBeTruthy();
   });
 
   it("filters cleanly via search and category chips with zero duplicate product cards", () => {
