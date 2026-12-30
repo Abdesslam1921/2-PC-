@@ -68,21 +68,24 @@ vi.mock("@/lib/trpc", () => ({
   },
 }));
 
-function setAiMeta(content: "enabled" | "disabled") {
-  let meta = document.querySelector<HTMLMetaElement>(
-    'meta[name="app-ai-features"]'
-  );
+function setMeta(name: string, content: "enabled" | "disabled") {
+  let meta = document.querySelector<HTMLMetaElement>(`meta[name="${name}"]`);
   if (!meta) {
     meta = document.createElement("meta");
-    meta.name = "app-ai-features";
+    meta.name = name;
     document.head.appendChild(meta);
   }
   meta.content = content;
 }
 
+function setAiMeta(content: "enabled" | "disabled") {
+  setMeta("app-ai-features", content);
+}
+
 afterEach(() => {
   cleanup();
   document.querySelector('meta[name="app-ai-features"]')?.remove();
+  document.querySelector('meta[name="app-buyer-chat"]')?.remove();
 });
 
 describe("FloatingChatbot", () => {
@@ -158,5 +161,34 @@ describe("FloatingChatbot", () => {
       name: "فتح الشاتبوت",
     });
     expect(restoredOpenBtn.className).not.toContain("hidden lg:grid");
+  });
+
+  it("hides only buyer chat when app-buyer-chat is disabled while keeping owner chat enabled", () => {
+    setAiMeta("enabled");
+    setMeta("app-buyer-chat", "disabled");
+
+    const buyerDefault = render(<FloatingChatbot audience="buyer" />);
+    expect(buyerDefault.container.innerHTML).toBe("");
+    buyerDefault.unmount();
+
+    const buyerCompact = render(
+      <FloatingChatbot audience="buyer" variant="compact" />
+    );
+    expect(buyerCompact.container.innerHTML).toBe("");
+    buyerCompact.unmount();
+
+    render(<FloatingChatbot audience="owner" />);
+    expect(screen.getByRole("button", { name: "فتح الشاتبوت" })).toBeTruthy();
+  });
+
+  it("renders buyer chat when both app-ai-features and app-buyer-chat are enabled", async () => {
+    setAiMeta("enabled");
+    setMeta("app-buyer-chat", "enabled");
+
+    render(<FloatingChatbot audience="buyer" variant="compact" />);
+    fireEvent.click(screen.getByRole("button", { name: "فتح الشاتبوت" }));
+    expect(
+      await screen.findByPlaceholderText("اكتب سؤالك عن المنتجات...")
+    ).toBeTruthy();
   });
 });
