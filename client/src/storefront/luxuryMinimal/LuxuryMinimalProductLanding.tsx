@@ -769,6 +769,7 @@ function LuxuryLiveProductLanding({
                           productImageUrl={
                             selectedImage?.url ?? product.images[0]?.url
                           }
+                          productImageFit="contain"
                           maxQuantity={offerRemaining ?? maxQuantity}
                           offerTiers={offerTiers}
                           onSelectOffer={setSelectedOfferId}

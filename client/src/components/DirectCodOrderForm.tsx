@@ -81,6 +81,7 @@ type DirectCodOrderFormProps = {
   productTitle: string;
   price?: string | null;
   productImageUrl?: string;
+  productImageFit?: "cover" | "contain";
   formId?: string;
   accentColor?: string;
   className?: string;
@@ -165,6 +166,7 @@ export function DirectCodOrderForm({
   productTitle,
   price,
   productImageUrl,
+  productImageFit = "cover",
   formId = "cod-order-form",
   accentColor = "var(--sf-color-primary,var(--brand))",
   className = "",
@@ -764,7 +766,11 @@ export function DirectCodOrderForm({
                 alt=""
                 sizes="48px"
                 loading="lazy"
-                className="size-full object-cover"
+                className={
+                  productImageFit === "contain"
+                    ? "size-full object-contain p-0.5"
+                    : "size-full object-cover"
+                }
               />
             ) : (
               <CircleDollarSign className="size-5" />
