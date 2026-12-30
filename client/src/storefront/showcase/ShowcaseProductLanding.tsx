@@ -49,6 +49,7 @@ export type ShowcaseProductLandingProps =
       mode: "demo";
       demoProduct: ShowcaseDemoProduct | null;
       templateInfo: StorefrontTemplateInfo;
+      onBack?: () => void;
     }
   | {
       mode: "live";
@@ -62,6 +63,7 @@ export function ShowcaseProductLanding(props: ShowcaseProductLandingProps) {
       <ShowcaseDemoProductLanding
         demoProduct={props.demoProduct}
         templateInfo={props.templateInfo}
+        onBack={props.onBack}
       />
     );
   }
@@ -237,15 +239,18 @@ function ShowcaseStickyMobileCta({
 function ShowcaseDemoProductLanding({
   demoProduct,
   templateInfo,
+  onBack,
 }: {
   demoProduct: ShowcaseDemoProduct | null;
   templateInfo: StorefrontTemplateInfo;
+  onBack?: () => void;
 }) {
   const [, setLocation] = useLocation();
   const [imageIndex, setImageIndex] = useState(0);
+  const handleBack = () => (onBack ? onBack() : setLocation("/store"));
 
   if (!demoProduct) {
-    return <ShowcaseNotAvailable onBrowseStore={() => setLocation("/store")} />;
+    return <ShowcaseNotAvailable onBrowseStore={handleBack} />;
   }
 
   const discount =
@@ -268,7 +273,7 @@ function ShowcaseDemoProductLanding({
         >
           <ShowcasePdpHeader
             templateInfo={templateInfo}
-            onBack={() => setLocation("/store")}
+            onBack={handleBack}
           />
 
           <main>

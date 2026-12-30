@@ -57,6 +57,11 @@ vi.mock("@/lib/trpc", () => ({
         useQuery: () => ({ isLoading: false, data: [], error: null }),
       },
     },
+    storefront: {
+      publicConfig: {
+        useQuery: () => ({ isLoading: false, data: undefined }),
+      },
+    },
   },
 }));
 
@@ -165,7 +170,7 @@ describe("ShowcaseStorefront (Direction B — Structured Retail)", () => {
     );
   });
 
-  it("renders demo items and banner in merchant preview mode (allowDemo=true) and strictly blocks adding demo items to cart", () => {
+  it("renders demo items and banner in merchant preview mode (allowDemo=true), strictly blocks cart add, and opens demo preview in-memory without navigating to /p/demo-1", async () => {
     render(
       <ShowcaseStorefront
         config={DEFAULT_SHOWCASE_CONFIG}
@@ -191,9 +196,31 @@ describe("ShowcaseStorefront (Direction B — Structured Retail)", () => {
       "منتج تجريبي للمعاينة فقط — لا يمكن إضافته للسلة أو طلبه"
     );
 
-    // Clicking a demo card navigates to /p/demo-1
+    // Clicking a demo card opens read-only preview in-memory without navigating to /p/demo-1
     fireEvent.click(screen.getByText("مصباح مكتب معدني عصري"));
-    expect(mocks.setLocation).toHaveBeenCalledWith("/p/demo-1");
+    expect(mocks.setLocation).not.toHaveBeenCalled();
+    expect(
+      await screen.findByText(
+        "منتج تجريبي للمعاينة فقط — لا يمكن إضافته للسلة أو إرسال طلب"
+      )
+    ).toBeTruthy();
+    expect(
+      (screen.getByRole("button", { name: /إضافة إلى السلة/ }) as HTMLButtonElement).disabled
+    ).toBe(true);
+    expect(
+      (
+        screen.getByRole("button", {
+          name: /تأكيد الطلب والدفع عند الاستلام/,
+        }) as HTMLButtonElement
+      ).disabled
+    ).toBe(true);
+
+    // Back returns to storefront preview without route navigation
+    fireEvent.click(screen.getByRole("button", { name: /العودة للمتجر/ }));
+    expect(mocks.setLocation).not.toHaveBeenCalled();
+    expect(
+      screen.getByText("معاينة بمحتوى تجريبي — يختفي تلقائياً عند إضافة أول منتج حقيقي")
+    ).toBeTruthy();
   });
 
   it("hides all demo items and banner when real products exist, and adds real product with checkmark feedback", () => {
@@ -433,5 +460,60 @@ describe("ShowcaseStorefront (Direction B — Structured Retail)", () => {
 
     fireEvent.click(screen.getByRole("button", { name: "تصفح الفئة" }));
     expect(mocks.setLocation).toHaveBeenCalledWith("/store/category/new");
+  });
+
+  it("hides the newsletter section in showcase even when enabled: true without mutating config", () => {
+    const configWithNewsletter: StorefrontConfig = {
+      ...DEFAULT_SHOWCASE_CONFIG,
+      sections: DEFAULT_SHOWCASE_CONFIG.sections.some(s => s.type === "newsletter")
+        ? DEFAULT_SHOWCASE_CONFIG.sections.map(s =>
+            s.type === "newsletter"
+              ? {
+                  ...s,
+                  enabled: true,
+                  settings: { ...s.settings, title: "اشترك ليصلك الجديد" },
+                }
+              : s
+          )
+        : [
+            ...DEFAULT_SHOWCASE_CONFIG.sections,
+            {
+              id: "newsletter",
+              type: "newsletter",
+              enabled: true,
+              order: 8,
+              settings: { title: "اشترك ليصلك الجديد" },
+            },
+          ],
+    };
+
+    // Public mode with real products
+    mocks.products = REAL_PRODUCTS;
+    const { container, unmount } = render(
+      <ShowcaseStorefront config={configWithNewsletter} storeName="دار النخبة" />
+    );
+    expect(container.querySelector('input[type="email"]')).toBeNull();
+    expect(screen.queryByText("اشترك ليصلك الجديد")).toBeNull();
+    expect(screen.queryByText(/النشرة البريدية/)).toBeNull();
+    expect(
+      configWithNewsletter.sections.find(s => s.type === "newsletter")?.enabled
+    ).toBe(true);
+    unmount();
+
+    // Merchant preview mode (allowDemo)
+    mocks.products = [];
+    const { container: c2 } = render(
+      <ShowcaseStorefront
+        config={configWithNewsletter}
+        storeName="دار النخبة"
+        allowDemo
+      />
+    );
+    expect(c2.querySelector('input[type="email"]')).toBeNull();
+    expect(screen.queryByText("اشترك ليصلك الجديد")).toBeNull();
+    expect(screen.queryByText(/النشرة البريدية/)).toBeNull();
+    expect(
+      configWithNewsletter.sections.find(s => s.type === "newsletter")?.enabled
+    ).toBe(true);
   });
 });

@@ -1,4 +1,4 @@
-import { Fragment, useMemo, useState } from "react";
+import { Fragment, lazy, Suspense, useMemo, useState } from "react";
 import { useLocation } from "wouter";
 import { toast } from "sonner";
 import { useCart } from "@/contexts/CartContext";
@@ -12,6 +12,7 @@ import {
   SHOWCASE_DEMO_CATEGORIES,
   SHOWCASE_DEMO_PRODUCTS,
   demoToShowcaseProduct,
+  findDemoProduct,
 } from "./showcase/demoData";
 import { ShowcaseAnnouncement, ShowcaseHeader } from "./showcase/ShowcaseHeader";
 import { ShowcaseHero } from "./showcase/ShowcaseHero";
@@ -20,7 +21,7 @@ import { ShowcaseProductGrid } from "./showcase/ShowcaseProductGrid";
 import { ShowcasePromo } from "./showcase/ShowcasePromo";
 import { ShowcaseCategories } from "./showcase/ShowcaseCategories";
 import { ShowcaseBenefits } from "./showcase/ShowcaseBenefits";
-import { ShowcaseFooter, ShowcaseNewsletter, ShowcaseSignature } from "./showcase/ShowcaseFooter";
+import { ShowcaseFooter, ShowcaseSignature } from "./showcase/ShowcaseFooter";
 import {
   SHOWCASE_WRAP,
   resolveShowcasePrice,
@@ -29,6 +30,10 @@ import {
   type ShowcaseNavLink,
   type ShowcaseProduct,
 } from "./showcase/types";
+
+const LazyShowcaseProductLanding = lazy(async () => ({
+  default: (await import("./showcase/ShowcaseProductLanding")).ShowcaseProductLanding,
+}));
 
 export function ShowcaseStorefront({
   config,
@@ -50,6 +55,7 @@ export function ShowcaseStorefront({
   const { addItem, itemCount } = useCart();
   const [search, setSearch] = useState("");
   const [activeCategory, setActiveCategory] = useState("");
+  const [previewDemoSlug, setPreviewDemoSlug] = useState<string | null>(null);
 
   const productsQuery = trpc.products.publicList.useQuery();
   const categoriesQuery = trpc.categories.publicList.useQuery(undefined, { retry: false });
@@ -139,8 +145,11 @@ export function ShowcaseStorefront({
   }, [visible, isFiltering, hasSlider, hasGrid]);
 
   const openProduct = (product: ShowcaseProduct) => {
-    if (product.isDemo && product.slug) setLocation(`/p/${product.slug}`);
-    else setLocation(`/p/${product.id}`);
+    if (product.isDemo) {
+      if (allowDemo && product.slug) setPreviewDemoSlug(product.slug);
+      return;
+    }
+    setLocation(`/p/${product.id}`);
   };
 
   const add = (product: ShowcaseProduct): boolean => {
@@ -226,6 +235,32 @@ export function ShowcaseStorefront({
     );
   }
 
+  if (isDemoMode && previewDemoSlug) {
+    return (
+      <Suspense
+        fallback={
+          <div className="grid min-h-screen place-items-center bg-[var(--sf-color-background,#F6F6F4)]">
+            <span
+              aria-label="جاري التحميل"
+              className="size-8 animate-spin rounded-full border-2 border-[var(--sf-color-border,#E6E6E1)] border-t-[var(--sf-color-primary,#0F5C54)]"
+            />
+          </div>
+        }
+      >
+        <LazyShowcaseProductLanding
+          mode="demo"
+          demoProduct={findDemoProduct(previewDemoSlug)}
+          templateInfo={{
+            templateKey: "showcase",
+            storeName: storeName.trim() || "المتجر",
+            config,
+          }}
+          onBack={() => setPreviewDemoSlug(null)}
+        />
+      </Suspense>
+    );
+  }
+
   const activeFilterLabel = activeCategory || (search.trim() ? `بحث: ${search.trim()}` : "");
   const clearFilters = () => {
     setSearch("");
@@ -300,7 +335,7 @@ export function ShowcaseStorefront({
       case "offers":
         return <StorefrontOffers section={section} offers={offers} template="showcase" />;
       case "newsletter":
-        return <ShowcaseNewsletter section={section} />;
+        return null;
       case "footer":
         return (
           <ShowcaseFooter

@@ -53,10 +53,9 @@ const formatPrice = (value: string | null | undefined, currency = "DZD") =>
     : "السعر غير محدد";
 
 const LazyShowcaseProductRoute = lazy(async () => {
-  const [{ ShowcaseProductLanding }, { findDemoProduct }] = await Promise.all([
-    import("@/storefront/showcase/ShowcaseProductLanding"),
-    import("@/storefront/showcase/demoData"),
-  ]);
+  const { ShowcaseProductLanding } = await import(
+    "@/storefront/showcase/ShowcaseProductLanding"
+  );
   function ShowcaseProductRoute({
     rawId,
     templateInfo,
@@ -64,15 +63,6 @@ const LazyShowcaseProductRoute = lazy(async () => {
     rawId: string | undefined;
     templateInfo: StorefrontTemplateInfo;
   }) {
-    if (rawId?.startsWith("demo-")) {
-      return (
-        <ShowcaseProductLanding
-          mode="demo"
-          demoProduct={findDemoProduct(rawId)}
-          templateInfo={templateInfo}
-        />
-      );
-    }
     return (
       <ShowcaseProductLanding
         mode="live"

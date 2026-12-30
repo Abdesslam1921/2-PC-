@@ -494,7 +494,7 @@ describe("ProductLanding", () => {
     expect(second.container.innerHTML).toBe("");
   });
 
-  it("renders read-only /p/demo-1 only when templateKey is showcase, with تجريبي badge, disabled controls, no default promises, and zero publicGet calls", async () => {
+  it("blocks /p/demo-1 on an empty public showcase store with no demo content and disabled publicGet", async () => {
     mocks.publicConfig = {
       templateKey: "showcase",
       storeName: "متجر النور",
@@ -505,32 +505,40 @@ describe("ProductLanding", () => {
 
     render(<ProductLanding />);
 
-    expect(
-      await screen.findByText(
-        "منتج تجريبي للمعاينة فقط — لا يمكن إضافته للسلة أو إرسال طلب"
-      )
-    ).toBeTruthy();
-    expect(mocks.publicGetSpy).not.toHaveBeenCalled();
-    expect(screen.getAllByText(/تجريبي/).length).toBeGreaterThanOrEqual(2);
-    expect(screen.getByText("مصباح مكتب معدني عصري")).toBeTruthy();
-    expect(screen.getByText("الدفع عند الاستلام")).toBeTruthy();
-    expect(screen.queryByText(/ضمان الاسترجاع/)).toBeNull();
-    expect(screen.queryByText(/توصيل لـ 58 ولاية/)).toBeNull();
-    expect(screen.queryByText(/لوحة إدارة المتجر/)).toBeNull();
-
-    const addToCartBtn = screen.getByRole("button", {
-      name: /إضافة إلى السلة/,
-    }) as HTMLButtonElement;
-    expect(addToCartBtn.disabled).toBe(true);
-
-    const submitPreviewBtn = screen.getByRole("button", {
-      name: /تأكيد الطلب والدفع عند الاستلام/,
-    }) as HTMLButtonElement;
-    expect(submitPreviewBtn.disabled).toBe(true);
-    expect(mocks.createOrder).not.toHaveBeenCalled();
+    expect(await screen.findByText("هذا المنتج لم يعد متاحًا")).toBeTruthy();
+    expect(screen.queryByText(/تجريبي/)).toBeNull();
+    expect(screen.queryByText("مصباح مكتب معدني عصري")).toBeNull();
+    expect(screen.queryByText(/نموذج الطلب السريع/)).toBeNull();
+    for (const [, options] of mocks.publicGetSpy.mock.calls) {
+      expect(options?.enabled).toBe(false);
+    }
   });
 
-  it("shows the not-available empty state for unknown /p/demo-999 on showcase template without calling publicGet", async () => {
+  it("blocks /p/demo-1 on a populated public showcase store even with preview/demo query params", async () => {
+    mocks.publicConfig = {
+      templateKey: "showcase",
+      storeName: "متجر النور",
+      config: { theme: {} },
+    };
+    mocks.routeId = "demo-1";
+    mocks.product = sampleProduct;
+    window.history.pushState({}, "", "/p/demo-1?preview=1&demo=1");
+    try {
+      render(<ProductLanding />);
+
+      expect(await screen.findByText("هذا المنتج لم يعد متاحًا")).toBeTruthy();
+      expect(screen.queryByText(/تجريبي/)).toBeNull();
+      expect(screen.queryByText("مصباح مكتب معدني عصري")).toBeNull();
+      expect(screen.queryByText(sampleProduct.title)).toBeNull();
+      for (const [, options] of mocks.publicGetSpy.mock.calls) {
+        expect(options?.enabled).toBe(false);
+      }
+    } finally {
+      window.history.pushState({}, "", "/");
+    }
+  });
+
+  it("shows the not-available empty state for unknown /p/demo-999 on showcase template without enabling publicGet", async () => {
     mocks.publicConfig = {
       templateKey: "showcase",
       storeName: "متجر النور",
@@ -542,6 +550,8 @@ describe("ProductLanding", () => {
     render(<ProductLanding />);
 
     expect(await screen.findByText("هذا المنتج لم يعد متاحًا")).toBeTruthy();
-    expect(mocks.publicGetSpy).not.toHaveBeenCalled();
+    for (const [, options] of mocks.publicGetSpy.mock.calls) {
+      expect(options?.enabled).toBe(false);
+    }
   });
 });
