@@ -368,4 +368,78 @@ describe("storefront router — luxury-minimal registration, preservation & isol
     expect(storeAModern.seededFrom).toBe("defaults");
     expect((storeAModern.config as StorefrontConfig).templateKey).toBe("modern");
   });
+
+  it("persists header.settings.showCart and header.settings.previewDemo across save, template switch, return, and tenant isolation", async () => {
+    const ownerA = appRouter.createCaller(makeOwnerContext(180001, 10));
+    const ownerB = appRouter.createCaller(makeOwnerContext(180002, 20));
+
+    const luxuryCustom: StorefrontConfig = {
+      ...DEFAULT_LUXURY_MINIMAL_CONFIG,
+      sections: DEFAULT_LUXURY_MINIMAL_CONFIG.sections.map(s =>
+        s.type === "header"
+          ? {
+              ...s,
+              settings: { ...s.settings, showCart: false, previewDemo: false },
+            }
+          : s
+      ),
+    };
+    const showcaseCustom: StorefrontConfig = {
+      ...DEFAULT_SHOWCASE_CONFIG,
+      sections: DEFAULT_SHOWCASE_CONFIG.sections.map(s =>
+        s.type === "header"
+          ? {
+              ...s,
+              settings: { ...s.settings, showCart: true },
+            }
+          : s
+      ),
+    };
+
+    // Store A saves & publishes luxury-minimal with both toggles OFF
+    await ownerA.storefront.saveDraft({ config: luxuryCustom, expectedVersion: 0 });
+    await ownerA.storefront.publish({ expectedDraftVersion: 1 });
+
+    // Store A switches to showcase with showCart: true and publishes
+    await ownerA.storefront.enableTemplate({ templateKey: "showcase" });
+    await ownerA.storefront.saveDraft({ config: showcaseCustom, expectedVersion: 2 });
+    await ownerA.storefront.publish({ expectedDraftVersion: 3 });
+
+    // Store A switches back to luxury-minimal -> both showCart:false and previewDemo:false survive!
+    await ownerA.storefront.enableTemplate({ templateKey: "luxury-minimal" });
+    const restoredLuxuryPublic = await ownerA.storefront.publicConfig();
+    const luxuryHeader = restoredLuxuryPublic?.config.sections.find(
+      s => s.type === "header"
+    );
+    expect(luxuryHeader?.settings.showCart).toBe(false);
+    expect(luxuryHeader?.settings.previewDemo).toBe(false);
+
+    const luxuryDraftSeed = await ownerA.storefront.startEditing({
+      templateKey: "luxury-minimal",
+    });
+    const luxuryEditHeader = (
+      luxuryDraftSeed.config as StorefrontConfig
+    ).sections.find(s => s.type === "header");
+    expect(luxuryEditHeader?.settings.showCart).toBe(false);
+    expect(luxuryEditHeader?.settings.previewDemo).toBe(false);
+
+    // Store A switches back to showcase -> showcase keeps its own showCart:true
+    await ownerA.storefront.enableTemplate({ templateKey: "showcase" });
+    const restoredShowcaseHeader = (
+      await ownerA.storefront.publicConfig()
+    )?.config.sections.find(s => s.type === "header");
+    expect(restoredShowcaseHeader?.settings.showCart).toBe(true);
+    expect(restoredShowcaseHeader?.settings.previewDemo).not.toBe(false);
+
+    // Store B starts editing luxury-minimal -> clean defaults (no cross-store leak)
+    const storeBSeed = await ownerB.storefront.startEditing({
+      templateKey: "luxury-minimal",
+    });
+    expect(storeBSeed.seededFrom).toBe("defaults");
+    const storeBHeader = (storeBSeed.config as StorefrontConfig).sections.find(
+      s => s.type === "header"
+    );
+    expect(storeBHeader?.settings.showCart).toBe(true);
+    expect(storeBHeader?.settings.previewDemo).not.toBe(false);
+  });
 });

@@ -282,6 +282,10 @@ describe("TemplateQuickEditorPage", () => {
 
     fireEvent.click(screen.getByRole("button", { name: "حفظ المسودة" }));
     await waitFor(() => expect(saveDraftMutateAsync).toHaveBeenCalledTimes(1));
+    const savedConfig = saveDraftMutateAsync.mock.calls[0][0].config as StorefrontConfig;
+    const savedHeader = savedConfig.sections.find(s => s.type === "header");
+    expect(savedHeader?.settings.previewDemo).toBe(false);
+    expect(savedHeader?.settings.showCart).toBe(false);
     expect(publishMutateAsync).not.toHaveBeenCalled();
   });
 });

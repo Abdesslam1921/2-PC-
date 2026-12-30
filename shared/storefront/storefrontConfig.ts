@@ -1179,6 +1179,19 @@ export function isStorefrontCartEnabled(
   return header?.settings?.showCart !== false;
 }
 
+/**
+ * Whether merchant preview demo content is enabled for Luxury Minimal.
+ * Reads `header.settings.previewDemo` and defaults to `true` when omitted.
+ * Public storefronts ALWAYS pass `allowDemo={false}`, so this flag can never
+ * expose demo content to public visitors.
+ */
+export function isStorefrontPreviewDemoEnabled(
+  config?: Pick<StorefrontConfig, "sections"> | null
+): boolean {
+  const header = config?.sections?.find(section => section.type === "header");
+  return header?.settings?.previewDemo !== false;
+}
+
 /** Default section of a template matching a section id (or its type). */
 export function templateDefaultSection(
   templateKey: string | null | undefined,

@@ -64,10 +64,11 @@ import {
   visibleSectionFields,
   SECTION_LABELS,
 } from "@shared/storefront/sectionFields";
-import type {
-  StorefrontConfig,
-  StorefrontSection,
-  StorefrontSectionType,
+import {
+  isStorefrontPreviewDemoEnabled,
+  type StorefrontConfig,
+  type StorefrontSection,
+  type StorefrontSectionType,
 } from "@shared/storefront/storefrontConfig";
 
 const sortSections = (sections: StorefrontSection[]) =>
@@ -173,7 +174,6 @@ export default function BuilderPage() {
   const [saving, setSaving] = useState(false);
   const [lastSavedAt, setLastSavedAt] = useState<Date | null>(null);
   const [device, setDevice] = useState<"desktop" | "mobile">("desktop");
-  const [showPreviewDemo, setShowPreviewDemo] = useState(true);
   const [addType, setAddType] = useState<StorefrontSectionType>("hero");
   const [hierarchyOpen, setHierarchyOpen] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
@@ -425,6 +425,8 @@ export default function BuilderPage() {
       toast.error(error instanceof Error ? error.message : "تعذّر التراجع.");
     }
   };
+
+  const showPreviewDemo = isStorefrontPreviewDemoEnabled(config);
 
   const canvas = config ? (
     <div
@@ -816,7 +818,19 @@ export default function BuilderPage() {
               <Switch
                 checked={showPreviewDemo}
                 aria-label="المنتجات والمحتوى التجريبي في المعاينة"
-                onCheckedChange={setShowPreviewDemo}
+                onCheckedChange={checked =>
+                  update({
+                    ...config,
+                    sections: config.sections.map(s =>
+                      s.type === "header"
+                        ? {
+                            ...s,
+                            settings: { ...s.settings, previewDemo: checked },
+                          }
+                        : s
+                    ),
+                  })
+                }
               />
               <span>التجريبي في المعاينة</span>
             </label>

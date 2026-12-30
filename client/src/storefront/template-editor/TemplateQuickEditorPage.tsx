@@ -13,7 +13,10 @@ import { useStoreDraft } from "@/storefront/editor/useStoreDraft";
 import { trpc } from "@/lib/trpc";
 import { prepareImageForUpload, uploadResultMessage } from "@/lib/imageUpload";
 import { resolveStorefrontTokens } from "@shared/storefront/themeResolve";
-import type { StorefrontSection } from "@shared/storefront/storefrontConfig";
+import {
+  isStorefrontPreviewDemoEnabled,
+  type StorefrontSection,
+} from "@shared/storefront/storefrontConfig";
 import { HeroSlidesEditor, ImageUploadField } from "./HeroSlidesEditor";
 import { SectionsOrderEditor } from "./SectionsOrderEditor";
 import { CategoryImagesEditor } from "./CategoryImagesEditor";
@@ -152,7 +155,6 @@ export default function TemplateQuickEditorPage() {
   const [, setLocation] = useLocation();
   const [viewport, setViewport] = useState<"mobile" | "desktop">("mobile");
   const [mobileTab, setMobileTab] = useState<"edit" | "preview">("edit");
-  const [showPreviewDemo, setShowPreviewDemo] = useState(true);
   const activeStore = trpc.stores.active.useQuery(undefined, { retry: false });
   const storeName = activeStore.data?.name || "المتجر";
   const {
@@ -212,6 +214,7 @@ export default function TemplateQuickEditorPage() {
   const promo = config.sections.find(s => s.type === "promo");
   const categories = config.sections.find(s => s.type === "categories");
   const showCart = header?.settings?.showCart !== false;
+  const showPreviewDemo = isStorefrontPreviewDemoEnabled(config);
   const statusLabel = saving ? "جاري الحفظ..." : dirty ? "تغييرات غير محفوظة" : "محفوظ كمسودة";
   const storefrontNode = isLuxuryMinimal ? (
     <LuxuryMinimalStorefront
@@ -280,7 +283,13 @@ export default function TemplateQuickEditorPage() {
                   data-testid="luxury-demo-toggle"
                   checked={showPreviewDemo}
                   aria-label="المنتجات والمحتوى التجريبي في المعاينة"
-                  onCheckedChange={setShowPreviewDemo}
+                  onCheckedChange={checked => {
+                    if (!header) return;
+                    updateSection(header.id, cur => ({
+                      ...cur,
+                      settings: { ...cur.settings, previewDemo: checked },
+                    }));
+                  }}
                 />
               </div>
             </PanelCard>

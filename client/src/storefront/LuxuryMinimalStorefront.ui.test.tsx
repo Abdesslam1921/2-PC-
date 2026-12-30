@@ -134,9 +134,17 @@ describe("LuxuryMinimalStorefront", () => {
   afterEach(cleanup);
 
   it("renders a clean empty public store without demo items, /demo images, prices, or promises", () => {
+    const configWithPreviewDemoOn: StorefrontConfig = {
+      ...DEFAULT_LUXURY_MINIMAL_CONFIG,
+      sections: DEFAULT_LUXURY_MINIMAL_CONFIG.sections.map(s =>
+        s.type === "header"
+          ? { ...s, settings: { ...s.settings, previewDemo: true } }
+          : s
+      ),
+    };
     const { container } = render(
       <LuxuryMinimalStorefront
-        config={DEFAULT_LUXURY_MINIMAL_CONFIG}
+        config={configWithPreviewDemoOn}
         storeName="متجر النور"
         showDemo
       />

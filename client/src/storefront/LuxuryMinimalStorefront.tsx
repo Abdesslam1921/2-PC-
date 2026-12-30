@@ -17,6 +17,7 @@ import { sectionIcon, storefrontAnchors } from "@/storefront/sectionIcons";
 import { SECTION_LABELS } from "@shared/storefront/sectionFields";
 import {
   isStorefrontCartEnabled,
+  isStorefrontPreviewDemoEnabled,
   type StorefrontConfig,
   type StorefrontSection,
 } from "@shared/storefront/storefrontConfig";
@@ -235,7 +236,9 @@ export function LuxuryMinimalStorefront({
   const offers = offersQuery.data ?? [];
   const isEmptyPublicStore =
     !productsQuery.isLoading && realProducts.length === 0 && !allowDemo;
-  const isPreviewDemoActive = Boolean(allowDemo && (showDemo ?? true));
+  const isPreviewDemoActive = Boolean(
+    allowDemo && (showDemo ?? isStorefrontPreviewDemoEnabled(config))
+  );
   const isDemoMode = !productsQuery.isLoading && isPreviewDemoActive;
   const showCart = isStorefrontCartEnabled(config);
   const anchors = useMemo(() => storefrontAnchors(config), [config]);

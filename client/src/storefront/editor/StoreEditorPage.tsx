@@ -22,7 +22,10 @@ import { PublishedHealthBanner } from "@/storefront/editor/PublishedHealthBanner
 import { useStoreDraft } from "@/storefront/editor/useStoreDraft";
 import { trpc } from "@/lib/trpc";
 import { resolveStorefrontTokens } from "@shared/storefront/themeResolve";
-import { templateDefaultSection } from "@shared/storefront/storefrontConfig";
+import {
+  isStorefrontPreviewDemoEnabled,
+  templateDefaultSection,
+} from "@shared/storefront/storefrontConfig";
 
 type Rgb = { r: number; g: number; b: number; a: number };
 
@@ -56,7 +59,6 @@ function resolveBackground(el: HTMLElement | null): string | null {
 export default function StoreEditorPage() {
   const [, setLocation] = useLocation();
   const [mobilePanelOpen, setMobilePanelOpen] = useState(false);
-  const [showPreviewDemo, setShowPreviewDemo] = useState(true);
   const {
     managed,
     config,
@@ -211,6 +213,8 @@ export default function StoreEditorPage() {
       </div>
     );
   }
+
+  const showPreviewDemo = isStorefrontPreviewDemoEnabled(config);
 
   const preview = (
     <div data-sf-root style={previewStyle}>
@@ -387,7 +391,19 @@ export default function StoreEditorPage() {
                 <Switch
                   checked={showPreviewDemo}
                   aria-label="المنتجات والمحتوى التجريبي في المعاينة"
-                  onCheckedChange={setShowPreviewDemo}
+                  onCheckedChange={checked =>
+                    update({
+                      ...config,
+                      sections: config.sections.map(s =>
+                        s.type === "header"
+                          ? {
+                              ...s,
+                              settings: { ...s.settings, previewDemo: checked },
+                            }
+                          : s
+                      ),
+                    })
+                  }
                 />
                 <span>التجريبي في المعاينة</span>
               </label>
