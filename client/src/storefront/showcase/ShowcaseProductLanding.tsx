@@ -27,6 +27,7 @@ import type { SharkCodExitPopupHandle } from "@/components/SharkCodExitPopup";
 import { trpc } from "@/lib/trpc";
 import { readBootProduct } from "@/lib/productBoot";
 import { useOptionalCart } from "@/contexts/CartContext";
+import { isStorefrontCartEnabled } from "@shared/storefront/storefrontConfig";
 import {
   ArrowRight,
   Banknote,
@@ -247,6 +248,7 @@ function ShowcaseDemoProductLanding({
 }) {
   const [, setLocation] = useLocation();
   const [imageIndex, setImageIndex] = useState(0);
+  const showCart = isStorefrontCartEnabled(templateInfo.config);
   const handleBack = () => (onBack ? onBack() : setLocation("/store"));
 
   if (!demoProduct) {
@@ -347,15 +349,17 @@ function ShowcaseDemoProductLanding({
                 </div>
 
                 <div className="mt-7 space-y-4">
-                  <button
-                    type="button"
-                    disabled
-                    aria-disabled="true"
-                    className="flex h-12 w-full cursor-not-allowed items-center justify-center gap-2 rounded-2xl border border-[var(--sf-color-border,#E6E6E1)] bg-[var(--sf-color-surface-muted,#F2F2EE)] text-sm font-extrabold text-[var(--sf-color-text-muted,#63636B)] opacity-70"
-                  >
-                    <ShoppingCart className="size-4" />
-                    إضافة إلى السلة (غير متاحة للمنتج التجريبي)
-                  </button>
+                  {showCart ? (
+                    <button
+                      type="button"
+                      disabled
+                      aria-disabled="true"
+                      className="flex h-12 w-full cursor-not-allowed items-center justify-center gap-2 rounded-2xl border border-[var(--sf-color-border,#E6E6E1)] bg-[var(--sf-color-surface-muted,#F2F2EE)] text-sm font-extrabold text-[var(--sf-color-text-muted,#63636B)] opacity-70"
+                    >
+                      <ShoppingCart className="size-4" />
+                      إضافة إلى السلة (غير متاحة للمنتج التجريبي)
+                    </button>
+                  ) : null}
 
                   <section
                     aria-label="معاينة نموذج الطلب"
@@ -628,6 +632,14 @@ function ShowcaseLiveProductLanding({
       .getElementById("product-order-form")
       ?.scrollIntoView({ behavior: "smooth", block: "start" });
   };
+  const handleBackToStore = () => {
+    if (exitPopupRef.current) {
+      exitPopupRef.current.attemptExit(() => setLocation("/store"));
+      return;
+    }
+    setLocation("/store");
+  };
+  const showCart = isStorefrontCartEnabled(templateInfo.config);
 
   if (productQuery.isLoading) {
     return (
@@ -654,7 +666,7 @@ function ShowcaseLiveProductLanding({
         >
           <ShowcasePdpHeader
             templateInfo={templateInfo}
-            onBack={() => setLocation("/store")}
+            onBack={handleBackToStore}
           />
 
           <main>
@@ -792,7 +804,7 @@ function ShowcaseLiveProductLanding({
                 <div className="mt-7">
                   {available && purchasePrice ? (
                     <>
-                      {!isDigital && (
+                      {!isDigital && showCart && (
                         <button
                           type="button"
                           onClick={addSelectedToCart}
