@@ -13,12 +13,14 @@ export function ShowcaseProductCard({
   onAdd,
   sizes = "(max-width: 640px) 50vw, (max-width: 1024px) 33vw, 25vw",
   compact = false,
+  showCart = true,
 }: {
   product: ShowcaseProduct;
   onOpen: (product: ShowcaseProduct) => void;
   onAdd: (product: ShowcaseProduct) => boolean;
   sizes?: string;
   compact?: boolean;
+  showCart?: boolean;
 }) {
   const { price, compareAtPrice, discount } = resolveShowcasePrice(product);
   const cover = product.images[0];
@@ -126,27 +128,29 @@ export function ShowcaseProductCard({
             ) : null}
           </div>
 
-          <button
-            type="button"
-            onClick={handleAdd}
-            data-added={added ? "true" : "false"}
-            aria-label={added ? "تمت الإضافة إلى السلة" : "أضف إلى السلة"}
-            className="-m-1 inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center active:scale-[0.95]"
-          >
-            <span
-              className={`grid size-9 place-items-center rounded-[10px] border transition ${
-                added
-                  ? "border-[var(--sf-color-primary,#0F5C54)] bg-[var(--sf-color-primary,#0F5C54)] text-[var(--sf-color-primary-foreground,#FFFFFF)]"
-                  : "border-[var(--sf-color-border,#E6E6E1)] bg-[var(--sf-color-surface-muted,#F2F2EE)] text-[var(--sf-color-text,#18181B)] hover:border-[var(--sf-color-primary,#0F5C54)] hover:bg-[var(--sf-color-primary,#0F5C54)] hover:text-[var(--sf-color-primary-foreground,#FFFFFF)]"
-              }`}
+          {showCart ? (
+            <button
+              type="button"
+              onClick={handleAdd}
+              data-added={added ? "true" : "false"}
+              aria-label={added ? "تمت الإضافة إلى السلة" : "أضف إلى السلة"}
+              className="-m-1 inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center active:scale-[0.95]"
             >
-              {added ? (
-                <RuneCheckIcon className="size-4" />
-              ) : (
-                <RuneBagIcon className="size-4" />
-              )}
-            </span>
-          </button>
+              <span
+                className={`grid size-9 place-items-center rounded-[10px] border transition ${
+                  added
+                    ? "border-[var(--sf-color-primary,#0F5C54)] bg-[var(--sf-color-primary,#0F5C54)] text-[var(--sf-color-primary-foreground,#FFFFFF)]"
+                    : "border-[var(--sf-color-border,#E6E6E1)] bg-[var(--sf-color-surface-muted,#F2F2EE)] text-[var(--sf-color-text,#18181B)] hover:border-[var(--sf-color-primary,#0F5C54)] hover:bg-[var(--sf-color-primary,#0F5C54)] hover:text-[var(--sf-color-primary-foreground,#FFFFFF)]"
+                }`}
+              >
+                {added ? (
+                  <RuneCheckIcon className="size-4" />
+                ) : (
+                  <RuneBagIcon className="size-4" />
+                )}
+              </span>
+            </button>
+          ) : null}
         </div>
       </div>
     </article>

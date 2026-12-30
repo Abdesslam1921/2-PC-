@@ -7,7 +7,11 @@ import { StorefrontOffers } from "@/storefront/OfferSection";
 import { SectionShell, type SectionWrapperComponent } from "@/storefront/SectionShell";
 import { storefrontAnchors } from "@/storefront/sectionIcons";
 import { SECTION_LABELS } from "@shared/storefront/sectionFields";
-import type { StorefrontConfig, StorefrontSection } from "@shared/storefront/storefrontConfig";
+import {
+  isStorefrontCartEnabled,
+  type StorefrontConfig,
+  type StorefrontSection,
+} from "@shared/storefront/storefrontConfig";
 import {
   SHOWCASE_DEMO_CATEGORIES,
   SHOWCASE_DEMO_PRODUCTS,
@@ -68,6 +72,7 @@ export function ShowcaseStorefront({
     !productsQuery.isLoading && realProducts.length === 0 && !allowDemo;
   const isDemoMode =
     !productsQuery.isLoading && realProducts.length === 0 && Boolean(allowDemo);
+  const showCart = isStorefrontCartEnabled(config);
   const anchors = useMemo(() => storefrontAnchors(config), [config]);
 
   const catalog = useMemo<ShowcaseProduct[]>(
@@ -303,6 +308,7 @@ export function ShowcaseStorefront({
             products={sliderProducts}
             onOpenProduct={openProduct}
             onAddProduct={add}
+            showCart={showCart}
           />
         );
       case "product_grid":
@@ -314,6 +320,7 @@ export function ShowcaseStorefront({
             onClearFilter={isFiltering ? clearFilters : undefined}
             onOpenProduct={openProduct}
             onAddProduct={add}
+            showCart={showCart}
           />
         );
       case "promo":

@@ -17,7 +17,10 @@ import {
   signatureStyle,
 } from "@/storefront/FooterExtras";
 import { sectionIcon, storefrontAnchors } from "@/storefront/sectionIcons";
-import type { StorefrontConfig } from "@shared/storefront/storefrontConfig";
+import {
+  isStorefrontCartEnabled,
+  type StorefrontConfig,
+} from "@shared/storefront/storefrontConfig";
 
 type CatalogProduct = {
   id: number;
@@ -137,6 +140,7 @@ export function BoutiqueStorefront({
     );
   }
 
+  const showCart = isStorefrontCartEnabled(config);
   const sections = [...config.sections]
     .filter(s => s.enabled)
     .sort((a, b) => a.order - b.order);
@@ -345,13 +349,15 @@ export function BoutiqueStorefront({
                               </span>
                             ) : null}
                           </div>
-                          <button
-                            type="button"
-                            onClick={() => add(product)}
-                            className="mt-3 inline-flex min-h-11 items-center justify-center rounded-full border border-[var(--sf-color-accent-soft,#E9C77B)] px-[22px] py-2.5 text-[11.5px] uppercase tracking-[0.14em] text-[var(--sf-color-text,#2B211A)] transition hover:border-[var(--sf-color-primary,#2B211A)] hover:bg-[image:var(--sf-brand-fill,linear-gradient(var(--sf-color-primary),var(--sf-color-primary)))] hover:text-[var(--sf-color-primary-foreground,#FFFFFF)]"
-                          >
-                            أضف إلى السلة
-                          </button>
+                          {showCart ? (
+                            <button
+                              type="button"
+                              onClick={() => add(product)}
+                              className="mt-3 inline-flex min-h-11 items-center justify-center rounded-full border border-[var(--sf-color-accent-soft,#E9C77B)] px-[22px] py-2.5 text-[11.5px] uppercase tracking-[0.14em] text-[var(--sf-color-text,#2B211A)] transition hover:border-[var(--sf-color-primary,#2B211A)] hover:bg-[image:var(--sf-brand-fill,linear-gradient(var(--sf-color-primary),var(--sf-color-primary)))] hover:text-[var(--sf-color-primary-foreground,#FFFFFF)]"
+                            >
+                              أضف إلى السلة
+                            </button>
+                          ) : null}
                         </article>
                       );
                     })}

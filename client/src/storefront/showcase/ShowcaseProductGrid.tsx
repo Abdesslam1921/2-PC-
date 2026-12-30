@@ -11,6 +11,7 @@ export function ShowcaseProductGrid({
   onClearFilter,
   onOpenProduct,
   onAddProduct,
+  showCart = true,
   style,
 }: {
   section: StorefrontSection;
@@ -19,6 +20,7 @@ export function ShowcaseProductGrid({
   onClearFilter?: () => void;
   onOpenProduct: (product: ShowcaseProduct) => void;
   onAddProduct: (product: ShowcaseProduct) => boolean;
+  showCart?: boolean;
   style?: CSSProperties;
 }) {
   const limit =
@@ -79,6 +81,7 @@ export function ShowcaseProductGrid({
                 product={product}
                 onOpen={onOpenProduct}
                 onAdd={onAddProduct}
+                showCart={showCart}
               />
             ))}
           </div>

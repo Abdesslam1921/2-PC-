@@ -16,7 +16,10 @@ import {
   signatureStyle,
 } from "@/storefront/FooterExtras";
 import { storefrontAnchors } from "@/storefront/sectionIcons";
-import type { StorefrontConfig } from "@shared/storefront/storefrontConfig";
+import {
+  isStorefrontCartEnabled,
+  type StorefrontConfig,
+} from "@shared/storefront/storefrontConfig";
 
 type CatalogProduct = {
   id: number;
@@ -135,6 +138,7 @@ export function MinimalStorefront({
     );
   }
 
+  const showCart = isStorefrontCartEnabled(config);
   const sections = [...config.sections]
     .filter(s => s.enabled)
     .sort((a, b) => a.order - b.order);
@@ -299,13 +303,15 @@ export function MinimalStorefront({
                               </span>
                             ) : null}
                           </div>
-                          <button
-                            type="button"
-                            onClick={() => add(product)}
-                            className="mt-2 inline-flex min-h-11 items-center text-[11px] uppercase tracking-[0.14em] text-[var(--sf-color-primary,#0F766E)] transition hover:text-[var(--sf-color-primary-hover,#0B5D57)]"
-                          >
-                            أضف إلى السلة
-                          </button>
+                          {showCart ? (
+                            <button
+                              type="button"
+                              onClick={() => add(product)}
+                              className="mt-2 inline-flex min-h-11 items-center text-[11px] uppercase tracking-[0.14em] text-[var(--sf-color-primary,#0F766E)] transition hover:text-[var(--sf-color-primary-hover,#0B5D57)]"
+                            >
+                              أضف إلى السلة
+                            </button>
+                          ) : null}
                         </div>
                       );
                     })}

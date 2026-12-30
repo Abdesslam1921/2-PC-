@@ -1050,6 +1050,28 @@ export const DEFAULT_LUXURY_MINIMAL_CONFIG: StorefrontConfig = {
         subtitle: "قطع منتقاة بعناية بتصميم واضح وحضور متزن.",
         ctaLabel: "تصفّح المجموعة",
       },
+      items: [
+        {
+          id: "hero-slide-1",
+          badge: "إصدار مختار",
+          name: "بساطة هادئة في كل تفصيل",
+          text: "قطع منتقاة بعناية بتصميم واضح وحضور متزن.",
+          imageUrl: "/demo/showcase/hero-1-desktop.webp",
+          mobileImageUrl: "/demo/showcase/hero-1-mobile.webp",
+          ctaLabel: "تصفّح المجموعة",
+          ctaHref: "#luxury-grid",
+        },
+        {
+          id: "hero-slide-2",
+          badge: "مختارات المتجر",
+          name: "أبرز ما وصل للمتجر",
+          text: "تصفح أحدث المنتجات المتوفرة حالياً.",
+          imageUrl: "/demo/showcase/hero-2-desktop.webp",
+          mobileImageUrl: "/demo/showcase/hero-2-mobile.webp",
+          ctaLabel: "استكشف المزيد",
+          ctaHref: "#luxury-featured",
+        },
+      ],
     },
     {
       id: "featured_products",
@@ -1059,36 +1081,37 @@ export const DEFAULT_LUXURY_MINIMAL_CONFIG: StorefrontConfig = {
       settings: { title: "مختارات المتجر", subtitle: "", limit: 6 },
     },
     {
+      id: "promo",
+      type: "promo",
+      enabled: true,
+      order: 4,
+      settings: {
+        title: "اختيارات منتقاة",
+        body: "تصفح أبرز القطع المتوفرة في المتجر.",
+        ctaLabel: "استكشف المجموعة",
+        imageUrl: "/demo/showcase/hero-2-mobile.webp",
+      },
+    },
+    {
       id: "product_grid",
       type: "product_grid",
       enabled: true,
-      order: 4,
+      order: 5,
       settings: { title: "المجموعة الكاملة", subtitle: "", limit: 12 },
     },
     {
       id: "categories",
       type: "categories",
       enabled: true,
-      order: 5,
+      order: 6,
       settings: { title: "الفئات", subtitle: "" },
     },
     {
       id: "offers",
       type: "offers",
       enabled: true,
-      order: 6,
-      settings: { title: "الباقات", subtitle: "" },
-    },
-    {
-      id: "promo",
-      type: "promo",
-      enabled: false,
       order: 7,
-      settings: {
-        title: "اختيارات خاصة",
-        body: "اكتشف أبرز القطع المتوفرة في المتجر.",
-        ctaLabel: "استكشف المجموعة",
-      },
+      settings: { title: "الباقات", subtitle: "" },
     },
     {
       id: "benefits",
@@ -1142,6 +1165,18 @@ export function templateDefaultConfig(
 ): StorefrontConfig | null {
   if (!templateKey) return null;
   return TEMPLATE_DEFAULT_CONFIGS[templateKey] ?? null;
+}
+
+/**
+ * Whether the storefront cart (header icon + add-to-cart buttons) is enabled.
+ * Reads the existing `header.settings.showCart` field and defaults to `true`
+ * so existing stores keep their current behavior without a migration.
+ */
+export function isStorefrontCartEnabled(
+  config?: Pick<StorefrontConfig, "sections"> | null
+): boolean {
+  const header = config?.sections?.find(section => section.type === "header");
+  return header?.settings?.showCart !== false;
 }
 
 /** Default section of a template matching a section id (or its type). */
