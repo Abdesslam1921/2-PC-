@@ -5,9 +5,12 @@ import {
   DEFAULT_MINIMAL_CONFIG,
   DEFAULT_MODERN_CONFIG,
   DEFAULT_SHOWCASE_CONFIG,
+  isSafeCtaHref,
   storefrontConfigSchema,
   validateStorefrontConfig,
+  validateStoredStorefrontConfig,
 } from "@shared/storefront/storefrontConfig";
+import type { StorefrontNormalizationReport } from "@shared/storefront/normalization";
 
 describe("storefront config schema", () => {
   it("accepts the default Modern config", () => {
@@ -84,5 +87,118 @@ describe("storefront config schema", () => {
       ],
     };
     expect(storefrontConfigSchema.safeParse(badId).success).toBe(false);
+  });
+});
+
+describe("isSafeCtaHref & ctaHref schema enforcement", () => {
+  const rejected = [
+    "javascript:alert(1)",
+    "JavaScript:alert(1)",
+    "java\tscript:alert(1)",
+    "data:text/html,<script>alert(1)</script>",
+    "vbscript:msgbox(1)",
+    "http://example.com",
+    "//evil.com/phish",
+    "file:///etc/passwd",
+    "blob:https://example.com/uuid",
+    "https:example.com",
+    "/\\evil.com",
+  ];
+
+  const accepted = [
+    "",
+    "#showcase-grid",
+    "/store/category/shoes",
+    "/p/12",
+    "https://example.com/offer?ref=1",
+  ];
+
+  it.each(rejected)("rejects unsafe ctaHref: %j", href => {
+    expect(isSafeCtaHref(href)).toBe(false);
+    const bad = {
+      ...DEFAULT_SHOWCASE_CONFIG,
+      sections: DEFAULT_SHOWCASE_CONFIG.sections.map(s =>
+        s.id === "hero"
+          ? {
+              ...s,
+              items: [
+                {
+                  id: "slide-1",
+                  name: "عنوان",
+                  ctaHref: href,
+                },
+              ],
+            }
+          : s
+      ),
+    };
+    expect(validateStorefrontConfig(bad).ok).toBe(false);
+  });
+
+  it.each(accepted)("accepts safe ctaHref: %j", href => {
+    expect(isSafeCtaHref(href)).toBe(true);
+    const good = {
+      ...DEFAULT_SHOWCASE_CONFIG,
+      sections: DEFAULT_SHOWCASE_CONFIG.sections.map(s =>
+        s.id === "hero"
+          ? {
+              ...s,
+              items: [
+                {
+                  id: "slide-1",
+                  name: "عنوان",
+                  ctaHref: href,
+                },
+              ],
+            }
+          : s
+      ),
+    };
+    expect(validateStorefrontConfig(good).ok).toBe(true);
+  });
+
+  it("stored normalization drops invalid ctaHref while preserving the rest of the slide", () => {
+    const report: StorefrontNormalizationReport = [];
+    const stored = {
+      ...DEFAULT_SHOWCASE_CONFIG,
+      sections: DEFAULT_SHOWCASE_CONFIG.sections.map(s =>
+        s.id === "hero"
+          ? {
+              ...s,
+              items: [
+                {
+                  id: "slide-1",
+                  name: "شريحة محفوظة",
+                  badge: "جديد",
+                  imageUrl: "/demo/showcase/hero-1-desktop.webp",
+                  ctaLabel: "تسوّق الآن",
+                  ctaHref: "javascript:alert(1)",
+                },
+              ],
+            }
+          : s
+      ),
+    };
+
+    const result = validateStoredStorefrontConfig(stored, report);
+    expect(result.ok).toBe(true);
+    const hero = result.data?.sections.find(s => s.id === "hero");
+    expect(hero?.items).toEqual([
+      {
+        id: "slide-1",
+        name: "شريحة محفوظة",
+        badge: "جديد",
+        imageUrl: "/demo/showcase/hero-1-desktop.webp",
+        ctaLabel: "تسوّق الآن",
+      },
+    ]);
+    expect(report).toEqual([
+      expect.objectContaining({
+        key: "ctaHref",
+        section: "hero",
+        reason: "invalid-item-cta-href",
+        detail: "unsafe-url",
+      }),
+    ]);
   });
 });

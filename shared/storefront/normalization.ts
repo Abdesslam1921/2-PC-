@@ -20,6 +20,7 @@ export type StorefrontNormalizationReason =
   | "invalid-setting-value"
   | "invalid-item-entry"
   | "unknown-item-key"
+  | "invalid-item-cta-href"
   | "unknown-theme-group"
   | "invalid-theme-group"
   | "invalid-theme-payload"

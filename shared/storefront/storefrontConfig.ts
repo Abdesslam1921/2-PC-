@@ -43,6 +43,36 @@ export const STOREFRONT_SECTION_TYPES = [
 export type StorefrontSectionType = (typeof STOREFRONT_SECTION_TYPES)[number];
 
 const UNSAFE = /[;<>{}\\<>]|url\s*\(|expression\s*\(|@import|javascript:/i;
+const CONTROL_CHARS = /[\u0000-\u001F\u007F]/;
+const CTA_ANCHOR = /^#[a-zA-Z0-9_-]{1,120}$/;
+const CTA_RELATIVE_PATH = /^(?!\/\/)\/[^\s\u0000-\u001F\u007F\\<>{};]*$/;
+
+/**
+ * Strict allowlist for merchant-supplied CTA href values.
+ * Allows only empty string, safe in-page anchors, single-slash internal paths,
+ * and absolute `https://` URLs.
+ */
+export function isSafeCtaHref(raw: string): boolean {
+  const trimmed = raw.trim();
+  if (trimmed === "") return true;
+  if (
+    CONTROL_CHARS.test(trimmed) ||
+    /\s/.test(trimmed) ||
+    /[;<>{}\\]/.test(trimmed)
+  ) {
+    return false;
+  }
+  if (CTA_ANCHOR.test(trimmed)) return true;
+  if (CTA_RELATIVE_PATH.test(trimmed)) return true;
+  if (!/^https:\/\//i.test(trimmed)) return false;
+  try {
+    const parsed = new URL(trimmed);
+    return parsed.protocol === "https:" && parsed.hostname.length > 0;
+  } catch {
+    return false;
+  }
+}
+
 const safeText = (max: number) =>
   z
     .string()
@@ -120,7 +150,9 @@ export const storefrontSectionItemSchema = z.strictObject({
   /** Optional call-to-action button label (e.g. hero slides). */
   ctaLabel: safeText(80).optional(),
   /** Optional call-to-action target URL/anchor (e.g. hero slides). */
-  ctaHref: safeText(300).optional(),
+  ctaHref: safeText(300)
+    .refine(isSafeCtaHref, "رابط الزر غير آمن")
+    .optional(),
   /** Optional short badge label (e.g. hero slides). */
   badge: safeText(60).optional(),
 });
@@ -352,6 +384,22 @@ export function normalizeStorefrontConfig(
               const kept: Record<string, unknown> = {};
               for (const key of ITEM_KEYS) {
                 if (key in item) kept[key] = item[key];
+              }
+              if (
+                "ctaHref" in kept &&
+                (typeof kept.ctaHref !== "string" || !isSafeCtaHref(kept.ctaHref))
+              ) {
+                recordNormalizationDrop(report, {
+                  path: `${itemPath}.ctaHref`,
+                  key: "ctaHref",
+                  section: sectionLabel,
+                  reason: "invalid-item-cta-href",
+                  detail:
+                    typeof kept.ctaHref === "string"
+                      ? "unsafe-url"
+                      : typeof kept.ctaHref,
+                });
+                delete kept.ctaHref;
               }
               return kept;
             })

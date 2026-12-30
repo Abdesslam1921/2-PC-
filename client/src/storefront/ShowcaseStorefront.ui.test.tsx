@@ -331,4 +331,50 @@ describe("ShowcaseStorefront (Direction B — Structured Retail)", () => {
     expect(screen.getAllByText("-25%").length).toBeGreaterThan(0);
     expect(container.querySelectorAll(".line-through").length).toBeGreaterThan(0);
   });
+
+  it("blocks unsafe hero ctaHref values and allows safe internal navigation paths", () => {
+    const configWithCtas: StorefrontConfig = {
+      ...DEFAULT_SHOWCASE_CONFIG,
+      sections: DEFAULT_SHOWCASE_CONFIG.sections.map(s =>
+        s.type === "hero"
+          ? {
+              ...s,
+              items: [
+                {
+                  id: "unsafe-js",
+                  name: "شريحة غير آمنة 1",
+                  ctaLabel: "زر جافاسكريبت",
+                  ctaHref: "javascript:alert(1)",
+                },
+                {
+                  id: "unsafe-data",
+                  name: "شريحة غير آمنة 2",
+                  ctaLabel: "زر بيانات",
+                  ctaHref: "data:text/html,test",
+                },
+                {
+                  id: "safe-internal",
+                  name: "شريحة داخلية آمنة",
+                  ctaLabel: "تصفح الفئة",
+                  ctaHref: "/store/category/new",
+                },
+              ],
+            }
+          : s
+      ),
+    };
+
+    render(<ShowcaseStorefront config={configWithCtas} storeName="متجر شو كيس" />);
+
+    expect(() =>
+      fireEvent.click(screen.getByRole("button", { name: "زر جافاسكريبت" }))
+    ).not.toThrow();
+    expect(() =>
+      fireEvent.click(screen.getByRole("button", { name: "زر بيانات" }))
+    ).not.toThrow();
+    expect(mocks.setLocation).not.toHaveBeenCalled();
+
+    fireEvent.click(screen.getByRole("button", { name: "تصفح الفئة" }));
+    expect(mocks.setLocation).toHaveBeenCalledWith("/store/category/new");
+  });
 });

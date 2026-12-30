@@ -1,5 +1,5 @@
 import { useRef, useState, type CSSProperties } from "react";
-import type { StorefrontSection } from "@shared/storefront/storefrontConfig";
+import { isSafeCtaHref, type StorefrontSection } from "@shared/storefront/storefrontConfig";
 import { RuneArrowLeftIcon, RuneChevronLeftIcon, RuneChevronRightIcon } from "./runeIcons";
 import { SHOWCASE_WRAP, scrollToShowcaseTarget, str, type ShowcaseProduct } from "./types";
 
@@ -80,8 +80,12 @@ export function ShowcaseHero({
 
   const handleCta = (href: string) => {
     const trimmed = href.trim();
-    if (!trimmed || trimmed.startsWith("#")) scrollToShowcaseTarget(trimmed || "#showcase-featured");
-    else if (onNavigate) onNavigate(trimmed);
+    if (!trimmed || !isSafeCtaHref(trimmed)) {
+      scrollToShowcaseTarget("#showcase-featured");
+      return;
+    }
+    if (trimmed.startsWith("#")) scrollToShowcaseTarget(trimmed);
+    else if (trimmed.startsWith("/") && onNavigate) onNavigate(trimmed);
     else if (typeof window !== "undefined") window.location.assign(trimmed);
   };
 
