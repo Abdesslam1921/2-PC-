@@ -74,6 +74,28 @@ const LazyShowcaseProductRoute = lazy(async () => {
   return { default: ShowcaseProductRoute };
 });
 
+const LazyLuxuryMinimalProductRoute = lazy(async () => {
+  const { LuxuryMinimalProductLanding } = await import(
+    "@/storefront/luxuryMinimal/LuxuryMinimalProductLanding"
+  );
+  function LuxuryMinimalProductRoute({
+    rawId,
+    templateInfo,
+  }: {
+    rawId: string | undefined;
+    templateInfo: StorefrontTemplateInfo;
+  }) {
+    return (
+      <LuxuryMinimalProductLanding
+        mode="live"
+        rawId={rawId}
+        templateInfo={templateInfo}
+      />
+    );
+  }
+  return { default: LuxuryMinimalProductRoute };
+});
+
 export default function ProductLanding() {
   const [, params] = useRoute("/p/:id");
   const rawId = params?.id;
@@ -91,6 +113,24 @@ export default function ProductLanding() {
         }
       >
         <LazyShowcaseProductRoute rawId={rawId} templateInfo={templateInfo} />
+      </Suspense>
+    );
+  }
+  if (templateInfo.templateKey === "luxury-minimal") {
+    return (
+      <Suspense
+        fallback={
+          <StorefrontThemeRoot>
+            <div className="grid min-h-screen place-items-center bg-[var(--sf-color-background,#FAF9F6)]">
+              <Loader2 className="size-8 animate-spin text-[var(--sf-color-primary,#111111)]" />
+            </div>
+          </StorefrontThemeRoot>
+        }
+      >
+        <LazyLuxuryMinimalProductRoute
+          rawId={rawId}
+          templateInfo={templateInfo}
+        />
       </Suspense>
     );
   }
