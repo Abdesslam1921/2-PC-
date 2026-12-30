@@ -256,4 +256,116 @@ describe("storefront router — luxury-minimal registration, preservation & isol
       "showcase"
     );
   });
+
+  it("never leaks historical snapshots across stores or across different template keys", async () => {
+    const ownerA = appRouter.createCaller(makeOwnerContext(180001, 10));
+    const ownerB = appRouter.createCaller(makeOwnerContext(180002, 20));
+
+    // Store A customizes & publishes BOTH showcase and luxury-minimal
+    const storeAShowcase: StorefrontConfig = {
+      ...DEFAULT_SHOWCASE_CONFIG,
+      sections: DEFAULT_SHOWCASE_CONFIG.sections.map(s =>
+        s.type === "announcement"
+          ? {
+              ...s,
+              enabled: true,
+              settings: { ...s.settings, text: "إعلان خاص بالمتجر A" },
+            }
+          : s
+      ),
+    };
+    const storeALuxury: StorefrontConfig = {
+      ...DEFAULT_LUXURY_MINIMAL_CONFIG,
+      sections: DEFAULT_LUXURY_MINIMAL_CONFIG.sections.map(s =>
+        s.type === "hero"
+          ? {
+              ...s,
+              settings: { ...s.settings, title: "عنوان فاخر خاص بالمتجر A" },
+            }
+          : s
+      ),
+    };
+    await ownerA.storefront.saveDraft({ config: storeAShowcase, expectedVersion: 0 });
+    await ownerA.storefront.publish({ expectedDraftVersion: 1 });
+    await ownerA.storefront.enableTemplate({ templateKey: "luxury-minimal" });
+    await ownerA.storefront.saveDraft({ config: storeALuxury, expectedVersion: 2 });
+    await ownerA.storefront.publish({ expectedDraftVersion: 3 });
+
+    // Store B has only published showcase with its own announcement
+    const storeBShowcase: StorefrontConfig = {
+      ...DEFAULT_SHOWCASE_CONFIG,
+      sections: DEFAULT_SHOWCASE_CONFIG.sections.map(s =>
+        s.type === "announcement"
+          ? {
+              ...s,
+              enabled: true,
+              settings: { ...s.settings, text: "إعلان خاص بالمتجر B" },
+            }
+          : s
+      ),
+    };
+    await ownerB.storefront.saveDraft({ config: storeBShowcase, expectedVersion: 0 });
+    await ownerB.storefront.publish({ expectedDraftVersion: 1 });
+
+    // Store B starts editing luxury-minimal for the first time -> must get defaults, NEVER Store A's snapshot
+    const storeBLuxuryEdit = await ownerB.storefront.startEditing({
+      templateKey: "luxury-minimal",
+    });
+    expect(storeBLuxuryEdit.seededFrom).toBe("defaults");
+    expect(
+      (storeBLuxuryEdit.config as StorefrontConfig).sections.find(
+        s => s.type === "hero"
+      )?.settings.title
+    ).toBe(
+      DEFAULT_LUXURY_MINIMAL_CONFIG.sections.find(s => s.type === "hero")
+        ?.settings.title
+    );
+
+    // Store B enables luxury-minimal with its own custom title, switches to showcase, and back
+    const storeBLuxury: StorefrontConfig = {
+      ...DEFAULT_LUXURY_MINIMAL_CONFIG,
+      sections: DEFAULT_LUXURY_MINIMAL_CONFIG.sections.map(s =>
+        s.type === "hero"
+          ? {
+              ...s,
+              settings: { ...s.settings, title: "عنوان فاخر خاص بالمتجر B" },
+            }
+          : s
+      ),
+    };
+    await ownerB.storefront.saveDraft({
+      config: storeBLuxury,
+      expectedVersion: storeBLuxuryEdit.version,
+    });
+    await ownerB.storefront.publish({
+      expectedDraftVersion: storeBLuxuryEdit.version + 1,
+    });
+    await ownerB.storefront.enableTemplate({ templateKey: "showcase" });
+    expect(
+      (await ownerB.storefront.publicConfig())?.config.sections.find(
+        s => s.type === "announcement"
+      )?.settings.text
+    ).toBe("إعلان خاص بالمتجر B");
+
+    await ownerB.storefront.enableTemplate({ templateKey: "luxury-minimal" });
+    expect(
+      (await ownerB.storefront.publicConfig())?.config.sections.find(
+        s => s.type === "hero"
+      )?.settings.title
+    ).toBe("عنوان فاخر خاص بالمتجر B");
+
+    // Store A's own luxury-minimal & showcase snapshots stay completely untouched
+    expect(
+      (await ownerA.storefront.publicConfig())?.config.sections.find(
+        s => s.type === "hero"
+      )?.settings.title
+    ).toBe("عنوان فاخر خاص بالمتجر A");
+
+    // Switching Store A to modern (never published) must seed defaults, never luxury-minimal or showcase
+    const storeAModern = await ownerA.storefront.startEditing({
+      templateKey: "modern",
+    });
+    expect(storeAModern.seededFrom).toBe("defaults");
+    expect((storeAModern.config as StorefrontConfig).templateKey).toBe("modern");
+  });
 });

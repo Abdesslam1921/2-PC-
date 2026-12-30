@@ -122,6 +122,11 @@ vi.mock("@/lib/trpc", () => ({
     },
   },
 }));
+vi.mock("@/components/AIChatBox", () => ({
+  AIChatBox: ({ placeholder }: { placeholder?: string }) => (
+    <textarea placeholder={placeholder} />
+  ),
+}));
 vi.mock("wouter", () => ({
   useLocation: () => [`/p/${mocks.routeId}`, mocks.setLocation],
   useRoute: () => [true, { id: mocks.routeId }],
@@ -621,6 +626,12 @@ describe("ProductLanding", () => {
       const mainImg = container.querySelector('img[alt="حقيبة عملية"]');
       expect(mainImg?.className).toContain("object-contain");
       expect(mainImg?.className).not.toContain("object-cover");
+      const allImgs = Array.from(container.querySelectorAll("img"));
+      expect(allImgs.length).toBeGreaterThanOrEqual(2);
+      for (const img of allImgs) {
+        expect(img.className).toContain("object-contain");
+        expect(img.className).not.toContain("object-cover");
+      }
 
       const wilayaSelect = screen.getByLabelText("الولاية") as HTMLSelectElement;
       const municipalitySelect = screen.getByLabelText("البلدية") as HTMLSelectElement;
@@ -642,16 +653,39 @@ describe("ProductLanding", () => {
       expect(screen.getByText(/650/)).toBeTruthy(); // 4200 + 450 = 4650
       unmount();
 
-      // Buyer chat remains disabled when app-buyer-chat is disabled
-      const meta = document.createElement("meta");
-      meta.name = "app-buyer-chat";
-      meta.content = "disabled";
-      document.head.appendChild(meta);
+      // Buyer chat remains hidden when app-ai-features is enabled but app-buyer-chat is disabled
+      const aiMeta = document.createElement("meta");
+      aiMeta.name = "app-ai-features";
+      aiMeta.content = "enabled";
+      const chatMeta = document.createElement("meta");
+      chatMeta.name = "app-buyer-chat";
+      chatMeta.content = "disabled";
+      document.head.appendChild(aiMeta);
+      document.head.appendChild(chatMeta);
       const { unmount: unmountChatDisabled } = render(<ProductLanding />);
       expect(await screen.findByText("حقيبة عملية")).toBeTruthy();
       expect(screen.queryByRole("button", { name: "فتح الشاتبوت" })).toBeNull();
       unmountChatDisabled();
-      meta.remove();
+
+      // Buyer chat renders when both app-ai-features and app-buyer-chat are enabled, and closes cleanly
+      chatMeta.content = "enabled";
+      const { unmount: unmountChatEnabled } = render(<ProductLanding />);
+      expect(await screen.findByText("حقيبة عملية")).toBeTruthy();
+      const openChatBtn = screen.getByRole("button", { name: "فتح الشاتبوت" });
+      fireEvent.click(openChatBtn);
+      expect(
+        await screen.findByPlaceholderText("اكتب سؤالك عن المنتجات...")
+      ).toBeTruthy();
+      const closeButtons = screen.getAllByRole("button", {
+        name: "إغلاق الشاتبوت",
+      });
+      fireEvent.click(closeButtons[0]);
+      expect(
+        screen.queryByPlaceholderText("اكتب سؤالك عن المنتجات...")
+      ).toBeNull();
+      unmountChatEnabled();
+      aiMeta.remove();
+      chatMeta.remove();
 
       // Public /p/demo-1 must be blocked on luxury-minimal
       mocks.routeId = "demo-1";
