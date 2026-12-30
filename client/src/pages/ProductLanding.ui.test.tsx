@@ -631,6 +631,8 @@ describe("ProductLanding", () => {
       for (const img of allImgs) {
         expect(img.className).toContain("object-contain");
         expect(img.className).not.toContain("object-cover");
+        expect(img.className).not.toContain("p-3");
+        expect(img.className).not.toContain("p-0.5");
       }
 
       const wilayaSelect = screen.getByLabelText("الولاية") as HTMLSelectElement;
@@ -652,6 +654,33 @@ describe("ProductLanding", () => {
       expect(screen.getByText(/450/)).toBeTruthy();
       expect(screen.getByText(/650/)).toBeTruthy(); // 4200 + 450 = 4650
       unmount();
+
+      // When header.settings.showCart is false, PDP hides add-to-cart button
+      mocks.publicConfig = {
+        templateKey: "luxury-minimal",
+        storeName: "متجر السكينة",
+        config: {
+          theme: {},
+          sections: [
+            {
+              id: "header",
+              type: "header",
+              enabled: true,
+              order: 0,
+              settings: { showCart: false },
+            },
+          ],
+        },
+      };
+      const { unmount: unmountNoCart } = render(<ProductLanding />);
+      expect(await screen.findByText("حقيبة عملية")).toBeTruthy();
+      expect(screen.queryByRole("button", { name: /إضافة إلى السلة/ })).toBeNull();
+      unmountNoCart();
+      mocks.publicConfig = {
+        templateKey: "luxury-minimal",
+        storeName: "متجر السكينة",
+        config: { theme: {} },
+      };
 
       // Buyer chat remains hidden when app-ai-features is enabled but app-buyer-chat is disabled
       const aiMeta = document.createElement("meta");

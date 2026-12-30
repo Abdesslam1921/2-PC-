@@ -133,18 +133,20 @@ describe("LuxuryMinimalStorefront", () => {
 
   afterEach(cleanup);
 
-  it("renders a clean empty public store without demo items, prices, categories, or promises", () => {
+  it("renders a clean empty public store without demo items, /demo images, prices, or promises", () => {
     const { container } = render(
       <LuxuryMinimalStorefront
         config={DEFAULT_LUXURY_MINIMAL_CONFIG}
         storeName="متجر النور"
+        showDemo
       />
     );
 
     expect(screen.getAllByText("متجر النور").length).toBeGreaterThanOrEqual(2);
     expect(screen.getByText("لا توجد منتجات متاحة حالياً")).toBeTruthy();
     expect(screen.queryByText("تجريبي")).toBeNull();
-    expect(screen.queryByText("قطعة عرض رقم 1")).toBeNull();
+    expect(screen.queryByText("مصباح مكتب معدني عصري")).toBeNull();
+    expect(container.querySelectorAll('img[src^="/demo/"]')).toHaveLength(0);
     expect(container.querySelectorAll("button")).toHaveLength(0);
 
     const clone = container.cloneNode(true) as HTMLElement;
@@ -154,25 +156,56 @@ describe("LuxuryMinimalStorefront", () => {
     );
   });
 
-  it("shows demo items only in merchant preview mode, blocks cart add, and opens demo PDP in-memory", async () => {
-    render(
+  it("reuses Showcase demo items merged alongside real products in preview, blocks cart add, and opens demo PDP in-memory", async () => {
+    mocks.products = [REAL_THREE_PRODUCTS[0]];
+    const { rerender, container } = render(
       <LuxuryMinimalStorefront
         config={DEFAULT_LUXURY_MINIMAL_CONFIG}
         storeName="متجر النور"
         allowDemo
+        showDemo
       />
     );
 
     expect(
-      screen.getByText("معاينة بمحتوى تجريبي — يختفي تلقائياً عند إضافة أول منتج حقيقي")
+      screen.getByText(
+        "معاينة بمحتوى تجريبي مدمج مع منتجاتك — لا يظهر للعملاء في المتجر العام"
+      )
     ).toBeTruthy();
+    expect(screen.getAllByText("منتج أول").length).toBeGreaterThan(0);
+    expect(screen.getAllByText("مصباح مكتب معدني عصري").length).toBeGreaterThan(0);
     expect(screen.getAllByText("تجريبي").length).toBeGreaterThan(0);
+    expect(container.querySelectorAll('img[src^="/demo/showcase/"]').length).toBeGreaterThan(0);
 
-    fireEvent.click(screen.getAllByRole("button", { name: "أضف إلى السلة" })[0]);
+    // Turning preview demo OFF hides all demo products and /demo/* imagery
+    rerender(
+      <LuxuryMinimalStorefront
+        config={DEFAULT_LUXURY_MINIMAL_CONFIG}
+        storeName="متجر النور"
+        allowDemo
+        showDemo={false}
+      />
+    );
+    expect(screen.queryByText("تجريبي")).toBeNull();
+    expect(screen.queryByText("مصباح مكتب معدني عصري")).toBeNull();
+    expect(container.querySelectorAll('img[src^="/demo/"]')).toHaveLength(0);
+    expect(screen.getAllByText("منتج أول").length).toBeGreaterThan(0);
+
+    // Re-enable demo and confirm clicking demo opens in-memory read-only PDP
+    rerender(
+      <LuxuryMinimalStorefront
+        config={DEFAULT_LUXURY_MINIMAL_CONFIG}
+        storeName="متجر النور"
+        allowDemo
+        showDemo
+      />
+    );
+    const demoButtons = screen.getAllByRole("button", { name: "منتج تجريبي للمعاينة فقط" });
+    expect(demoButtons.length).toBeGreaterThan(0);
+    fireEvent.click(demoButtons[0]);
     expect(mocks.addItem).not.toHaveBeenCalled();
-    expect(mocks.toastInfo).toHaveBeenCalled();
 
-    fireEvent.click(screen.getByText("قطعة عرض رقم 1"));
+    fireEvent.click(screen.getByText("مصباح مكتب معدني عصري"));
     expect(mocks.setLocation).not.toHaveBeenCalled();
     expect(
       await screen.findByText(
@@ -181,6 +214,22 @@ describe("LuxuryMinimalStorefront", () => {
         { timeout: 5000 }
       )
     ).toBeTruthy();
+  });
+
+  it("strips /demo/* URLs from public stores even when products exist", () => {
+    mocks.products = REAL_THREE_PRODUCTS;
+    const { container } = render(
+      <LuxuryMinimalStorefront
+        config={DEFAULT_LUXURY_MINIMAL_CONFIG}
+        storeName="متجر النور"
+      />
+    );
+
+    expect(container.querySelectorAll('img[src^="/demo/"]')).toHaveLength(0);
+    expect(screen.queryByText("تجريبي")).toBeNull();
+    // Must not show a broken 2-slide counter when only default /demo/ hero slides existed
+    expect(screen.queryByText("1 / 2")).toBeNull();
+    expect(screen.queryByRole("button", { name: "الشريحة التالية" })).toBeNull();
   });
 
   it("hides empty categories completely and renders only populated real categories", () => {
@@ -259,7 +308,7 @@ describe("LuxuryMinimalStorefront", () => {
     expect(screen.getByText("باقة حقيقية")).toBeTruthy();
   });
 
-  it("renders uncropped object-contain images, balanced 2-col mobile grid without expanding card 3, and real compareAtPrice only", () => {
+  it("renders edge-to-edge object-cover homepage cards without inner box padding and balanced 2-col mobile grid", () => {
     mocks.products = REAL_THREE_PRODUCTS;
     const { container } = render(
       <LuxuryMinimalStorefront
@@ -276,13 +325,32 @@ describe("LuxuryMinimalStorefront", () => {
       expect(card.className).not.toContain("col-span-2");
       expect(card.className).not.toContain("grow");
       const img = card.querySelector("img");
-      expect(img?.className).toContain("object-contain");
-      expect(img?.className).not.toContain("object-cover");
+      expect(img?.className).toContain("object-cover");
+      expect(img?.className).not.toContain("object-contain");
+      const imgButton = card.querySelector("button");
+      expect(imgButton?.className).not.toContain("p-3");
+      expect(imgButton?.className).not.toContain("p-5");
     }
 
     // Only product 22 has compareAtPrice (4000 > 3200) -> exactly 1 discount badge & 1 strikethrough
     expect(screen.getAllByText("-20%")).toHaveLength(1);
     expect(container.querySelectorAll(".line-through")).toHaveLength(1);
+  });
+
+  it("hides header cart icon and card add-to-cart buttons when header.settings.showCart is false", () => {
+    mocks.products = REAL_THREE_PRODUCTS;
+    const cfg: StorefrontConfig = {
+      ...DEFAULT_LUXURY_MINIMAL_CONFIG,
+      sections: DEFAULT_LUXURY_MINIMAL_CONFIG.sections.map(s =>
+        s.type === "header"
+          ? { ...s, settings: { ...s.settings, showCart: false } }
+          : s
+      ),
+    };
+
+    render(<LuxuryMinimalStorefront config={cfg} storeName="متجر النور" />);
+    expect(screen.queryByRole("button", { name: /السلة/ })).toBeNull();
+    expect(screen.queryByRole("button", { name: "أضف إلى السلة" })).toBeNull();
   });
 
   it("always hides newsletter and testimonials even when enabled in config", () => {

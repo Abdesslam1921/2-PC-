@@ -81,6 +81,9 @@ vi.mock("@/storefront/BoldStorefront", () => ({
 vi.mock("@/storefront/BoutiqueStorefront", () => ({
   BoutiqueStorefront: () => <div data-testid="boutique-stub" />,
 }));
+vi.mock("@/storefront/LuxuryMinimalStorefront", () => ({
+  LuxuryMinimalStorefront: () => <div data-testid="luxury-minimal-stub" />,
+}));
 
 Element.prototype.scrollIntoView = vi.fn();
 
@@ -198,6 +201,20 @@ describe("StoreEditorPage showcase linking & preservation", () => {
     expect(
       screen.queryByRole("button", { name: "فتح المحرر المخصص لقالب Showcase" })
     ).toBeNull();
+  });
+
+  it("shows the quick editor banner for luxury-minimal as well", () => {
+    mockDraftConfig = {
+      ...buildCustomizedShowcaseConfig(),
+      templateKey: "luxury-minimal",
+    };
+    render(<StoreEditorPage />);
+
+    expect(screen.getByTestId("showcase-quick-editor-banner")).toBeTruthy();
+    fireEvent.click(
+      screen.getByRole("button", { name: "فتح المحرر المخصص لقالب Luxury Minimal" })
+    );
+    expect(setLocation).toHaveBeenCalledWith("/store/template-editor");
   });
 
   it("preserves all showcase settings when editing, saving draft, publishing, and validating through the old editor", async () => {
