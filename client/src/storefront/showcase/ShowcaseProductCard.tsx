@@ -119,7 +119,7 @@ export function ShowcaseProductCard({
             >
               {formatShowcaseMoney(price)}
             </div>
-            {compareAtPrice ? (
+            {discount && compareAtPrice ? (
               <div className="text-[11px] text-[var(--sf-color-text-muted,#63636B)] line-through">
                 {formatShowcaseMoney(compareAtPrice)}
               </div>

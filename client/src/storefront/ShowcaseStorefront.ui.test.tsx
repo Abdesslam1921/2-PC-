@@ -306,4 +306,29 @@ describe("ShowcaseStorefront (Direction B — Structured Retail)", () => {
     fireEvent.keyDown(window, { key: "Escape" });
     expect(screen.queryByRole("dialog", { name: "قائمة التنقل" })).toBeNull();
   });
+
+  it("renders zero default promises, ratings, discount badges, or strikethrough prices on empty default showcase, and shows discounts only for real merchant products with compareAtPrice > price", () => {
+    const { container, rerender } = render(
+      <ShowcaseStorefront config={DEFAULT_SHOWCASE_CONFIG} storeName="متجر شو كيس" />
+    );
+
+    // Clone body excluding the compliance footer legal link (/store/returns -> "سياسة الإرجاع")
+    const clone = container.cloneNode(true) as HTMLElement;
+    clone.querySelectorAll('footer a[href="/store/returns"]').forEach(el => el.remove());
+    const storefrontText = clone.textContent ?? "";
+
+    expect(storefrontText).not.toMatch(
+      /(-\d+%|\d+%\s*خصم|ضمان|إرجاع|توصيل|شحن|58 ولاية|تقييم|★)/
+    );
+    expect(container.querySelectorAll(".line-through")).toHaveLength(0);
+
+    // Once real merchant products load, only items with compareAtPrice > price show discount badges & strikethrough
+    mocks.products = [
+      REAL_PRODUCTS[0], // price 4500, compareAtPrice 6000 -> -25%
+      REAL_PRODUCTS[1], // price 7200, compareAtPrice null -> no discount
+    ];
+    rerender(<ShowcaseStorefront config={DEFAULT_SHOWCASE_CONFIG} storeName="متجر شو كيس" />);
+    expect(screen.getAllByText("-25%").length).toBeGreaterThan(0);
+    expect(container.querySelectorAll(".line-through").length).toBeGreaterThan(0);
+  });
 });

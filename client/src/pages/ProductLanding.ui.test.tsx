@@ -63,8 +63,17 @@ vi.mock("@/lib/trpc", () => ({
   trpc: {
     products: {
       publicGet: {
-        useQuery: (...args: unknown[]) => {
-          mocks.publicGetSpy(...args);
+        useQuery: (
+          input: unknown,
+          options?: { enabled?: boolean }
+        ) => {
+          mocks.publicGetSpy(input, options);
+          if (options?.enabled === false) {
+            return {
+              isLoading: false,
+              data: undefined,
+            };
+          }
           return {
             isLoading: false,
             data: mocks.product,
@@ -322,7 +331,7 @@ describe("ProductLanding", () => {
     expect(panel?.hasAttribute("hidden")).toBe(true);
   });
 
-  it("supports ProductGallery thumbnail selection with rounded-[10px], counter updates, and Zoom Lightbox 2x zoom + Escape close on showcase template", () => {
+  it("supports ProductGallery thumbnail selection with rounded-[10px], counter updates, and Zoom Lightbox 2x zoom + Escape close on showcase template", async () => {
     mocks.publicConfig = {
       templateKey: "showcase",
       storeName: "متجر النور",
@@ -337,7 +346,7 @@ describe("ProductLanding", () => {
     };
     render(<ProductLanding />);
 
-    const counter = screen.getByTestId("gallery-counter");
+    const counter = await screen.findByTestId("gallery-counter");
     expect(counter.getAttribute("dir")).toBe("ltr");
     expect(counter.textContent?.trim()).toBe("1 / 2");
 
@@ -373,7 +382,7 @@ describe("ProductLanding", () => {
     expect(screen.queryByRole("dialog")).toBeNull();
   });
 
-  it("renders the sticky mobile CTA with live price on showcase template and hides when the order form enters view", () => {
+  it("renders the sticky mobile CTA with live price on showcase template and hides when the order form enters view", async () => {
     mocks.publicConfig = {
       templateKey: "showcase",
       storeName: "متجر النور",
@@ -396,7 +405,7 @@ describe("ProductLanding", () => {
 
     try {
       render(<ProductLanding />);
-      const stickyBar = screen.getByTestId("sticky-mobile-cta");
+      const stickyBar = await screen.findByTestId("sticky-mobile-cta");
       expect(stickyBar.className).toContain("lg:hidden");
       expect(stickyBar.textContent).toContain("اطلب الآن — الدفع عند الاستلام");
       expect(stickyBar.textContent).toContain("دج");
@@ -411,7 +420,7 @@ describe("ProductLanding", () => {
     }
   });
 
-  it("renders showcase PDP with real store name + logo, never لوحة إدارة المتجر, and only الدفع عند الاستلام without default promises", () => {
+  it("renders showcase PDP with real store name + logo, never لوحة إدارة المتجر, and only الدفع عند الاستلام without default promises", async () => {
     mocks.publicConfig = {
       templateKey: "showcase",
       storeName: "دار الحرفية",
@@ -430,8 +439,8 @@ describe("ProductLanding", () => {
     };
     const { container } = render(<ProductLanding />);
 
+    await screen.findAllByText("دار الحرفية");
     expect(container.querySelector('[data-sf-pdp="showcase"]')).toBeTruthy();
-    expect(screen.getAllByText("دار الحرفية").length).toBeGreaterThanOrEqual(1);
     const logoImg = container.querySelector(
       'img[src="/uploads/dar-logo.webp"][alt="دار الحرفية"]'
     );
@@ -455,6 +464,22 @@ describe("ProductLanding", () => {
     expect(screen.getByText("ماذا قال عملاؤنا؟")).toBeTruthy();
   });
 
+  it("renders /p/demo-1 as not-available on modern template and never mounts ShowcaseProductLanding", () => {
+    mocks.publicConfig = {
+      templateKey: "modern",
+      storeName: "متجر كلاسيكي",
+      config: { theme: {} },
+    };
+    mocks.routeId = "demo-1";
+    mocks.product = sampleProduct;
+
+    const { container } = render(<ProductLanding />);
+
+    expect(container.querySelector('[data-sf-pdp="showcase"]')).toBeNull();
+    expect(screen.getByText("هذا المنتج لم يعد متاحًا")).toBeTruthy();
+    expect(screen.queryByText(/منتج تجريبي للمعاينة فقط/)).toBeNull();
+  });
+
   it("hides FloatingChatbot when meta app-ai-features is disabled or enabled={false}", () => {
     const first = render(<FloatingChatbot audience="buyer" enabled={false} />);
     expect(first.container.innerHTML).toBe("");
@@ -469,16 +494,23 @@ describe("ProductLanding", () => {
     expect(second.container.innerHTML).toBe("");
   });
 
-  it("renders read-only /p/demo-1 with تجريبي badge, disabled cart/order controls, no default promises, and zero publicGet calls", () => {
+  it("renders read-only /p/demo-1 only when templateKey is showcase, with تجريبي badge, disabled controls, no default promises, and zero publicGet calls", async () => {
+    mocks.publicConfig = {
+      templateKey: "showcase",
+      storeName: "متجر النور",
+      config: { theme: {} },
+    };
     mocks.routeId = "demo-1";
     mocks.product = null;
 
     render(<ProductLanding />);
 
-    expect(mocks.publicGetSpy).not.toHaveBeenCalled();
     expect(
-      screen.getByText("منتج تجريبي للمعاينة فقط — لا يمكن إضافته للسلة أو إرسال طلب")
+      await screen.findByText(
+        "منتج تجريبي للمعاينة فقط — لا يمكن إضافته للسلة أو إرسال طلب"
+      )
     ).toBeTruthy();
+    expect(mocks.publicGetSpy).not.toHaveBeenCalled();
     expect(screen.getAllByText(/تجريبي/).length).toBeGreaterThanOrEqual(2);
     expect(screen.getByText("مصباح مكتب معدني عصري")).toBeTruthy();
     expect(screen.getByText("الدفع عند الاستلام")).toBeTruthy();
@@ -498,13 +530,18 @@ describe("ProductLanding", () => {
     expect(mocks.createOrder).not.toHaveBeenCalled();
   });
 
-  it("shows the not-available empty state for unknown /p/demo-999 without calling publicGet", () => {
+  it("shows the not-available empty state for unknown /p/demo-999 on showcase template without calling publicGet", async () => {
+    mocks.publicConfig = {
+      templateKey: "showcase",
+      storeName: "متجر النور",
+      config: { theme: {} },
+    };
     mocks.routeId = "demo-999";
     mocks.product = null;
 
     render(<ProductLanding />);
 
+    expect(await screen.findByText("هذا المنتج لم يعد متاحًا")).toBeTruthy();
     expect(mocks.publicGetSpy).not.toHaveBeenCalled();
-    expect(screen.getByText("هذا المنتج لم يعد متاحًا")).toBeTruthy();
   });
 });

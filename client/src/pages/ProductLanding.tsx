@@ -4,9 +4,8 @@ import { LCP_FETCH_PRIORITY } from "@/lib/perfFlags";
 import {
   StorefrontThemeRoot,
   useStorefrontTemplate,
+  type StorefrontTemplateInfo,
 } from "@/components/StorefrontThemeRoot";
-import { findDemoProduct } from "@/storefront/showcase/demoData";
-import { ShowcaseProductLanding } from "@/storefront/showcase/ShowcaseProductLanding";
 import { StorePublicSettingsProvider } from "@/storefront/StorePublicSettingsContext";
 import {
   StoreContactDetails,
@@ -44,7 +43,7 @@ import {
   Star,
   Truck,
 } from "lucide-react";
-import { useMemo, useRef, useState } from "react";
+import { lazy, Suspense, useMemo, useRef, useState } from "react";
 import { useLocation, useRoute } from "wouter";
 import type { SharkCodExitPopupHandle } from "@/components/SharkCodExitPopup";
 
@@ -53,28 +52,56 @@ const formatPrice = (value: string | null | undefined, currency = "DZD") =>
     ? `${new Intl.NumberFormat("ar-DZ", { maximumFractionDigits: 2 }).format(Number(value))} ${currency === "EUR" ? "€" : currency === "USD" ? "$" : "دج"}`
     : "السعر غير محدد";
 
-export default function ProductLanding() {
-  const [, params] = useRoute("/p/:id");
-  const rawId = params?.id;
-  const isDemo = Boolean(rawId?.startsWith("demo-"));
-  const templateInfo = useStorefrontTemplate();
-
-  if (isDemo) {
-    return (
-      <ShowcaseProductLanding
-        mode="demo"
-        demoProduct={findDemoProduct(rawId)}
-        templateInfo={templateInfo}
-      />
-    );
-  }
-  if (templateInfo.templateKey === "showcase") {
+const LazyShowcaseProductRoute = lazy(async () => {
+  const [{ ShowcaseProductLanding }, { findDemoProduct }] = await Promise.all([
+    import("@/storefront/showcase/ShowcaseProductLanding"),
+    import("@/storefront/showcase/demoData"),
+  ]);
+  function ShowcaseProductRoute({
+    rawId,
+    templateInfo,
+  }: {
+    rawId: string | undefined;
+    templateInfo: StorefrontTemplateInfo;
+  }) {
+    if (rawId?.startsWith("demo-")) {
+      return (
+        <ShowcaseProductLanding
+          mode="demo"
+          demoProduct={findDemoProduct(rawId)}
+          templateInfo={templateInfo}
+        />
+      );
+    }
     return (
       <ShowcaseProductLanding
         mode="live"
         rawId={rawId}
         templateInfo={templateInfo}
       />
+    );
+  }
+  return { default: ShowcaseProductRoute };
+});
+
+export default function ProductLanding() {
+  const [, params] = useRoute("/p/:id");
+  const rawId = params?.id;
+  const templateInfo = useStorefrontTemplate();
+
+  if (templateInfo.templateKey === "showcase") {
+    return (
+      <Suspense
+        fallback={
+          <StorefrontThemeRoot>
+            <div className="grid min-h-screen place-items-center bg-[var(--sf-color-background,#F6F6F4)]">
+              <Loader2 className="size-8 animate-spin text-[var(--sf-color-primary,#0F5C54)]" />
+            </div>
+          </StorefrontThemeRoot>
+        }
+      >
+        <LazyShowcaseProductRoute rawId={rawId} templateInfo={templateInfo} />
+      </Suspense>
     );
   }
   return <LegacyProductLanding />;

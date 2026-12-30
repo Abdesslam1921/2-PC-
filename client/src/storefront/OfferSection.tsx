@@ -130,18 +130,18 @@ export function StorefrontOffers({
     },
     showcase: {
       wrap: "mx-auto max-w-[var(--sf-container-max,1240px)] px-4 py-14",
-      heading: "text-[24px] font-black text-[var(--sf-color-text,#0F172A)] sm:text-[32px]",
-      sub: "mt-2 text-[13.5px] text-[var(--sf-color-text-muted,#475569)]",
+      heading: "text-[24px] font-black text-[var(--sf-color-text,#18181B)] sm:text-[32px]",
+      sub: "mt-2 text-[13.5px] text-[var(--sf-color-text-muted,#63636B)]",
       grid: "mt-8 grid gap-5 sm:grid-cols-2 lg:grid-cols-3",
-      card: "overflow-hidden rounded-[var(--sf-radius-lg,20px)] border border-[var(--sf-color-border,#E2E8F0)] bg-[var(--sf-color-surface-muted,#EDF2F4)] p-4",
+      card: "overflow-hidden rounded-[var(--sf-radius-lg,20px)] border border-[var(--sf-color-border,#E6E6E1)] bg-[var(--sf-color-surface-muted,#F2F2EE)] p-4",
       image: "h-44 w-full rounded-2xl bg-[var(--sf-color-surface,#FFFFFF)] object-cover",
       body: "mt-4 space-y-2",
-      name: "text-[15px] font-black text-[var(--sf-color-text,#0F172A)]",
-      itemLine: "text-[12px] text-[var(--sf-color-text-muted,#475569)]",
-      price: "text-[17px] font-black text-[var(--sf-color-primary,#D62828)]",
-      old: "text-[12.5px] text-[var(--sf-color-text-muted,#475569)] line-through",
+      name: "text-[15px] font-black text-[var(--sf-color-text,#18181B)]",
+      itemLine: "text-[12px] text-[var(--sf-color-text-muted,#63636B)]",
+      price: "text-[17px] font-black text-[var(--sf-color-primary,#0F5C54)]",
+      old: "text-[12.5px] text-[var(--sf-color-text-muted,#63636B)] line-through",
       button:
-        "mt-2 inline-flex min-h-11 w-full items-center justify-center rounded-full bg-[image:var(--sf-brand-fill,linear-gradient(var(--sf-color-primary,#D62828),var(--sf-color-primary,#D62828)))] bg-[var(--sf-color-primary,#D62828)] py-3 text-[13px] font-extrabold text-[var(--sf-color-primary-foreground,#FFFFFF)] transition hover:bg-none hover:bg-[var(--sf-color-primary-hover,#B31F1F)]",
+        "mt-2 inline-flex min-h-11 w-full items-center justify-center rounded-full bg-[image:var(--sf-brand-fill,linear-gradient(var(--sf-color-primary,#0F5C54),var(--sf-color-primary,#0F5C54)))] bg-[var(--sf-color-primary,#0F5C54)] py-3 text-[13px] font-extrabold text-[var(--sf-color-primary-foreground,#FFFFFF)] transition hover:bg-none hover:bg-[var(--sf-color-primary-hover,#0B4640)]",
     },
   }[template];
 
