@@ -22,6 +22,7 @@ export const STOREFRONT_TEMPLATE_KEYS = [
   "bold",
   "boutique",
   "showcase",
+  "luxury-minimal",
 ] as const;
 export type StorefrontTemplateKey = (typeof STOREFRONT_TEMPLATE_KEYS)[number];
 
@@ -1017,12 +1018,122 @@ export const DEFAULT_SHOWCASE_CONFIG: StorefrontConfig = {
   ],
 };
 
+export const DEFAULT_LUXURY_MINIMAL_CONFIG: StorefrontConfig = {
+  templateKey: "luxury-minimal",
+  theme: {},
+  sections: [
+    {
+      id: "announcement",
+      type: "announcement",
+      enabled: false,
+      order: 0,
+      settings: {
+        text: "مرحباً بكم في المتجر",
+        subtitle: "تصفح المنتجات المتوفرة الآن",
+      },
+    },
+    {
+      id: "header",
+      type: "header",
+      enabled: true,
+      order: 1,
+      settings: { showSearch: true, showCart: true, showAccount: false },
+    },
+    {
+      id: "hero",
+      type: "hero",
+      enabled: true,
+      order: 2,
+      settings: {
+        eyebrow: "إصدار مختار",
+        title: "بساطة هادئة في كل تفصيل",
+        subtitle: "قطع منتقاة بعناية بتصميم واضح وحضور متزن.",
+        ctaLabel: "تصفّح المجموعة",
+      },
+    },
+    {
+      id: "featured_products",
+      type: "featured_products",
+      enabled: true,
+      order: 3,
+      settings: { title: "مختارات المتجر", subtitle: "", limit: 6 },
+    },
+    {
+      id: "product_grid",
+      type: "product_grid",
+      enabled: true,
+      order: 4,
+      settings: { title: "المجموعة الكاملة", subtitle: "", limit: 12 },
+    },
+    {
+      id: "categories",
+      type: "categories",
+      enabled: true,
+      order: 5,
+      settings: { title: "الفئات", subtitle: "" },
+    },
+    {
+      id: "offers",
+      type: "offers",
+      enabled: true,
+      order: 6,
+      settings: { title: "الباقات", subtitle: "" },
+    },
+    {
+      id: "promo",
+      type: "promo",
+      enabled: false,
+      order: 7,
+      settings: {
+        title: "اختيارات خاصة",
+        body: "اكتشف أبرز القطع المتوفرة في المتجر.",
+        ctaLabel: "استكشف المجموعة",
+      },
+    },
+    {
+      id: "benefits",
+      type: "benefits",
+      enabled: false,
+      order: 8,
+      settings: { title: "مزايا المتجر" },
+      items: [
+        { id: "benefit-delivery", name: "التوصيل", text: "حسب الولاية", icon: "truck" },
+        { id: "benefit-cod", name: "الدفع عند الاستلام", text: "متاح عند الطلب", icon: "banknote" },
+        { id: "benefit-policy", name: "سياسة المتجر", text: "وفق الشروط المنشورة", icon: "return" },
+        { id: "benefit-support", name: "تواصل مباشر", text: "لاستفسارات الطلب", icon: "shield" },
+      ],
+    },
+    {
+      id: "newsletter",
+      type: "newsletter",
+      enabled: false,
+      order: 9,
+      settings: { title: "", subtitle: "", ctaLabel: "" },
+    },
+    {
+      id: "footer",
+      type: "footer",
+      enabled: true,
+      order: 10,
+      settings: {},
+    },
+    {
+      id: "signature",
+      type: "signature",
+      enabled: false,
+      order: 11,
+      settings: { text: "", subtitle: "", font: "greatvibes" },
+    },
+  ],
+};
+
 export const TEMPLATE_DEFAULT_CONFIGS: Record<string, StorefrontConfig> = {
   modern: DEFAULT_MODERN_CONFIG,
   minimal: DEFAULT_MINIMAL_CONFIG,
   bold: DEFAULT_BOLD_CONFIG,
   boutique: DEFAULT_BOUTIQUE_CONFIG,
   showcase: DEFAULT_SHOWCASE_CONFIG,
+  "luxury-minimal": DEFAULT_LUXURY_MINIMAL_CONFIG,
 };
 
 /** Default config of a template, or null for an unknown/legacy key. */

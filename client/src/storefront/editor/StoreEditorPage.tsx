@@ -13,6 +13,7 @@ import { MinimalStorefront } from "@/storefront/MinimalStorefront";
 import { BoldStorefront } from "@/storefront/BoldStorefront";
 import { BoutiqueStorefront } from "@/storefront/BoutiqueStorefront";
 import { ShowcaseStorefront } from "@/storefront/ShowcaseStorefront";
+import { LuxuryMinimalStorefront } from "@/storefront/LuxuryMinimalStorefront";
 import { ContentPanel } from "@/storefront/editor/ContentPanel";
 import { SectionSettingsDialog } from "@/storefront/editor/SectionSettingsDialog";
 import { ThemePanel } from "@/storefront/editor/ThemePanel";
@@ -234,6 +235,14 @@ export default function StoreEditorPage() {
         />
       ) : config.templateKey === "showcase" ? (
         <ShowcaseStorefront
+          config={config}
+          storeName={storeName}
+          allowDemo
+          highlightSectionId={selectedSectionId}
+          onSelectSection={selectFromPreview}
+        />
+      ) : config.templateKey === "luxury-minimal" ? (
+        <LuxuryMinimalStorefront
           config={config}
           storeName={storeName}
           allowDemo

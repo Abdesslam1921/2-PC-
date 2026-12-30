@@ -127,6 +127,28 @@ export const TEMPLATE_DEFAULT_TOKENS: Record<string, Record<string, string>> = {
     "--sf-font-body": STOREFRONT_RUBIK_STACK,
     "--sf-font-price": STOREFRONT_RUBIK_STACK,
   },
+  "luxury-minimal": {
+    "--sf-color-accent-soft": "#F3ECE2",
+    "--sf-color-surface-raised": "#111111",
+    "--sf-color-text-inverted": "#FFFFFF",
+    "--sf-brand-fill":
+      "linear-gradient(var(--sf-color-primary,#111111),var(--sf-color-primary,#111111))",
+    "--sf-accent-fill": "none",
+    "--sf-color-primary": "#111111",
+    "--sf-color-primary-hover": "#2A2A2A",
+    "--sf-color-primary-foreground": "#FFFFFF",
+    "--sf-color-background": "#FAF9F6",
+    "--sf-color-surface": "#FFFFFF",
+    "--sf-color-text": "#111111",
+    "--sf-color-text-muted": "#5C5852",
+    "--sf-color-accent": "#7A5C38",
+    "--sf-color-border": "#E5E1D8",
+    "--sf-color-surface-muted": "#F2F0EB",
+    "--sf-radius-lg": "2px",
+    "--sf-font-heading": STOREFRONT_RUBIK_STACK,
+    "--sf-font-body": STOREFRONT_RUBIK_STACK,
+    "--sf-font-price": STOREFRONT_RUBIK_STACK,
+  },
 };
 
 export function templateDefaultTokens(

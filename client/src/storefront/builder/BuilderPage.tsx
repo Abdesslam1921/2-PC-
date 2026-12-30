@@ -52,6 +52,7 @@ import { MinimalStorefront } from "@/storefront/MinimalStorefront";
 import { BoldStorefront } from "@/storefront/BoldStorefront";
 import { BoutiqueStorefront } from "@/storefront/BoutiqueStorefront";
 import { ShowcaseStorefront } from "@/storefront/ShowcaseStorefront";
+import { LuxuryMinimalStorefront } from "@/storefront/LuxuryMinimalStorefront";
 import { useDraftHistory } from "@/storefront/builder/useDraftHistory";
 import { BuilderSectionWrapper } from "@/storefront/builder/BuilderSectionWrapper";
 import { resolveStorefrontTokens } from "@shared/storefront/themeResolve";
@@ -470,6 +471,15 @@ export default function BuilderPage() {
             />
           ) : config.templateKey === "showcase" ? (
             <ShowcaseStorefront
+              config={config}
+              storeName={storeName}
+              allowDemo
+              SectionWrapper={BuilderSectionWrapper}
+              highlightSectionId={selectedId}
+              onSelectSection={selectSection}
+            />
+          ) : config.templateKey === "luxury-minimal" ? (
+            <LuxuryMinimalStorefront
               config={config}
               storeName={storeName}
               allowDemo
