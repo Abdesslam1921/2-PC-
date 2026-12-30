@@ -130,4 +130,33 @@ describe("FloatingChatbot", () => {
       screen.getByText("بيانات الربحية متاحة من لوحة المتجر.")
     ).toBeTruthy();
   });
+
+  it("hides the compact floating toggle on mobile when open so it cannot overlap the send button", async () => {
+    render(
+      <FloatingChatbot
+        audience="buyer"
+        variant="compact"
+        positionClassName="bottom-[92px] left-3 lg:bottom-5 lg:left-5"
+      />
+    );
+
+    const openBtn = screen.getByRole("button", { name: "فتح الشاتبوت" });
+    expect(openBtn.className).toContain("grid");
+    expect(openBtn.className).not.toContain("hidden lg:grid");
+
+    fireEvent.click(openBtn);
+    await screen.findByPlaceholderText("اكتب سؤالك عن المنتجات...");
+
+    const closeButtons = screen.getAllByRole("button", {
+      name: "إغلاق الشاتبوت",
+    });
+    expect(closeButtons).toHaveLength(2);
+    expect(closeButtons[1].className).toContain("hidden lg:grid");
+
+    fireEvent.click(closeButtons[0]);
+    const restoredOpenBtn = screen.getByRole("button", {
+      name: "فتح الشاتبوت",
+    });
+    expect(restoredOpenBtn.className).not.toContain("hidden lg:grid");
+  });
 });

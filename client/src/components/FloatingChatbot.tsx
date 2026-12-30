@@ -89,7 +89,7 @@ export default function FloatingChatbot({
           className={cn(
             "fixed z-40 w-[min(92vw,390px)] overflow-hidden rounded-[26px] border border-[var(--sf-color-border,#E3EDE7)] bg-[var(--sf-color-surface,#FFFFFF)] shadow-lift",
             isCompact
-              ? "bottom-20 left-3 sm:bottom-20 sm:left-5"
+              ? "bottom-[84px] left-3 lg:bottom-20 lg:left-5"
               : "bottom-24 left-4 sm:bottom-24 sm:left-6"
           )}
           dir="rtl"
@@ -153,7 +153,8 @@ export default function FloatingChatbot({
         type="button"
         onClick={() => setOpen(value => !value)}
         className={cn(
-          "fixed z-[41] grid place-items-center transition duration-200 active:scale-95",
+          "fixed z-[41] place-items-center transition duration-200 active:scale-95",
+          isCompact && open ? "hidden lg:grid" : "grid",
           positionClassName ??
             (isCompact
               ? "bottom-4 left-3 lg:bottom-5 lg:left-5"
