@@ -9,14 +9,27 @@ import {
 } from "@testing-library/react";
 import React from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import FloatingChatbot from "@/components/FloatingChatbot";
 import ProductLanding from "./ProductLanding";
 
 const mocks = vi.hoisted(() => ({
   createOrder: vi.fn(),
   setLocation: vi.fn(),
+  publicGetSpy: vi.fn(),
+  routeId: "7",
   publicConfig: null as null | {
     templateKey: string;
-    config: { theme?: Record<string, unknown> };
+    storeName?: string;
+    config: {
+      theme?: Record<string, unknown>;
+      sections?: Array<{
+        id: string;
+        type: string;
+        enabled: boolean;
+        order: number;
+        settings?: Record<string, unknown>;
+      }>;
+    };
   },
   product: null as null | Record<string, unknown>,
 }));
@@ -50,10 +63,22 @@ vi.mock("@/lib/trpc", () => ({
   trpc: {
     products: {
       publicGet: {
-        useQuery: () => ({
-          isLoading: false,
-          data: mocks.product,
-        }),
+        useQuery: (
+          input: unknown,
+          options?: { enabled?: boolean }
+        ) => {
+          mocks.publicGetSpy(input, options);
+          if (options?.enabled === false) {
+            return {
+              isLoading: false,
+              data: undefined,
+            };
+          }
+          return {
+            isLoading: false,
+            data: mocks.product,
+          };
+        },
       },
     },
     orders: {
@@ -84,17 +109,22 @@ vi.mock("@/lib/trpc", () => ({
   },
 }));
 vi.mock("wouter", () => ({
-  useLocation: () => ["/p/7", mocks.setLocation],
-  useRoute: () => [true, { id: "7" }],
+  useLocation: () => [`/p/${mocks.routeId}`, mocks.setLocation],
+  useRoute: () => [true, { id: mocks.routeId }],
 }));
 
 describe("ProductLanding", () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    mocks.routeId = "7";
     mocks.publicConfig = null;
     mocks.product = sampleProduct;
+    document.head.innerHTML = "";
   });
-  afterEach(() => cleanup());
+  afterEach(() => {
+    cleanup();
+    document.head.innerHTML = "";
+  });
 
   it("submits the selected live variant through the direct COD form", async () => {
     vi.stubGlobal(
@@ -299,5 +329,229 @@ describe("ProductLanding", () => {
     fireEvent.click(faqButton);
     expect(faqButton.getAttribute("aria-expanded")).toBe("false");
     expect(panel?.hasAttribute("hidden")).toBe(true);
+  });
+
+  it("supports ProductGallery thumbnail selection with rounded-[10px], counter updates, and Zoom Lightbox 2x zoom + Escape close on showcase template", async () => {
+    mocks.publicConfig = {
+      templateKey: "showcase",
+      storeName: "متجر النور",
+      config: { theme: {} },
+    };
+    mocks.product = {
+      ...sampleProduct,
+      images: [
+        { id: 1, url: "/bag-1.jpg", altText: "حقيبة عملية" },
+        { id: 2, url: "/bag-2.jpg", altText: "حقيبة عملية - زاوية ثانية" },
+      ],
+    };
+    render(<ProductLanding />);
+
+    const counter = await screen.findByTestId("gallery-counter");
+    expect(counter.getAttribute("dir")).toBe("ltr");
+    expect(counter.textContent?.trim()).toBe("1 / 2");
+
+    const firstThumb = screen.getByRole("button", { name: "عرض الصورة 1 من 2" });
+    const secondThumb = screen.getByRole("button", { name: "عرض الصورة 2 من 2" });
+    expect(firstThumb.className).toContain("rounded-[10px]");
+    expect(secondThumb.className).toContain("rounded-[10px]");
+    expect(firstThumb.className).not.toContain("rounded-xl");
+    expect(firstThumb.getAttribute("aria-pressed")).toBe("true");
+    expect(secondThumb.getAttribute("aria-pressed")).toBe("false");
+
+    fireEvent.click(secondThumb);
+    expect(firstThumb.getAttribute("aria-pressed")).toBe("false");
+    expect(secondThumb.getAttribute("aria-pressed")).toBe("true");
+    expect(counter.textContent?.trim()).toBe("2 / 2");
+
+    fireEvent.click(
+      screen.getByRole("button", { name: "تكبير صورة حقيبة عملية (2 من 2)" })
+    );
+    const dialog = screen.getByRole("dialog", { name: "معاينة صور حقيبة عملية" });
+    expect(dialog.getAttribute("aria-modal")).toBe("true");
+
+    const zoomTrigger = screen.getByRole("button", { name: "تكبير الصورة مرتين" });
+    expect(zoomTrigger.getAttribute("data-zoomed")).toBe("false");
+    fireEvent.click(zoomTrigger);
+    expect(
+      screen
+        .getByRole("button", { name: "إلغاء التكبير" })
+        .getAttribute("data-zoomed")
+    ).toBe("true");
+
+    fireEvent.keyDown(window, { key: "Escape" });
+    expect(screen.queryByRole("dialog")).toBeNull();
+  });
+
+  it("renders the sticky mobile CTA with live price on showcase template and hides when the order form enters view", async () => {
+    mocks.publicConfig = {
+      templateKey: "showcase",
+      storeName: "متجر النور",
+      config: { theme: {} },
+    };
+    let observerCallback: ((entries: IntersectionObserverEntry[]) => void) | null = null;
+    const observe = vi.fn();
+    const disconnect = vi.fn();
+    vi.stubGlobal(
+      "IntersectionObserver",
+      class {
+        constructor(cb: (entries: IntersectionObserverEntry[]) => void) {
+          observerCallback = cb;
+        }
+        observe = observe;
+        disconnect = disconnect;
+        unobserve = vi.fn();
+      }
+    );
+
+    try {
+      render(<ProductLanding />);
+      const stickyBar = await screen.findByTestId("sticky-mobile-cta");
+      expect(stickyBar.className).toContain("lg:hidden");
+      expect(stickyBar.textContent).toContain("اطلب الآن — الدفع عند الاستلام");
+      expect(stickyBar.textContent).toContain("دج");
+      expect(observe).toHaveBeenCalled();
+
+      act(() => {
+        observerCallback?.([{ isIntersecting: true } as IntersectionObserverEntry]);
+      });
+      expect(screen.queryByTestId("sticky-mobile-cta")).toBeNull();
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
+  it("renders showcase PDP with real store name + logo, never لوحة إدارة المتجر, and only الدفع عند الاستلام without default promises", async () => {
+    mocks.publicConfig = {
+      templateKey: "showcase",
+      storeName: "دار الحرفية",
+      config: {
+        theme: {},
+        sections: [
+          {
+            id: "header",
+            type: "header",
+            enabled: true,
+            order: 0,
+            settings: { logoUrl: "/uploads/dar-logo.webp" },
+          },
+        ],
+      },
+    };
+    const { container } = render(<ProductLanding />);
+
+    await screen.findAllByText("دار الحرفية");
+    expect(container.querySelector('[data-sf-pdp="showcase"]')).toBeTruthy();
+    const logoImg = container.querySelector(
+      'img[src="/uploads/dar-logo.webp"][alt="دار الحرفية"]'
+    );
+    expect(logoImg).toBeTruthy();
+    expect(screen.queryByText(/لوحة إدارة المتجر/)).toBeNull();
+    expect(screen.getAllByText("الدفع عند الاستلام").length).toBeGreaterThanOrEqual(1);
+    expect(screen.queryByText(/ضمان الاسترجاع/)).toBeNull();
+    expect(screen.queryByText(/توصيل لـ 58 ولاية/)).toBeNull();
+  });
+
+  it("keeps legacy modern template on the exact original ProductLanding layout", () => {
+    mocks.publicConfig = {
+      templateKey: "modern",
+      storeName: "متجر كلاسيكي",
+      config: { theme: {} },
+    };
+    const { container } = render(<ProductLanding />);
+
+    expect(container.querySelector('[data-sf-pdp="showcase"]')).toBeNull();
+    expect(screen.getByText("أسئلة شائعة قبل الطلب")).toBeTruthy();
+    expect(screen.getByText("ماذا قال عملاؤنا؟")).toBeTruthy();
+  });
+
+  it("renders /p/demo-1 as not-available on modern template and never mounts ShowcaseProductLanding", () => {
+    mocks.publicConfig = {
+      templateKey: "modern",
+      storeName: "متجر كلاسيكي",
+      config: { theme: {} },
+    };
+    mocks.routeId = "demo-1";
+    mocks.product = sampleProduct;
+
+    const { container } = render(<ProductLanding />);
+
+    expect(container.querySelector('[data-sf-pdp="showcase"]')).toBeNull();
+    expect(screen.getByText("هذا المنتج لم يعد متاحًا")).toBeTruthy();
+    expect(screen.queryByText(/منتج تجريبي للمعاينة فقط/)).toBeNull();
+  });
+
+  it("hides FloatingChatbot when meta app-ai-features is disabled or enabled={false}", () => {
+    const first = render(<FloatingChatbot audience="buyer" enabled={false} />);
+    expect(first.container.innerHTML).toBe("");
+    first.unmount();
+
+    const meta = document.createElement("meta");
+    meta.name = "app-ai-features";
+    meta.content = "disabled";
+    document.head.appendChild(meta);
+
+    const second = render(<FloatingChatbot audience="buyer" variant="compact" />);
+    expect(second.container.innerHTML).toBe("");
+  });
+
+  it("blocks /p/demo-1 on an empty public showcase store with no demo content and disabled publicGet", async () => {
+    mocks.publicConfig = {
+      templateKey: "showcase",
+      storeName: "متجر النور",
+      config: { theme: {} },
+    };
+    mocks.routeId = "demo-1";
+    mocks.product = null;
+
+    render(<ProductLanding />);
+
+    expect(await screen.findByText("هذا المنتج لم يعد متاحًا")).toBeTruthy();
+    expect(screen.queryByText(/تجريبي/)).toBeNull();
+    expect(screen.queryByText("مصباح مكتب معدني عصري")).toBeNull();
+    expect(screen.queryByText(/نموذج الطلب السريع/)).toBeNull();
+    for (const [, options] of mocks.publicGetSpy.mock.calls) {
+      expect(options?.enabled).toBe(false);
+    }
+  });
+
+  it("blocks /p/demo-1 on a populated public showcase store even with preview/demo query params", async () => {
+    mocks.publicConfig = {
+      templateKey: "showcase",
+      storeName: "متجر النور",
+      config: { theme: {} },
+    };
+    mocks.routeId = "demo-1";
+    mocks.product = sampleProduct;
+    window.history.pushState({}, "", "/p/demo-1?preview=1&demo=1");
+    try {
+      render(<ProductLanding />);
+
+      expect(await screen.findByText("هذا المنتج لم يعد متاحًا")).toBeTruthy();
+      expect(screen.queryByText(/تجريبي/)).toBeNull();
+      expect(screen.queryByText("مصباح مكتب معدني عصري")).toBeNull();
+      expect(screen.queryByText(sampleProduct.title)).toBeNull();
+      for (const [, options] of mocks.publicGetSpy.mock.calls) {
+        expect(options?.enabled).toBe(false);
+      }
+    } finally {
+      window.history.pushState({}, "", "/");
+    }
+  });
+
+  it("shows the not-available empty state for unknown /p/demo-999 on showcase template without enabling publicGet", async () => {
+    mocks.publicConfig = {
+      templateKey: "showcase",
+      storeName: "متجر النور",
+      config: { theme: {} },
+    };
+    mocks.routeId = "demo-999";
+    mocks.product = null;
+
+    render(<ProductLanding />);
+
+    expect(await screen.findByText("هذا المنتج لم يعد متاحًا")).toBeTruthy();
+    for (const [, options] of mocks.publicGetSpy.mock.calls) {
+      expect(options?.enabled).toBe(false);
+    }
   });
 });

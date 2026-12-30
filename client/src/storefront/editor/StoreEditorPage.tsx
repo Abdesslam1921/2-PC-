@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState, type CSSProperties } from "react";
 import { useLocation } from "wouter";
-import { ArrowRight, Loader2, Rocket, Undo2, Redo2, RotateCcw } from "lucide-react";
+import { ArrowLeft, ArrowRight, Loader2, Rocket, Undo2, Redo2, RotateCcw } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
   Sheet,
@@ -12,6 +12,7 @@ import { ModernStorefront } from "@/storefront/ModernStorefront";
 import { MinimalStorefront } from "@/storefront/MinimalStorefront";
 import { BoldStorefront } from "@/storefront/BoldStorefront";
 import { BoutiqueStorefront } from "@/storefront/BoutiqueStorefront";
+import { ShowcaseStorefront } from "@/storefront/ShowcaseStorefront";
 import { ContentPanel } from "@/storefront/editor/ContentPanel";
 import { SectionSettingsDialog } from "@/storefront/editor/SectionSettingsDialog";
 import { ThemePanel } from "@/storefront/editor/ThemePanel";
@@ -231,6 +232,14 @@ export default function StoreEditorPage() {
           highlightSectionId={selectedSectionId}
           onSelectSection={selectFromPreview}
         />
+      ) : config.templateKey === "showcase" ? (
+        <ShowcaseStorefront
+          config={config}
+          storeName={storeName}
+          allowDemo
+          highlightSectionId={selectedSectionId}
+          onSelectSection={selectFromPreview}
+        />
       ) : (
         <ModernStorefront
           config={config}
@@ -350,6 +359,26 @@ export default function StoreEditorPage() {
       </div>
 
       <PublishedHealthBanner health={managed.data?.publishedHealth} />
+
+      {config.templateKey === "showcase" ? (
+        <div
+          data-testid="showcase-quick-editor-banner"
+          className="flex flex-wrap items-center justify-between gap-3 border-b border-[#0F5C54]/25 bg-[#E6F2F0] px-3.5 py-2.5 text-[12.5px] text-[#0C2A26]"
+        >
+          <p className="font-bold leading-6">
+            لتعديل شرائح الهيرو (صورة الهاتف والحاسوب)، شريط الإعلان، ترتيب
+            الأقسام، وصور الفئات بسهولة:
+          </p>
+          <Button
+            type="button"
+            onClick={() => setLocation("/store/template-editor")}
+            className="min-h-11 shrink-0 gap-1.5 rounded-lg bg-[#0F5C54] px-3.5 text-xs font-extrabold text-white hover:bg-[#0B4640]"
+          >
+            فتح المحرر المخصص لقالب Showcase
+            <ArrowLeft className="size-4" />
+          </Button>
+        </div>
+      ) : null}
 
       {conflict !== null ? (
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#f3d9a6] bg-[#FEF3E2] px-3.5 py-2.5 text-[12.5px] font-bold text-[#8A4B00]">

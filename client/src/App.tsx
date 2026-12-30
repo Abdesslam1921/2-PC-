@@ -52,6 +52,9 @@ const ThemeEditorPage = lazy(
   () => import("@/storefront/builder/ThemeEditorPage")
 );
 const StoreEditorPage = lazy(() => import("@/storefront/editor/StoreEditorPage"));
+const TemplateQuickEditorPage = lazy(
+  () => import("@/storefront/template-editor/TemplateQuickEditorPage")
+);
 const DashboardLayout = lazy(() => import("./components/DashboardLayout"));
 
 function RouteFallback() {
@@ -347,6 +350,7 @@ function Router() {
             slug / inactive category → NOT_FOUND). */}
         <Route path="/store/category/:slug" component={StoreCategory} />
         <Route path="/store/editor" component={StoreEditorPage} />
+        <Route path="/store/template-editor" component={TemplateQuickEditorPage} />
         {/* The editor is one merged page (content + theme); legacy entries redirect to it. */}
         <Route
           path="/store/builder"

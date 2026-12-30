@@ -21,6 +21,7 @@ export const STOREFRONT_TEMPLATE_KEYS = [
   "minimal",
   "bold",
   "boutique",
+  "showcase",
 ] as const;
 export type StorefrontTemplateKey = (typeof STOREFRONT_TEMPLATE_KEYS)[number];
 
@@ -42,6 +43,36 @@ export const STOREFRONT_SECTION_TYPES = [
 export type StorefrontSectionType = (typeof STOREFRONT_SECTION_TYPES)[number];
 
 const UNSAFE = /[;<>{}\\<>]|url\s*\(|expression\s*\(|@import|javascript:/i;
+const CONTROL_CHARS = /[\u0000-\u001F\u007F]/;
+const CTA_ANCHOR = /^#[a-zA-Z0-9_-]{1,120}$/;
+const CTA_RELATIVE_PATH = /^(?!\/\/)\/[^\s\u0000-\u001F\u007F\\<>{};]*$/;
+
+/**
+ * Strict allowlist for merchant-supplied CTA href values.
+ * Allows only empty string, safe in-page anchors, single-slash internal paths,
+ * and absolute `https://` URLs.
+ */
+export function isSafeCtaHref(raw: string): boolean {
+  if (CONTROL_CHARS.test(raw)) return false;
+  const trimmed = raw.trim();
+  if (trimmed === "") return true;
+  if (
+    /\s/.test(trimmed) ||
+    /[;<>{}\\]/.test(trimmed)
+  ) {
+    return false;
+  }
+  if (CTA_ANCHOR.test(trimmed)) return true;
+  if (CTA_RELATIVE_PATH.test(trimmed)) return true;
+  if (!/^https:\/\//i.test(trimmed)) return false;
+  try {
+    const parsed = new URL(trimmed);
+    return parsed.protocol === "https:" && parsed.hostname.length > 0;
+  } catch {
+    return false;
+  }
+}
+
 const safeText = (max: number) =>
   z
     .string()
@@ -108,12 +139,24 @@ export const storefrontSectionItemSchema = z.strictObject({
   /** Primary text: category name / benefit title. */
   name: safeText(120),
   imageUrl: safeText(600).optional(),
+  /** Optional mobile-specific image URL (e.g. hero slides). */
+  mobileImageUrl: safeText(600).optional(),
   /** Secondary text (benefit description). */
   text: safeText(300).optional(),
   /** Background color of the item (category tile / benefit card). */
   bg: safeText(120).optional(),
   /** Icon key from the approved icon list. */
   icon: safeText(40).optional(),
+  /** Optional call-to-action button label (e.g. hero slides). */
+  ctaLabel: safeText(80).optional(),
+  /** Optional call-to-action target URL/anchor (e.g. hero slides). */
+  ctaHref: z
+    .string()
+    .refine(isSafeCtaHref, "رابط الزر غير آمن")
+    .pipe(safeText(300))
+    .optional(),
+  /** Optional short badge label (e.g. hero slides). */
+  badge: safeText(60).optional(),
 });
 export type StorefrontSectionItem = z.infer<typeof storefrontSectionItemSchema>;
 
@@ -173,7 +216,18 @@ export function validateStorefrontConfig(
 /** Top-level keys the current section schema understands. */
 const SECTION_KEYS = ["id", "type", "enabled", "order", "items", "settings"];
 /** Item keys the current repeatable-item schema understands. */
-const ITEM_KEYS = ["id", "name", "imageUrl", "text", "bg", "icon"];
+const ITEM_KEYS = [
+  "id",
+  "name",
+  "imageUrl",
+  "mobileImageUrl",
+  "text",
+  "bg",
+  "icon",
+  "ctaLabel",
+  "ctaHref",
+  "badge",
+];
 const SECTION_TYPE_SET = new Set<string>(STOREFRONT_SECTION_TYPES);
 
 const isPrimitive = (value: unknown): value is string | number | boolean =>
@@ -332,6 +386,22 @@ export function normalizeStorefrontConfig(
               const kept: Record<string, unknown> = {};
               for (const key of ITEM_KEYS) {
                 if (key in item) kept[key] = item[key];
+              }
+              if (
+                "ctaHref" in kept &&
+                (typeof kept.ctaHref !== "string" || !isSafeCtaHref(kept.ctaHref))
+              ) {
+                recordNormalizationDrop(report, {
+                  path: `${itemPath}.ctaHref`,
+                  key: "ctaHref",
+                  section: sectionLabel,
+                  reason: "invalid-item-cta-href",
+                  detail:
+                    typeof kept.ctaHref === "string"
+                      ? "unsafe-url"
+                      : typeof kept.ctaHref,
+                });
+                delete kept.ctaHref;
               }
               return kept;
             })
@@ -804,11 +874,155 @@ export const DEFAULT_BOUTIQUE_CONFIG: StorefrontConfig = {
 };
 
 /** Canonical default config per approved template. */
+export const DEFAULT_SHOWCASE_CONFIG: StorefrontConfig = {
+  templateKey: "showcase",
+  theme: {},
+  sections: [
+    {
+      id: "announcement",
+      type: "announcement",
+      enabled: false,
+      order: 0,
+      settings: {
+        text: "مرحباً بكم في المتجر — الدفع عند الاستلام متاح",
+        subtitle: "تصفح المنتجات المتوفرة الآن",
+      },
+    },
+    {
+      id: "header",
+      type: "header",
+      enabled: true,
+      order: 1,
+      settings: { showSearch: true, showCart: true, showAccount: false },
+    },
+    {
+      id: "hero",
+      type: "hero",
+      enabled: true,
+      order: 2,
+      settings: {
+        title: "تشكيلة مختارة بعناية",
+        subtitle: "",
+        ctaLabel: "تسوّق الآن",
+      },
+      items: [
+        {
+          id: "hero-slide-1",
+          badge: "جديد",
+          name: "تشكيلة مختارة بعناية",
+          text: "قطع متنوعة بجودة عالية تناسب احتياجاتك اليومية.",
+          imageUrl: "/demo/showcase/hero-1-desktop.webp",
+          mobileImageUrl: "/demo/showcase/hero-1-mobile.webp",
+          ctaLabel: "تسوّق الآن",
+          ctaHref: "#showcase-featured",
+        },
+        {
+          id: "hero-slide-2",
+          badge: "إضافات جديدة",
+          name: "أبرز ما وصل للمتجر",
+          text: "تصفح أحدث المنتجات المتوفرة الآن.",
+          imageUrl: "/demo/showcase/hero-2-desktop.webp",
+          mobileImageUrl: "/demo/showcase/hero-2-mobile.webp",
+          ctaLabel: "اكتشف المزيد",
+          ctaHref: "#showcase-grid",
+        },
+      ],
+    },
+    {
+      id: "featured_products",
+      type: "featured_products",
+      enabled: true,
+      order: 3,
+      settings: {
+        title: "وصل حديثاً",
+        subtitle: "",
+        limit: 6,
+      },
+    },
+    {
+      id: "promo",
+      type: "promo",
+      enabled: true,
+      order: 4,
+      settings: {
+        title: "اختيارات مميزة",
+        body: "تصفح أبرز القطع المتوفرة في المتجر.",
+        ctaLabel: "تصفح الآن",
+        imageUrl: "/demo/showcase/hero-2-mobile.webp",
+      },
+    },
+    {
+      id: "product_grid",
+      type: "product_grid",
+      enabled: true,
+      order: 5,
+      settings: {
+        title: "منتجاتنا",
+        subtitle: "",
+        limit: 8,
+      },
+    },
+    {
+      id: "categories",
+      type: "categories",
+      enabled: true,
+      order: 6,
+      settings: { title: "تصفح حسب الفئة", subtitle: "" },
+    },
+    {
+      id: "offers",
+      type: "offers",
+      enabled: true,
+      order: 7,
+      settings: { title: "الباقات", subtitle: "وفّر أكثر عند شراء الباقة" },
+    },
+    {
+      id: "benefits",
+      type: "benefits",
+      enabled: false,
+      order: 8,
+      settings: { title: "مزايا المتجر" },
+      items: [
+        { id: "benefit-delivery", name: "التوصيل", text: "حسب الولاية", icon: "truck" },
+        { id: "benefit-cod", name: "الدفع عند الاستلام", text: "خلص كي توصلك السلعة", icon: "banknote" },
+        { id: "benefit-returns", name: "الإرجاع", text: "وفق سياسة المتجر", icon: "return" },
+        { id: "benefit-support", name: "تواصل مباشر", text: "لاستفسارات الطلب", icon: "shield" },
+      ],
+    },
+    {
+      id: "newsletter",
+      type: "newsletter",
+      enabled: false,
+      order: 9,
+      settings: {
+        title: "اشترك ليصلك الجديد",
+        subtitle: "",
+        ctaLabel: "اشترك",
+      },
+    },
+    {
+      id: "footer",
+      type: "footer",
+      enabled: true,
+      order: 10,
+      settings: {},
+    },
+    {
+      id: "signature",
+      type: "signature",
+      enabled: false,
+      order: 11,
+      settings: { text: "", subtitle: "", font: "greatvibes" },
+    },
+  ],
+};
+
 export const TEMPLATE_DEFAULT_CONFIGS: Record<string, StorefrontConfig> = {
   modern: DEFAULT_MODERN_CONFIG,
   minimal: DEFAULT_MINIMAL_CONFIG,
   bold: DEFAULT_BOLD_CONFIG,
   boutique: DEFAULT_BOUTIQUE_CONFIG,
+  showcase: DEFAULT_SHOWCASE_CONFIG,
 };
 
 /** Default config of a template, or null for an unknown/legacy key. */
