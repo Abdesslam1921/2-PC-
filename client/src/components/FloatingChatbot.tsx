@@ -160,7 +160,11 @@ export default function FloatingChatbot({
         onClick={() => setOpen(value => !value)}
         className={cn(
           "fixed z-[41] place-items-center transition duration-200 active:scale-95",
-          isCompact && open ? "hidden lg:grid" : "grid",
+          open && audience === "buyer"
+            ? isCompact
+              ? "hidden lg:grid"
+              : "hidden"
+            : "grid",
           positionClassName ??
             (isCompact
               ? "bottom-4 left-3 lg:bottom-5 lg:left-5"

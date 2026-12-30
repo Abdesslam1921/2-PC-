@@ -191,4 +191,38 @@ describe("FloatingChatbot", () => {
       await screen.findByPlaceholderText("اكتب سؤالك عن المنتجات...")
     ).toBeTruthy();
   });
-});
+
+  it("hides the redundant floating toggle on default buyer chat when open while keeping owner toggle visible", async () => {
+    const buyer = render(<FloatingChatbot audience="buyer" />);
+    const buyerOpenBtn = screen.getByRole("button", { name: "فتح الشاتبوت" });
+    expect(buyerOpenBtn.className).toContain("grid");
+    expect(buyerOpenBtn.className).not.toContain("hidden");
+
+    fireEvent.click(buyerOpenBtn);
+    await screen.findByPlaceholderText("اكتب سؤالك عن المنتجات...");
+
+    const buyerCloseButtons = screen.getAllByRole("button", {
+      name: "إغلاق الشاتبوت",
+    });
+    expect(buyerCloseButtons).toHaveLength(2);
+    expect(buyerCloseButtons[0].className).not.toContain("hidden");
+    expect(buyerCloseButtons[1].className).toContain("hidden");
+    expect(buyerCloseButtons[1].className).not.toContain("grid");
+
+    fireEvent.click(buyerCloseButtons[0]);
+    const buyerRestored = screen.getByRole("button", { name: "فتح الشاتبوت" });
+    expect(buyerRestored.className).toContain("grid");
+    expect(buyerRestored.className).not.toContain("hidden");
+    buyer.unmount();
+
+    render(<FloatingChatbot audience="owner" />);
+    fireEvent.click(screen.getByRole("button", { name: "فتح الشاتبوت" }));
+    await screen.findByPlaceholderText("اسأل عن إدارة متجرك...");
+
+    const ownerCloseButtons = screen.getAllByRole("button", {
+      name: "إغلاق الشاتبوت",
+    });
+    expect(ownerCloseButtons).toHaveLength(2);
+    expect(ownerCloseButtons[1].className).toContain("grid");
+    expect(ownerCloseButtons[1].className).not.toContain("hidden");
+  });});
