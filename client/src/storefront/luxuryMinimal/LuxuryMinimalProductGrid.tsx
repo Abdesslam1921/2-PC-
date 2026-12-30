@@ -13,6 +13,7 @@ export function LuxuryMinimalProductGrid({
   onClearFilter,
   onOpenProduct,
   onAddProduct,
+  showCart = true,
   style,
 }: {
   id: string;
@@ -23,6 +24,7 @@ export function LuxuryMinimalProductGrid({
   onClearFilter?: () => void;
   onOpenProduct: (product: LuxuryProduct) => void;
   onAddProduct: (product: LuxuryProduct) => boolean;
+  showCart?: boolean;
   style?: CSSProperties;
 }) {
   const limit =
@@ -83,6 +85,7 @@ export function LuxuryMinimalProductGrid({
                 product={product}
                 onOpen={onOpenProduct}
                 onAdd={onAddProduct}
+                showCart={showCart}
               />
             ))}
           </div>

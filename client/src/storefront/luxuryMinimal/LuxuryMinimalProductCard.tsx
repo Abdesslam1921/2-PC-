@@ -11,11 +11,13 @@ export function LuxuryMinimalProductCard({
   product,
   onOpen,
   onAdd,
+  showCart = true,
   sizes = "(max-width: 768px) 50vw, 33vw",
 }: {
   product: LuxuryProduct;
   onOpen: (product: LuxuryProduct) => void;
   onAdd: (product: LuxuryProduct) => boolean;
+  showCart?: boolean;
   sizes?: string;
 }) {
   const { price, compareAtPrice, discount } = resolveLuxuryPrice(product);
@@ -38,11 +40,11 @@ export function LuxuryMinimalProductCard({
   };
 
   return (
-    <article className="group flex h-full min-w-0 flex-col overflow-hidden rounded-[var(--sf-radius-lg,2px)] border border-[var(--sf-color-border,#E5E1D8)] bg-[var(--sf-color-surface,#FFFFFF)] transition-colors duration-200 hover:border-[var(--sf-color-text-muted,#5C5852)]/50">
+    <article className="group flex h-full min-w-0 flex-col bg-transparent transition-colors duration-200">
       <button
         type="button"
         onClick={() => onOpen(product)}
-        className="relative block aspect-square w-full shrink-0 overflow-hidden bg-[var(--sf-color-surface-muted,#F2F0EB)] p-3 transition-transform active:scale-[0.99] sm:p-5"
+        className="relative block aspect-[4/5] w-full shrink-0 overflow-hidden bg-transparent transition-transform active:scale-[0.99]"
       >
         {cover?.url ? (
           <ResponsiveImage
@@ -50,10 +52,10 @@ export function LuxuryMinimalProductCard({
             alt={cover.altText ?? product.title}
             sizes={sizes}
             loading="lazy"
-            className="size-full object-contain transition-transform duration-500 ease-out md:group-hover:scale-[1.03]"
+            className="size-full object-cover transition-transform duration-500 ease-out md:group-hover:scale-[1.03]"
           />
         ) : (
-          <div className="grid size-full place-items-center text-[var(--sf-color-text-muted,#5C5852)]">
+          <div className="grid size-full place-items-center border border-[var(--sf-color-border,#E5E1D8)] bg-[var(--sf-color-surface-muted,#F2F0EB)] text-[var(--sf-color-text-muted,#5C5852)]">
             <ShoppingBag className="size-8 opacity-35" strokeWidth={1.4} />
           </div>
         )}
@@ -72,7 +74,7 @@ export function LuxuryMinimalProductCard({
         ) : null}
       </button>
 
-      <div className="flex flex-1 flex-col gap-3 p-3 sm:p-4">
+      <div className="flex flex-1 flex-col gap-2.5 pt-3">
         <button
           type="button"
           onClick={() => onOpen(product)}
@@ -95,29 +97,43 @@ export function LuxuryMinimalProductCard({
             ) : null}
           </div>
 
-          <button
-            type="button"
-            onClick={handleAdd}
-            data-added={added ? "true" : "false"}
-            aria-label={added ? "تمت الإضافة إلى السلة" : "أضف إلى السلة"}
-            className={`btn-press inline-flex min-h-11 w-full items-center justify-center gap-1.5 rounded-[var(--sf-radius-lg,2px)] border px-3 text-[12px] font-medium transition active:scale-[0.98] sm:text-[12.5px] ${
-              added
-                ? "border-[var(--sf-color-primary,#111111)] bg-[var(--sf-color-primary,#111111)] text-[var(--sf-color-primary-foreground,#FFFFFF)]"
-                : "border-[var(--sf-color-border,#E5E1D8)] bg-transparent text-[var(--sf-color-text,#111111)] hover:border-[var(--sf-color-primary,#111111)] hover:bg-[var(--sf-color-primary,#111111)] hover:text-[var(--sf-color-primary-foreground,#FFFFFF)]"
-            }`}
-          >
-            {added ? (
-              <>
-                <Check className="size-3.5" strokeWidth={1.8} />
-                <span>تمت الإضافة</span>
-              </>
-            ) : (
-              <>
-                <ShoppingBag className="size-3.5" strokeWidth={1.6} />
-                <span>أضف إلى السلة</span>
-              </>
-            )}
-          </button>
+          {showCart ? (
+            <button
+              type="button"
+              onClick={handleAdd}
+              disabled={product.isDemo}
+              aria-disabled={product.isDemo ? "true" : undefined}
+              data-added={added ? "true" : "false"}
+              aria-label={
+                product.isDemo
+                  ? "منتج تجريبي للمعاينة فقط"
+                  : added
+                    ? "تمت الإضافة إلى السلة"
+                    : "أضف إلى السلة"
+              }
+              className={`btn-press inline-flex min-h-11 w-full items-center justify-center gap-1.5 rounded-[var(--sf-radius-lg,2px)] border px-3 text-[12px] font-medium transition active:scale-[0.98] sm:text-[12.5px] ${
+                product.isDemo
+                  ? "cursor-not-allowed border-[var(--sf-color-border,#E5E1D8)] bg-transparent text-[var(--sf-color-text-muted,#5C5852)] opacity-70"
+                  : added
+                    ? "border-[var(--sf-color-primary,#111111)] bg-[var(--sf-color-primary,#111111)] text-[var(--sf-color-primary-foreground,#FFFFFF)]"
+                    : "border-[var(--sf-color-border,#E5E1D8)] bg-transparent text-[var(--sf-color-text,#111111)] hover:border-[var(--sf-color-primary,#111111)] hover:bg-[var(--sf-color-primary,#111111)] hover:text-[var(--sf-color-primary-foreground,#FFFFFF)]"
+              }`}
+            >
+              {product.isDemo ? (
+                <span>للمعاينة فقط</span>
+              ) : added ? (
+                <>
+                  <Check className="size-3.5" strokeWidth={1.8} />
+                  <span>تمت الإضافة</span>
+                </>
+              ) : (
+                <>
+                  <ShoppingBag className="size-3.5" strokeWidth={1.6} />
+                  <span>أضف إلى السلة</span>
+                </>
+              )}
+            </button>
+          ) : null}
         </div>
       </div>
     </article>

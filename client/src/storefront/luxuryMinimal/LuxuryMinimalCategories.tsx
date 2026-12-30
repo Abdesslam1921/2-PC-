@@ -42,7 +42,7 @@ function buildTiles(
   );
 
   if (realCategories.length > 0) {
-    return realCategories.map(cat => {
+    const mapped: LuxuryCategoryTile[] = realCategories.map(cat => {
       const match = byName.get(cat.name.trim().toLowerCase());
       return {
         id: String(cat.id),
@@ -51,10 +51,19 @@ function buildTiles(
         imageUrl: match?.imageUrl || cat.imageUrl || undefined,
       };
     });
+    if (isDemoMode) {
+      const seen = new Set(mapped.map(t => t.name.trim().toLowerCase()));
+      for (const demo of LUXURY_DEMO_CATEGORIES) {
+        if (!seen.has(demo.name.trim().toLowerCase())) {
+          mapped.push({ ...demo });
+        }
+      }
+    }
+    return mapped;
   }
 
   if (collections.length > 0) {
-    return collections.map(name => {
+    const mapped: LuxuryCategoryTile[] = collections.map(name => {
       const match = byName.get(name.trim().toLowerCase());
       return {
         id: name,
@@ -62,6 +71,15 @@ function buildTiles(
         imageUrl: match?.imageUrl || undefined,
       };
     });
+    if (isDemoMode) {
+      const seen = new Set(mapped.map(t => t.name.trim().toLowerCase()));
+      for (const demo of LUXURY_DEMO_CATEGORIES) {
+        if (!seen.has(demo.name.trim().toLowerCase())) {
+          mapped.push({ ...demo });
+        }
+      }
+    }
+    return mapped;
   }
 
   if (isDemoMode) {
@@ -132,16 +150,16 @@ export function LuxuryMinimalCategories({
                   scrollToLuxuryTarget("luxury-grid");
                 }
               }}
-              className="group flex h-full flex-col overflow-hidden rounded-[var(--sf-radius-lg,2px)] border border-[var(--sf-color-border,#E5E1D8)] bg-[var(--sf-color-background,#FAF9F6)] text-right transition-colors hover:border-[var(--sf-color-primary,#111111)]"
+              className="group flex h-full flex-col overflow-hidden bg-transparent text-right transition-colors"
             >
               {tile.imageUrl ? (
-                <div className="relative aspect-[4/3] w-full overflow-hidden bg-[var(--sf-color-surface-muted,#F2F0EB)] p-3">
+                <div className="relative aspect-[4/3] w-full overflow-hidden bg-transparent">
                   <ResponsiveImage
                     src={tile.imageUrl}
                     alt={tile.name}
                     sizes="(max-width: 640px) 50vw, 25vw"
                     loading="lazy"
-                    className="size-full object-contain transition-transform duration-500 ease-out group-hover:scale-[1.03]"
+                    className="size-full object-cover transition-transform duration-500 ease-out group-hover:scale-[1.03]"
                   />
                   {tile.isDemo ? (
                     <span className="absolute left-2 top-2 rounded-[var(--sf-radius-lg,2px)] bg-[var(--sf-color-surface-raised,#111111)]/85 px-1.5 py-0.5 text-[10px] font-medium text-[var(--sf-color-text-inverted,#FFFFFF)]">
@@ -150,7 +168,7 @@ export function LuxuryMinimalCategories({
                   ) : null}
                 </div>
               ) : null}
-              <div className="mt-auto flex items-center justify-between gap-2 p-3.5 sm:p-4">
+              <div className="mt-auto flex items-center justify-between gap-2 border-b border-[var(--sf-color-border,#E5E1D8)] py-3 transition-colors group-hover:border-[var(--sf-color-primary,#111111)]">
                 <span className="truncate text-[13.5px] font-medium text-[var(--sf-color-text,#111111)]">
                   {tile.name}
                 </span>

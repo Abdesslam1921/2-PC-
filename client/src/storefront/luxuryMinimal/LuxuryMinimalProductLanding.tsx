@@ -39,6 +39,7 @@ import {
 import { trpc } from "@/lib/trpc";
 import { readBootProduct } from "@/lib/productBoot";
 import { useOptionalCart } from "@/contexts/CartContext";
+import { isStorefrontCartEnabled } from "@shared/storefront/storefrontConfig";
 import type { LuxuryDemoProduct } from "./demoData";
 import { LUXURY_WRAP, formatLuxuryMoney } from "./types";
 
@@ -250,6 +251,7 @@ function LuxuryDemoProductLanding({
 }) {
   const [, setLocation] = useLocation();
   const [imageIndex, setImageIndex] = useState(0);
+  const showCart = isStorefrontCartEnabled(templateInfo.config);
   const handleBack = () => (onBack ? onBack() : setLocation("/store"));
 
   if (!demoProduct) {
@@ -289,6 +291,7 @@ function LuxuryDemoProductLanding({
                   activeIndex={imageIndex}
                   onActiveIndexChange={setImageIndex}
                   imageFit="contain"
+                  frameless
                   badge={
                     <span className="rounded-[var(--sf-radius-lg,2px)] border border-amber-300 bg-amber-100 px-2.5 py-1 text-[11px] font-medium text-amber-950">
                       تجريبي
@@ -309,15 +312,17 @@ function LuxuryDemoProductLanding({
                 </p>
 
                 <div className="mt-7 space-y-4">
-                  <button
-                    type="button"
-                    disabled
-                    aria-disabled="true"
-                    className="flex min-h-11 w-full cursor-not-allowed items-center justify-center gap-2 rounded-[var(--sf-radius-lg,2px)] border border-[var(--sf-color-border,#E5E1D8)] bg-[var(--sf-color-surface-muted,#F2F0EB)] text-[13px] font-medium text-[var(--sf-color-text-muted,#5C5852)] opacity-75"
-                  >
-                    <ShoppingCart className="size-4" strokeWidth={1.6} />
-                    <span>إضافة إلى السلة (معاينة فقط)</span>
-                  </button>
+                  {showCart ? (
+                    <button
+                      type="button"
+                      disabled
+                      aria-disabled="true"
+                      className="flex min-h-11 w-full cursor-not-allowed items-center justify-center gap-2 rounded-[var(--sf-radius-lg,2px)] border border-[var(--sf-color-border,#E5E1D8)] bg-[var(--sf-color-surface-muted,#F2F0EB)] text-[13px] font-medium text-[var(--sf-color-text-muted,#5C5852)] opacity-75"
+                    >
+                      <ShoppingCart className="size-4" strokeWidth={1.6} />
+                      <span>إضافة إلى السلة (معاينة فقط)</span>
+                    </button>
+                  ) : null}
 
                   <div className="rounded-[var(--sf-radius-lg,2px)] border border-[var(--sf-color-border,#E5E1D8)] bg-[var(--sf-color-surface,#FFFFFF)] p-5 opacity-80">
                     <h2 className="text-[14px] font-semibold">
@@ -563,6 +568,14 @@ function LuxuryLiveProductLanding({
 
   const stickyVisible =
     canShowStickyCta && !orderFormInView && !inlineCtaInView;
+  const showCart = isStorefrontCartEnabled(templateInfo.config);
+  const handleBackToStore = () => {
+    if (exitPopupRef.current) {
+      exitPopupRef.current.attemptExit(() => setLocation("/store"));
+      return;
+    }
+    setLocation("/store");
+  };
 
   return (
     <StorePublicSettingsProvider>
@@ -574,7 +587,7 @@ function LuxuryLiveProductLanding({
         >
           <LuxuryPdpHeader
             templateInfo={templateInfo}
-            onBack={() => setLocation("/store")}
+            onBack={handleBackToStore}
           />
 
           <main>
@@ -592,6 +605,7 @@ function LuxuryLiveProductLanding({
                   activeIndex={imageIndex}
                   onActiveIndexChange={setImageIndex}
                   imageFit="contain"
+                  frameless
                   badge={
                     discount ? (
                       <span
@@ -729,7 +743,7 @@ function LuxuryLiveProductLanding({
                 <div className="mt-8">
                   {available && purchasePrice ? (
                     <>
-                      {!isDigital ? (
+                      {!isDigital && showCart ? (
                         <button
                           type="button"
                           onClick={addSelectedToCart}
@@ -770,6 +784,7 @@ function LuxuryLiveProductLanding({
                             selectedImage?.url ?? product.images[0]?.url
                           }
                           productImageFit="contain"
+                          framelessImage
                           maxQuantity={offerRemaining ?? maxQuantity}
                           offerTiers={offerTiers}
                           onSelectOffer={setSelectedOfferId}

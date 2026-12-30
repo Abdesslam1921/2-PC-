@@ -169,7 +169,9 @@ export default function Templates() {
             toast.message("تم فتح التصميم المنشور للقالب.");
           }
           setLocation(
-            templateKey === "showcase" ? "/store/template-editor" : "/store/editor"
+            templateKey === "showcase" || templateKey === "luxury-minimal"
+              ? "/store/template-editor"
+              : "/store/editor"
           );
         },
         onError: error => toast.error(error.message),

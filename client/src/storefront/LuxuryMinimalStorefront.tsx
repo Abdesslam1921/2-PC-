@@ -1,7 +1,11 @@
 import { Fragment, lazy, Suspense, useMemo, useState } from "react";
 import { useLocation } from "wouter";
 import { toast } from "sonner";
-import { ArrowLeft, Check } from "lucide-react";
+import {
+  ArrowLeft,
+  Check,
+} from "lucide-react";
+import { ResponsiveImage } from "@/components/ResponsiveImage";
 import { useCart } from "@/contexts/CartContext";
 import { trpc } from "@/lib/trpc";
 import { StorefrontOffers } from "@/storefront/OfferSection";
@@ -11,15 +15,18 @@ import {
 } from "@/storefront/SectionShell";
 import { sectionIcon, storefrontAnchors } from "@/storefront/sectionIcons";
 import { SECTION_LABELS } from "@shared/storefront/sectionFields";
-import type {
-  StorefrontConfig,
-  StorefrontSection,
+import {
+  isStorefrontCartEnabled,
+  type StorefrontConfig,
+  type StorefrontSection,
 } from "@shared/storefront/storefrontConfig";
 import {
   LUXURY_DEMO_CATEGORIES,
   LUXURY_DEMO_PRODUCTS,
+  LUXURY_DEMO_PROMO_IMAGE,
   demoToLuxuryProduct,
   findLuxuryDemoProduct,
+  stripDemoAssetUrl,
 } from "./luxuryMinimal/demoData";
 import {
   LuxuryMinimalAnnouncement,
@@ -51,11 +58,70 @@ const LazyLuxuryMinimalProductLanding = lazy(async () => ({
     .LuxuryMinimalProductLanding,
 }));
 
-function LuxuryPromoSection({ section }: { section: StorefrontSection }) {
+function LuxuryPromoSection({
+  section,
+  fallbackProduct,
+  isDemoMode,
+}: {
+  section: StorefrontSection;
+  fallbackProduct?: LuxuryProduct;
+  isDemoMode: boolean;
+}) {
   const title = str(section.settings.title).trim();
   const body = str(section.settings.body).trim();
   const ctaLabel = str(section.settings.ctaLabel).trim();
-  if (!title && !body) return null;
+  const rawImage = stripDemoAssetUrl(
+    str(section.settings.imageUrl),
+    isDemoMode
+  );
+  const imageUrl =
+    rawImage ||
+    stripDemoAssetUrl(fallbackProduct?.images[0]?.url, isDemoMode) ||
+    (isDemoMode ? LUXURY_DEMO_PROMO_IMAGE : "");
+
+  if (!title && !body && !imageUrl) return null;
+
+  if (imageUrl) {
+    return (
+      <section className="border-y border-[var(--sf-color-border,#E5E1D8)] bg-[var(--sf-color-surface,#FFFFFF)]">
+        <div className="mx-auto grid max-w-[1440px] grid-cols-1 items-stretch md:grid-cols-2">
+          <div className="flex flex-col justify-center px-5 py-12 text-right sm:px-10 sm:py-16 lg:px-16">
+            {title ? (
+              <h2 className="text-[24px] font-semibold tracking-tight text-[var(--sf-color-text,#111111)] sm:text-[32px]">
+                {title}
+              </h2>
+            ) : null}
+            {body ? (
+              <p className="mt-3 max-w-md text-[14.5px] leading-8 text-[var(--sf-color-text-muted,#5C5852)]">
+                {body}
+              </p>
+            ) : null}
+            {ctaLabel ? (
+              <div className="mt-7">
+                <button
+                  type="button"
+                  onClick={() => scrollToLuxuryTarget("luxury-grid")}
+                  className="btn-press inline-flex min-h-11 items-center gap-2 rounded-[var(--sf-radius-lg,2px)] border border-[var(--sf-color-primary,#111111)] px-7 text-[13px] font-medium text-[var(--sf-color-text,#111111)] transition hover:bg-[var(--sf-color-primary,#111111)] hover:text-[var(--sf-color-primary-foreground,#FFFFFF)]"
+                >
+                  <span>{ctaLabel}</span>
+                  <ArrowLeft className="size-4" strokeWidth={1.6} />
+                </button>
+              </div>
+            ) : null}
+          </div>
+          <div className="relative aspect-[4/3] w-full overflow-hidden bg-transparent md:aspect-auto md:min-h-[420px]">
+            <ResponsiveImage
+              src={imageUrl}
+              alt={title || "اختيارات المتجر"}
+              sizes="(max-width: 768px) 100vw, 50vw"
+              loading="lazy"
+              className="size-full object-cover"
+            />
+          </div>
+        </div>
+      </section>
+    );
+  }
 
   return (
     <section className="border-y border-[var(--sf-color-border,#E5E1D8)] bg-[var(--sf-color-accent-soft,#F3ECE2)]/60 py-12 sm:py-16">
@@ -134,13 +200,17 @@ export function LuxuryMinimalStorefront({
   config,
   storeName,
   allowDemo = false,
+  showDemo,
   SectionWrapper = SectionShell,
   highlightSectionId,
   onSelectSection,
 }: {
   config: StorefrontConfig;
   storeName: string;
+  /** True ONLY in merchant preview (templates gallery / editors); NEVER true on public storefront. */
   allowDemo?: boolean;
+  /** Merchant preview demo toggle (defaults to true when allowDemo is true; ignored when allowDemo is false). */
+  showDemo?: boolean;
   SectionWrapper?: SectionWrapperComponent;
   highlightSectionId?: string | null;
   onSelectSection?: (id: string, fieldKey?: string | null) => void;
@@ -165,17 +235,16 @@ export function LuxuryMinimalStorefront({
   const offers = offersQuery.data ?? [];
   const isEmptyPublicStore =
     !productsQuery.isLoading && realProducts.length === 0 && !allowDemo;
-  const isDemoMode =
-    !productsQuery.isLoading && realProducts.length === 0 && Boolean(allowDemo);
+  const isPreviewDemoActive = Boolean(allowDemo && (showDemo ?? true));
+  const isDemoMode = !productsQuery.isLoading && isPreviewDemoActive;
+  const showCart = isStorefrontCartEnabled(config);
   const anchors = useMemo(() => storefrontAnchors(config), [config]);
 
-  const catalog = useMemo<LuxuryProduct[]>(
-    () =>
-      isDemoMode
-        ? LUXURY_DEMO_PRODUCTS.map(demoToLuxuryProduct)
-        : realProducts,
-    [isDemoMode, realProducts]
-  );
+  const catalog = useMemo<LuxuryProduct[]>(() => {
+    if (!isPreviewDemoActive) return realProducts;
+    const demoItems = LUXURY_DEMO_PRODUCTS.map(demoToLuxuryProduct);
+    return [...realProducts, ...demoItems];
+  }, [isPreviewDemoActive, realProducts]);
 
   const collections = useMemo(() => {
     const set = new Set<string>();
@@ -455,6 +524,7 @@ export function LuxuryMinimalStorefront({
             products={featuredProducts}
             onOpenProduct={openProduct}
             onAddProduct={add}
+            showCart={showCart}
           />
         );
       case "product_grid":
@@ -468,10 +538,17 @@ export function LuxuryMinimalStorefront({
             onClearFilter={isFiltering ? clearFilters : undefined}
             onOpenProduct={openProduct}
             onAddProduct={add}
+            showCart={showCart}
           />
         );
       case "promo":
-        return <LuxuryPromoSection section={section} />;
+        return (
+          <LuxuryPromoSection
+            section={section}
+            fallbackProduct={catalog[1] ?? catalog[0]}
+            isDemoMode={isDemoMode}
+          />
+        );
       case "categories":
         return (
           <LuxuryMinimalCategories
@@ -545,7 +622,7 @@ export function LuxuryMinimalStorefront({
                     تجريبي
                   </span>
                   <span>
-                    معاينة بمحتوى تجريبي — يختفي تلقائياً عند إضافة أول منتج حقيقي
+                    معاينة بمحتوى تجريبي مدمج مع منتجاتك — لا يظهر للعملاء في المتجر العام
                   </span>
                 </div>
               </div>

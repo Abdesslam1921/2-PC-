@@ -1,20 +1,24 @@
 import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { useLocation } from "wouter";
-import { ArrowRight, Loader2, Monitor, Redo2, Rocket, Save, Smartphone, Undo2 } from "lucide-react";
+import { ArrowRight, Loader2, Monitor, Palette, Redo2, Rocket, Save, Smartphone, Undo2 } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
 import { ShowcaseStorefront } from "@/storefront/ShowcaseStorefront";
+import { LuxuryMinimalStorefront } from "@/storefront/LuxuryMinimalStorefront";
 import { useStoreDraft } from "@/storefront/editor/useStoreDraft";
 import { trpc } from "@/lib/trpc";
+import { prepareImageForUpload, uploadResultMessage } from "@/lib/imageUpload";
 import { resolveStorefrontTokens } from "@shared/storefront/themeResolve";
 import type { StorefrontSection } from "@shared/storefront/storefrontConfig";
-import { HeroSlidesEditor } from "./HeroSlidesEditor";
+import { HeroSlidesEditor, ImageUploadField } from "./HeroSlidesEditor";
 import { SectionsOrderEditor } from "./SectionsOrderEditor";
 import { CategoryImagesEditor } from "./CategoryImagesEditor";
+
+const QUICK_EDITOR_TEMPLATES = new Set(["showcase", "luxury-minimal"]);
 
 function PanelCard({ title, children }: { title: string; children: ReactNode }) {
   return (
@@ -60,10 +64,95 @@ function MobilePreviewFrame({ previewStyle, children }: { previewStyle: CSSPrope
   );
 }
 
+function PromoSectionEditor({
+  section,
+  onUpdateSection,
+}: {
+  section: StorefrontSection;
+  onUpdateSection: (updater: (current: StorefrontSection) => StorefrontSection) => void;
+}) {
+  const uploadAsset = trpc.storefront.uploadAsset.useMutation();
+  const [busy, setBusy] = useState(false);
+  const title = typeof section.settings.title === "string" ? section.settings.title : "";
+  const body = typeof section.settings.body === "string" ? section.settings.body : "";
+  const ctaLabel = typeof section.settings.ctaLabel === "string" ? section.settings.ctaLabel : "";
+  const imageUrl = typeof section.settings.imageUrl === "string" ? section.settings.imageUrl : "";
+
+  const handleUpload = async (file: File) => {
+    setBusy(true);
+    try {
+      const prepared = await prepareImageForUpload(file);
+      const uploaded = await uploadAsset.mutateAsync({ fileName: prepared.fileName, dataUrl: prepared.dataUrl });
+      onUpdateSection(cur => ({ ...cur, settings: { ...cur.settings, imageUrl: uploaded.url } }));
+      toast.success(uploadResultMessage(uploaded.originalBytes, uploaded.optimizedBytes));
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "تعذر رفع الصورة.");
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <div className="space-y-3">
+      <div className="flex items-center justify-between gap-2">
+        <Label htmlFor="promo-enabled" className="text-[13px] font-bold text-[#18181B]">إظهار قسم الصورة التحريري</Label>
+        <Switch
+          id="promo-enabled"
+          checked={section.enabled}
+          aria-label="إظهار قسم الصورة التحريري"
+          onCheckedChange={enabled => onUpdateSection(cur => ({ ...cur, enabled }))}
+        />
+      </div>
+      <ImageUploadField
+        label="صورة القسم التحريري"
+        urlAriaLabel="رابط صورة القسم التحريري"
+        value={imageUrl}
+        busy={busy}
+        onUpload={file => void handleUpload(file)}
+        onChangeUrl={next => onUpdateSection(cur => ({ ...cur, settings: { ...cur.settings, imageUrl: next } }))}
+      />
+      <div className="space-y-1">
+        <Label htmlFor="promo-title" className="text-[12px] font-bold text-[#18181B]">عنوان القسم</Label>
+        <Input
+          id="promo-title"
+          value={title}
+          maxLength={160}
+          placeholder="اختيارات منتقاة"
+          onChange={e => onUpdateSection(cur => ({ ...cur, settings: { ...cur.settings, title: e.target.value } }))}
+          className="min-h-10 rounded-lg border-[#E6E6E1] bg-white text-[13px]"
+        />
+      </div>
+      <div className="space-y-1">
+        <Label htmlFor="promo-body" className="text-[12px] font-bold text-[#18181B]">وصف مختصر</Label>
+        <Input
+          id="promo-body"
+          value={body}
+          maxLength={320}
+          placeholder="تصفح أبرز القطع المتوفرة في المتجر."
+          onChange={e => onUpdateSection(cur => ({ ...cur, settings: { ...cur.settings, body: e.target.value } }))}
+          className="min-h-10 rounded-lg border-[#E6E6E1] bg-white text-[13px]"
+        />
+      </div>
+      <div className="space-y-1">
+        <Label htmlFor="promo-cta" className="text-[12px] font-bold text-[#18181B]">نص الزر</Label>
+        <Input
+          id="promo-cta"
+          value={ctaLabel}
+          maxLength={80}
+          placeholder="استكشف المجموعة"
+          onChange={e => onUpdateSection(cur => ({ ...cur, settings: { ...cur.settings, ctaLabel: e.target.value } }))}
+          className="min-h-10 rounded-lg border-[#E6E6E1] bg-white text-[13px]"
+        />
+      </div>
+    </div>
+  );
+}
+
 export default function TemplateQuickEditorPage() {
   const [, setLocation] = useLocation();
   const [viewport, setViewport] = useState<"mobile" | "desktop">("mobile");
   const [mobileTab, setMobileTab] = useState<"edit" | "preview">("edit");
+  const [showPreviewDemo, setShowPreviewDemo] = useState(true);
   const activeStore = trpc.stores.active.useQuery(undefined, { retry: false });
   const storeName = activeStore.data?.name || "المتجر";
   const {
@@ -95,17 +184,17 @@ export default function TemplateQuickEditorPage() {
     );
   }
 
-  if (!config || config.templateKey !== "showcase") {
+  if (!config || !QUICK_EDITOR_TEMPLATES.has(config.templateKey)) {
     return (
       <div dir="rtl" className="grid min-h-screen place-items-center bg-[#F6F6F4] px-6 text-center">
         <div className="max-w-md space-y-4 rounded-2xl border border-[#E6E6E1] bg-white p-6">
           <h1 className="text-[16px] font-black text-[#18181B]">
-            {!config ? "لا توجد مسودة قالب مهيّأة بعد." : "هذا المحرر السريع مخصص لقالب Showcase فقط."}
+            {!config ? "لا توجد مسودة قالب مهيّأة بعد." : "هذا المحرر السريع مخصص لقالبي Showcase وLuxury Minimal فقط."}
           </h1>
           <p className="text-[13px] leading-6 text-[#52525B]">
             {!config
-              ? "اختر قالب Showcase من صفحة القوالب ثم اضغط «تعديل» للبدء."
-              : "لتحرير القالب الحالي، افتح المحرر الكامل أو انتقل إلى القوالب لاختيار Showcase."}
+              ? "اختر قالب Showcase أو Luxury Minimal من صفحة القوالب ثم اضغط «تعديل» للبدء."
+              : "لتحرير القالب الحالي، افتح المحرر الكامل أو انتقل إلى القوالب لاختيار Showcase أو Luxury Minimal."}
           </p>
           <div className="flex flex-wrap justify-center gap-2">
             <Button onClick={() => setLocation("/templates")} className="bg-[#0F5C54] text-white hover:bg-[#0B4640]">العودة إلى القوالب</Button>
@@ -116,20 +205,36 @@ export default function TemplateQuickEditorPage() {
     );
   }
 
+  const isLuxuryMinimal = config.templateKey === "luxury-minimal";
   const announcement = config.sections.find(s => s.type === "announcement");
+  const header = config.sections.find(s => s.type === "header");
   const hero = config.sections.find(s => s.type === "hero");
+  const promo = config.sections.find(s => s.type === "promo");
   const categories = config.sections.find(s => s.type === "categories");
+  const showCart = header?.settings?.showCart !== false;
   const statusLabel = saving ? "جاري الحفظ..." : dirty ? "تغييرات غير محفوظة" : "محفوظ كمسودة";
-  const storefrontNode = <ShowcaseStorefront config={config} storeName={storeName} allowDemo />;
+  const storefrontNode = isLuxuryMinimal ? (
+    <LuxuryMinimalStorefront
+      config={config}
+      storeName={storeName}
+      allowDemo
+      showDemo={showPreviewDemo}
+    />
+  ) : (
+    <ShowcaseStorefront config={config} storeName={storeName} allowDemo />
+  );
 
   return (
     <div dir="rtl" className="flex min-h-screen flex-col bg-[#F6F6F4] text-[#18181B]">
       <header className="sticky top-0 z-30 flex flex-wrap items-center justify-between gap-2 border-b border-[#E6E6E1] bg-white px-3 py-2.5 sm:px-5">
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           <Button type="button" variant="outline" size="sm" onClick={() => setLocation("/templates")} className="min-h-10 rounded-xl border-[#E6E6E1] font-bold">
             <ArrowRight className="ml-1 size-4" /> القوالب
           </Button>
           <span className="rounded-full bg-[#F2F2EE] px-3 py-1 text-[11.5px] font-bold text-[#18181B]" data-testid="draft-status-pill">{statusLabel}</span>
+          <Button type="button" variant="outline" size="sm" onClick={() => setLocation("/store/editor")} className="min-h-10 rounded-xl border-[#E6E6E1] font-bold">
+            <Palette className="ml-1.5 size-4" /> الثيم والألوان
+          </Button>
         </div>
         <div className="flex flex-wrap items-center gap-1.5">
           <Button type="button" variant="outline" size="icon" disabled={!canUndo} onClick={undo} aria-label="تراجع" className="size-10 rounded-xl border-[#E6E6E1]"><Undo2 className="size-4" /></Button>
@@ -159,6 +264,53 @@ export default function TemplateQuickEditorPage() {
 
       <div className="flex flex-1 flex-col lg:grid lg:grid-cols-[420px_1fr]">
         <aside className={`${mobileTab === "edit" ? "block" : "hidden"} space-y-4 overflow-y-auto border-l border-[#E6E6E1] bg-[#F6F6F4] p-4 lg:block lg:max-h-[calc(100vh-61px)]`}>
+          {isLuxuryMinimal ? (
+            <PanelCard title="معاينة المحتوى التجريبي">
+              <div className="flex items-center justify-between gap-3">
+                <div>
+                  <Label htmlFor="luxury-demo-toggle" className="text-[13px] font-bold text-[#18181B]">
+                    المنتجات والمحتوى التجريبي في المعاينة
+                  </Label>
+                  <p className="mt-0.5 text-[11.5px] leading-5 text-[#52525B]">
+                    يظهر لك فقط في المعاينة مع منتجاتك الحقيقية — لا يظهر للعملاء في المتجر العام أبداً.
+                  </p>
+                </div>
+                <Switch
+                  id="luxury-demo-toggle"
+                  data-testid="luxury-demo-toggle"
+                  checked={showPreviewDemo}
+                  aria-label="المنتجات والمحتوى التجريبي في المعاينة"
+                  onCheckedChange={setShowPreviewDemo}
+                />
+              </div>
+            </PanelCard>
+          ) : null}
+          <PanelCard title="السلة والشراء">
+            {header ? (
+              <div className="flex items-center justify-between gap-3">
+                <div>
+                  <Label htmlFor="header-show-cart" className="text-[13px] font-bold text-[#18181B]">
+                    إظهار السلة وأزرار الإضافة للسلة
+                  </Label>
+                  <p className="mt-0.5 text-[11.5px] leading-5 text-[#52525B]">
+                    يتحكم في أيقونة السلة بالترويسة وزر «أضف إلى السلة» في البطاقات وصفحة المنتج.
+                  </p>
+                </div>
+                <Switch
+                  id="header-show-cart"
+                  data-testid="header-show-cart"
+                  checked={showCart}
+                  aria-label="إظهار السلة وأزرار الإضافة للسلة"
+                  onCheckedChange={checked =>
+                    updateSection(header.id, cur => ({
+                      ...cur,
+                      settings: { ...cur.settings, showCart: checked },
+                    }))
+                  }
+                />
+              </div>
+            ) : <p className="text-[12.5px] text-[#52525B]">قسم الترويسة غير موجود في المسودة الحالية.</p>}
+          </PanelCard>
           <PanelCard title="شريط الإعلان العلوي">
             {announcement ? (
               <div className="space-y-3">
@@ -174,12 +326,13 @@ export default function TemplateQuickEditorPage() {
             ) : <p className="text-[12.5px] text-[#52525B]">قسم الإعلان غير موجود في المسودة الحالية.</p>}
           </PanelCard>
           <PanelCard title="سلايدر الهيرو">{hero ? <HeroSlidesEditor section={hero} onUpdateSection={fn => updateSection(hero.id, fn)} /> : <p className="text-[12.5px] text-[#52525B]">قسم الهيرو غير موجود.</p>}</PanelCard>
+          <PanelCard title="قسم الصورة التحريري">{promo ? <PromoSectionEditor section={promo} onUpdateSection={fn => updateSection(promo.id, fn)} /> : <p className="text-[12.5px] text-[#52525B]">قسم الصورة التحريري غير موجود.</p>}</PanelCard>
           <PanelCard title="ترتيب الأقسام وإظهارها"><SectionsOrderEditor sections={config.sections} onChangeSections={sections => update({ ...config, sections })} /></PanelCard>
           <PanelCard title="صور الفئات">{categories ? <CategoryImagesEditor section={categories} onUpdateSection={fn => updateSection(categories.id, fn)} /> : <p className="text-[12.5px] text-[#52525B]">قسم الفئات غير موجود.</p>}</PanelCard>
         </aside>
 
         <main className={`${mobileTab === "preview" ? "flex" : "hidden"} flex-1 flex-col bg-[#ECECE8] lg:flex lg:max-h-[calc(100vh-61px)]`}>
-          <div className="flex items-center justify-center gap-2 border-b border-[#E6E6E1] bg-white/90 px-4 py-2">
+          <div className="flex flex-wrap items-center justify-center gap-2 border-b border-[#E6E6E1] bg-white/90 px-4 py-2">
             <Button type="button" size="sm" variant={viewport === "mobile" ? "default" : "outline"} onClick={() => setViewport("mobile")} className={viewport === "mobile" ? "bg-[#0F5C54] text-white hover:bg-[#0B4640]" : "border-[#E6E6E1]"}><Smartphone className="ml-1.5 size-4" /> هاتف (390px)</Button>
             <Button type="button" size="sm" variant={viewport === "desktop" ? "default" : "outline"} onClick={() => setViewport("desktop")} className={viewport === "desktop" ? "bg-[#0F5C54] text-white hover:bg-[#0B4640]" : "border-[#E6E6E1]"}><Monitor className="ml-1.5 size-4" /> حاسوب (100%)</Button>
           </div>

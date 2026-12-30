@@ -16,6 +16,8 @@ export interface ProductGalleryProps {
   onActiveIndexChange?: (index: number) => void;
   badge?: ReactNode;
   imageFit?: "cover" | "contain";
+  /** Renders gallery and thumbnails without card border/padded box (Luxury Minimal). */
+  frameless?: boolean;
   className?: string;
 }
 
@@ -26,6 +28,7 @@ export function ProductGallery({
   onActiveIndexChange,
   badge,
   imageFit = "cover",
+  frameless = false,
   className = "",
 }: ProductGalleryProps) {
   const [internalIndex, setInternalIndex] = useState(0);
@@ -103,7 +106,13 @@ export function ProductGallery({
 
   return (
     <div className={className} onKeyDown={handleGalleryKeyDown}>
-      <div className="relative overflow-hidden rounded-[20px] border border-[var(--sf-color-border,#E6E6E1)] bg-[var(--sf-color-surface,#FFFFFF)]">
+      <div
+        className={
+          frameless
+            ? "relative overflow-hidden bg-transparent"
+            : "relative overflow-hidden rounded-[20px] border border-[var(--sf-color-border,#E6E6E1)] bg-[var(--sf-color-surface,#FFFFFF)]"
+        }
+      >
         {count > 0 ? (
           <div ref={trackRef} onScroll={handleTrackScroll} className="flex snap-x snap-mandatory overflow-x-auto scroll-smooth [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
             {images.map((image, index) => (
@@ -112,7 +121,9 @@ export function ProductGallery({
                 type="button"
                 onClick={() => { setIndex(index, false); setLightboxOpen(true); }}
                 aria-label={`تكبير صورة ${title}${count > 1 ? ` (${index + 1} من ${count})` : ""}`}
-                className="group relative block aspect-square w-full shrink-0 snap-center cursor-zoom-in overflow-hidden bg-[var(--sf-color-surface-muted,#F2F2EE)] text-start focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[var(--sf-color-primary,#0F5C54)]"
+                className={`group relative block aspect-square w-full shrink-0 snap-center cursor-zoom-in overflow-hidden text-start focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[var(--sf-color-primary,#0F5C54)] ${
+                  frameless ? "bg-transparent" : "bg-[var(--sf-color-surface-muted,#F2F2EE)]"
+                }`}
               >
                 <ResponsiveImage
                   src={image.url}
@@ -125,7 +136,9 @@ export function ProductGallery({
                   decoding="async"
                   className={
                     imageFit === "contain"
-                      ? "size-full object-contain p-3 transition-transform duration-300 ease-out sm:p-6 lg:group-hover:scale-[1.02]"
+                      ? frameless
+                        ? "size-full object-contain transition-transform duration-300 ease-out lg:group-hover:scale-[1.02]"
+                        : "size-full object-contain p-3 transition-transform duration-300 ease-out sm:p-6 lg:group-hover:scale-[1.02]"
                       : "size-full object-cover transition-transform duration-300 ease-out lg:group-hover:scale-[1.03]"
                   }
                 />
@@ -165,7 +178,11 @@ export function ProductGallery({
               onClick={() => setIndex(index)}
               aria-label={`عرض الصورة ${index + 1} من ${count}`}
               aria-pressed={index === currentIndex}
-              className={`size-[68px] shrink-0 overflow-hidden rounded-[10px] border-2 bg-[var(--sf-color-surface-muted,#F2F2EE)] opacity-100 transition duration-200 active:scale-[0.98] sm:size-[76px] ${index === currentIndex ? "border-[var(--sf-color-primary,#0F5C54)] ring-2 ring-[var(--sf-color-primary,#0F5C54)]/25" : "border-[var(--sf-color-border,#E6E6E1)] hover:border-[var(--sf-color-text-muted,#63636B)]"}`}
+              className={
+                frameless
+                  ? `size-[68px] shrink-0 overflow-hidden rounded-[var(--sf-radius-lg,2px)] border bg-transparent opacity-100 transition duration-200 active:scale-[0.98] sm:size-[76px] ${index === currentIndex ? "border-[var(--sf-color-primary,#111111)]" : "border-transparent opacity-70 hover:opacity-100"}`
+                  : `size-[68px] shrink-0 overflow-hidden rounded-[10px] border-2 bg-[var(--sf-color-surface-muted,#F2F2EE)] opacity-100 transition duration-200 active:scale-[0.98] sm:size-[76px] ${index === currentIndex ? "border-[var(--sf-color-primary,#0F5C54)] ring-2 ring-[var(--sf-color-primary,#0F5C54)]/25" : "border-[var(--sf-color-border,#E6E6E1)] hover:border-[var(--sf-color-text-muted,#63636B)]"}`
+              }
             >
               <ResponsiveImage
                 src={image.url}
@@ -176,7 +193,9 @@ export function ProductGallery({
                 loading="lazy"
                 className={
                   imageFit === "contain"
-                    ? "size-full object-contain p-1"
+                    ? frameless
+                      ? "size-full object-contain"
+                      : "size-full object-contain p-1"
                     : "size-full object-cover"
                 }
               />
