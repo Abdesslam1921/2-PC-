@@ -26,7 +26,7 @@ export function ShowcaseProductGrid({
       ? section.settings.limit
       : products.length;
   const items = products.slice(0, limit);
-  const title = str(section.settings.title, "الأكثر طلباً");
+  const title = str(section.settings.title, "منتجاتنا");
   const subtitle = str(section.settings.subtitle).trim();
   const gridCols =
     items.length === 3

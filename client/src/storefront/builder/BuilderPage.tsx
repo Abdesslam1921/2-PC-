@@ -472,6 +472,7 @@ export default function BuilderPage() {
             <ShowcaseStorefront
               config={config}
               storeName={storeName}
+              allowDemo
               SectionWrapper={BuilderSectionWrapper}
               highlightSectionId={selectedId}
               onSelectSection={selectSection}

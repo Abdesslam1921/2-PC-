@@ -103,6 +103,18 @@ describe("isSafeCtaHref & ctaHref schema enforcement", () => {
     "blob:https://example.com/uuid",
     "https:example.com",
     "/\\evil.com",
+    "\\/evil.com",
+    "   //evil.com",
+    "\t//evil.com",
+    "\n//evil.com",
+    "\r\n//evil.com",
+    "\u0000//evil.com",
+    "\u0001//evil.com",
+    "\u001f//evil.com",
+    "/\u0000/evil.com",
+    "\u00a0//evil.com",
+    "///evil.com",
+    "\t/store",
   ];
 
   const accepted = [
@@ -199,6 +211,20 @@ describe("isSafeCtaHref & ctaHref schema enforcement", () => {
         reason: "invalid-item-cta-href",
         detail: "unsafe-url",
       }),
+    ]);
+  });
+
+  it("uses neutral default benefits copy and 'منتجاتنا' title for DEFAULT_SHOWCASE_CONFIG", () => {
+    const grid = DEFAULT_SHOWCASE_CONFIG.sections.find(s => s.type === "product_grid");
+    expect(grid?.settings.title).toBe("منتجاتنا");
+
+    const benefits = DEFAULT_SHOWCASE_CONFIG.sections.find(s => s.type === "benefits");
+    expect(benefits?.enabled).toBe(false);
+    expect(benefits?.items).toEqual([
+      { id: "benefit-delivery", name: "التوصيل", text: "حسب الولاية", icon: "truck" },
+      { id: "benefit-cod", name: "الدفع عند الاستلام", text: "خلص كي توصلك السلعة", icon: "banknote" },
+      { id: "benefit-returns", name: "الإرجاع", text: "وفق سياسة المتجر", icon: "return" },
+      { id: "benefit-support", name: "تواصل مباشر", text: "لاستفسارات الطلب", icon: "shield" },
     ]);
   });
 });

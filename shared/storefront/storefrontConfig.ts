@@ -53,10 +53,10 @@ const CTA_RELATIVE_PATH = /^(?!\/\/)\/[^\s\u0000-\u001F\u007F\\<>{};]*$/;
  * and absolute `https://` URLs.
  */
 export function isSafeCtaHref(raw: string): boolean {
+  if (CONTROL_CHARS.test(raw)) return false;
   const trimmed = raw.trim();
   if (trimmed === "") return true;
   if (
-    CONTROL_CHARS.test(trimmed) ||
     /\s/.test(trimmed) ||
     /[;<>{}\\]/.test(trimmed)
   ) {
@@ -150,8 +150,10 @@ export const storefrontSectionItemSchema = z.strictObject({
   /** Optional call-to-action button label (e.g. hero slides). */
   ctaLabel: safeText(80).optional(),
   /** Optional call-to-action target URL/anchor (e.g. hero slides). */
-  ctaHref: safeText(300)
+  ctaHref: z
+    .string()
     .refine(isSafeCtaHref, "رابط الزر غير آمن")
+    .pipe(safeText(300))
     .optional(),
   /** Optional short badge label (e.g. hero slides). */
   badge: safeText(60).optional(),
@@ -955,7 +957,7 @@ export const DEFAULT_SHOWCASE_CONFIG: StorefrontConfig = {
       enabled: true,
       order: 5,
       settings: {
-        title: "الأكثر طلباً",
+        title: "منتجاتنا",
         subtitle: "",
         limit: 8,
       },
@@ -981,10 +983,10 @@ export const DEFAULT_SHOWCASE_CONFIG: StorefrontConfig = {
       order: 8,
       settings: { title: "مزايا المتجر" },
       items: [
-        { id: "benefit-delivery", name: "توصيل سريع", text: "لجميع الولايات.", icon: "truck" },
-        { id: "benefit-cod", name: "دفع عند الاستلام", text: "افحص طلبك قبل الدفع.", icon: "banknote" },
-        { id: "benefit-returns", name: "إرجاع مريح", text: "وفق سياسة المتجر.", icon: "return" },
-        { id: "benefit-support", name: "تواصل مباشر", text: "دعم لاستفسارات الطلب.", icon: "shield" },
+        { id: "benefit-delivery", name: "التوصيل", text: "حسب الولاية", icon: "truck" },
+        { id: "benefit-cod", name: "الدفع عند الاستلام", text: "خلص كي توصلك السلعة", icon: "banknote" },
+        { id: "benefit-returns", name: "الإرجاع", text: "وفق سياسة المتجر", icon: "return" },
+        { id: "benefit-support", name: "تواصل مباشر", text: "لاستفسارات الطلب", icon: "shield" },
       ],
     },
     {

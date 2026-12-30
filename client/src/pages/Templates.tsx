@@ -49,7 +49,7 @@ function TemplateSurface({
     return <BoutiqueStorefront config={config} storeName={storeName} />;
   }
   if (templateKey === "showcase") {
-    return <ShowcaseStorefront config={config} storeName={storeName} />;
+    return <ShowcaseStorefront config={config} storeName={storeName} allowDemo />;
   }
   return <ModernStorefront config={config} storeName={storeName} />;
 }

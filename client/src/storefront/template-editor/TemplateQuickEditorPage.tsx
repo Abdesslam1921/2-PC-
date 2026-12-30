@@ -120,7 +120,7 @@ export default function TemplateQuickEditorPage() {
   const hero = config.sections.find(s => s.type === "hero");
   const categories = config.sections.find(s => s.type === "categories");
   const statusLabel = saving ? "جاري الحفظ..." : dirty ? "تغييرات غير محفوظة" : "محفوظ كمسودة";
-  const storefrontNode = <ShowcaseStorefront config={config} storeName={storeName} />;
+  const storefrontNode = <ShowcaseStorefront config={config} storeName={storeName} allowDemo />;
 
   return (
     <div dir="rtl" className="flex min-h-screen flex-col bg-[#F6F6F4] text-[#18181B]">

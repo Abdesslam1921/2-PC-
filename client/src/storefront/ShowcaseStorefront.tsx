@@ -33,12 +33,15 @@ import {
 export function ShowcaseStorefront({
   config,
   storeName,
+  allowDemo = false,
   SectionWrapper = SectionShell,
   highlightSectionId,
   onSelectSection,
 }: {
   config: StorefrontConfig;
   storeName: string;
+  /** True only in merchant previews (templates gallery / editors); defaults to false for public visitors. */
+  allowDemo?: boolean;
   SectionWrapper?: SectionWrapperComponent;
   highlightSectionId?: string | null;
   onSelectSection?: (id: string, fieldKey?: string | null) => void;
@@ -55,7 +58,10 @@ export function ShowcaseStorefront({
   const realProducts = (productsQuery.data ?? []) as unknown as ShowcaseProduct[];
   const publicCategories = categoriesQuery.data ?? [];
   const offers = offersQuery.data ?? [];
-  const isDemoMode = !productsQuery.isLoading && realProducts.length === 0;
+  const isEmptyPublicStore =
+    !productsQuery.isLoading && realProducts.length === 0 && !allowDemo;
+  const isDemoMode =
+    !productsQuery.isLoading && realProducts.length === 0 && Boolean(allowDemo);
   const anchors = useMemo(() => storefrontAnchors(config), [config]);
 
   const catalog = useMemo<ShowcaseProduct[]>(
@@ -109,7 +115,7 @@ export function ShowcaseStorefront({
       if (s.type === "featured_products") {
         links.push({ label: str(s.settings.title, "وصل حديثاً"), target: "showcase-featured" });
       } else if (s.type === "product_grid") {
-        links.push({ label: str(s.settings.title, "الأكثر طلباً"), target: "showcase-grid" });
+        links.push({ label: str(s.settings.title, "منتجاتنا"), target: "showcase-grid" });
       } else if (s.type === "categories") {
         links.push({ label: str(s.settings.title, "الفئات"), target: "showcase-categories" });
       } else if (s.type === "benefits" && (s.items?.length ?? 0) > 0) {
@@ -167,6 +173,54 @@ export function ShowcaseStorefront({
         <span
           aria-label="جاري التحميل"
           className="size-8 animate-spin rounded-full border-2 border-[var(--sf-color-border,#E6E6E1)] border-t-[var(--sf-color-primary,#0F5C54)]"
+        />
+      </div>
+    );
+  }
+
+  if (isEmptyPublicStore) {
+    const footerSection = config.sections.find(s => s.type === "footer") ?? {
+      id: "footer",
+      type: "footer" as const,
+      enabled: true,
+      order: 99,
+      settings: {},
+    };
+    const displayName = storeName.trim() || "المتجر";
+    return (
+      <div
+        dir="rtl"
+        className="flex min-h-screen flex-col overflow-x-clip bg-[var(--sf-color-background,#F6F6F4)] text-[var(--sf-color-text,#18181B)]"
+      >
+        <header className="border-b border-[var(--sf-color-border,#E6E6E1)] bg-[var(--sf-color-surface,#FFFFFF)]">
+          <div className={`${SHOWCASE_WRAP} flex min-h-[58px] items-center justify-between gap-3 py-2`}>
+            <div className="flex min-w-0 items-center gap-2.5">
+              <span className="grid size-8 shrink-0 place-items-center rounded-[10px] bg-[var(--sf-color-primary,#0F5C54)] text-[14px] font-bold text-[var(--sf-color-primary-foreground,#FFFFFF)]">
+                {displayName.slice(0, 1)}
+              </span>
+              <span className="truncate text-[16px] font-bold tracking-tight text-[var(--sf-color-text,#18181B)]">
+                {displayName}
+              </span>
+            </div>
+          </div>
+        </header>
+
+        <main className={`${SHOWCASE_WRAP} flex flex-1 items-center justify-center py-16 sm:py-24`}>
+          <div className="w-full max-w-md rounded-[16px] border border-[var(--sf-color-border,#E6E6E1)] bg-[var(--sf-color-surface,#FFFFFF)] px-6 py-12 text-center">
+            <h1 className="text-[22px] font-extrabold tracking-tight text-[var(--sf-color-text,#18181B)] sm:text-[26px]">
+              {displayName}
+            </h1>
+            <p className="mt-3 text-[15px] font-medium text-[var(--sf-color-text-muted,#63636B)]">
+              لا توجد منتجات متاحة حاليا
+            </p>
+          </div>
+        </main>
+
+        <ShowcaseFooter
+          section={footerSection}
+          storeName={displayName}
+          anchors={anchors}
+          navLinks={[]}
         />
       </div>
     );

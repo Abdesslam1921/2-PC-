@@ -236,6 +236,7 @@ export default function StoreEditorPage() {
         <ShowcaseStorefront
           config={config}
           storeName={storeName}
+          allowDemo
           highlightSectionId={selectedSectionId}
           onSelectSection={selectFromPreview}
         />

@@ -138,9 +138,40 @@ describe("ShowcaseStorefront (Direction B — Structured Retail)", () => {
   });
   afterEach(() => cleanup());
 
-  it("renders demo items and banner for empty store and strictly blocks adding demo items to cart", () => {
+  it("renders clean truthful empty state for public visitors of an empty store (zero demo items, prices, categories, banner, or demo hero images)", () => {
+    const { container } = render(
+      <ShowcaseStorefront config={DEFAULT_SHOWCASE_CONFIG} storeName="دار النخبة" />
+    );
+
+    expect(screen.getAllByText("دار النخبة").length).toBeGreaterThanOrEqual(2);
+    expect(screen.getByText("لا توجد منتجات متاحة حاليا")).toBeTruthy();
+
+    // Zero demo markers, products, prices, categories, or demo images
+    expect(screen.queryByText("تجريبي")).toBeNull();
+    expect(
+      screen.queryByText("معاينة بمحتوى تجريبي — يختفي تلقائياً عند إضافة أول منتج حقيقي")
+    ).toBeNull();
+    expect(screen.queryByText("مصباح مكتب معدني عصري")).toBeNull();
+    expect(screen.queryByText("7,200 دج")).toBeNull();
+    expect(screen.queryByText("ديكور وإضاءة")).toBeNull();
+    expect(container.querySelectorAll('img[src*="/demo/showcase/"]')).toHaveLength(0);
+    expect(container.querySelectorAll("button")).toHaveLength(0);
+
+    // Zero default promises outside the compliance footer legal route (/store/returns)
+    const clone = container.cloneNode(true) as HTMLElement;
+    clone.querySelectorAll('footer a[href="/store/returns"]').forEach(el => el.remove());
+    expect(clone.textContent ?? "").not.toMatch(
+      /(-\d+%|\d+%\s*خصم|ضمان|إرجاع|توصيل|شحن|58 ولاية|تقييم|★)/
+    );
+  });
+
+  it("renders demo items and banner in merchant preview mode (allowDemo=true) and strictly blocks adding demo items to cart", () => {
     render(
-      <ShowcaseStorefront config={DEFAULT_SHOWCASE_CONFIG} storeName="متجر شو كيس" />
+      <ShowcaseStorefront
+        config={DEFAULT_SHOWCASE_CONFIG}
+        storeName="متجر شو كيس"
+        allowDemo
+      />
     );
 
     expect(
@@ -179,6 +210,8 @@ describe("ShowcaseStorefront (Direction B — Structured Retail)", () => {
     // 4 real products split cleanly across rail (2) + grid (2) with zero overlap
     expect(screen.getAllByText("سماعة لاسلكية برو")).toHaveLength(1);
     expect(screen.getAllByText("مصباح قراءة محمول")).toHaveLength(1);
+    expect(screen.queryByText("لا توجد منتجات متاحة حاليا")).toBeNull();
+    expect(screen.getAllByText("منتجاتنا").length).toBeGreaterThan(0);
 
     const firstAddBtn = screen.getAllByRole("button", { name: "أضف إلى السلة" })[0];
     fireEvent.click(firstAddBtn);
@@ -189,7 +222,11 @@ describe("ShowcaseStorefront (Direction B — Structured Retail)", () => {
 
   it("hides announcement bar when disabled and renders it when enabled with text", () => {
     const { rerender } = render(
-      <ShowcaseStorefront config={DEFAULT_SHOWCASE_CONFIG} storeName="متجر شو كيس" />
+      <ShowcaseStorefront
+        config={DEFAULT_SHOWCASE_CONFIG}
+        storeName="متجر شو كيس"
+        allowDemo
+      />
     );
     expect(
       screen.queryByText("مرحباً بكم في المتجر — الدفع عند الاستلام متاح")
@@ -203,13 +240,19 @@ describe("ShowcaseStorefront (Direction B — Structured Retail)", () => {
           : s
       ),
     };
-    rerender(<ShowcaseStorefront config={withAnnouncement} storeName="متجر شو كيس" />);
+    rerender(
+      <ShowcaseStorefront config={withAnnouncement} storeName="متجر شو كيس" allowDemo />
+    );
     expect(screen.getByText("شحن سريع لكل الولايات")).toBeTruthy();
   });
 
   it("renders responsive <picture> hero slider with sleek heights, desktop <source>, and slide switching", () => {
     const { container } = render(
-      <ShowcaseStorefront config={DEFAULT_SHOWCASE_CONFIG} storeName="متجر شو كيس" />
+      <ShowcaseStorefront
+        config={DEFAULT_SHOWCASE_CONFIG}
+        storeName="متجر شو كيس"
+        allowDemo
+      />
     );
 
     const firstSlide = container.querySelector('[data-slide-index="0"]');
@@ -234,9 +277,13 @@ describe("ShowcaseStorefront (Direction B — Structured Retail)", () => {
   });
 
   it("uses full-width desktop grid in featured rail for <=4 items and horizontal scroll with arrows for >4 items", () => {
-    // Empty store -> 3 demo items in featured rail -> md:grid-cols-3, no desktop rail arrows
+    // Merchant preview empty store -> 3 demo items in featured rail -> md:grid-cols-3, no desktop rail arrows
     const { container, unmount } = render(
-      <ShowcaseStorefront config={DEFAULT_SHOWCASE_CONFIG} storeName="متجر شو كيس" />
+      <ShowcaseStorefront
+        config={DEFAULT_SHOWCASE_CONFIG}
+        storeName="متجر شو كيس"
+        allowDemo
+      />
     );
     const demoTrack = container.querySelector('#showcase-featured [data-featured-layout]');
     expect(demoTrack?.getAttribute("data-featured-layout")).toBe("desktop-grid");
@@ -307,9 +354,13 @@ describe("ShowcaseStorefront (Direction B — Structured Retail)", () => {
     expect(screen.queryByRole("dialog", { name: "قائمة التنقل" })).toBeNull();
   });
 
-  it("renders zero default promises, ratings, discount badges, or strikethrough prices on empty default showcase, and shows discounts only for real merchant products with compareAtPrice > price", () => {
+  it("renders zero default promises, ratings, discount badges, or strikethrough prices on empty default showcase preview, and shows discounts only for real merchant products with compareAtPrice > price", () => {
     const { container, rerender } = render(
-      <ShowcaseStorefront config={DEFAULT_SHOWCASE_CONFIG} storeName="متجر شو كيس" />
+      <ShowcaseStorefront
+        config={DEFAULT_SHOWCASE_CONFIG}
+        storeName="متجر شو كيس"
+        allowDemo
+      />
     );
 
     // Clone body excluding the compliance footer legal link (/store/returns -> "سياسة الإرجاع")
@@ -364,7 +415,13 @@ describe("ShowcaseStorefront (Direction B — Structured Retail)", () => {
       ),
     };
 
-    render(<ShowcaseStorefront config={configWithCtas} storeName="متجر شو كيس" />);
+    render(
+      <ShowcaseStorefront
+        config={configWithCtas}
+        storeName="متجر شو كيس"
+        allowDemo
+      />
+    );
 
     expect(() =>
       fireEvent.click(screen.getByRole("button", { name: "زر جافاسكريبت" }))

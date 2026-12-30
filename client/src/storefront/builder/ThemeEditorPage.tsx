@@ -293,7 +293,7 @@ export default function ThemeEditorPage() {
       ) : templateKey === "boutique" ? (
         <BoutiqueStorefront config={baseConfig} storeName={storeName} />
       ) : templateKey === "showcase" ? (
-        <ShowcaseStorefront config={baseConfig} storeName={storeName} />
+        <ShowcaseStorefront config={baseConfig} storeName={storeName} allowDemo />
       ) : (
         <ModernStorefront config={baseConfig} storeName={storeName} />
       )}
