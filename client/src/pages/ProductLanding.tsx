@@ -97,6 +97,28 @@ const LazyLuxuryMinimalProductRoute = lazy(async () => {
   return { default: LuxuryMinimalProductRoute };
 });
 
+const LazyAthleticEditorialProductRoute = lazy(async () => {
+  const { AthleticEditorialProductLanding } = await import(
+    "@/storefront/athleticEditorial/AthleticEditorialProductLanding"
+  );
+  function AthleticEditorialProductRoute({
+    rawId,
+    templateInfo,
+  }: {
+    rawId: string | undefined;
+    templateInfo: StorefrontTemplateInfo;
+  }) {
+    return (
+      <AthleticEditorialProductLanding
+        mode="live"
+        rawId={rawId}
+        templateInfo={templateInfo}
+      />
+    );
+  }
+  return { default: AthleticEditorialProductRoute };
+});
+
 export default function ProductLanding() {
   const [, params] = useRoute("/p/:id");
   const rawId = params?.id;
@@ -129,6 +151,24 @@ export default function ProductLanding() {
         }
       >
         <LazyLuxuryMinimalProductRoute
+          rawId={rawId}
+          templateInfo={templateInfo}
+        />
+      </Suspense>
+    );
+  }
+  if (templateInfo.templateKey === "athletic-editorial") {
+    return (
+      <Suspense
+        fallback={
+          <StorefrontThemeRoot>
+            <div className="grid min-h-screen place-items-center bg-[var(--sf-color-background,#FFFFFF)]">
+              <Loader2 className="size-8 animate-spin text-[var(--sf-color-primary,#111111)]" />
+            </div>
+          </StorefrontThemeRoot>
+        }
+      >
+        <LazyAthleticEditorialProductRoute
           rawId={rawId}
           templateInfo={templateInfo}
         />
