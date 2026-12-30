@@ -28,7 +28,10 @@ import {
   signatureStyle,
 } from "@/storefront/FooterExtras";
 import { sectionIcon, storefrontAnchors } from "@/storefront/sectionIcons";
-import type { StorefrontConfig } from "@shared/storefront/storefrontConfig";
+import {
+  isStorefrontCartEnabled,
+  type StorefrontConfig,
+} from "@shared/storefront/storefrontConfig";
 
 const DEFAULT_BENEFIT_ICONS = [Truck, Banknote, RotateCcw, ShieldCheck];
 
@@ -146,6 +149,7 @@ export function ModernStorefront({
     );
   }
 
+  const showCart = isStorefrontCartEnabled(config);
   const sections = [...config.sections]
     .filter(s => s.enabled)
     .sort((a, b) => a.order - b.order);
@@ -204,13 +208,15 @@ export function ModernStorefront({
                   </span>
                 ) : null}
               </div>
-              <button
-                type="button"
-                onClick={() => cartFn(product)}
-                className="mt-3 inline-flex min-h-11 w-full items-center justify-center rounded-full border-[1.6px] border-[var(--sf-color-primary,#0F766E)] bg-[var(--sf-color-surface,#FFFFFF)] px-3 py-2.5 text-[13px] font-extrabold text-[var(--sf-color-primary,#0F766E)] transition hover:border-[var(--sf-color-primary-hover,#0B5D57)] hover:bg-[var(--sf-color-primary-hover,#0B5D57)] hover:text-[var(--sf-color-primary-foreground,#FFFFFF)]"
-              >
-                أضف إلى السلة
-              </button>
+              {showCart ? (
+                <button
+                  type="button"
+                  onClick={() => cartFn(product)}
+                  className="mt-3 inline-flex min-h-11 w-full items-center justify-center rounded-full border-[1.6px] border-[var(--sf-color-primary,#0F766E)] bg-[var(--sf-color-surface,#FFFFFF)] px-3 py-2.5 text-[13px] font-extrabold text-[var(--sf-color-primary,#0F766E)] transition hover:border-[var(--sf-color-primary-hover,#0B5D57)] hover:bg-[var(--sf-color-primary-hover,#0B5D57)] hover:text-[var(--sf-color-primary-foreground,#FFFFFF)]"
+                >
+                  أضف إلى السلة
+                </button>
+              ) : null}
             </div>
           </article>
         );

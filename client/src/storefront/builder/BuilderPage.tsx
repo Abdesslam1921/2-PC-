@@ -35,6 +35,7 @@ import {
   Undo2,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { Switch } from "@/components/ui/switch";
 import {
   Sheet,
   SheetContent,
@@ -52,6 +53,7 @@ import { MinimalStorefront } from "@/storefront/MinimalStorefront";
 import { BoldStorefront } from "@/storefront/BoldStorefront";
 import { BoutiqueStorefront } from "@/storefront/BoutiqueStorefront";
 import { ShowcaseStorefront } from "@/storefront/ShowcaseStorefront";
+import { LuxuryMinimalStorefront } from "@/storefront/LuxuryMinimalStorefront";
 import { useDraftHistory } from "@/storefront/builder/useDraftHistory";
 import { BuilderSectionWrapper } from "@/storefront/builder/BuilderSectionWrapper";
 import { resolveStorefrontTokens } from "@shared/storefront/themeResolve";
@@ -62,10 +64,11 @@ import {
   visibleSectionFields,
   SECTION_LABELS,
 } from "@shared/storefront/sectionFields";
-import type {
-  StorefrontConfig,
-  StorefrontSection,
-  StorefrontSectionType,
+import {
+  isStorefrontPreviewDemoEnabled,
+  type StorefrontConfig,
+  type StorefrontSection,
+  type StorefrontSectionType,
 } from "@shared/storefront/storefrontConfig";
 
 const sortSections = (sections: StorefrontSection[]) =>
@@ -423,6 +426,8 @@ export default function BuilderPage() {
     }
   };
 
+  const showPreviewDemo = isStorefrontPreviewDemoEnabled(config);
+
   const canvas = config ? (
     <div
       data-sf-root
@@ -473,6 +478,16 @@ export default function BuilderPage() {
               config={config}
               storeName={storeName}
               allowDemo
+              SectionWrapper={BuilderSectionWrapper}
+              highlightSectionId={selectedId}
+              onSelectSection={selectSection}
+            />
+          ) : config.templateKey === "luxury-minimal" ? (
+            <LuxuryMinimalStorefront
+              config={config}
+              storeName={storeName}
+              allowDemo
+              showDemo={showPreviewDemo}
               SectionWrapper={BuilderSectionWrapper}
               highlightSectionId={selectedId}
               onSelectSection={selectSection}
@@ -798,6 +813,28 @@ export default function BuilderPage() {
           <span className="rounded-full bg-[#e4f3ef] px-2.5 py-1 text-[11px] font-bold text-[#0B5D57]">
             قالب: {config.templateKey}
           </span>
+          {config.templateKey === "luxury-minimal" ? (
+            <label className="inline-flex min-h-10 cursor-pointer items-center gap-2 rounded-lg border border-[#e7e9e8] bg-white px-2.5 text-[11.5px] font-bold text-[#0C2A26]">
+              <Switch
+                checked={showPreviewDemo}
+                aria-label="المنتجات والمحتوى التجريبي في المعاينة"
+                onCheckedChange={checked =>
+                  update({
+                    ...config,
+                    sections: config.sections.map(s =>
+                      s.type === "header"
+                        ? {
+                            ...s,
+                            settings: { ...s.settings, previewDemo: checked },
+                          }
+                        : s
+                    ),
+                  })
+                }
+              />
+              <span>التجريبي في المعاينة</span>
+            </label>
+          ) : null}
         </div>
         <div className="flex flex-wrap items-center gap-2">
           <button

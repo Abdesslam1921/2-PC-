@@ -28,6 +28,7 @@ import { SharkCodExitPopup } from "@/components/SharkCodExitPopup";
 import { trpc } from "@/lib/trpc";
 import { readBootProduct } from "@/lib/productBoot";
 import { useOptionalCart } from "@/contexts/CartContext";
+import { isStorefrontCartEnabled } from "@shared/storefront/storefrontConfig";
 import {
   ArrowRight,
   Banknote,
@@ -74,6 +75,28 @@ const LazyShowcaseProductRoute = lazy(async () => {
   return { default: ShowcaseProductRoute };
 });
 
+const LazyLuxuryMinimalProductRoute = lazy(async () => {
+  const { LuxuryMinimalProductLanding } = await import(
+    "@/storefront/luxuryMinimal/LuxuryMinimalProductLanding"
+  );
+  function LuxuryMinimalProductRoute({
+    rawId,
+    templateInfo,
+  }: {
+    rawId: string | undefined;
+    templateInfo: StorefrontTemplateInfo;
+  }) {
+    return (
+      <LuxuryMinimalProductLanding
+        mode="live"
+        rawId={rawId}
+        templateInfo={templateInfo}
+      />
+    );
+  }
+  return { default: LuxuryMinimalProductRoute };
+});
+
 export default function ProductLanding() {
   const [, params] = useRoute("/p/:id");
   const rawId = params?.id;
@@ -94,10 +117,33 @@ export default function ProductLanding() {
       </Suspense>
     );
   }
-  return <LegacyProductLanding />;
+  if (templateInfo.templateKey === "luxury-minimal") {
+    return (
+      <Suspense
+        fallback={
+          <StorefrontThemeRoot>
+            <div className="grid min-h-screen place-items-center bg-[var(--sf-color-background,#FAF9F6)]">
+              <Loader2 className="size-8 animate-spin text-[var(--sf-color-primary,#111111)]" />
+            </div>
+          </StorefrontThemeRoot>
+        }
+      >
+        <LazyLuxuryMinimalProductRoute
+          rawId={rawId}
+          templateInfo={templateInfo}
+        />
+      </Suspense>
+    );
+  }
+  return <LegacyProductLanding templateInfo={templateInfo} />;
 }
 
-function LegacyProductLanding() {
+function LegacyProductLanding({
+  templateInfo,
+}: {
+  templateInfo: StorefrontTemplateInfo;
+}) {
+  const showCart = isStorefrontCartEnabled(templateInfo.config);
   const [, params] = useRoute("/p/:id");
   const [, setLocation] = useLocation();
   const cart = useOptionalCart();
@@ -198,6 +244,13 @@ function LegacyProductLanding() {
       ? (selectedVariant?.stock ?? product.inventory)
       : 50;
   const isDigital = product?.productKind === "digital";
+  const handleBackToStore = () => {
+    if (exitPopupRef.current) {
+      exitPopupRef.current.attemptExit(() => setLocation("/store"));
+      return;
+    }
+    setLocation("/store");
+  };
   const addSelectedToCart = () => {
     if (!product || !purchasePrice) return;
     addItem({
@@ -273,7 +326,7 @@ function LegacyProductLanding() {
             ربما حُذف من الكتالوج أو توقف بيعه. تصفح بقية منتجات المتجر.
           </p>
           <button
-            onClick={() => setLocation("/store")}
+            onClick={handleBackToStore}
             className="btn-press mt-6 inline-flex h-11 items-center gap-2 rounded-2xl bg-[var(--sf-color-primary,var(--brand))] px-5 text-sm font-extrabold text-[var(--sf-color-primary-foreground,#FFFFFF)] shadow-cta"
           >
             تصفح المتجر
@@ -298,13 +351,13 @@ function LegacyProductLanding() {
       <header className="sticky top-0 z-30 border-b border-[var(--sf-color-border,#EAE8E0)] bg-[color-mix(in_oklab,var(--sf-color-surface,#FFFFFF)_84%,transparent)] px-4 py-3.5 backdrop-blur-xl sm:px-6">
         <div className="mx-auto flex max-w-7xl items-center justify-between gap-4">
           <button
-            onClick={() => setLocation("/store")}
+            onClick={handleBackToStore}
             className="inline-flex min-h-11 shrink-0 items-center"
           >
             <BrandLockup />
           </button>
           <button
-            onClick={() => setLocation("/store")}
+            onClick={handleBackToStore}
             className="btn-press inline-flex min-h-11 items-center gap-1.5 rounded-xl px-3 py-2 text-xs font-extrabold text-[var(--sf-color-text-muted,#5B6660)] hover:bg-[var(--sf-color-surface-muted,#F1EFE8)]"
           >
             <ArrowRight className="size-4" />
@@ -478,7 +531,7 @@ function LegacyProductLanding() {
                 {" "}
                 {available && purchasePrice ? (
                   <>
-                    {!isDigital && (
+                    {!isDigital && showCart && (
                       <button
                         type="button"
                         onClick={addSelectedToCart}

@@ -10,6 +10,7 @@ import { MinimalStorefront } from "@/storefront/MinimalStorefront";
 import { BoldStorefront } from "@/storefront/BoldStorefront";
 import { BoutiqueStorefront } from "@/storefront/BoutiqueStorefront";
 import { ShowcaseStorefront } from "@/storefront/ShowcaseStorefront";
+import { LuxuryMinimalStorefront } from "@/storefront/LuxuryMinimalStorefront";
 import {
   applyThemeColorChange,
   resolveStorefrontTokens,
@@ -294,6 +295,8 @@ export default function ThemeEditorPage() {
         <BoutiqueStorefront config={baseConfig} storeName={storeName} />
       ) : templateKey === "showcase" ? (
         <ShowcaseStorefront config={baseConfig} storeName={storeName} allowDemo />
+      ) : templateKey === "luxury-minimal" ? (
+        <LuxuryMinimalStorefront config={baseConfig} storeName={storeName} allowDemo />
       ) : (
         <ModernStorefront config={baseConfig} storeName={storeName} />
       )}

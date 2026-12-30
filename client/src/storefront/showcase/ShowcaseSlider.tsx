@@ -25,12 +25,14 @@ export function ShowcaseSlider({
   products,
   onOpenProduct,
   onAddProduct,
+  showCart = true,
   style,
 }: {
   section: StorefrontSection;
   products: ShowcaseProduct[];
   onOpenProduct: (product: ShowcaseProduct) => void;
   onAddProduct: (product: ShowcaseProduct) => boolean;
+  showCart?: boolean;
   style?: CSSProperties;
 }) {
   const trackRef = useRef<HTMLDivElement>(null);
@@ -123,6 +125,7 @@ export function ShowcaseSlider({
                 product={product}
                 onOpen={onOpenProduct}
                 onAdd={onAddProduct}
+                showCart={showCart}
                 compact
                 sizes={
                   useDesktopGrid

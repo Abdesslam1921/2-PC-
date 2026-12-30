@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useState, type CSSProperties } from "r
 import { useLocation } from "wouter";
 import { ArrowLeft, ArrowRight, Loader2, Rocket, Undo2, Redo2, RotateCcw } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { Switch } from "@/components/ui/switch";
 import {
   Sheet,
   SheetContent,
@@ -13,6 +14,7 @@ import { MinimalStorefront } from "@/storefront/MinimalStorefront";
 import { BoldStorefront } from "@/storefront/BoldStorefront";
 import { BoutiqueStorefront } from "@/storefront/BoutiqueStorefront";
 import { ShowcaseStorefront } from "@/storefront/ShowcaseStorefront";
+import { LuxuryMinimalStorefront } from "@/storefront/LuxuryMinimalStorefront";
 import { ContentPanel } from "@/storefront/editor/ContentPanel";
 import { SectionSettingsDialog } from "@/storefront/editor/SectionSettingsDialog";
 import { ThemePanel } from "@/storefront/editor/ThemePanel";
@@ -20,7 +22,10 @@ import { PublishedHealthBanner } from "@/storefront/editor/PublishedHealthBanner
 import { useStoreDraft } from "@/storefront/editor/useStoreDraft";
 import { trpc } from "@/lib/trpc";
 import { resolveStorefrontTokens } from "@shared/storefront/themeResolve";
-import { templateDefaultSection } from "@shared/storefront/storefrontConfig";
+import {
+  isStorefrontPreviewDemoEnabled,
+  templateDefaultSection,
+} from "@shared/storefront/storefrontConfig";
 
 type Rgb = { r: number; g: number; b: number; a: number };
 
@@ -209,6 +214,8 @@ export default function StoreEditorPage() {
     );
   }
 
+  const showPreviewDemo = isStorefrontPreviewDemoEnabled(config);
+
   const preview = (
     <div data-sf-root style={previewStyle}>
       {config.templateKey === "minimal" ? (
@@ -237,6 +244,15 @@ export default function StoreEditorPage() {
           config={config}
           storeName={storeName}
           allowDemo
+          highlightSectionId={selectedSectionId}
+          onSelectSection={selectFromPreview}
+        />
+      ) : config.templateKey === "luxury-minimal" ? (
+        <LuxuryMinimalStorefront
+          config={config}
+          storeName={storeName}
+          allowDemo
+          showDemo={showPreviewDemo}
           highlightSectionId={selectedSectionId}
           onSelectSection={selectFromPreview}
         />
@@ -360,7 +376,7 @@ export default function StoreEditorPage() {
 
       <PublishedHealthBanner health={managed.data?.publishedHealth} />
 
-      {config.templateKey === "showcase" ? (
+      {config.templateKey === "showcase" || config.templateKey === "luxury-minimal" ? (
         <div
           data-testid="showcase-quick-editor-banner"
           className="flex flex-wrap items-center justify-between gap-3 border-b border-[#0F5C54]/25 bg-[#E6F2F0] px-3.5 py-2.5 text-[12.5px] text-[#0C2A26]"
@@ -369,14 +385,40 @@ export default function StoreEditorPage() {
             لتعديل شرائح الهيرو (صورة الهاتف والحاسوب)، شريط الإعلان، ترتيب
             الأقسام، وصور الفئات بسهولة:
           </p>
-          <Button
-            type="button"
-            onClick={() => setLocation("/store/template-editor")}
-            className="min-h-11 shrink-0 gap-1.5 rounded-lg bg-[#0F5C54] px-3.5 text-xs font-extrabold text-white hover:bg-[#0B4640]"
-          >
-            فتح المحرر المخصص لقالب Showcase
-            <ArrowLeft className="size-4" />
-          </Button>
+          <div className="flex flex-wrap items-center gap-3">
+            {config.templateKey === "luxury-minimal" ? (
+              <label className="inline-flex min-h-10 cursor-pointer items-center gap-2 rounded-lg border border-[#0F5C54]/25 bg-white px-3 text-[12px] font-bold text-[#0C2A26]">
+                <Switch
+                  checked={showPreviewDemo}
+                  aria-label="المنتجات والمحتوى التجريبي في المعاينة"
+                  onCheckedChange={checked =>
+                    update({
+                      ...config,
+                      sections: config.sections.map(s =>
+                        s.type === "header"
+                          ? {
+                              ...s,
+                              settings: { ...s.settings, previewDemo: checked },
+                            }
+                          : s
+                      ),
+                    })
+                  }
+                />
+                <span>التجريبي في المعاينة</span>
+              </label>
+            ) : null}
+            <Button
+              type="button"
+              onClick={() => setLocation("/store/template-editor")}
+              className="min-h-11 shrink-0 gap-1.5 rounded-lg bg-[#0F5C54] px-3.5 text-xs font-extrabold text-white hover:bg-[#0B4640]"
+            >
+              {config.templateKey === "luxury-minimal"
+                ? "فتح المحرر المخصص لقالب Luxury Minimal"
+                : "فتح المحرر المخصص لقالب Showcase"}
+              <ArrowLeft className="size-4" />
+            </Button>
+          </div>
         </div>
       ) : null}
 

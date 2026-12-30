@@ -76,6 +76,24 @@ async function templateSeedConfig(
       /* Corrupted snapshot: fall back to defaults instead of failing the edit. */
     }
   }
+  const snapshots = await listStorefrontVersionSnapshots(storeId);
+  if (Array.isArray(snapshots)) {
+    for (const snap of snapshots) {
+      try {
+        const report: StorefrontNormalizationReport = [];
+        const valid = validateStoredStorefrontConfig(
+          JSON.parse(snap.snapshotJson),
+          report
+        );
+        logStorefrontNormalization("templateSeedConfig:history", storeId, report);
+        if (valid.ok && valid.data && valid.data.templateKey === templateKey) {
+          return { config: valid.data, seededFrom: "published" };
+        }
+      } catch {
+        /* Skip corrupted historical snapshot. */
+      }
+    }
+  }
   return { config: TEMPLATE_DEFAULTS[templateKey], seededFrom: "defaults" };
 }
 

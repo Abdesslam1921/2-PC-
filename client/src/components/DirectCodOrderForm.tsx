@@ -81,6 +81,9 @@ type DirectCodOrderFormProps = {
   productTitle: string;
   price?: string | null;
   productImageUrl?: string;
+  productImageFit?: "cover" | "contain";
+  /** Renders the header product thumbnail without inner card/border box (Luxury Minimal). */
+  framelessImage?: boolean;
   formId?: string;
   accentColor?: string;
   className?: string;
@@ -165,6 +168,8 @@ export function DirectCodOrderForm({
   productTitle,
   price,
   productImageUrl,
+  productImageFit = "cover",
+  framelessImage = false,
   formId = "cod-order-form",
   accentColor = "var(--sf-color-primary,var(--brand))",
   className = "",
@@ -755,16 +760,26 @@ export function DirectCodOrderForm({
       <div className="border-b border-[var(--sf-color-border,#EFEDE5)] bg-[linear-gradient(135deg,var(--sf-color-surface-muted,var(--brand-soft)),var(--sf-color-surface,#FBF6EC))] p-5 sm:p-6">
         <div className="flex items-start gap-3">
           <div
-            className="grid size-12 shrink-0 place-items-center overflow-hidden rounded-2xl border border-white/70 bg-[var(--sf-color-surface,#FFFFFF)] shadow-soft"
+            className={
+              framelessImage
+                ? "grid size-14 shrink-0 place-items-center overflow-hidden bg-transparent"
+                : "grid size-12 shrink-0 place-items-center overflow-hidden rounded-2xl border border-white/70 bg-[var(--sf-color-surface,#FFFFFF)] shadow-soft"
+            }
             style={{ color: accentColor }}
           >
             {productImageUrl ? (
               <ResponsiveImage
                 src={productImageUrl}
                 alt=""
-                sizes="48px"
+                sizes={framelessImage ? "56px" : "48px"}
                 loading="lazy"
-                className="size-full object-cover"
+                className={
+                  productImageFit === "contain"
+                    ? framelessImage
+                      ? "size-full object-contain"
+                      : "size-full object-contain p-0.5"
+                    : "size-full object-cover"
+                }
               />
             ) : (
               <CircleDollarSign className="size-5" />

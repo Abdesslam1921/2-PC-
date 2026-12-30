@@ -22,6 +22,7 @@ export const STOREFRONT_TEMPLATE_KEYS = [
   "bold",
   "boutique",
   "showcase",
+  "luxury-minimal",
 ] as const;
 export type StorefrontTemplateKey = (typeof STOREFRONT_TEMPLATE_KEYS)[number];
 
@@ -1017,12 +1018,145 @@ export const DEFAULT_SHOWCASE_CONFIG: StorefrontConfig = {
   ],
 };
 
+export const DEFAULT_LUXURY_MINIMAL_CONFIG: StorefrontConfig = {
+  templateKey: "luxury-minimal",
+  theme: {},
+  sections: [
+    {
+      id: "announcement",
+      type: "announcement",
+      enabled: false,
+      order: 0,
+      settings: {
+        text: "مرحباً بكم في المتجر",
+        subtitle: "تصفح المنتجات المتوفرة الآن",
+      },
+    },
+    {
+      id: "header",
+      type: "header",
+      enabled: true,
+      order: 1,
+      settings: { showSearch: true, showCart: true, showAccount: false },
+    },
+    {
+      id: "hero",
+      type: "hero",
+      enabled: true,
+      order: 2,
+      settings: {
+        eyebrow: "إصدار مختار",
+        title: "بساطة هادئة في كل تفصيل",
+        subtitle: "قطع منتقاة بعناية بتصميم واضح وحضور متزن.",
+        ctaLabel: "تصفّح المجموعة",
+      },
+      items: [
+        {
+          id: "hero-slide-1",
+          badge: "إصدار مختار",
+          name: "بساطة هادئة في كل تفصيل",
+          text: "قطع منتقاة بعناية بتصميم واضح وحضور متزن.",
+          imageUrl: "/demo/showcase/hero-1-desktop.webp",
+          mobileImageUrl: "/demo/showcase/hero-1-mobile.webp",
+          ctaLabel: "تصفّح المجموعة",
+          ctaHref: "#luxury-grid",
+        },
+        {
+          id: "hero-slide-2",
+          badge: "مختارات المتجر",
+          name: "أبرز ما وصل للمتجر",
+          text: "تصفح أحدث المنتجات المتوفرة حالياً.",
+          imageUrl: "/demo/showcase/hero-2-desktop.webp",
+          mobileImageUrl: "/demo/showcase/hero-2-mobile.webp",
+          ctaLabel: "استكشف المزيد",
+          ctaHref: "#luxury-featured",
+        },
+      ],
+    },
+    {
+      id: "featured_products",
+      type: "featured_products",
+      enabled: true,
+      order: 3,
+      settings: { title: "مختارات المتجر", subtitle: "", limit: 6 },
+    },
+    {
+      id: "promo",
+      type: "promo",
+      enabled: true,
+      order: 4,
+      settings: {
+        title: "اختيارات منتقاة",
+        body: "تصفح أبرز القطع المتوفرة في المتجر.",
+        ctaLabel: "استكشف المجموعة",
+        imageUrl: "/demo/showcase/hero-2-mobile.webp",
+      },
+    },
+    {
+      id: "product_grid",
+      type: "product_grid",
+      enabled: true,
+      order: 5,
+      settings: { title: "المجموعة الكاملة", subtitle: "", limit: 12 },
+    },
+    {
+      id: "categories",
+      type: "categories",
+      enabled: true,
+      order: 6,
+      settings: { title: "الفئات", subtitle: "" },
+    },
+    {
+      id: "offers",
+      type: "offers",
+      enabled: true,
+      order: 7,
+      settings: { title: "الباقات", subtitle: "" },
+    },
+    {
+      id: "benefits",
+      type: "benefits",
+      enabled: false,
+      order: 8,
+      settings: { title: "مزايا المتجر" },
+      items: [
+        { id: "benefit-delivery", name: "التوصيل", text: "حسب الولاية", icon: "truck" },
+        { id: "benefit-cod", name: "الدفع عند الاستلام", text: "متاح عند الطلب", icon: "banknote" },
+        { id: "benefit-policy", name: "سياسة المتجر", text: "وفق الشروط المنشورة", icon: "return" },
+        { id: "benefit-support", name: "تواصل مباشر", text: "لاستفسارات الطلب", icon: "shield" },
+      ],
+    },
+    {
+      id: "newsletter",
+      type: "newsletter",
+      enabled: false,
+      order: 9,
+      settings: { title: "", subtitle: "", ctaLabel: "" },
+    },
+    {
+      id: "footer",
+      type: "footer",
+      enabled: true,
+      order: 10,
+      settings: {},
+    },
+    {
+      id: "signature",
+      type: "signature",
+      enabled: false,
+      order: 11,
+      settings: { text: "", subtitle: "", font: "greatvibes" },
+    },
+  ],
+};
+
 export const TEMPLATE_DEFAULT_CONFIGS: Record<string, StorefrontConfig> = {
   modern: DEFAULT_MODERN_CONFIG,
   minimal: DEFAULT_MINIMAL_CONFIG,
   bold: DEFAULT_BOLD_CONFIG,
   boutique: DEFAULT_BOUTIQUE_CONFIG,
   showcase: DEFAULT_SHOWCASE_CONFIG,
+  "luxury-minimal": DEFAULT_LUXURY_MINIMAL_CONFIG,
 };
 
 /** Default config of a template, or null for an unknown/legacy key. */
@@ -1031,6 +1165,31 @@ export function templateDefaultConfig(
 ): StorefrontConfig | null {
   if (!templateKey) return null;
   return TEMPLATE_DEFAULT_CONFIGS[templateKey] ?? null;
+}
+
+/**
+ * Whether the storefront cart (header icon + add-to-cart buttons) is enabled.
+ * Reads the existing `header.settings.showCart` field and defaults to `true`
+ * so existing stores keep their current behavior without a migration.
+ */
+export function isStorefrontCartEnabled(
+  config?: Pick<StorefrontConfig, "sections"> | null
+): boolean {
+  const header = config?.sections?.find(section => section.type === "header");
+  return header?.settings?.showCart !== false;
+}
+
+/**
+ * Whether merchant preview demo content is enabled for Luxury Minimal.
+ * Reads `header.settings.previewDemo` and defaults to `true` when omitted.
+ * Public storefronts ALWAYS pass `allowDemo={false}`, so this flag can never
+ * expose demo content to public visitors.
+ */
+export function isStorefrontPreviewDemoEnabled(
+  config?: Pick<StorefrontConfig, "sections"> | null
+): boolean {
+  const header = config?.sections?.find(section => section.type === "header");
+  return header?.settings?.previewDemo !== false;
 }
 
 /** Default section of a template matching a section id (or its type). */

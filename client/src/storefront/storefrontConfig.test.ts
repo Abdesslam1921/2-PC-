@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   DEFAULT_BOLD_CONFIG,
   DEFAULT_BOUTIQUE_CONFIG,
+  DEFAULT_LUXURY_MINIMAL_CONFIG,
   DEFAULT_MINIMAL_CONFIG,
   DEFAULT_MODERN_CONFIG,
   DEFAULT_SHOWCASE_CONFIG,
@@ -47,6 +48,17 @@ describe("storefront config schema", () => {
     expect(result.data?.templateKey).toBe("showcase");
     expect(result.data?.sections.some(s => s.type === "featured_products")).toBe(true);
     expect(result.data?.sections.some(s => s.type === "product_grid")).toBe(true);
+  });
+
+  it("accepts the default Luxury Minimal config with honest neutral defaults", () => {
+    const result = validateStorefrontConfig(DEFAULT_LUXURY_MINIMAL_CONFIG);
+    expect(result.ok).toBe(true);
+    expect(result.data?.templateKey).toBe("luxury-minimal");
+    expect(result.data?.sections.find(s => s.type === "categories")?.items ?? []).toEqual([]);
+    expect(result.data?.sections.find(s => s.type === "newsletter")?.enabled).toBe(false);
+    expect(result.data?.sections.find(s => s.type === "benefits")?.enabled).toBe(false);
+    const serialized = JSON.stringify(DEFAULT_LUXURY_MINIMAL_CONFIG);
+    expect(serialized).not.toMatch(/(عطور|عطر|\d+\s*مل|ضمان|إرجاع|توصيل سريع|58 ولاية)/);
   });
 
   it("rejects an unknown section type", () => {

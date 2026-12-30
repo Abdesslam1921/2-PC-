@@ -45,6 +45,18 @@ const TEMPLATES: Array<{ key: string; files: string[] }> = [
       "./showcase/ShowcaseFooter.tsx",
     ],
   },
+  {
+    key: "luxury-minimal",
+    files: [
+      "./LuxuryMinimalStorefront.tsx",
+      "./luxuryMinimal/LuxuryMinimalHeader.tsx",
+      "./luxuryMinimal/LuxuryMinimalHero.tsx",
+      "./luxuryMinimal/LuxuryMinimalProductCard.tsx",
+      "./luxuryMinimal/LuxuryMinimalProductGrid.tsx",
+      "./luxuryMinimal/LuxuryMinimalCategories.tsx",
+      "./luxuryMinimal/LuxuryMinimalFooter.tsx",
+    ],
+  },
 ];
 
 describe("storefront theme token coverage", () => {

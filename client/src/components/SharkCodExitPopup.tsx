@@ -17,6 +17,7 @@ type Props = {
 
 export type SharkCodExitPopupHandle = {
   deactivate: () => void;
+  attemptExit: (onProceedExit: () => void) => boolean;
 };
 
 const REJECTION_REASONS = [
@@ -80,13 +81,29 @@ export const SharkCodExitPopup = forwardRef<
   const exitBlocked = useRef(false);
   const interacted = useRef(false);
   const deactivated = useRef(false);
+  const pendingExitRef = useRef<(() => void) | null>(null);
   const [sessionId] = useState(
     () => `shark-${Date.now()}-${Math.random().toString(36).slice(2, 10)}`
   );
   const settings = settingsQuery.data;
 
+  const completePendingExit = () => {
+    const proceed = pendingExitRef.current;
+    pendingExitRef.current = null;
+    if (!proceed) return false;
+    deactivated.current = true;
+    exitBlocked.current = false;
+    interacted.current = false;
+    setVisible(false);
+    setShowSurvey(false);
+    setAlive(false);
+    proceed();
+    return true;
+  };
+
   useImperativeHandle(ref, () => ({
     deactivate: () => {
+      pendingExitRef.current = null;
       deactivated.current = true;
       shown.current = true;
       exitBlocked.current = false;
@@ -95,6 +112,15 @@ export const SharkCodExitPopup = forwardRef<
       setVisible(false);
       setShowSurvey(false);
       setAlive(false);
+    },
+    attemptExit: (onProceedExit: () => void) => {
+      if (!settings || !alive || shown.current || deactivated.current) {
+        onProceedExit();
+        return false;
+      }
+      pendingExitRef.current = onProceedExit;
+      show();
+      return true;
     },
   }));
 
@@ -113,6 +139,7 @@ export const SharkCodExitPopup = forwardRef<
 
   const handleAccept = () => {
     if (!settings) return;
+    pendingExitRef.current = null;
     interacted.current = true;
     track.mutate({
       productId,
@@ -133,7 +160,7 @@ export const SharkCodExitPopup = forwardRef<
     setVisible(false);
     setShowSurvey(true);
     onInteract?.();
-    if (exitBlocked.current) {
+    if (exitBlocked.current && !pendingExitRef.current) {
       resetAndNavigateBack();
     }
   };
@@ -153,6 +180,7 @@ export const SharkCodExitPopup = forwardRef<
     });
     setShowSurvey(false);
     onInteract?.();
+    if (completePendingExit()) return;
     if (exitBlocked.current) {
       resetAndNavigateBack();
     }
@@ -313,6 +341,7 @@ export const SharkCodExitPopup = forwardRef<
                 setShowSurvey(false);
                 setVisible(false);
                 onInteract?.();
+                completePendingExit();
               }}
               className="mt-3 block w-full text-center text-xs font-bold text-[var(--sf-color-text-muted,#576B66)] underline underline-offset-4"
             >

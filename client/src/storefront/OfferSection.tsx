@@ -143,6 +143,21 @@ export function StorefrontOffers({
       button:
         "mt-2 inline-flex min-h-11 w-full items-center justify-center rounded-full bg-[image:var(--sf-brand-fill,linear-gradient(var(--sf-color-primary,#0F5C54),var(--sf-color-primary,#0F5C54)))] bg-[var(--sf-color-primary,#0F5C54)] py-3 text-[13px] font-extrabold text-[var(--sf-color-primary-foreground,#FFFFFF)] transition hover:bg-none hover:bg-[var(--sf-color-primary-hover,#0B4640)]",
     },
+    "luxury-minimal": {
+      wrap: "mx-auto max-w-[var(--sf-container-max,1280px)] px-4 py-14 sm:px-6 lg:px-10 lg:py-20",
+      heading: "text-[22px] font-semibold tracking-tight text-[var(--sf-color-text,#111111)] sm:text-[28px]",
+      sub: "mt-2 text-[13px] text-[var(--sf-color-text-muted,#5C5852)]",
+      grid: "mt-8 grid gap-6 sm:grid-cols-2 lg:grid-cols-3",
+      card: "overflow-hidden rounded-[var(--sf-radius-lg,2px)] border border-[var(--sf-color-border,#E5E1D8)] bg-[var(--sf-color-surface,#FFFFFF)] p-4 sm:p-5",
+      image: "h-48 w-full rounded-[var(--sf-radius-lg,2px)] bg-[var(--sf-color-surface-muted,#F2F0EB)] p-3 object-contain",
+      body: "mt-4 space-y-2",
+      name: "text-[15px] font-semibold text-[var(--sf-color-text,#111111)]",
+      itemLine: "text-[12px] text-[var(--sf-color-text-muted,#5C5852)]",
+      price: "text-[16px] font-semibold text-[var(--sf-color-primary,#111111)]",
+      old: "text-[12.5px] text-[var(--sf-color-text-muted,#5C5852)] line-through",
+      button:
+        "mt-2 inline-flex min-h-11 w-full items-center justify-center rounded-[var(--sf-radius-lg,2px)] bg-[var(--sf-color-primary,#111111)] py-3 text-[13px] font-semibold text-[var(--sf-color-primary-foreground,#FFFFFF)] transition hover:bg-[var(--sf-color-primary-hover,#2A2A2A)]",
+    },
   }[template];
 
   return (
