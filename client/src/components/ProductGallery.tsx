@@ -34,6 +34,7 @@ export function ProductGallery({
   const [internalIndex, setInternalIndex] = useState(0);
   const [lightboxOpen, setLightboxOpen] = useState(false);
   const [zoomed, setZoomed] = useState(false);
+  const [failedImages, setFailedImages] = useState<Record<string, boolean>>({});
   const trackRef = useRef<HTMLDivElement>(null);
   const rafRef = useRef<number | null>(null);
   const skipSyncUntilRef = useRef(0);
@@ -125,23 +126,34 @@ export function ProductGallery({
                   frameless ? "bg-transparent" : "bg-[var(--sf-color-surface-muted,#F2F2EE)]"
                 }`}
               >
-                <ResponsiveImage
-                  src={image.url}
-                  alt={image.alt || title}
-                  sizes="(max-width: 1024px) 100vw, 560px"
-                  width={1024}
-                  height={1024}
-                  loading={index === 0 ? "eager" : "lazy"}
-                  fetchPriority={index === 0 ? LCP_FETCH_PRIORITY : undefined}
-                  decoding="async"
-                  className={
-                    imageFit === "contain"
-                      ? frameless
-                        ? "size-full object-contain transition-transform duration-300 ease-out lg:group-hover:scale-[1.02]"
-                        : "size-full object-contain p-3 transition-transform duration-300 ease-out sm:p-6 lg:group-hover:scale-[1.02]"
-                      : "size-full object-cover transition-transform duration-300 ease-out lg:group-hover:scale-[1.03]"
-                  }
-                />
+                {failedImages[image.url] ? (
+                  <div className="grid size-full place-items-center bg-[var(--sf-color-surface-muted,#F2F2EE)] text-[var(--sf-color-text-muted,#63636B)]">
+                    <ShoppingBag className="size-14 opacity-45" />
+                  </div>
+                ) : (
+                  <ResponsiveImage
+                    src={image.url}
+                    alt={image.alt || title}
+                    sizes="(max-width: 1024px) 100vw, 560px"
+                    width={1024}
+                    height={1024}
+                    loading={index === 0 ? "eager" : "lazy"}
+                    fetchPriority={index === 0 ? LCP_FETCH_PRIORITY : undefined}
+                    decoding="async"
+                    onError={() =>
+                      setFailedImages(prev =>
+                        prev[image.url] ? prev : { ...prev, [image.url]: true }
+                      )
+                    }
+                    className={
+                      imageFit === "contain"
+                        ? frameless
+                          ? "size-full object-contain transition-transform duration-300 ease-out lg:group-hover:scale-[1.02]"
+                          : "size-full object-contain p-3 transition-transform duration-300 ease-out sm:p-6 lg:group-hover:scale-[1.02]"
+                        : "size-full object-cover transition-transform duration-300 ease-out lg:group-hover:scale-[1.03]"
+                    }
+                  />
+                )}
                 <span aria-hidden="true" className="pointer-events-none absolute bottom-3.5 right-3.5 hidden items-center gap-1.5 rounded-full bg-black/60 px-3 py-1.5 text-[11px] font-bold text-white opacity-0 backdrop-blur-sm transition-opacity duration-200 lg:inline-flex lg:group-hover:opacity-100">
                   <ZoomIn className="size-3.5" /> تكبير
                 </span>
@@ -184,21 +196,32 @@ export function ProductGallery({
                   : `size-[68px] shrink-0 overflow-hidden rounded-[10px] border-2 bg-[var(--sf-color-surface-muted,#F2F2EE)] opacity-100 transition duration-200 active:scale-[0.98] sm:size-[76px] ${index === currentIndex ? "border-[var(--sf-color-primary,#0F5C54)] ring-2 ring-[var(--sf-color-primary,#0F5C54)]/25" : "border-[var(--sf-color-border,#E6E6E1)] hover:border-[var(--sf-color-text-muted,#63636B)]"}`
               }
             >
-              <ResponsiveImage
-                src={image.url}
-                alt=""
-                sizes="72px"
-                width={144}
-                height={144}
-                loading="lazy"
-                className={
-                  imageFit === "contain"
-                    ? frameless
-                      ? "size-full object-contain"
-                      : "size-full object-contain p-1"
-                    : "size-full object-cover"
-                }
-              />
+              {failedImages[image.url] ? (
+                <div className="grid size-full place-items-center bg-[var(--sf-color-surface-muted,#F2F2EE)] text-[var(--sf-color-text-muted,#63636B)]">
+                  <ShoppingBag className="size-5 opacity-45" />
+                </div>
+              ) : (
+                <ResponsiveImage
+                  src={image.url}
+                  alt=""
+                  sizes="72px"
+                  width={144}
+                  height={144}
+                  loading="lazy"
+                  onError={() =>
+                    setFailedImages(prev =>
+                      prev[image.url] ? prev : { ...prev, [image.url]: true }
+                    )
+                  }
+                  className={
+                    imageFit === "contain"
+                      ? frameless
+                        ? "size-full object-contain"
+                        : "size-full object-contain p-1"
+                      : "size-full object-cover"
+                  }
+                />
+              )}
             </button>
           ))}
         </div>

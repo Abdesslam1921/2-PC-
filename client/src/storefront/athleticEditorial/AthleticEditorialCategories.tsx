@@ -1,4 +1,4 @@
-import type { CSSProperties } from "react";
+import { useState, type CSSProperties } from "react";
 import { ArrowLeft } from "lucide-react";
 import { ResponsiveImage } from "@/components/ResponsiveImage";
 import {
@@ -108,6 +108,7 @@ export function AthleticEditorialCategories({
   onSelectCategory: (name: string) => void;
   style?: CSSProperties;
 }) {
+  const [failedIds, setFailedIds] = useState<Record<string, boolean>>({});
   if (loading) return null;
 
   const tiles = buildTiles(section, publicCategories, collections, isDemoMode);
@@ -115,6 +116,8 @@ export function AthleticEditorialCategories({
 
   const title = str(section.settings.title, "تسوّق حسب الفئة").trim();
   const subtitle = str(section.settings.subtitle).trim();
+  const markFailed = (id: string) =>
+    setFailedIds(prev => (prev[id] ? prev : { ...prev, [id]: true }));
 
   return (
     <section
@@ -139,59 +142,62 @@ export function AthleticEditorialCategories({
         ) : null}
 
         <div className="grid grid-cols-2 items-stretch gap-3 sm:gap-5 lg:grid-cols-4">
-          {tiles.map(tile => (
-            <button
-              key={tile.id}
-              type="button"
-              onClick={() => {
-                if (tile.slug) onOpenCategory(tile.slug);
-                else {
-                  onSelectCategory(tile.name);
-                  scrollToAthleticTarget("athletic-grid");
-                }
-              }}
-              className={`group relative block w-full overflow-hidden text-right ${
-                tile.imageUrl
-                  ? "aspect-[3/4] bg-[var(--sf-color-surface-raised,#111111)]"
-                  : "flex min-h-[120px] items-end border border-[var(--sf-color-border,#E5E5E5)] bg-[var(--sf-color-surface,#FFFFFF)] p-4"
-              }`}
-            >
-              {tile.imageUrl ? (
-                <>
-                  <ResponsiveImage
-                    src={tile.imageUrl}
-                    alt={tile.name}
-                    sizes="(max-width: 640px) 50vw, 25vw"
-                    loading="lazy"
-                    className="size-full object-cover object-center transition-transform duration-500 ease-out group-hover:scale-[1.04]"
-                  />
-                  <span
-                    aria-hidden="true"
-                    className="absolute inset-0 bg-gradient-to-t from-black/72 via-black/15 to-transparent"
-                  />
-                  {tile.isDemo ? (
-                    <span className="absolute left-2.5 top-2.5 rounded-full bg-black/75 px-2.5 py-0.5 text-[10px] font-bold text-white">
-                      تجريبي
+          {tiles.map(tile => {
+            const hasValidImage = Boolean(tile.imageUrl && !failedIds[tile.id]);
+            return (
+              <button
+                key={tile.id}
+                type="button"
+                onClick={() => {
+                  if (tile.slug) onOpenCategory(tile.slug);
+                  else {
+                    onSelectCategory(tile.name);
+                    scrollToAthleticTarget("athletic-grid");
+                  }
+                }}
+                className="group relative block aspect-[3/4] w-full overflow-hidden text-right"
+              >
+                {hasValidImage ? (
+                  <>
+                    <ResponsiveImage
+                      src={tile.imageUrl!}
+                      alt={tile.name}
+                      sizes="(max-width: 640px) 50vw, 25vw"
+                      loading="lazy"
+                      onError={() => markFailed(tile.id)}
+                      className="size-full object-cover object-center transition-transform duration-500 ease-out group-hover:scale-[1.04]"
+                    />
+                    <span
+                      aria-hidden="true"
+                      className="absolute inset-0 bg-gradient-to-t from-black/72 via-black/15 to-transparent"
+                    />
+                    {tile.isDemo ? (
+                      <span className="absolute left-2.5 top-2.5 rounded-full bg-black/75 px-2.5 py-0.5 text-[10px] font-bold text-white">
+                        تجريبي
+                      </span>
+                    ) : null}
+                    <span className="absolute bottom-3 right-3 inline-flex items-center gap-1.5 rounded-full bg-white px-4 py-2 text-[12.5px] font-extrabold text-[#111111] shadow-xs transition group-hover:bg-[var(--sf-color-accent,#C83214)] group-hover:text-white">
+                      <span className="truncate">{tile.name}</span>
+                      <ArrowLeft className="size-3.5 shrink-0" strokeWidth={2.2} />
                     </span>
-                  ) : null}
-                  <span className="absolute bottom-3 right-3 inline-flex items-center gap-1.5 rounded-full bg-white px-4 py-2 text-[12.5px] font-extrabold text-[#111111] shadow-xs transition group-hover:bg-[var(--sf-color-accent,#C83214)] group-hover:text-white">
-                    <span className="truncate">{tile.name}</span>
-                    <ArrowLeft className="size-3.5 shrink-0" strokeWidth={2.2} />
-                  </span>
-                </>
-              ) : (
-                <div className="flex w-full items-center justify-between gap-2">
-                  <span className="truncate text-[14px] font-extrabold text-[var(--sf-color-text,#111111)]">
-                    {tile.name}
-                  </span>
-                  <ArrowLeft
-                    className="size-4 shrink-0 text-[var(--sf-color-text-muted,#59595E)] transition-transform group-hover:-translate-x-0.5"
-                    strokeWidth={2.2}
-                  />
-                </div>
-              )}
-            </button>
-          ))}
+                  </>
+                ) : (
+                  <div
+                    data-category-placeholder="true"
+                    className="flex size-full flex-col items-center justify-center border border-[var(--sf-color-border,#E5E5E5)] bg-gradient-to-br from-[var(--sf-color-surface-muted,#F5F5F5)] to-[var(--sf-color-accent-soft,#FDF0ED)] p-4 text-center"
+                  >
+                    <span className="grid size-14 place-items-center rounded-full bg-[var(--sf-color-primary,#111111)] text-[22px] font-black text-[var(--sf-color-primary-foreground,#FFFFFF)] shadow-xs">
+                      {tile.name.trim().slice(0, 1) || "ف"}
+                    </span>
+                    <span className="absolute bottom-3 right-3 inline-flex items-center gap-1.5 rounded-full bg-[var(--sf-color-surface,#FFFFFF)] px-4 py-2 text-[12.5px] font-extrabold text-[var(--sf-color-text,#111111)] shadow-xs transition group-hover:bg-[var(--sf-color-accent,#C83214)] group-hover:text-white">
+                      <span className="truncate">{tile.name}</span>
+                      <ArrowLeft className="size-3.5 shrink-0" strokeWidth={2.2} />
+                    </span>
+                  </div>
+                )}
+              </button>
+            );
+          })}
         </div>
       </div>
     </section>

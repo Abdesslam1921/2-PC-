@@ -191,6 +191,10 @@ export function DirectCodOrderForm({
 }: DirectCodOrderFormProps) {
   const formRef = useRef<HTMLFormElement>(null);
   const lastResumeToken = useRef(resumeSubmitToken);
+  const [thumbFailed, setThumbFailed] = useState(false);
+  useEffect(() => {
+    setThumbFailed(false);
+  }, [productImageUrl]);
   const [urlDiscount] = useState(() => {
     try {
       const raw = new URLSearchParams(window.location.search).get("discount");
@@ -767,12 +771,13 @@ export function DirectCodOrderForm({
             }
             style={{ color: accentColor }}
           >
-            {productImageUrl ? (
+            {productImageUrl && !thumbFailed ? (
               <ResponsiveImage
                 src={productImageUrl}
                 alt=""
                 sizes={framelessImage ? "56px" : "48px"}
                 loading="lazy"
+                onError={() => setThumbFailed(true)}
                 className={
                   productImageFit === "contain"
                     ? framelessImage

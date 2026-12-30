@@ -49,6 +49,7 @@ export function AthleticEditorialHeader({
   categoryChips,
   navLinks,
   itemCount,
+  isPreview = false,
   onOpenCart,
   onOpenCategory,
   style,
@@ -62,6 +63,7 @@ export function AthleticEditorialHeader({
   categoryChips: AthleticChipItem[];
   navLinks: AthleticNavLink[];
   itemCount: number;
+  isPreview?: boolean;
   onOpenCart: () => void;
   onOpenCategory: (slug: string) => void;
   style?: CSSProperties;
@@ -84,7 +86,7 @@ export function AthleticEditorialHeader({
   }, [drawerOpen]);
 
   const handleChipClick = (chip: AthleticChipItem) => {
-    if (chip.slug) {
+    if (!isPreview && chip.slug) {
       onOpenCategory(chip.slug);
       return;
     }

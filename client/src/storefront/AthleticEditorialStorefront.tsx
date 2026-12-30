@@ -1,4 +1,4 @@
-import { Fragment, lazy, Suspense, useMemo, useState } from "react";
+import { Fragment, lazy, Suspense, useEffect, useMemo, useState } from "react";
 import { useLocation } from "wouter";
 import { toast } from "sonner";
 import { ArrowLeft, Check } from "lucide-react";
@@ -60,11 +60,9 @@ const LazyAthleticEditorialProductLanding = lazy(async () => ({
 
 function AthleticPromoSection({
   section,
-  fallbackProduct,
   isDemoMode,
 }: {
   section: StorefrontSection;
-  fallbackProduct?: AthleticProduct;
   isDemoMode: boolean;
 }) {
   const title = str(section.settings.title).trim();
@@ -74,16 +72,22 @@ function AthleticPromoSection({
     str(section.settings.imageUrl),
     isDemoMode
   );
-  const imageUrl =
-    rawImage ||
-    stripDemoAssetUrl(fallbackProduct?.images[0]?.url, isDemoMode) ||
-    (isDemoMode ? ATHLETIC_DEMO_PROMO_IMAGE : "");
+  const imageUrl = rawImage || (isDemoMode ? ATHLETIC_DEMO_PROMO_IMAGE : "");
+  const [imageFailed, setImageFailed] = useState(false);
 
-  if (!title && !body && !imageUrl) return null;
+  useEffect(() => {
+    setImageFailed(false);
+  }, [imageUrl]);
 
-  if (imageUrl) {
+  const showImage = Boolean(imageUrl && !imageFailed);
+  if (!title && !body && !showImage) return null;
+
+  if (showImage) {
     return (
-      <section className="w-full bg-[var(--sf-color-surface-raised,#111111)] text-[var(--sf-color-text-inverted,#FFFFFF)]">
+      <section
+        data-promo-mode="split"
+        className="w-full bg-[var(--sf-color-surface-raised,#111111)] text-[var(--sf-color-text-inverted,#FFFFFF)]"
+      >
         <div className="mx-auto grid max-w-[1440px] grid-cols-1 items-stretch md:grid-cols-2">
           <div className="relative aspect-[4/3] w-full overflow-hidden bg-transparent md:aspect-auto md:min-h-[460px]">
             <ResponsiveImage
@@ -91,6 +95,7 @@ function AthleticPromoSection({
               alt={title || "مختارات المتجر"}
               sizes="(max-width: 768px) 100vw, 50vw"
               loading="lazy"
+              onError={() => setImageFailed(true)}
               className="size-full object-cover object-center"
             />
           </div>
@@ -99,7 +104,7 @@ function AthleticPromoSection({
               قصة المجموعة
             </span>
             {title ? (
-              <h2 className="mt-2.5 text-[28px] font-black leading-[1.18] tracking-tight sm:text-[40px]">
+              <h2 className="mt-2.5 text-[28px] font-black leading-[1.18] tracking-tight [text-wrap:balance] sm:text-[40px]">
                 {title}
               </h2>
             ) : null}
@@ -127,21 +132,30 @@ function AthleticPromoSection({
   }
 
   return (
-    <section className="bg-[var(--sf-color-surface-raised,#111111)] py-12 text-[var(--sf-color-text-inverted,#FFFFFF)] sm:py-16">
-      <div className={`${ATHLETIC_WRAP} max-w-3xl text-center`}>
-        {title ? (
-          <h2 className="text-[26px] font-black tracking-tight sm:text-[36px]">
-            {title}
-          </h2>
-        ) : null}
-        {body ? (
-          <p className="mt-3 text-[14.5px] leading-8 text-white/85">{body}</p>
-        ) : null}
+    <section
+      data-promo-mode="compact"
+      className="border-y border-[var(--sf-color-border,#E5E5E5)] bg-[var(--sf-color-surface-muted,#F5F5F5)] py-7 text-[var(--sf-color-text,#111111)] sm:py-9"
+    >
+      <div
+        className={`${ATHLETIC_WRAP} flex flex-col items-start justify-between gap-4 sm:flex-row sm:items-center`}
+      >
+        <div className="max-w-2xl text-right">
+          {title ? (
+            <h2 className="text-[20px] font-black leading-snug tracking-tight sm:text-[24px]">
+              {title}
+            </h2>
+          ) : null}
+          {body ? (
+            <p className="mt-1 text-[13.5px] font-medium leading-7 text-[var(--sf-color-text-muted,#59595E)]">
+              {body}
+            </p>
+          ) : null}
+        </div>
         {ctaLabel ? (
           <button
             type="button"
             onClick={() => scrollToAthleticTarget("athletic-grid")}
-            className="btn-press mt-6 inline-flex min-h-11 items-center gap-2 rounded-full bg-white px-7 text-[13.5px] font-extrabold text-[#111111] transition hover:bg-white/90 active:scale-[0.98]"
+            className="btn-press inline-flex min-h-11 shrink-0 items-center gap-2 rounded-full bg-[var(--sf-color-primary,#111111)] px-6 text-[13px] font-extrabold text-[var(--sf-color-primary-foreground,#FFFFFF)] transition hover:bg-[var(--sf-color-primary-hover,#2B2B30)] active:scale-[0.98]"
           >
             <span>{ctaLabel}</span>
             <ArrowLeft className="size-4" strokeWidth={2.2} />
@@ -263,24 +277,36 @@ export function AthleticEditorialStorefront({
   );
 
   const categoryChips = useMemo<AthleticChipItem[]>(() => {
-    if (visibleRealCategories.length > 0) {
-      return visibleRealCategories.map(cat => ({
-        id: String(cat.id),
-        name: cat.name,
-        slug: cat.slug,
-      }));
+    const out: AthleticChipItem[] = [];
+    const seen = new Set<string>();
+    const pushChip = (chip: AthleticChipItem) => {
+      const key = chip.name.trim().toLowerCase();
+      if (!key || seen.has(key)) return;
+      seen.add(key);
+      out.push(chip);
+    };
+
+    for (const cat of visibleRealCategories) {
+      pushChip({ id: String(cat.id), name: cat.name, slug: cat.slug });
     }
-    if (collections.length > 0) {
-      return collections.map(name => ({ id: name, name }));
+    for (const name of collections) {
+      pushChip({ id: name, name });
     }
     if (isDemoMode) {
-      return ATHLETIC_DEMO_CATEGORIES.map(cat => ({
-        id: cat.id,
-        name: cat.name,
-      }));
+      for (const cat of ATHLETIC_DEMO_CATEGORIES) {
+        pushChip({ id: cat.id, name: cat.name });
+      }
+      for (const product of catalog) {
+        if (product.collectionName) {
+          pushChip({
+            id: `col-${product.collectionName}`,
+            name: product.collectionName,
+          });
+        }
+      }
     }
-    return [];
-  }, [visibleRealCategories, collections, isDemoMode]);
+    return out;
+  }, [visibleRealCategories, collections, isDemoMode, catalog]);
 
   const visible = useMemo(() => {
     const q = search.trim().toLowerCase();
@@ -505,6 +531,7 @@ export function AthleticEditorialStorefront({
             categoryChips={categoryChips}
             navLinks={navLinks}
             itemCount={itemCount}
+            isPreview={allowDemo}
             onOpenCart={() => setLocation("/store/cart")}
             onOpenCategory={slug => setLocation(`/store/category/${slug}`)}
           />
@@ -530,11 +557,7 @@ export function AthleticEditorialStorefront({
         );
       case "promo":
         return (
-          <AthleticPromoSection
-            section={section}
-            fallbackProduct={catalog[1] ?? catalog[0]}
-            isDemoMode={isDemoMode}
-          />
+          <AthleticPromoSection section={section} isDemoMode={isDemoMode} />
         );
       case "product_grid":
         return (

@@ -45,10 +45,9 @@ function buildSlides(
       : allowDemoImages
         ? ATHLETIC_DEMO_HERO_SLIDES
         : [];
-  const fallbackImg = stripDemoAssetUrl(
-    fallbackProduct?.images[0]?.url,
-    allowDemoImages
-  );
+  const fallbackImg = allowDemoImages
+    ? stripDemoAssetUrl(fallbackProduct?.images[0]?.url, allowDemoImages)
+    : "";
 
   if (sourceItems.length > 0) {
     return sourceItems.map((item, idx) => {
@@ -112,8 +111,22 @@ export function AthleticEditorialHero({
   const slides = buildSlides(section, fallbackProduct, isDemoMode);
   const trackRef = useRef<HTMLDivElement>(null);
   const [activeIndex, setActiveIndex] = useState(0);
+  const [failedUrls, setFailedUrls] = useState<Record<string, boolean>>({});
   const current = Math.min(activeIndex, Math.max(0, slides.length - 1));
-  const hasAnyImage = slides.some(s => Boolean(s.desktopImage || s.mobileImage));
+  const markFailed = (url: string) => {
+    if (!url) return;
+    setFailedUrls(prev => (prev[url] ? prev : { ...prev, [url]: true }));
+  };
+  const usableSlides = slides.map(s => ({
+    ...s,
+    desktopImage:
+      s.desktopImage && !failedUrls[s.desktopImage] ? s.desktopImage : "",
+    mobileImage:
+      s.mobileImage && !failedUrls[s.mobileImage] ? s.mobileImage : "",
+  }));
+  const hasAnyImage = usableSlides.some(s =>
+    Boolean(s.desktopImage || s.mobileImage)
+  );
 
   const goTo = (index: number) => {
     if (slides.length <= 1) return;
@@ -156,32 +169,33 @@ export function AthleticEditorialHero({
   };
 
   if (!hasAnyImage) {
-    const slide = slides[0];
+    const slide = usableSlides[0];
     return (
       <section
         style={style}
-        className="border-b border-[var(--sf-color-border,#E5E5E5)] bg-[var(--sf-color-background,#FFFFFF)] py-14 sm:py-20 lg:py-24"
+        data-hero-mode="compact-text"
+        className="border-b border-[var(--sf-color-border,#E5E5E5)] bg-[var(--sf-color-surface-muted,#F5F5F5)] py-8 sm:py-12"
       >
-        <div className={`${ATHLETIC_WRAP} max-w-3xl text-center`}>
+        <div className={`${ATHLETIC_WRAP} max-w-[680px] text-center`}>
           {slide.badge ? (
-            <span className="inline-flex rounded-full bg-[var(--sf-color-accent,#C83214)] px-3 py-1 text-[11.5px] font-extrabold text-white">
+            <span className="inline-flex rounded-full bg-[var(--sf-color-accent,#C83214)] px-3 py-1 text-[11px] font-extrabold text-white">
               {slide.badge}
             </span>
           ) : null}
-          <h1 className="mt-4 text-[30px] font-black leading-[1.16] tracking-tight text-[var(--sf-color-text,#111111)] sm:text-[46px] lg:text-[56px]">
+          <h1 className="mt-3 text-[26px] font-black leading-[1.22] tracking-tight text-[var(--sf-color-text,#111111)] [text-wrap:balance] sm:text-[38px] lg:text-[44px]">
             {slide.title}
           </h1>
           {slide.subtitle ? (
-            <p className="mx-auto mt-4 max-w-2xl text-[14.5px] font-medium leading-[1.8] text-[var(--sf-color-text-muted,#59595E)] sm:text-[16.5px]">
+            <p className="mx-auto mt-2.5 max-w-[46ch] text-[14px] font-medium leading-[1.7] text-[var(--sf-color-text-muted,#59595E)] sm:text-[15.5px]">
               {slide.subtitle}
             </p>
           ) : null}
           {slide.ctaLabel ? (
-            <div className="mt-8">
+            <div className="mt-5">
               <button
                 type="button"
                 onClick={() => handleCta(slide.ctaHref)}
-                className="btn-press inline-flex min-h-11 items-center gap-2 rounded-full bg-[var(--sf-color-primary,#111111)] px-7 py-3 text-[13.5px] font-extrabold text-[var(--sf-color-primary-foreground,#FFFFFF)] transition hover:bg-[var(--sf-color-primary-hover,#2B2B30)] active:scale-[0.98]"
+                className="btn-press inline-flex min-h-11 items-center gap-2 rounded-full bg-[var(--sf-color-primary,#111111)] px-7 py-2.5 text-[13.5px] font-extrabold text-[var(--sf-color-primary-foreground,#FFFFFF)] transition hover:bg-[var(--sf-color-primary-hover,#2B2B30)] active:scale-[0.98]"
               >
                 <span>{slide.ctaLabel}</span>
                 <ArrowLeft className="size-4" strokeWidth={2.2} />
@@ -196,6 +210,7 @@ export function AthleticEditorialHero({
   return (
     <section
       style={style}
+      data-hero-mode="slider"
       className="relative w-full overflow-hidden bg-[var(--sf-color-surface-raised,#111111)]"
     >
       <div
@@ -203,7 +218,7 @@ export function AthleticEditorialHero({
         onScroll={handleScroll}
         className="flex snap-x snap-mandatory overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
       >
-        {slides.map((slide, idx) => {
+        {usableSlides.map((slide, idx) => {
           const HeadingTag = idx === 0 ? "h1" : "h2";
           const imgSrc = slide.mobileImage || slide.desktopImage;
           return (
@@ -229,6 +244,10 @@ export function AthleticEditorialHero({
                     loading={idx === 0 ? "eager" : "lazy"}
                     fetchPriority={idx === 0 ? LCP_FETCH_PRIORITY : undefined}
                     decoding="async"
+                    onError={() => {
+                      markFailed(slide.desktopImage);
+                      markFailed(slide.mobileImage);
+                    }}
                     className="size-full object-cover object-center"
                   />
                 </picture>
@@ -240,13 +259,13 @@ export function AthleticEditorialHero({
               <div
                 className={`${ATHLETIC_WRAP} relative z-10 flex h-full flex-col justify-end pb-16 pt-8 text-white md:justify-center md:pb-14`}
               >
-                <div className="max-w-xl text-right">
+                <div className="max-w-[640px] text-right">
                   {slide.badge ? (
                     <span className="inline-flex items-center rounded-full bg-[var(--sf-color-accent,#C83214)] px-3 py-1 text-[11px] font-extrabold text-white">
                       {slide.badge}
                     </span>
                   ) : null}
-                  <HeadingTag className="mt-3 text-[34px] font-black leading-[1.14] tracking-tight sm:text-[48px] lg:text-[58px]">
+                  <HeadingTag className="mt-3 text-[28px] font-black leading-[1.2] tracking-tight [text-wrap:balance] sm:text-[42px] lg:text-[52px]">
                     {slide.title}
                   </HeadingTag>
                   {slide.subtitle ? (

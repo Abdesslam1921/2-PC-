@@ -23,7 +23,12 @@ export function AthleticEditorialProductCard({
   const { price, compareAtPrice, discount } = resolveAthleticPrice(product);
   const cover = product.images[0];
   const [added, setAdded] = useState(false);
+  const [imageFailed, setImageFailed] = useState(false);
   const timerRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    setImageFailed(false);
+  }, [cover?.url]);
 
   useEffect(() => {
     return () => {
@@ -46,17 +51,18 @@ export function AthleticEditorialProductCard({
         onClick={() => onOpen(product)}
         className="relative block aspect-[4/5] w-full shrink-0 overflow-hidden bg-transparent p-0 transition-transform active:scale-[0.99]"
       >
-        {cover?.url ? (
+        {cover?.url && !imageFailed ? (
           <ResponsiveImage
             src={cover.url}
             alt={cover.altText ?? product.title}
             sizes={sizes}
             loading="lazy"
+            onError={() => setImageFailed(true)}
             className="size-full object-cover object-center transition-transform duration-500 ease-out md:group-hover:scale-[1.03]"
           />
         ) : (
           <div className="grid size-full place-items-center bg-[var(--sf-color-surface-muted,#F5F5F5)] text-[var(--sf-color-text-muted,#59595E)]">
-            <ShoppingBag className="size-8 opacity-35" strokeWidth={1.6} />
+            <ShoppingBag className="size-9 opacity-35" strokeWidth={1.6} />
           </div>
         )}
         {discount ? (

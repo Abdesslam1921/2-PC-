@@ -276,81 +276,96 @@ export default function TemplateQuickEditorPage() {
       </div>
 
       <div className="flex flex-1 flex-col lg:grid lg:grid-cols-[420px_1fr]">
-        <aside className={`${mobileTab === "edit" ? "block" : "hidden"} space-y-4 overflow-y-auto border-l border-[#E6E6E1] bg-[#F6F6F4] p-4 lg:block lg:max-h-[calc(100vh-61px)]`}>
+        <aside className={`${mobileTab === "edit" ? "block" : "hidden"} space-y-5 overflow-y-auto border-l border-[#E6E6E1] bg-[#F6F6F4] p-4 lg:block lg:max-h-[calc(100vh-61px)]`}>
           {supportsPreviewDemoToggle ? (
-            <PanelCard title="معاينة المحتوى التجريبي">
-              <div className="flex items-center justify-between gap-3">
-                <div>
-                  <Label
-                    htmlFor={isLuxuryMinimal ? "luxury-demo-toggle" : "athletic-demo-toggle"}
-                    className="text-[13px] font-bold text-[#18181B]"
-                  >
-                    المنتجات والمحتوى التجريبي في المعاينة
-                  </Label>
-                  <p className="mt-0.5 text-[11.5px] leading-5 text-[#52525B]">
-                    يظهر لك فقط في المعاينة مع منتجاتك الحقيقية — لا يظهر للعملاء في المتجر العام أبداً.
-                  </p>
+            <div className="space-y-2.5">
+              <p className="px-1 text-[11px] font-extrabold tracking-wide text-[#52525B]">المعاينة</p>
+              <PanelCard title="معاينة المحتوى التجريبي">
+                <div className="flex items-center justify-between gap-3">
+                  <div>
+                    <Label
+                      htmlFor={isLuxuryMinimal ? "luxury-demo-toggle" : "athletic-demo-toggle"}
+                      className="text-[13px] font-bold text-[#18181B]"
+                    >
+                      المنتجات والمحتوى التجريبي في المعاينة
+                    </Label>
+                    <p className="mt-0.5 text-[11.5px] leading-5 text-[#52525B]">
+                      يظهر لك فقط في المعاينة مع منتجاتك الحقيقية — لا يظهر للعملاء في المتجر العام أبداً.
+                    </p>
+                  </div>
+                  <Switch
+                    id={isLuxuryMinimal ? "luxury-demo-toggle" : "athletic-demo-toggle"}
+                    data-testid={isLuxuryMinimal ? "luxury-demo-toggle" : "preview-demo-toggle"}
+                    checked={showPreviewDemo}
+                    aria-label="المنتجات والمحتوى التجريبي في المعاينة"
+                    onCheckedChange={checked => {
+                      if (!header) return;
+                      updateSection(header.id, cur => ({
+                        ...cur,
+                        settings: { ...cur.settings, previewDemo: checked },
+                      }));
+                    }}
+                  />
                 </div>
-                <Switch
-                  id={isLuxuryMinimal ? "luxury-demo-toggle" : "athletic-demo-toggle"}
-                  data-testid={isLuxuryMinimal ? "luxury-demo-toggle" : "preview-demo-toggle"}
-                  checked={showPreviewDemo}
-                  aria-label="المنتجات والمحتوى التجريبي في المعاينة"
-                  onCheckedChange={checked => {
-                    if (!header) return;
-                    updateSection(header.id, cur => ({
-                      ...cur,
-                      settings: { ...cur.settings, previewDemo: checked },
-                    }));
-                  }}
-                />
-              </div>
-            </PanelCard>
+              </PanelCard>
+            </div>
           ) : null}
-          <PanelCard title="السلة والشراء">
-            {header ? (
-              <div className="flex items-center justify-between gap-3">
-                <div>
-                  <Label htmlFor="header-show-cart" className="text-[13px] font-bold text-[#18181B]">
-                    إظهار السلة وأزرار الإضافة للسلة
-                  </Label>
-                  <p className="mt-0.5 text-[11.5px] leading-5 text-[#52525B]">
-                    يتحكم في أيقونة السلة بالترويسة وزر «أضف إلى السلة» في البطاقات وصفحة المنتج.
-                  </p>
+          <div className="space-y-2.5">
+            <p className="px-1 text-[11px] font-extrabold tracking-wide text-[#52525B]">الشراء والسلة</p>
+            <PanelCard title="السلة والشراء">
+              {header ? (
+                <div className="flex items-center justify-between gap-3">
+                  <div>
+                    <Label htmlFor="header-show-cart" className="text-[13px] font-bold text-[#18181B]">
+                      إظهار السلة وأزرار الإضافة للسلة
+                    </Label>
+                    <p className="mt-0.5 text-[11.5px] leading-5 text-[#52525B]">
+                      يتحكم في أيقونة السلة بالترويسة وزر «أضف إلى السلة» في البطاقات وصفحة المنتج.
+                    </p>
+                  </div>
+                  <Switch
+                    id="header-show-cart"
+                    data-testid="header-show-cart"
+                    checked={showCart}
+                    aria-label="إظهار السلة وأزرار الإضافة للسلة"
+                    onCheckedChange={checked =>
+                      updateSection(header.id, cur => ({
+                        ...cur,
+                        settings: { ...cur.settings, showCart: checked },
+                      }))
+                    }
+                  />
                 </div>
-                <Switch
-                  id="header-show-cart"
-                  data-testid="header-show-cart"
-                  checked={showCart}
-                  aria-label="إظهار السلة وأزرار الإضافة للسلة"
-                  onCheckedChange={checked =>
-                    updateSection(header.id, cur => ({
-                      ...cur,
-                      settings: { ...cur.settings, showCart: checked },
-                    }))
-                  }
-                />
-              </div>
-            ) : <p className="text-[12.5px] text-[#52525B]">قسم الترويسة غير موجود في المسودة الحالية.</p>}
-          </PanelCard>
-          <PanelCard title="شريط الإعلان العلوي">
-            {announcement ? (
-              <div className="space-y-3">
-                <div className="flex items-center justify-between gap-2">
-                  <Label htmlFor="announcement-enabled" className="text-[13px] font-bold text-[#18181B]">إظهار شريط الإعلان</Label>
-                  <Switch id="announcement-enabled" checked={announcement.enabled} aria-label="إظهار شريط الإعلان" onCheckedChange={enabled => updateSection(announcement.id, cur => ({ ...cur, enabled }))} />
+              ) : <p className="text-[12.5px] text-[#52525B]">قسم الترويسة غير موجود في المسودة الحالية.</p>}
+            </PanelCard>
+          </div>
+          <div className="space-y-2.5">
+            <p className="px-1 text-[11px] font-extrabold tracking-wide text-[#52525B]">الهوية والترويسة</p>
+            <PanelCard title="شريط الإعلان العلوي">
+              {announcement ? (
+                <div className="space-y-3">
+                  <div className="flex items-center justify-between gap-2">
+                    <Label htmlFor="announcement-enabled" className="text-[13px] font-bold text-[#18181B]">إظهار شريط الإعلان</Label>
+                    <Switch id="announcement-enabled" checked={announcement.enabled} aria-label="إظهار شريط الإعلان" onCheckedChange={enabled => updateSection(announcement.id, cur => ({ ...cur, enabled }))} />
+                  </div>
+                  <div className="space-y-1">
+                    <Label htmlFor="announcement-text" className="text-[12px] font-bold text-[#18181B]">نص الإعلان</Label>
+                    <Input id="announcement-text" value={typeof announcement.settings.text === "string" ? announcement.settings.text : ""} maxLength={600} placeholder="اكتب رسالة الشريط العلوي..." onChange={e => updateSection(announcement.id, cur => ({ ...cur, settings: { ...cur.settings, text: e.target.value } }))} className="min-h-10 rounded-lg border-[#E6E6E1] bg-white text-[13px]" />
+                  </div>
                 </div>
-                <div className="space-y-1">
-                  <Label htmlFor="announcement-text" className="text-[12px] font-bold text-[#18181B]">نص الإعلان</Label>
-                  <Input id="announcement-text" value={typeof announcement.settings.text === "string" ? announcement.settings.text : ""} maxLength={600} placeholder="اكتب رسالة الشريط العلوي..." onChange={e => updateSection(announcement.id, cur => ({ ...cur, settings: { ...cur.settings, text: e.target.value } }))} className="min-h-10 rounded-lg border-[#E6E6E1] bg-white text-[13px]" />
-                </div>
-              </div>
-            ) : <p className="text-[12.5px] text-[#52525B]">قسم الإعلان غير موجود في المسودة الحالية.</p>}
-          </PanelCard>
-          <PanelCard title="سلايدر الهيرو">{hero ? <HeroSlidesEditor section={hero} onUpdateSection={fn => updateSection(hero.id, fn)} /> : <p className="text-[12.5px] text-[#52525B]">قسم الهيرو غير موجود.</p>}</PanelCard>
-          <PanelCard title="قسم الصورة التحريري">{promo ? <PromoSectionEditor section={promo} onUpdateSection={fn => updateSection(promo.id, fn)} /> : <p className="text-[12.5px] text-[#52525B]">قسم الصورة التحريري غير موجود.</p>}</PanelCard>
-          <PanelCard title="ترتيب الأقسام وإظهارها"><SectionsOrderEditor sections={config.sections} onChangeSections={sections => update({ ...config, sections })} /></PanelCard>
-          <PanelCard title="صور الفئات">{categories ? <CategoryImagesEditor section={categories} onUpdateSection={fn => updateSection(categories.id, fn)} /> : <p className="text-[12.5px] text-[#52525B]">قسم الفئات غير موجود.</p>}</PanelCard>
+              ) : <p className="text-[12.5px] text-[#52525B]">قسم الإعلان غير موجود في المسودة الحالية.</p>}
+            </PanelCard>
+          </div>
+          <div className="space-y-2.5">
+            <p className="px-1 text-[11px] font-extrabold tracking-wide text-[#52525B]">الرئيسية والأقسام</p>
+            <PanelCard title="سلايدر الهيرو">{hero ? <HeroSlidesEditor section={hero} onUpdateSection={fn => updateSection(hero.id, fn)} /> : <p className="text-[12.5px] text-[#52525B]">قسم الهيرو غير موجود.</p>}</PanelCard>
+            <PanelCard title="قسم الصورة التحريري">{promo ? <PromoSectionEditor section={promo} onUpdateSection={fn => updateSection(promo.id, fn)} /> : <p className="text-[12.5px] text-[#52525B]">قسم الصورة التحريري غير موجود.</p>}</PanelCard>
+            <PanelCard title="ترتيب الأقسام وإظهارها"><SectionsOrderEditor sections={config.sections} onChangeSections={sections => update({ ...config, sections })} /></PanelCard>
+          </div>
+          <div className="space-y-2.5">
+            <p className="px-1 text-[11px] font-extrabold tracking-wide text-[#52525B]">المنتجات والفئات</p>
+            <PanelCard title="صور الفئات">{categories ? <CategoryImagesEditor section={categories} onUpdateSection={fn => updateSection(categories.id, fn)} /> : <p className="text-[12.5px] text-[#52525B]">قسم الفئات غير موجود.</p>}</PanelCard>
+          </div>
         </aside>
 
         <main className={`${mobileTab === "preview" ? "flex" : "hidden"} flex-1 flex-col bg-[#ECECE8] lg:flex lg:max-h-[calc(100vh-61px)]`}>

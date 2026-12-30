@@ -78,7 +78,14 @@ export function AthleticEditorialProductGrid({
         </div>
 
         {items.length > 0 ? (
-          <div className="grid grid-cols-2 items-stretch gap-x-3 gap-y-6 sm:gap-x-5 sm:gap-y-8 md:grid-cols-3 lg:gap-x-6 lg:gap-y-10">
+          <div
+            data-grid-count={items.length}
+            className={
+              items.length === 1
+                ? "mx-auto grid max-w-[340px] grid-cols-1 items-stretch sm:max-w-[380px]"
+                : "grid grid-cols-2 items-stretch gap-x-3 gap-y-6 sm:gap-x-5 sm:gap-y-8 md:grid-cols-3 lg:gap-x-6 lg:gap-y-10"
+            }
+          >
             {items.map(product => (
               <AthleticEditorialProductCard
                 key={product.id}
