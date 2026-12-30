@@ -1,0 +1,199 @@
+import type { CSSProperties } from "react";
+import { ArrowLeft } from "lucide-react";
+import { ResponsiveImage } from "@/components/ResponsiveImage";
+import {
+  stripLegacyDefaultCategoryItems,
+  type PublicCategory,
+} from "@/storefront/sectionData";
+import type { StorefrontSection } from "@shared/storefront/storefrontConfig";
+import { ATHLETIC_DEMO_CATEGORIES } from "./demoData";
+import { ATHLETIC_WRAP, scrollToAthleticTarget, str } from "./types";
+
+interface AthleticCategoryTile {
+  id: string;
+  name: string;
+  imageUrl?: string;
+  slug?: string;
+  isDemo?: true;
+}
+
+export type AthleticPublicCategory = PublicCategory & {
+  productCount?: number;
+};
+
+export function nonEmptyAthleticCategories(
+  categories: AthleticPublicCategory[]
+): AthleticPublicCategory[] {
+  return categories.filter(cat =>
+    typeof cat.productCount === "number" ? cat.productCount > 0 : true
+  );
+}
+
+function buildTiles(
+  section: StorefrontSection,
+  publicCategories: AthleticPublicCategory[],
+  collections: string[],
+  isDemoMode: boolean
+): AthleticCategoryTile[] {
+  const realCategories = nonEmptyAthleticCategories(publicCategories);
+  const merchantItems = stripLegacyDefaultCategoryItems(section.items ?? []);
+  const byName = new Map(
+    merchantItems.map(item => [item.name.trim().toLowerCase(), item])
+  );
+
+  if (realCategories.length > 0) {
+    const mapped: AthleticCategoryTile[] = realCategories.map(cat => {
+      const match = byName.get(cat.name.trim().toLowerCase());
+      return {
+        id: String(cat.id),
+        name: cat.name,
+        slug: cat.slug,
+        imageUrl: match?.imageUrl || cat.imageUrl || undefined,
+      };
+    });
+    if (isDemoMode) {
+      const seen = new Set(mapped.map(t => t.name.trim().toLowerCase()));
+      for (const demo of ATHLETIC_DEMO_CATEGORIES) {
+        if (!seen.has(demo.name.trim().toLowerCase())) {
+          mapped.push({ ...demo });
+        }
+      }
+    }
+    return mapped;
+  }
+
+  if (collections.length > 0) {
+    const mapped: AthleticCategoryTile[] = collections.map(name => {
+      const match = byName.get(name.trim().toLowerCase());
+      return {
+        id: name,
+        name,
+        imageUrl: match?.imageUrl || undefined,
+      };
+    });
+    if (isDemoMode) {
+      const seen = new Set(mapped.map(t => t.name.trim().toLowerCase()));
+      for (const demo of ATHLETIC_DEMO_CATEGORIES) {
+        if (!seen.has(demo.name.trim().toLowerCase())) {
+          mapped.push({ ...demo });
+        }
+      }
+    }
+    return mapped;
+  }
+
+  if (isDemoMode) {
+    return ATHLETIC_DEMO_CATEGORIES.map(item => ({ ...item }));
+  }
+
+  return [];
+}
+
+export function AthleticEditorialCategories({
+  section,
+  publicCategories,
+  collections,
+  loading,
+  isDemoMode,
+  onOpenCategory,
+  onSelectCategory,
+  style,
+}: {
+  section: StorefrontSection;
+  publicCategories: AthleticPublicCategory[];
+  collections: string[];
+  loading: boolean;
+  isDemoMode: boolean;
+  onOpenCategory: (slug: string) => void;
+  onSelectCategory: (name: string) => void;
+  style?: CSSProperties;
+}) {
+  if (loading) return null;
+
+  const tiles = buildTiles(section, publicCategories, collections, isDemoMode);
+  if (tiles.length === 0) return null;
+
+  const title = str(section.settings.title, "تسوّق حسب الفئة").trim();
+  const subtitle = str(section.settings.subtitle).trim();
+
+  return (
+    <section
+      id="athletic-categories"
+      style={style}
+      className="border-t border-[var(--sf-color-border,#E5E5E5)] bg-[var(--sf-color-surface-muted,#F5F5F5)] py-10 sm:py-14 lg:py-16"
+    >
+      <div className={ATHLETIC_WRAP}>
+        {title || subtitle ? (
+          <div className="mb-6 sm:mb-8">
+            {title ? (
+              <h2 className="text-[24px] font-black tracking-tight text-[var(--sf-color-text,#111111)] sm:text-[32px]">
+                {title}
+              </h2>
+            ) : null}
+            {subtitle ? (
+              <p className="mt-1 text-[13px] font-medium text-[var(--sf-color-text-muted,#59595E)]">
+                {subtitle}
+              </p>
+            ) : null}
+          </div>
+        ) : null}
+
+        <div className="grid grid-cols-2 items-stretch gap-3 sm:gap-5 lg:grid-cols-4">
+          {tiles.map(tile => (
+            <button
+              key={tile.id}
+              type="button"
+              onClick={() => {
+                if (tile.slug) onOpenCategory(tile.slug);
+                else {
+                  onSelectCategory(tile.name);
+                  scrollToAthleticTarget("athletic-grid");
+                }
+              }}
+              className={`group relative block w-full overflow-hidden text-right ${
+                tile.imageUrl
+                  ? "aspect-[3/4] bg-[var(--sf-color-surface-raised,#111111)]"
+                  : "flex min-h-[120px] items-end border border-[var(--sf-color-border,#E5E5E5)] bg-[var(--sf-color-surface,#FFFFFF)] p-4"
+              }`}
+            >
+              {tile.imageUrl ? (
+                <>
+                  <ResponsiveImage
+                    src={tile.imageUrl}
+                    alt={tile.name}
+                    sizes="(max-width: 640px) 50vw, 25vw"
+                    loading="lazy"
+                    className="size-full object-cover object-center transition-transform duration-500 ease-out group-hover:scale-[1.04]"
+                  />
+                  <span
+                    aria-hidden="true"
+                    className="absolute inset-0 bg-gradient-to-t from-black/72 via-black/15 to-transparent"
+                  />
+                  {tile.isDemo ? (
+                    <span className="absolute left-2.5 top-2.5 rounded-full bg-black/75 px-2.5 py-0.5 text-[10px] font-bold text-white">
+                      تجريبي
+                    </span>
+                  ) : null}
+                  <span className="absolute bottom-3 right-3 inline-flex items-center gap-1.5 rounded-full bg-white px-4 py-2 text-[12.5px] font-extrabold text-[#111111] shadow-xs transition group-hover:bg-[var(--sf-color-accent,#C83214)] group-hover:text-white">
+                    <span className="truncate">{tile.name}</span>
+                    <ArrowLeft className="size-3.5 shrink-0" strokeWidth={2.2} />
+                  </span>
+                </>
+              ) : (
+                <div className="flex w-full items-center justify-between gap-2">
+                  <span className="truncate text-[14px] font-extrabold text-[var(--sf-color-text,#111111)]">
+                    {tile.name}
+                  </span>
+                  <ArrowLeft
+                    className="size-4 shrink-0 text-[var(--sf-color-text-muted,#59595E)] transition-transform group-hover:-translate-x-0.5"
+                    strokeWidth={2.2}
+                  />
+                </div>
+              )}
+            </button>
+          ))}
+        </div>
+      </div>
+    </section>
+  );
+}
