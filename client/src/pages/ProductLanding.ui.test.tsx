@@ -16,6 +16,7 @@ const mocks = vi.hoisted(() => ({
   createOrder: vi.fn(),
   setLocation: vi.fn(),
   publicGetSpy: vi.fn(),
+  quoteForProductMock: vi.fn(),
   routeId: "7",
   publicConfig: null as null | {
     templateKey: string;
@@ -106,6 +107,19 @@ vi.mock("@/lib/trpc", () => ({
         }),
       },
     },
+    delivery: {
+      quoteForProduct: {
+        useQuery: (
+          input: {
+            productId: number;
+            wilaya: string;
+            wilayaCode?: string;
+            deliveryMethod: "office" | "home";
+          },
+          options?: { enabled?: boolean }
+        ) => mocks.quoteForProductMock(input, options),
+      },
+    },
   },
 }));
 vi.mock("wouter", () => ({
@@ -119,6 +133,9 @@ describe("ProductLanding", () => {
     mocks.routeId = "7";
     mocks.publicConfig = null;
     mocks.product = sampleProduct;
+    mocks.quoteForProductMock.mockImplementation(() => ({
+      data: { deliveryFee: "0.00", configured: false, free: false },
+    }));
     document.head.innerHTML = "";
   });
   afterEach(() => {
@@ -552,6 +569,101 @@ describe("ProductLanding", () => {
     expect(await screen.findByText("هذا المنتج لم يعد متاحًا")).toBeTruthy();
     for (const [, options] of mocks.publicGetSpy.mock.calls) {
       expect(options?.enabled).toBe(false);
+    }
+  });
+
+  it("renders luxury-minimal PDP with uncropped gallery, empty initial wilaya/municipality, data-driven delivery fee, and blocks /p/demo-*", async () => {
+    mocks.publicConfig = {
+      templateKey: "luxury-minimal",
+      storeName: "متجر السكينة",
+      config: { theme: {} },
+    };
+    mocks.quoteForProductMock.mockImplementation(
+      (
+        input: { wilayaCode?: string; deliveryMethod: "home" | "office" },
+        options?: { enabled?: boolean }
+      ) => {
+        if (!options?.enabled) {
+          return { data: { deliveryFee: "0.00", configured: false, free: false } };
+        }
+        return {
+          data: {
+            deliveryFee: input.deliveryMethod === "office" ? "450.00" : "600.00",
+            configured: true,
+            free: false,
+          },
+        };
+      }
+    );
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(() =>
+        Promise.resolve({
+          ok: true,
+          json: () =>
+            Promise.resolve([
+              {
+                commune_name: "بئر مراد رايس",
+                wilaya_code: "16",
+                wilaya_name: "الجزائر",
+              },
+            ]),
+        })
+      )
+    );
+
+    try {
+      const { container, unmount } = render(<ProductLanding />);
+
+      expect(await screen.findByText("حقيبة عملية")).toBeTruthy();
+      expect(container.querySelector('[data-sf-pdp="luxury-minimal"]')).toBeTruthy();
+
+      const mainImg = container.querySelector('img[alt="حقيبة عملية"]');
+      expect(mainImg?.className).toContain("object-contain");
+      expect(mainImg?.className).not.toContain("object-cover");
+
+      const wilayaSelect = screen.getByLabelText("الولاية") as HTMLSelectElement;
+      const municipalitySelect = screen.getByLabelText("البلدية") as HTMLSelectElement;
+      expect(wilayaSelect.value).toBe("");
+      expect(municipalitySelect.value).toBe("");
+
+      fireEvent.focus(wilayaSelect);
+      await act(async () => {
+        await Promise.resolve();
+        await Promise.resolve();
+        await Promise.resolve();
+      });
+      fireEvent.change(wilayaSelect, { target: { value: "الجزائر" } });
+      expect(screen.getByText(/600/)).toBeTruthy();
+      expect(screen.getByText(/800/)).toBeTruthy(); // 4200 + 600 = 4800
+
+      fireEvent.click(screen.getByRole("button", { name: "إلى المكتب" }));
+      expect(screen.getByText(/450/)).toBeTruthy();
+      expect(screen.getByText(/650/)).toBeTruthy(); // 4200 + 450 = 4650
+      unmount();
+
+      // Buyer chat remains disabled when app-buyer-chat is disabled
+      const meta = document.createElement("meta");
+      meta.name = "app-buyer-chat";
+      meta.content = "disabled";
+      document.head.appendChild(meta);
+      const { unmount: unmountChatDisabled } = render(<ProductLanding />);
+      expect(await screen.findByText("حقيبة عملية")).toBeTruthy();
+      expect(screen.queryByRole("button", { name: "فتح الشاتبوت" })).toBeNull();
+      unmountChatDisabled();
+      meta.remove();
+
+      // Public /p/demo-1 must be blocked on luxury-minimal
+      mocks.routeId = "demo-1";
+      mocks.publicGetSpy.mockClear();
+      render(<ProductLanding />);
+      expect(await screen.findByText("هذا المنتج لم يعد متاحًا")).toBeTruthy();
+      expect(screen.queryByText(/تجريبي/)).toBeNull();
+      for (const [, options] of mocks.publicGetSpy.mock.calls) {
+        expect(options?.enabled).toBe(false);
+      }
+    } finally {
+      vi.unstubAllGlobals();
     }
   });
 });
