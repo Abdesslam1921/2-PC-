@@ -39,6 +39,7 @@ describe("storefront inner-page contrast fallbacks", () => {
       "client/src/storefront/BoutiqueStorefront.tsx",
       "client/src/storefront/showcase/ShowcaseProductCard.tsx",
       "client/src/storefront/luxuryMinimal/LuxuryMinimalProductCard.tsx",
+      "client/src/storefront/athleticEditorial/AthleticEditorialProductCard.tsx",
       "client/src/storefront/OfferSection.tsx",
     ];
     for (const file of files) {
