@@ -7,12 +7,14 @@ import { AiFeatureGate } from "./components/AiFeatureGate";
 import ErrorBoundary from "./components/ErrorBoundary";
 import { ThemeProvider } from "./contexts/ThemeContext";
 import StorePublic from "@/pages/StorePublic";
+import { isStoreHostPage } from "@/lib/storeHost";
 
 /**
  * Route-level code splitting: the public storefront entry must not ship the
  * dashboard, builder, editor or the other public pages. Each route loads its
  * own chunk only when visited.
  */
+const SaasLanding = lazy(() => import("@/pages/SaasLanding"));
 const BundleLanding = lazy(() => import("@/pages/BundleLanding"));
 const Customers = lazy(() => import("@/pages/Customers"));
 const DigitalProducts = lazy(() => import("@/pages/DigitalProducts"));
@@ -78,11 +80,20 @@ function DashboardPage({ children }: { children: React.ReactNode }) {
   return <DashboardLayout>{children}</DashboardLayout>;
 }
 
+/**
+ * Main origin `/` serves the SaaS landing page; a resolved store subdomain
+ * keeps rendering its published storefront exactly as before.
+ */
+function RootPage() {
+  if (isStoreHostPage()) return <StorePublic />;
+  return <SaasLanding />;
+}
+
 function Router() {
   return (
     <Suspense fallback={<RouteFallback />}>
       <Switch>
-        <Route path="/">{() => <StorePublic />}</Route>
+        <Route path="/" component={RootPage} />
         <Route
           path="/dashboard"
           component={() => (

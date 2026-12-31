@@ -10,6 +10,7 @@ import { applyStorefrontThemeToHtml } from "../storefrontThemeHtml";
 import { applyProductBootToHtml } from "../storefrontBootHtml";
 import { applyStorePublicSettingsToHtml } from "../storefrontPublicSettingsHtml";
 import { injectAiFeaturesMeta } from "../runtimeFlagsHtml";
+import { injectStoreHostMeta } from "../storeHostHtml";
 
 export async function setupVite(app: Express, server: Server) {
   const serverOptions = {
@@ -41,6 +42,7 @@ export async function setupVite(app: Express, server: Server) {
       let template = await fs.promises.readFile(clientTemplate, "utf-8");
       template = await applySeoToHtml(req, template, res.locals.store ?? null);
       template = injectAiFeaturesMeta(template);
+      template = injectStoreHostMeta(req, template);
       template = await applyStorefrontThemeToHtml(
         req,
         template,
@@ -115,7 +117,10 @@ export function serveStatic(app: Express) {
         cachedHtml,
         res.locals.store ?? null
       );
-      const runtimeHtml = injectAiFeaturesMeta(seoHtml);
+      const runtimeHtml = injectStoreHostMeta(
+        req,
+        injectAiFeaturesMeta(seoHtml)
+      );
       const themedHtml = await applyStorefrontThemeToHtml(
         req,
         runtimeHtml,
