@@ -34,7 +34,13 @@ function isZero(value: unknown): boolean {
 function itemLine(item: OrderConfirmationItem): string {
   const variant = asText(item.variantLabel);
   const suffix = variant ? ` (${variant})` : "";
-  return `- ${asText(item.title)}${suffix} × ${asText(item.quantity)} — ${asText(item.unitPrice)} د.ج`;
+  const qty = Number(item.quantity);
+  const unit = asText(item.unitPrice);
+  const lineTotal = (Number(item.unitPrice) * qty).toString();
+  if (qty > 1) {
+    return `- ${asText(item.title)}${suffix} × ${qty} — ${unit} د.ج للحبة، المجموع ${lineTotal} د.ج`;
+  }
+  return `- ${asText(item.title)}${suffix} × ${qty} — ${unit} د.ج`;
 }
 
 export function buildOrderConfirmationTexts(
@@ -73,10 +79,8 @@ export function buildOrderConfirmationTexts(
   const callParts: string[] = [];
   callParts.push(`أنا من ${storeName}.`);
   if (itemLines) callParts.push(`طلبت:\n${itemLines}`);
-  callParts.push(
-    `الخيار والكمية والسعر والتوصيل والمجموع: ${deliveryLabel}، ${deliveryText}، المجموع ${totalText}.`
-  );
-  if (locationLine) callParts.push(`العنوان حرفيا: ${locationLine}.`);
+  callParts.push(`التوصيل ${deliveryLabel} بـ${deliveryText}، والمجموع اللي تخلصو عند الاستلام ${totalText}.`);
+  if (locationLine) callParts.push(`والعنوان: ${locationLine}. صح؟`);
   callParts.push("نأكد الطلب ونبعثوه؟");
 
   return {
