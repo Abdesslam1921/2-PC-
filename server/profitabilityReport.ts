@@ -296,18 +296,22 @@ export async function getProfitabilityReport(storeId: number) {
       (linkedProductSpend.get(productId) ?? 0) + cents(insight.spendDzd)
     );
   }
+  let assignedLinkedSpend = 0;
   for (const [productId, spendCents] of Array.from(linkedProductSpend)) {
     const product = productMap.get(productId);
     if (!product) continue;
     product.adSpend += spendCents;
     product.totalCost += spendCents;
     product.trueProfit -= spendCents;
+    assignedLinkedSpend += spendCents;
   }
+  const unassignedAdSpend = metaSpendDzd - assignedLinkedSpend;
   const effectiveAdSpend = totals.adSpend || metaSpendDzd;
   const totalCostWithMeta =
     totals.totalCost - totals.adSpend + effectiveAdSpend;
   const trueProfitWithMeta = totals.revenue - totalCostWithMeta;
   return {
+    unassignedAdSpend: money(unassignedAdSpend),
     totals: {
       revenue: money(totals.revenue),
       adSpend: money(effectiveAdSpend),
@@ -376,6 +380,7 @@ export async function getProfitabilityReport(storeId: number) {
 
 function emptyReport() {
   return {
+    unassignedAdSpend: "0.00",
     totals: {
       revenue: "0.00",
       adSpend: "0.00",
