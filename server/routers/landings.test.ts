@@ -11,6 +11,7 @@ const mocks = vi.hoisted(() => ({
   listLandingPagesForOwner: vi.fn(),
   replaceLandingScenes: vi.fn(),
   listOffersWithDetails: vi.fn(async () => []),
+  getLandingSectionPlan: vi.fn(),
   generateLandingDraft: vi.fn(),
   generateLandingScenes: vi.fn(),
 }));
@@ -25,10 +26,12 @@ vi.mock("../db", () => ({
   listLandingPagesForOwner: mocks.listLandingPagesForOwner,
   replaceLandingScenes: mocks.replaceLandingScenes,
   listOffersWithDetails: mocks.listOffersWithDetails,
+  getLandingSectionPlan: mocks.getLandingSectionPlan,
 }));
 vi.mock("../landingGeneration", () => ({
   generateLandingDraft: mocks.generateLandingDraft,
   generateLandingScenes: mocks.generateLandingScenes,
+  getLandingSectionPlan: mocks.getLandingSectionPlan,
   LANDING_FRAMEWORKS: ["AIDA", "PAS", "BAB"],
   LANDING_ANGLES: [
     "result",
@@ -312,9 +315,79 @@ describe("landings.createAiDraft", () => {
   });
 
   it("approves a ready draft before it appears in the owner's history", async () => {
+    mocks.getLandingSectionPlan.mockImplementation(() => [
+      { sectionType: "hero", frameworkStage: "attention" },
+      { sectionType: "problem", frameworkStage: "interest" },
+      { sectionType: "solution", frameworkStage: "desire" },
+      { sectionType: "cta", frameworkStage: "action" },
+    ]);
+
+    mocks.getStoreProductById.mockResolvedValueOnce({
+      id: 7,
+      price: "2500.00",
+      compareAtPrice: "3000.00",
+      variants: [{ color: "M", size: null, price: "2500.00" }],
+      bundles: [],
+    });
     mocks.getLandingPageForOwner.mockResolvedValueOnce({
       id: 81,
       status: "ready",
+      productId: 7,
+      framework: "AIDA",
+      pageLength: "short",
+      settingsJson: JSON.stringify({ delivery: "free", payment: "cod" }),
+      sections: [
+        {
+          id: 1,
+          frameworkStage: "attention",
+          sectionType: "hero",
+          headline: "عنوان",
+          body: "نص",
+          bulletsJson: "[]",
+          ctaLabel: "ابدأ",
+          microCommitmentJson: null,
+        },
+        {
+          id: 2,
+          frameworkStage: "interest",
+          sectionType: "problem",
+          headline: "عنوان",
+          body: "نص",
+          bulletsJson: "[]",
+          ctaLabel: "تفاصيل",
+          microCommitmentJson: null,
+        },
+        {
+          id: 3,
+          frameworkStage: "desire",
+          sectionType: "solution",
+          headline: "عنوان",
+          body: "نص",
+          bulletsJson: "[]",
+          ctaLabel: "اكتشف",
+          microCommitmentJson: null,
+        },
+        {
+          id: 4,
+          frameworkStage: "action",
+          sectionType: "cta",
+          headline: "عنوان",
+          body: "نص",
+          bulletsJson: "[]",
+          ctaLabel: "اطلب الآن",
+          microCommitmentJson: JSON.stringify({
+            question: "واش تحب المقاس؟",
+            options: ["M", "L"],
+            ctaLabel: "أكد الطلب",
+          }),
+        },
+      ],
+      assets: [
+        { id: 1, landingSectionId: 1, kind: "composition", sourceUrl: "/img/1.png" },
+        { id: 2, landingSectionId: 2, kind: "composition", sourceUrl: "/img/2.png" },
+        { id: 3, landingSectionId: 3, kind: "composition", sourceUrl: "/img/3.png" },
+        { id: 4, landingSectionId: 4, kind: "composition", sourceUrl: "/img/4.png" },
+      ],
     });
     mocks.approveLandingPage.mockResolvedValue({
       id: 81,
