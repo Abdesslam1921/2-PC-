@@ -14,6 +14,8 @@ import {
 import {
   generateLandingDraft,
   generateLandingScenes,
+  LANDING_ANGLES,
+  LANDING_FRAMEWORKS,
 } from "../landingGeneration";
 import {
   protectedProcedure,
@@ -41,6 +43,8 @@ const settingsInput = z.object({
   tiktokPixel: z.string().trim().max(160).optional(),
   snapchatPixel: z.string().trim().max(160).optional(),
   thankYou: z.string().trim().max(400).optional(),
+  framework: z.enum(LANDING_FRAMEWORKS).default("AIDA"),
+  angle: z.enum(LANDING_ANGLES).optional(),
 });
 
 function landingGenerationError(error: unknown, fallback: string) {
@@ -91,10 +95,17 @@ export const landingsRouter = router({
       const slug =
         input.settings.slug ||
         `landing-${product.id}-${Date.now().toString(36)}`;
+      const framework = input.settings.framework;
+      const requestedAngle = input.settings.angle ?? null;
       const landingPageId = await createLandingGeneration(
         getStoreId(ctx),
         product,
-        { ...input, settings: { ...input.settings, slug } }
+        {
+          ...input,
+          framework,
+          angle: requestedAngle,
+          settings: { ...input.settings, slug },
+        }
       );
       try {
         const { draft, referenceImageUrl } = await generateLandingDraft({
@@ -120,6 +131,8 @@ export const landingsRouter = router({
           length: input.pageLength,
           locale: input.locale,
           notes: input.notes,
+          framework,
+          angle: requestedAngle,
         });
         if (!referenceImageUrl)
           throw new Error("تعذر تجهيز مرجع صورة المنتج للمشهد الإبداعي.");
@@ -135,7 +148,8 @@ export const landingsRouter = router({
           draft.designSystem,
           draft.sections,
           scenes,
-          product.images[0]?.url
+          product.images[0]?.url,
+          { angle: draft.angle, awarenessLevel: draft.awarenessLevel }
         );
         if (!page) throw new Error("تعذر تحميل مسودة الصفحة بعد التوليد.");
         return page;
@@ -233,7 +247,7 @@ export const landingsRouter = router({
           storeId: getStoreId(ctx),
           designSystem,
           sections: page.sections.map(section => ({
-            aidaStage: section.aidaStage,
+            frameworkStage: section.frameworkStage,
             sectionType: section.sectionType,
             eyebrow: section.eyebrow,
             headline: section.headline,

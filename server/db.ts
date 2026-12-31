@@ -64,6 +64,7 @@ import {
   messageOrders,
 } from "../drizzle/schema";
 import { ENV } from "./_core/env";
+import type { LandingAngle, LandingFramework, FrameworkStage } from "./landingGeneration";
 import {
   resolveUpsellLinePrice,
   selectCodUnitPrice,
@@ -1500,10 +1501,12 @@ export type LandingSettingsInput = {
   tiktokPixel?: string;
   snapchatPixel?: string;
   thankYou?: string;
+  framework?: LandingFramework;
+  angle?: LandingAngle;
 };
 
 export type GeneratedSectionInput = {
-  aidaStage: "attention" | "interest" | "desire" | "action";
+  frameworkStage: FrameworkStage;
   sectionType: string;
   eyebrow: string | null;
   headline: string;
@@ -1530,6 +1533,8 @@ export async function createLandingGeneration(
   input: {
     pageLength: "short" | "medium" | "long";
     locale: string;
+    framework?: LandingFramework;
+    angle?: LandingAngle | null;
     settings: LandingSettingsInput;
   }
 ) {
@@ -1562,7 +1567,9 @@ export async function createLandingGeneration(
         productId: product.id,
         slug: input.settings.slug,
         title: product.title,
-        framework: "AIDA",
+        framework: input.framework ?? "AIDA",
+        angle: input.angle ?? null,
+        awarenessLevel: null,
         pageLength: input.pageLength,
         locale: input.locale,
         status: "generating",
@@ -1601,7 +1608,8 @@ export async function completeLandingGeneration(
   designSystem: Record<string, string>,
   sections: GeneratedSectionInput[],
   scenes: GeneratedSceneInput[],
-  productImageUrl?: string
+  productImageUrl?: string,
+  completion?: { angle?: LandingAngle; awarenessLevel?: number }
 ) {
   const db = await getDb();
   if (!db) throw new Error("قاعدة البيانات غير متاحة حاليًا.");
@@ -1622,7 +1630,7 @@ export async function completeLandingGeneration(
       const created = await tx.insert(landingSections).values({
         landingPageId,
         position: index,
-        aidaStage: section.aidaStage,
+        frameworkStage: section.frameworkStage,
         sectionType: section.sectionType,
         eyebrow: section.eyebrow,
         headline: section.headline,
@@ -1646,12 +1654,20 @@ export async function completeLandingGeneration(
           prompt: scene.prompt,
         });
     }
+    const completionFields: {
+      angle?: LandingAngle;
+      awarenessLevel?: number;
+    } = {};
+    if (completion?.angle) completionFields.angle = completion.angle;
+    if (completion?.awarenessLevel)
+      completionFields.awarenessLevel = completion.awarenessLevel;
     await tx
       .update(landingPages)
       .set({
         status: "ready",
         designSystemJson: JSON.stringify(designSystem),
         generationError: null,
+        ...completionFields,
       })
       .where(
         and(
@@ -1754,6 +1770,11 @@ export async function failLandingGeneration(
   });
 }
 
+type LandingSectionRow = typeof landingSections.$inferSelect;
+function withLegacyLandingSectionFields(section: LandingSectionRow) {
+  return { ...section, aidaStage: section.frameworkStage };
+}
+
 export async function getLandingPageForOwner(
   storeId: number,
   landingPageId: number
@@ -1779,7 +1800,7 @@ export async function getLandingPageForOwner(
       .from(landingAssets)
       .where(eq(landingAssets.landingPageId, page.id)),
   ]);
-  return { ...page, sections, assets };
+  return { ...page, sections: sections.map(withLegacyLandingSectionFields), assets };
 }
 
 export async function getLandingPagePublicPreview(landingPageId: number) {
@@ -1807,7 +1828,7 @@ export async function getLandingPagePublicPreview(landingPageId: number) {
       .from(landingAssets)
       .where(eq(landingAssets.landingPageId, page.id)),
   ]);
-  return { ...page, sections, assets };
+  return { ...page, sections: sections.map(withLegacyLandingSectionFields), assets };
 }
 
 export async function discardLandingGeneration(

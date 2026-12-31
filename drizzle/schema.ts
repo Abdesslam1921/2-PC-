@@ -1315,6 +1315,34 @@ export const storeConnecteurPixels = mysqlTable(
   })
 );
 
+export const landingFrameworks = ["AIDA", "PAS", "BAB"] as const;
+export const landingAngles = [
+  "result",
+  "visual_proof",
+  "mistake_discovery",
+  "comparison",
+  "objection",
+  "story_scene",
+  "maker_trust",
+  "sensation",
+  "price_math",
+  "direct_offer",
+  "value_anatomy",
+  "bundle",
+] as const;
+export const landingFrameworkStages = [
+  "attention",
+  "interest",
+  "desire",
+  "action",
+  "problem",
+  "agitate",
+  "solution",
+  "before",
+  "after",
+  "bridge",
+] as const;
+
 export const landingPages = mysqlTable("landing_pages", {
   id: int("id").autoincrement().primaryKey(),
   ownerId: int("ownerId").notNull(),
@@ -1322,7 +1350,11 @@ export const landingPages = mysqlTable("landing_pages", {
   productId: int("productId").notNull(),
   slug: varchar("slug", { length: 180 }).notNull().unique(),
   title: varchar("title", { length: 255 }).notNull(),
-  framework: mysqlEnum("framework", ["AIDA"]).default("AIDA").notNull(),
+  framework: mysqlEnum("framework", landingFrameworks)
+    .default("AIDA")
+    .notNull(),
+  angle: mysqlEnum("angle", landingAngles),
+  awarenessLevel: int("awarenessLevel"),
   pageLength: mysqlEnum("pageLength", ["short", "medium", "long"]).notNull(),
   locale: varchar("locale", { length: 32 }).default("dz-ar").notNull(),
   status: mysqlEnum("status", ["generating", "ready", "failed", "published"])
@@ -1341,12 +1373,7 @@ export const landingSections = mysqlTable("landing_sections", {
   id: int("id").autoincrement().primaryKey(),
   landingPageId: int("landingPageId").notNull(),
   position: int("position").notNull(),
-  aidaStage: mysqlEnum("aidaStage", [
-    "attention",
-    "interest",
-    "desire",
-    "action",
-  ]).notNull(),
+  frameworkStage: mysqlEnum("frameworkStage", landingFrameworkStages).notNull(),
   sectionType: varchar("sectionType", { length: 80 }).notNull(),
   eyebrow: varchar("eyebrow", { length: 160 }),
   headline: varchar("headline", { length: 500 }).notNull(),
