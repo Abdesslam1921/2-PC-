@@ -2628,7 +2628,7 @@ export async function createCodOrder(
       subtotal,
       discountAmount,
       deliveryFee,
-      deliveryCostSnapshot: deliveryFee,
+      deliveryCostSnapshot: rateFee ?? fixedFee ?? "0.00",
       appliedOffers,
       total,
       attributionSource: customer.attributionSource?.trim() || null,

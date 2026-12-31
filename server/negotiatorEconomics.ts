@@ -74,7 +74,9 @@ export async function getProductNegotiationEconomics(storeId: number) {
       0
     );
     const adSpend = cents(order.adSpendAllocatedDzd);
-    const deliveryCost = cents(order.deliveryCostSnapshot);
+    const deliveryCost = isReturned
+      ? cents(order.deliveryCostSnapshot)
+      : cents(order.deliveryCostSnapshot) - cents(order.deliveryFee);
     const confirmationCost = isDelivered
       ? confirmationCostCentsForOrder(orderItems, true)
       : 0;
