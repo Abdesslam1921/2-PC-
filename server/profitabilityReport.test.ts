@@ -538,4 +538,194 @@ describe("profitability delivery cost net calculation", () => {
       expect(report.totals.adSpend).toBe("120.00");
     });
   });
+
+  describe("unassigned ad spend", () => {
+    function buildUnassignedDb(opts: {
+      orders: unknown[];
+      items: unknown[][];
+      insights: unknown[];
+      links: unknown[];
+      campaignIds: string[];
+    }) {
+      const queues = new Map<object, unknown[][]>([
+        [profitabilitySettings, [[{ includePendingOrders: false }]]],
+        [storeOrders, [opts.orders]],
+        [storeOrderItems, opts.items],
+        [metaAdAccounts, [[{ id: 1 }]]],
+        [metaAdInsights, [opts.insights]],
+        [metaCampaigns, [opts.campaignIds.map(id => ({ externalId: id, name: id }))]],
+        [profitabilityCampaignLinks, [opts.links]],
+      ]);
+      return { queues };
+    }
+
+    it("linked campaign 1000 to A + unlinked 500: A adSpend=1000, B adSpend=0, unassigned=500", async () => {
+      const { queues } = buildUnassignedDb({
+        orders: [
+          orderRow({ id: 1, total: "3000.00", metaCampaignId: "camp1", utmCampaign: null }),
+          orderRow({ id: 2, total: "1000.00", metaCampaignId: "camp1", utmCampaign: null }),
+        ],
+        items: [
+          [
+            itemRow({ orderId: 1, productId: 1, title: "A", lineTotal: "3000.00" }),
+          ],
+          [
+            itemRow({ orderId: 2, productId: 2, title: "B", lineTotal: "1000.00" }),
+          ],
+        ],
+        insights: [
+          {
+            adAccountId: 1,
+            externalObjectId: "camp1",
+            dateStart: "2026-01-01",
+            dateStop: "2026-01-31",
+            spendDzd: "1000.00",
+            impressions: 0,
+            clicks: 0,
+            purchases: 0,
+          },
+          {
+            adAccountId: 1,
+            externalObjectId: "camp2",
+            dateStart: "2026-01-01",
+            dateStop: "2026-01-31",
+            spendDzd: "500.00",
+            impressions: 0,
+            clicks: 0,
+            purchases: 0,
+          },
+        ],
+        links: [{ campaignExternalId: "camp1", productId: 1 }],
+        campaignIds: ["camp1", "camp2"],
+      });
+      mocks.getDb.mockResolvedValue(fakeDb(queues));
+
+      const report = await getProfitabilityReport(7);
+
+      expect(report.unassignedAdSpend).toBe("500.00");
+      const productA = report.byProduct.find(p => p.productId === 1);
+      const productB = report.byProduct.find(p => p.productId === 2);
+      expect(Number(productA?.adSpend)).toBe(1000);
+      expect(Number(productB?.adSpend)).toBe(0);
+    });
+
+    it("all campaigns linked: unassignedAdSpend = 0", async () => {
+      const { queues } = buildUnassignedDb({
+        orders: [
+          orderRow({ id: 1, total: "3000.00", metaCampaignId: "camp1", utmCampaign: null }),
+          orderRow({ id: 2, total: "1000.00", metaCampaignId: "camp2", utmCampaign: null }),
+        ],
+        items: [
+          [
+            itemRow({ orderId: 1, productId: 1, title: "A", lineTotal: "3000.00" }),
+          ],
+          [
+            itemRow({ orderId: 2, productId: 2, title: "B", lineTotal: "1000.00" }),
+          ],
+        ],
+        insights: [
+          {
+            adAccountId: 1,
+            externalObjectId: "camp1",
+            dateStart: "2026-01-01",
+            dateStop: "2026-01-31",
+            spendDzd: "1000.00",
+            impressions: 0,
+            clicks: 0,
+            purchases: 0,
+          },
+          {
+            adAccountId: 1,
+            externalObjectId: "camp2",
+            dateStart: "2026-01-01",
+            dateStop: "2026-01-31",
+            spendDzd: "500.00",
+            impressions: 0,
+            clicks: 0,
+            purchases: 0,
+          },
+        ],
+        links: [
+          { campaignExternalId: "camp1", productId: 1 },
+          { campaignExternalId: "camp2", productId: 2 },
+        ],
+        campaignIds: ["camp1", "camp2"],
+      });
+      mocks.getDb.mockResolvedValue(fakeDb(queues));
+
+      const report = await getProfitabilityReport(7);
+
+      expect(report.unassignedAdSpend).toBe("0.00");
+    });
+
+    it("no Meta spend: unassignedAdSpend = 0", async () => {
+      const { queues } = buildUnassignedDb({
+        orders: [
+          orderRow({ id: 1, total: "3000.00", metaCampaignId: "camp1", utmCampaign: null }),
+        ],
+        items: [
+          [
+            itemRow({ orderId: 1, productId: 1, title: "A", lineTotal: "3000.00" }),
+          ],
+        ],
+        insights: [],
+        links: [],
+        campaignIds: [],
+      });
+      mocks.getDb.mockResolvedValue(fakeDb(queues));
+
+      const report = await getProfitabilityReport(7);
+
+      expect(report.unassignedAdSpend).toBe("0.00");
+    });
+
+    it("campaign linked to product with no sales: spend unassigned, equation holds", async () => {
+      const { queues } = buildUnassignedDb({
+        orders: [
+          orderRow({ id: 1, total: "1000.00", metaCampaignId: "camp2", utmCampaign: null }),
+        ],
+        items: [
+          [
+            itemRow({ orderId: 1, productId: 2, title: "B", lineTotal: "1000.00" }),
+          ],
+        ],
+        insights: [
+          {
+            adAccountId: 1,
+            externalObjectId: "camp1",
+            dateStart: "2026-01-01",
+            dateStop: "2026-01-31",
+            spendDzd: "1000.00",
+            impressions: 0,
+            clicks: 0,
+            purchases: 0,
+          },
+          {
+            adAccountId: 1,
+            externalObjectId: "camp2",
+            dateStart: "2026-01-01",
+            dateStop: "2026-01-31",
+            spendDzd: "500.00",
+            impressions: 0,
+            clicks: 0,
+            purchases: 0,
+          },
+        ],
+        links: [
+          { campaignExternalId: "camp1", productId: 1 },
+          { campaignExternalId: "camp2", productId: 2 },
+        ],
+        campaignIds: ["camp1", "camp2"],
+      });
+      mocks.getDb.mockResolvedValue(fakeDb(queues));
+
+      const report = await getProfitabilityReport(7);
+
+      expect(report.unassignedAdSpend).toBe("1000.00");
+      const productB = report.byProduct.find(p => p.productId === 2);
+      expect(Number(productB?.adSpend)).toBe(500);
+      const productA = report.byProduct.find(p => p.productId === 1);
+      expect(productA).toBeUndefined();
+    });
+  });
 });

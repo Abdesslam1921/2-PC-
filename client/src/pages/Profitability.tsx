@@ -960,6 +960,19 @@ export default function Profitability() {
             الربحية حسب المنتج
           </p>
           <div className="mt-4">
+            {(reportQuery.data?.unassignedAdSpend ?? "0") !== "0.00" && (
+              <div className="mb-4 rounded-2xl border border-[#E7E1CF] bg-[#FAF7EF] p-4 text-xs leading-6 text-[#6B5A3E]">
+                <p className="font-extrabold text-[#6B5A3E]">
+                  صرف إعلانات غير مربوط بمنتج:{" "}
+                  {reportQuery.data?.unassignedAdSpend} دج
+                </p>
+                <p className="mt-1">
+                  صرف الحملات غير المربوطة بمنتج لا يُحتسب في ربح
+                  «الربحية حسب المنتج» أعلاه. ربط الحملة بمنتج من قسم
+                  «ربط الحملة الإعلانية بالمنتج» لإدراجه في تكلفة المنتج.
+                </p>
+              </div>
+            )}
             <ProfitByProduct rows={reportQuery.data?.byProduct ?? []} />
           </div>
         </div>
