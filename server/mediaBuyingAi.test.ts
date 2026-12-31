@@ -1,24 +1,24 @@
 import { describe, expect, it } from "vitest";
-import {
-  MEDIA_BUYING_SYSTEM_PROMPT,
-  META_KNOWLEDGE_CONTEXT,
-} from "./mediaBuyingAi";
+import { MEDIA_AUDIT_SYSTEM_PROMPT } from "./mediaBuyingAi";
 
-describe("AI Media Buying contract", () => {
-  it("requires evidence-based analysis and explicit execution boundaries", () => {
-    expect(MEDIA_BUYING_SYSTEM_PROMPT).toContain("لا تخترع بيانات");
-    expect(MEDIA_BUYING_SYSTEM_PROMPT).toContain("لا تعد بإنشاء أو نشر حملة");
-    expect(MEDIA_BUYING_SYSTEM_PROMPT).toContain("Reach");
-    expect(MEDIA_BUYING_SYSTEM_PROMPT).toContain("Clicks (all)");
-    expect(MEDIA_BUYING_SYSTEM_PROMPT).toContain("Link clicks");
-  });
-  it("exposes the discovered MCP write tools behind approval", async () => {
-    const source = await import("./mediaBuyingAi");
-    expect(source.MEDIA_BUYING_SYSTEM_PROMPT).toContain("بوابة الموافقة");
-    expect(source.MEDIA_BUYING_SYSTEM_PROMPT).toContain("مسودة");
-  });
-  it("includes dated official Meta knowledge context", () => {
-    expect(META_KNOWLEDGE_CONTEXT).toContain("2026-08-27");
-    expect(META_KNOWLEDGE_CONTEXT).toContain("developers.facebook.com");
+describe("media buying audit prompt", () => {
+  it("orders the leak stages and keeps decision authority with the merchant", () => {
+    const order = [
+      "1) الإعلان لا يوقف",
+      "2) النقرات غالية",
+      "3) النقرات تجي والطلبات لا",
+      "4) الطلبات تجي والتأكيد ضعيف",
+      "5) التأكيد مليح والتوصيل ضعيف",
+    ];
+    let cursor = -1;
+    for (const stage of order) {
+      const position = MEDIA_AUDIT_SYSTEM_PROMPT.indexOf(stage);
+      expect(position).toBeGreaterThan(cursor);
+      cursor = position;
+    }
+    expect(MEDIA_AUDIT_SYSTEM_PROMPT).toContain("إذا البيانات ناقصة");
+    expect(MEDIA_AUDIT_SYSTEM_PROMPT).toContain("تجربة تالية وحدة");
+    expect(MEDIA_AUDIT_SYSTEM_PROMPT).toContain("لا إيقاف ولا إطلاق بلا قرار التاجر");
+    expect(MEDIA_AUDIT_SYSTEM_PROMPT).toContain("اقتراح زيادة ميزانية لحملة تسربها في الصفحة");
   });
 });

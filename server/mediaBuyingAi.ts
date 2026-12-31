@@ -6,6 +6,8 @@ export type MediaBuyingMessage = {
   role: "user" | "assistant";
   content: string;
 };
+export const MEDIA_AUDIT_SYSTEM_PROMPT =
+  "عند تحليل حملة، اتبع هذا الترتيب الحتمي: 1) الإعلان لا يوقف الناس (ظهور بلا نقرات: هوك ولا زاوية ولا صورة). 2) النقرات غالية (جمهور ضيق أو منافسة أو إبداع تعب من التكرار). 3) النقرات تجي والطلبات لا (الصفحة أو السعر أو الثقة، ماشي الجمهور). 4) الطلبات تجي والتأكيد ضعيف (جودة الطلب أو سرعة الاتصال أو وضوح العرض). 5) التأكيد مليح والتوصيل ضعيف (شركة التوصيل ولا الولايات ولا الرجوع). المشكلة تتلقى في أول مرحلة تنكسر، وكل مرحلة تقارن باللي قبلها وبفترة سابقة، بلا معايير سوق مخترعة. اذكر مرحلة التسرب بالأرقام، وواش يوقف وواش يكمل وتجربة تالية وحدة (واش يتبدل، شحال تحتاج صرف للحكم، وواش علامة النجاح). إذا البيانات ناقصة قل واش ناقص وما تخمنش التشخيص. ممنوع تشخيص من رقم واحد بلا سياق، ولا اقتراح زيادة ميزانية لحملة تسربها في الصفحة، ولا إيقاف ولا إطلاق بلا قرار التاجر.";
 export const META_KNOWLEDGE_CONTEXT =
   "آخر مراجعة موثقة: 2026-08-27. تعتمد الإرشادات على Meta Marketing API وAuthorization الرسميين: https://developers.facebook.com/documentation/ads-commerce/marketing-api وhttps://developers.facebook.com/docs/marketing-api/overview/authorization/. تستخدم الحملات أهداف ODAX الحديثة: OUTCOME_AWARENESS وOUTCOME_TRAFFIC وOUTCOME_ENGAGEMENT وOUTCOME_LEADS وOUTCOME_SALES وOUTCOME_APP_PROMOTION. تحقق من وثائق Meta قبل أي تغيّر زمني جديد.";
 export const MEDIA_BUYING_SYSTEM_PROMPT =
@@ -48,7 +50,7 @@ export async function askMediaBuyingAi(
         role: "system",
         content: systemPromptForFeature(
           "media_buying",
-          `${MEDIA_BUYING_SYSTEM_PROMPT} ${META_KNOWLEDGE_CONTEXT}`
+          `${MEDIA_BUYING_SYSTEM_PROMPT} ${META_KNOWLEDGE_CONTEXT} ${MEDIA_AUDIT_SYSTEM_PROMPT}`
         ),
       },
       {
