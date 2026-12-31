@@ -1,4 +1,4 @@
-import { and, eq } from "drizzle-orm";
+import { and, eq, sql } from "drizzle-orm";
 import {
   metaAdAccounts,
   metaAdInsights,
@@ -214,30 +214,76 @@ export async function syncMetaAdAccount(
           adSetId: ad.adset_id ? (adSetMap.get(ad.adset_id) ?? null) : null,
         },
       });
-  const insights = await fetchAll<MetaInsight>(
-    `${account.externalAccountId}/insights`,
-    account.accessToken,
-    {
-      level: "campaign",
-      fields:
-        "campaign_id,campaign_name,spend,impressions,clicks,actions,date_start,date_stop,account_currency",
-      time_range: JSON.stringify({ since: dateStart, until: dateStop }),
-      limit: "100",
-    }
-  );
-  for (const insight of insights) {
-    const spendOriginal = Number(insight.spend ?? 0);
-    const currency =
-      insight.account_currency || insight.currency || account.currency;
-    const spendDzd = toStoreCurrencySpend(spendOriginal, currency, rate);
-    const purchases = (insight.actions ?? [])
-      .filter(action =>
-        ["purchase", "omni_purchase"].includes(action.action_type || "")
+  const oldRangeRows = await db
+    .select({
+      dateStart: metaAdInsights.dateStart,
+      dateStop: metaAdInsights.dateStop,
+    })
+    .from(metaAdInsights)
+    .where(
+      and(
+        eq(metaAdInsights.adAccountId, accountId),
+        eq(metaAdInsights.level, "campaign"),
+        sql`${metaAdInsights.dateStart} < ${metaAdInsights.dateStop}`
       )
-      .reduce((sum, action) => sum + Number(action.value || 0), 0);
-    await db
-      .insert(metaAdInsights)
-      .values({
+    );
+
+  let effectiveStart = dateStart;
+  let effectiveStop = dateStop;
+  for (const row of oldRangeRows) {
+    if (row.dateStart < effectiveStart) effectiveStart = row.dateStart;
+    if (row.dateStop > effectiveStop) effectiveStop = row.dateStop;
+  }
+
+  const monthlyBatches: Array<{ start: string; stop: string }> = [];
+  const batchStart = new Date(effectiveStart);
+  const batchEnd = new Date(effectiveStop);
+  let cursor = new Date(batchStart);
+  while (cursor <= batchEnd) {
+    const year = cursor.getFullYear();
+    const month = cursor.getMonth();
+    const batchMonthStart = new Date(year, month, 1);
+    const batchMonthEnd = new Date(year, month + 1, 0);
+    const bs = batchMonthStart < batchStart ? batchStart : batchMonthStart;
+    const be = batchMonthEnd > batchEnd ? batchEnd : batchMonthEnd;
+    monthlyBatches.push({
+      start: bs.toISOString().slice(0, 10),
+      stop: be.toISOString().slice(0, 10),
+    });
+    cursor = new Date(year, month + 1, 1);
+  }
+
+  const insightsRows: Array<{
+    adAccountId: number;
+    campaignId: number | null;
+    adSetId: number | null;
+    adId: number | null;
+    externalObjectId: string;
+    level: "campaign";
+    dateStart: string;
+    dateStop: string;
+    currency: string;
+    spendOriginal: string;
+    spendDzd: string;
+    impressions: number;
+    clicks: number;
+    leads: number;
+    purchases: number;
+    rawJson: string;
+  }> = [];
+
+  const addInsightRows = (fetched: MetaInsight[]) => {
+    for (const insight of fetched) {
+      const spendOriginal = Number(insight.spend ?? 0);
+      const currency =
+        insight.account_currency || insight.currency || account.currency;
+      const spendDzd = toStoreCurrencySpend(spendOriginal, currency, rate);
+      const purchases = (insight.actions ?? [])
+        .filter(action =>
+          ["purchase", "omni_purchase"].includes(action.action_type || "")
+        )
+        .reduce((sum, action) => sum + Number(action.value || 0), 0);
+      insightsRows.push({
         adAccountId: accountId,
         campaignId: insight.campaign_id
           ? (campaignMap.get(insight.campaign_id) ?? null)
@@ -264,19 +310,59 @@ export async function syncMetaAdAccount(
         ),
         purchases: Math.round(purchases),
         rawJson: JSON.stringify(insight),
-      })
-      .onDuplicateKeyUpdate({
-        set: {
-          spendOriginal: spendOriginal.toFixed(4),
-          spendDzd: spendDzd.toFixed(2),
-          impressions: Number(insight.impressions || 0),
-          clicks: Number(insight.clicks || 0),
-          leads: Number((insight.actions ?? []).length),
-          purchases: Math.round(purchases),
-          rawJson: JSON.stringify(insight),
-        },
       });
+    }
+  };
+
+  for (const batch of monthlyBatches) {
+    const fetched = await fetchAll<MetaInsight>(
+      `${account.externalAccountId}/insights`,
+      account.accessToken,
+      {
+        level: "campaign",
+        fields:
+          "campaign_id,campaign_name,spend,impressions,clicks,actions,date_start,date_stop,account_currency",
+        time_range: JSON.stringify({ since: batch.start, until: batch.stop }),
+        time_increment: "1",
+        limit: "100",
+      }
+    );
+    addInsightRows(fetched);
   }
+
+  const coveredOldRows = oldRangeRows.filter(row => {
+    return row.dateStart >= effectiveStart && row.dateStop <= effectiveStop;
+  });
+
+  await db.transaction(async tx => {
+    for (const row of insightsRows) {
+      await tx
+        .insert(metaAdInsights)
+        .values(row)
+        .onDuplicateKeyUpdate({
+          set: {
+            spendOriginal: row.spendOriginal,
+            spendDzd: row.spendDzd,
+            impressions: row.impressions,
+            clicks: row.clicks,
+            leads: row.leads,
+            purchases: row.purchases,
+            rawJson: row.rawJson,
+          },
+        });
+    }
+    if (coveredOldRows.length > 0) {
+      await tx
+        .delete(metaAdInsights)
+        .where(
+          and(
+            eq(metaAdInsights.adAccountId, accountId),
+            eq(metaAdInsights.level, "campaign"),
+            sql`${metaAdInsights.dateStart} < ${metaAdInsights.dateStop}`
+          )
+        );
+    }
+  });
   await db
     .update(metaAdAccounts)
     .set({ status: "connected", lastSyncedAt: new Date(), lastError: null })
@@ -287,7 +373,7 @@ export async function syncMetaAdAccount(
     campaigns: campaigns.length,
     adSets: adSets.length,
     ads: ads.length,
-    insights: insights.length,
+    insights: insightsRows.length,
     dateStart,
     dateStop,
   };
