@@ -388,6 +388,61 @@ describe("generateLandingDraft framework, angle, and awareness", () => {
     }
   });
 
+  it("changes the scene direction by problem, proof, and offer service", async () => {
+    mocks.generateImage.mockResolvedValue({ url: "data:image/png;base64,xx" });
+    const sections = [
+      {
+        frameworkStage: "problem" as const,
+        sectionType: "problem",
+        eyebrow: null,
+        headline: "problem",
+        body: "n",
+        bullets: [],
+        ctaLabel: null,
+        visualBrief: "brief",
+      },
+      {
+        frameworkStage: "desire" as const,
+        sectionType: "proof",
+        eyebrow: null,
+        headline: "proof",
+        body: "n",
+        bullets: [],
+        ctaLabel: null,
+        visualBrief: "brief",
+      },
+      {
+        frameworkStage: "action" as const,
+        sectionType: "offer",
+        eyebrow: null,
+        headline: "offer",
+        body: "n",
+        bullets: [],
+        ctaLabel: "buy",
+        visualBrief: "brief",
+      },
+    ];
+    const scenes = await generateLandingScenes({
+      referenceImageUrl: "https://example.com/product.png",
+      sections,
+      designSystem: {
+        primaryColor: "#A66A1F",
+        secondaryColor: "#24130D",
+        accentColor: "#E9C16A",
+        backgroundTone: "دافئ",
+        visualMood: "فاخر",
+      },
+      storeId: 1,
+    });
+    const prompts = scenes.map(scene => scene.prompt);
+    expect(new Set(prompts).size).toBe(3);
+    expect(prompts[0]).toContain("Scene service: Problem (مشكلة)");
+    expect(prompts[1]).toContain("Scene service: Proof & comparison (إثبات ومقارنة)");
+    expect(prompts[2]).toContain("Scene service: Price & offer (سعر وعرض)");
+    expect(prompts[0]).not.toBe(prompts[1]);
+    expect(prompts[1]).not.toBe(prompts[2]);
+  });
+
   it("keeps the legacy AIDA short output behavior unchanged", async () => {
     mockLLM(draftFor("AIDA", "short"));
     const result = await generateLandingDraft({

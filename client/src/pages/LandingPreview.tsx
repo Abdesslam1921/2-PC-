@@ -1,5 +1,6 @@
 import {
   ArrowRight,
+  AlertTriangle,
   Check,
   CheckCircle2,
   Eye,
@@ -133,6 +134,10 @@ export default function LandingPreview() {
     { id },
     { enabled: Number.isInteger(id) && id > 0 }
   );
+  const qualityQuery = trpc.landings.qualityCheck.useQuery(
+    { id },
+    { enabled: Number.isInteger(id) && id > 0 }
+  );
   const productQuery = trpc.products.publicGet.useQuery(
     { id: pageQuery.data?.productId ?? 0 },
     { enabled: Boolean(pageQuery.data?.productId) }
@@ -199,6 +204,15 @@ export default function LandingPreview() {
 
   const page = pageQuery.data;
   const design = parseDesignSystem(page.designSystemJson);
+  const quality = qualityQuery.data;
+  const qaBlocked = Boolean(quality && quality.decision !== "publish");
+  const qaNotes = quality
+    ? [...quality.notes].sort(
+        (left, right) =>
+          (left.sectionId ?? Number.POSITIVE_INFINITY) -
+          (right.sectionId ?? Number.POSITIVE_INFINITY)
+      )
+    : [];
   const assets = page.assets as LandingAsset[];
   const originalProduct =
     assets.find(asset => asset.kind === "original_product")?.sourceUrl ??
@@ -269,9 +283,10 @@ export default function LandingPreview() {
               </Button>
             ) : (
               <Button
-                disabled={approve.isPending}
+                disabled={approve.isPending || qaBlocked}
                 onClick={() => approve.mutate({ id })}
-                className="btn-press rounded-xl bg-[var(--brand)] shadow-cta hover:bg-[var(--brand-strong)]"
+                title={qaBlocked ? quality?.summary : undefined}
+                className="btn-press rounded-xl bg-[var(--brand)] shadow-cta hover:bg-[var(--brand-strong)] disabled:cursor-not-allowed disabled:opacity-60"
               >
                 {approve.isPending ? (
                   <Loader2 className="ml-2 size-4 animate-spin" />
@@ -310,6 +325,64 @@ export default function LandingPreview() {
             )}
           </div>
         </div>
+        {qualityQuery.isError ? (
+          <div className="mt-4 rounded-2xl border border-[#E7E9E2] bg-white px-4 py-3 text-xs font-bold text-[#79837D] shadow-soft">
+            الحكم غير متاح حاليًا. المعاينة تعمل عادي بلا حكم مخترع.
+          </div>
+        ) : null}
+        {quality ? (
+          <div
+            data-testid="qa-decision"
+            data-quality={quality.decision}
+            aria-live="polite"
+            className={`mt-4 rounded-2xl border px-4 py-3 text-sm shadow-soft ${
+              quality.decision === "publish"
+                ? "border-[#CBE0D5] bg-[#EAF4EE] text-[#1F4634]"
+                : quality.decision === "fix"
+                  ? "border-[#F0D9A8] bg-[#FBF1DF] text-[#5C3B12]"
+                  : "border-[#F0C7C7] bg-[#FBECEC] text-[#6B2323]"
+            }`}
+          >
+            <div className="flex flex-wrap items-start gap-3">
+              {quality.decision === "publish" ? (
+                <CheckCircle2 className="mt-0.5 size-5 shrink-0" />
+              ) : (
+                <AlertTriangle className="mt-0.5 size-5 shrink-0" />
+              )}
+              <div className="min-w-0 flex-1">
+                <p className="text-sm font-extrabold">
+                  حكم العيار:{" "}
+                  {quality.decision === "publish"
+                    ? "تنشر"
+                    : quality.decision === "fix"
+                      ? "تتصلح"
+                      : "تتوقف"}
+                </p>
+                <p className="mt-1 text-xs leading-6">{quality.summary}</p>
+                {qaNotes.length > 0 ? (
+                  <ul className="mt-3 space-y-2 text-xs leading-6">
+                    {qaNotes.map((note, index) => (
+                      <li
+                        key={`${note.sectionId ?? "none"}-${note.field}-${index}`}
+                        data-testid="qa-note"
+                        data-section-id={note.sectionId ?? "none"}
+                      >
+                        <b>قسم {note.sectionId ?? "—"}</b> ·{" "}
+                        {note.field}: {note.reason}
+                      </li>
+                    ))}
+                  </ul>
+                ) : null}
+              </div>
+            </div>
+            {qaBlocked ? (
+              <p className="mt-3 text-xs font-extrabold">
+                هذا الحكم يمنع الاعتماد والنشر. أصلح الملاحظات أو أعد الفحص قبل
+                الحفظ.
+              </p>
+            ) : null}
+          </div>
+        ) : null}
         <div className="overflow-hidden rounded-[24px] border border-[#E7E9E2] bg-white shadow-soft animate-fade-up">
           <div
             data-testid="landing-meta"

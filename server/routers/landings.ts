@@ -206,6 +206,26 @@ export const landingsRouter = router({
   list: protectedProcedure.query(({ ctx }) =>
     listLandingPagesForOwner(getStoreId(ctx))
   ),
+  qualityCheck: protectedProcedure
+    .input(z.object({ id: z.number().int().positive() }))
+    .query(async ({ ctx, input }) => {
+      const page = await getLandingPageForOwner(getStoreId(ctx), input.id);
+      if (!page)
+        throw new TRPCError({ code: "NOT_FOUND", message: "مسودة صفحة الهبوط غير موجودة." });
+      const product = await getStoreProductById(getStoreId(ctx), page.productId);
+      if (!product)
+        throw new TRPCError({ code: "NOT_FOUND", message: "المنتج غير موجود أو لا تملك صلاحية الاطلاع عليه." });
+      const bundles = await getLandingBundles(getStoreId(ctx), page.productId);
+      let settings: Record<string, unknown> = {};
+      try { settings = JSON.parse(page.settingsJson ?? "{}"); } catch { settings = {}; }
+      return evaluateLandingPage({
+        page: page as unknown as QualityPage,
+        product: product as unknown as Parameters<typeof evaluateLandingPage>[0]["product"],
+        bundles,
+        settings,
+      });
+    }),
+
   approve: protectedProcedure
     .input(z.object({ id: z.number().int().positive() }))
     .mutation(async ({ ctx, input }) => {
