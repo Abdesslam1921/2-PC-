@@ -228,9 +228,13 @@ export async function syncMetaAdAccount(
       )
     );
 
+  const intersectingOldRows = oldRangeRows.filter(row => {
+    return row.dateStart <= dateStop && row.dateStop >= dateStart;
+  });
+
   let effectiveStart = dateStart;
   let effectiveStop = dateStop;
-  for (const row of oldRangeRows) {
+  for (const row of intersectingOldRows) {
     if (row.dateStart < effectiveStart) effectiveStart = row.dateStart;
     if (row.dateStop > effectiveStop) effectiveStop = row.dateStop;
   }
@@ -330,7 +334,7 @@ export async function syncMetaAdAccount(
     addInsightRows(fetched);
   }
 
-  const coveredOldRows = oldRangeRows.filter(row => {
+  const coveredOldRows = intersectingOldRows.filter(row => {
     return row.dateStart >= effectiveStart && row.dateStop <= effectiveStop;
   });
 
@@ -358,7 +362,9 @@ export async function syncMetaAdAccount(
           and(
             eq(metaAdInsights.adAccountId, accountId),
             eq(metaAdInsights.level, "campaign"),
-            sql`${metaAdInsights.dateStart} < ${metaAdInsights.dateStop}`
+            sql`${metaAdInsights.dateStart} < ${metaAdInsights.dateStop}`,
+            sql`${metaAdInsights.dateStart} >= ${effectiveStart}`,
+            sql`${metaAdInsights.dateStop} <= ${effectiveStop}`
           )
         );
     }
