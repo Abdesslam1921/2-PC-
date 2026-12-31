@@ -6,10 +6,23 @@ import React from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import Funnels from "./Funnels";
 
+type PageRow = {
+  id: number;
+  title: string;
+  slug: string;
+  framework: string;
+  angle?: string | null;
+  awarenessLevel?: number | null;
+  pageLength: string;
+  status: string;
+  createdAt: Date;
+};
+
 const mocks = vi.hoisted(() => ({
   setLocation: vi.fn(),
   path: "/funnels",
   open: vi.fn(),
+  pages: [] as PageRow[],
 }));
 
 vi.stubGlobal("open", mocks.open);
@@ -26,27 +39,42 @@ vi.mock("@/lib/trpc", () => ({
       list: {
         useQuery: () => ({
           isLoading: false,
-          data: [
-            {
-              id: 81,
-              title: "حقيبة عملية",
-              slug: "sac-pratique",
-              framework: "AIDA",
-              pageLength: "short",
-              status: "ready",
-              createdAt: new Date("2026-08-26"),
-            },
-          ],
+          data: mocks.pages,
         }),
       },
     },
   },
 }));
 
+const pasPage: PageRow = {
+  id: 81,
+  title: "حقيبة عملية",
+  slug: "sac-pratique",
+  framework: "PAS",
+  angle: "price_math",
+  awarenessLevel: 4,
+  pageLength: "short",
+  status: "ready",
+  createdAt: new Date("2026-08-26"),
+};
+
+const legacyAidaPage: PageRow = {
+  id: 82,
+  title: "عطر أصلي",
+  slug: "attar-asli",
+  framework: "AIDA",
+  angle: null,
+  awarenessLevel: null,
+  pageLength: "short",
+  status: "ready",
+  createdAt: new Date("2026-08-27"),
+};
+
 describe("Funnels", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     mocks.path = "/funnels";
+    mocks.pages = [pasPage];
   });
   afterEach(() => cleanup());
 
@@ -55,6 +83,8 @@ describe("Funnels", () => {
     render(<Funnels />);
     expect(screen.getByText("سجل الفانلات")).toBeTruthy();
     expect(screen.getByText("حقيبة عملية")).toBeTruthy();
+    expect(screen.getByText(/المنجم PAS/)).toBeTruthy();
+    expect(screen.getByText(/الزاوية: حساب السعر/)).toBeTruthy();
     await user.click(screen.getByRole("button", { name: "معاينة" }));
     expect(mocks.open).toHaveBeenCalledWith(
       "/funnels/ai/preview/81",
@@ -63,6 +93,14 @@ describe("Funnels", () => {
     );
     await user.click(screen.getByRole("button", { name: "إنشاء فانل" }));
     expect(mocks.setLocation).toHaveBeenCalledWith("/funnels/create");
+  });
+
+  it("shows an old AIDA page without an angle without breaking", () => {
+    mocks.pages = [legacyAidaPage];
+    render(<Funnels />);
+    expect(screen.getByText("عطر أصلي")).toBeTruthy();
+    expect(screen.getByText(/السبيكة AIDA/)).toBeTruthy();
+    expect(screen.queryByText(/الزاوية:/)).toBeNull();
   });
 
   it("opens the appropriate setup path from the create funnel screen", async () => {

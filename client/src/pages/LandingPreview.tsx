@@ -20,6 +20,7 @@ import {
 } from "@/components/DirectCodOrderForm";
 import { SharkCodExitPopup } from "@/components/SharkCodExitPopup";
 import type { SharkCodExitPopupHandle } from "@/components/SharkCodExitPopup";
+import { angleLabel, frameworkName, stageLabel } from "@/lib/landingLabels";
 import { isAiUiEnabled } from "@/lib/runtimeFlags";
 import { trpc } from "@/lib/trpc";
 import { loadConfiguredPixels, PixelIds } from "@/lib/pixels";
@@ -310,8 +311,32 @@ export default function LandingPreview() {
           </div>
         </div>
         <div className="overflow-hidden rounded-[24px] border border-[#E7E9E2] bg-white shadow-soft animate-fade-up">
-          <div className="border-b border-[#ECEAE0] bg-[var(--paper)] px-5 py-3 text-center text-xs font-bold text-[#79837D]">
-            نظام التصميم المستخرج: {design.visualMood} · {design.backgroundTone}
+          <div
+            data-testid="landing-meta"
+            className="flex flex-wrap items-center justify-center gap-x-4 gap-y-1 border-b border-[#ECEAE0] bg-[var(--paper)] px-5 py-3 text-center text-xs font-bold text-[#79837D]"
+          >
+            <span>
+              الإطار:{" "}
+              <b className="text-[#41564B]">
+                {frameworkName(page.framework ?? "AIDA")}
+              </b>
+            </span>
+            {page.angle && (
+              <span>
+                الزاوية:{" "}
+                <b className="text-[#41564B]">{angleLabel(page.angle)}</b>
+              </span>
+            )}
+            {page.awarenessLevel ? (
+              <span>
+                مستوى الوعي:{" "}
+                <b className="text-[#41564B]">{page.awarenessLevel}</b>
+              </span>
+            ) : null}
+            <span>
+              نظام التصميم المستخرج: {design.visualMood} ·{" "}
+              {design.backgroundTone}
+            </span>
           </div>
           <main
             dir="rtl"
@@ -348,7 +373,9 @@ export default function LandingPreview() {
                       className="text-[10px] font-extrabold tracking-[.13em]"
                       style={{ color: design.accentColor }}
                     >
-                      {section.eyebrow ?? section.aidaStage.toUpperCase()}
+                      {section.eyebrow
+                        ? `${section.eyebrow} · ${stageLabel(section)}`
+                        : stageLabel(section)}
                     </p>
                     <h2 className="mt-2 text-2xl font-extrabold leading-[1.3] text-white">
                       {section.headline}

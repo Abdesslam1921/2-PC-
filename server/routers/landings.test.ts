@@ -27,6 +27,21 @@ vi.mock("../db", () => ({
 vi.mock("../landingGeneration", () => ({
   generateLandingDraft: mocks.generateLandingDraft,
   generateLandingScenes: mocks.generateLandingScenes,
+  LANDING_FRAMEWORKS: ["AIDA", "PAS", "BAB"],
+  LANDING_ANGLES: [
+    "result",
+    "visual_proof",
+    "mistake_discovery",
+    "comparison",
+    "objection",
+    "story_scene",
+    "maker_trust",
+    "sensation",
+    "price_math",
+    "direct_offer",
+    "value_anatomy",
+    "bundle",
+  ],
 }));
 
 import { appRouter } from "../routers";
@@ -90,9 +105,11 @@ const draft = {
     backgroundTone: "دافئ",
     visualMood: "فاخر",
   },
+  angle: "result" as const,
+  awarenessLevel: 3 as const,
   sections: [
     {
-      aidaStage: "attention" as const,
+      frameworkStage: "attention" as const,
       sectionType: "hero",
       eyebrow: "عطر",
       headline: "رائحة تترك أثرًا",
@@ -102,7 +119,7 @@ const draft = {
       visualBrief: "بيئة دافئة، ضع صورة المنتج الأصلية دون تغيير",
     },
     {
-      aidaStage: "interest" as const,
+      frameworkStage: "interest" as const,
       sectionType: "problem",
       eyebrow: null,
       headline: "حضورك يتكلم",
@@ -112,7 +129,7 @@ const draft = {
       visualBrief: "خلفية ناعمة، ضع صورة المنتج الأصلية دون تغيير",
     },
     {
-      aidaStage: "desire" as const,
+      frameworkStage: "desire" as const,
       sectionType: "solution",
       eyebrow: null,
       headline: "حل فاخر",
@@ -122,7 +139,7 @@ const draft = {
       visualBrief: "إضاءة ذهبية، ضع صورة المنتج الأصلية دون تغيير",
     },
     {
-      aidaStage: "action" as const,
+      frameworkStage: "action" as const,
       sectionType: "cta",
       eyebrow: null,
       headline: "اطلب الآن",
@@ -192,12 +209,18 @@ describe("landings.createAiDraft", () => {
     expect(mocks.createLandingGeneration).toHaveBeenCalledWith(
       7,
       product,
-      expect.objectContaining({ pageLength: "short" })
+      expect.objectContaining({
+        pageLength: "short",
+        framework: "AIDA",
+        angle: null,
+      })
     );
     expect(mocks.generateLandingDraft).toHaveBeenCalledWith(
       expect.objectContaining({
         product: expect.objectContaining({ title: "عطر أصلي" }),
         length: "short",
+        framework: "AIDA",
+        angle: null,
       })
     );
     expect(mocks.generateLandingScenes).toHaveBeenCalledWith(
@@ -212,7 +235,8 @@ describe("landings.createAiDraft", () => {
       draft.designSystem,
       draft.sections,
       expect.any(Array),
-      "/manus-storage/product.png"
+      "/manus-storage/product.png",
+      { angle: "result", awarenessLevel: 3 }
     );
     expect(result).toMatchObject({ id: 81, status: "ready" });
   });
@@ -301,5 +325,73 @@ describe("landings.createAiDraft", () => {
       approvedAt: expect.any(Date),
     });
     expect(mocks.approveLandingPage).toHaveBeenCalledWith(7, 81);
+  });
+
+  it("passes a merchant-selected angle and saves it exactly", async () => {
+    mocks.generateLandingDraft.mockResolvedValue({
+      draft: { ...draft, angle: "price_math" as const, awarenessLevel: 4 as const },
+      model: "gemini-3-flash-preview",
+      referenceImageUrl: "https://signed.example/product.png",
+    });
+    const caller = appRouter.createCaller(context());
+    await caller.landings.createAiDraft({
+      productId: 7,
+      pageLength: "short",
+      locale: "dz-ar",
+      settings: {
+        payment: "cod",
+        framework: "PAS",
+        angle: "price_math",
+      },
+    });
+    expect(mocks.createLandingGeneration).toHaveBeenCalledWith(
+      7,
+      product,
+      expect.objectContaining({ framework: "PAS", angle: "price_math" })
+    );
+    expect(mocks.generateLandingDraft).toHaveBeenCalledWith(
+      expect.objectContaining({ framework: "PAS", angle: "price_math" })
+    );
+    expect(mocks.completeLandingGeneration).toHaveBeenCalledWith(
+      7,
+      81,
+      draft.designSystem,
+      draft.sections,
+      expect.any(Array),
+      "/manus-storage/product.png",
+      { angle: "price_math", awarenessLevel: 4 }
+    );
+  });
+
+  it("saves the model-selected angle when the merchant leaves it automatic", async () => {
+    mocks.generateLandingDraft.mockResolvedValue({
+      draft: { ...draft, angle: "visual_proof" as const, awarenessLevel: 2 as const },
+      model: "gemini-3-flash-preview",
+      referenceImageUrl: "https://signed.example/product.png",
+    });
+    const caller = appRouter.createCaller(context());
+    await caller.landings.createAiDraft({
+      productId: 7,
+      pageLength: "short",
+      locale: "dz-ar",
+      settings: { payment: "cod", framework: "BAB" },
+    });
+    expect(mocks.createLandingGeneration).toHaveBeenCalledWith(
+      7,
+      product,
+      expect.objectContaining({ framework: "BAB", angle: null })
+    );
+    expect(mocks.generateLandingDraft).toHaveBeenCalledWith(
+      expect.objectContaining({ framework: "BAB", angle: null })
+    );
+    expect(mocks.completeLandingGeneration).toHaveBeenCalledWith(
+      7,
+      81,
+      draft.designSystem,
+      draft.sections,
+      expect.any(Array),
+      "/manus-storage/product.png",
+      { angle: "visual_proof", awarenessLevel: 2 }
+    );
   });
 });
