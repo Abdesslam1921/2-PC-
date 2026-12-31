@@ -17,7 +17,7 @@ import {
 } from "lucide-react";
 import { useEffect, useMemo, useState, type FocusEvent } from "react";
 import { useForm } from "react-hook-form";
-import { useT } from "@/i18n/LanguageContext";
+import { useLanguage, useT } from "@/i18n/LanguageContext";
 import { LanguageSwitcher } from "@/i18n/LanguageSwitcher";
 import "@/styles/auth.css";
 
@@ -70,6 +70,7 @@ export default function Login() {
       window.location.search.includes("google=error")
   );
   const utils = trpc.useUtils();
+  const { locale } = useLanguage();
   const t = useT();
 
   const meQuery = trpc.auth.me.useQuery(undefined, {
@@ -165,7 +166,8 @@ export default function Login() {
   return (
     <div
       className={`auth-page${motion ? " auth-motion" : ""}`}
-      lang="ar"
+      lang={locale}
+      dir={locale === "ar" ? "rtl" : "ltr"}
     >
       <div className="auth-bg" aria-hidden="true">
         <div className="auth-aurora">

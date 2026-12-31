@@ -1,4 +1,4 @@
-/**
+﻿/**
  * @vitest-environment jsdom
  */
 import { describe, it, expect } from 'vitest';
@@ -31,7 +31,7 @@ describe('login direct text scan', () => {
     lines.forEach((line, i) => {
       if (/[\u0600-\u06FF]/.test(line)) {
         expect(line.trim()).toBe('ع');
-        expect(i + 1).toBe(197);
+        expect(i + 1).toBe(199);
       }
     });
   });

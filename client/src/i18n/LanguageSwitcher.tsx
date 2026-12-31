@@ -8,10 +8,10 @@ const LABELS: Record<Locale, string> = {
 };
 
 export function LanguageSwitcher() {
-  const { locale, setLocale } = useLanguage();
+  const { locale, setLocale, t } = useLanguage();
   return (
     <select
-      aria-label="Language"
+      aria-label={t("shell.language")}
       value={locale}
       onChange={(e) => setLocale(e.target.value as Locale)}
       className="rounded border px-2 py-1 text-sm"
