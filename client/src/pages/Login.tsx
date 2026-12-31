@@ -1,8 +1,8 @@
 ﻿import {
+  AuthMobileJourney,
   AuthOrbitScene,
   type AuthSceneField,
 } from "@/components/AuthOrbitScene";
-import { BrandLockup } from "@/components/BrandLockup";
 import { trpc } from "@/lib/trpc";
 import { zodResolver } from "@hookform/resolvers/zod";
 import {
@@ -157,8 +157,8 @@ export default function Login() {
     activeMode === "login" ? "تسجيل الدخول" : "إنشاء حساب جديد";
   const subtitle =
     activeMode === "login"
-      ? "أدخل بريدك وكلمة المرور للوصول إلى لوحة التحكم."
-      : "أنشئ حسابًا جديدًا للبدء في إدارة متجرك.";
+      ? "أدخل بريدك وكلمة المرور وأكمل رحلتك بهدوء."
+      : "ابدأ دارك بهدوء… أنشئ حسابك وافتح متجرك.";
 
   return (
     <div
@@ -166,15 +166,36 @@ export default function Login() {
       className={`auth-page${motion ? " auth-motion" : ""}`}
       lang="ar"
     >
+      <div className="auth-bg" aria-hidden="true">
+        <div className="auth-aurora">
+          <span className="auth-orb auth-orb-1" />
+          <span className="auth-orb auth-orb-2" />
+          <span className="auth-orb auth-orb-3" />
+        </div>
+        <div className="auth-zellige" />
+        <div className="auth-grain" />
+        <div className="auth-gold-dust">
+          <i />
+          <i />
+          <i />
+          <i />
+          <i />
+          <i />
+        </div>
+      </div>
+
       <AuthOrbitScene activeField={activeField} motion={motion} />
 
       <main className="auth-main">
+        <AuthMobileJourney activeField={activeField} />
         <section className="auth-card" aria-labelledby="auth-heading">
           <div className="auth-card__head">
             <div className="auth-brand">
-              <BrandLockup />
+              <span className="auth-seal" aria-hidden="true">
+                ع
+              </span>
+              <span>أتيليه عبد السلام</span>
             </div>
-            <p className="auth-eyebrow">منصة عبدو ستور</p>
             <h1 id="auth-heading">{heading}</h1>
             <p className="auth-sub">{subtitle}</p>
           </div>
@@ -341,7 +362,7 @@ export default function Login() {
                     <input
                       type="text"
                       autoComplete="name"
-                      placeholder="اسم المتجر أو اسمك"
+                      placeholder="الاسم"
                       className="auth-input"
                       aria-invalid={
                         registerForm.formState.errors.name ? "true" : "false"
@@ -434,6 +455,9 @@ export default function Login() {
                     id="register-password-error"
                     message={registerForm.formState.errors.password?.message}
                   />
+                  <p className="auth-hint">
+                    يجب أن تتكون كلمة المرور من 8 أحرف على الأقل.
+                  </p>
                 </label>
 
                 {register.error && (
@@ -488,7 +512,9 @@ export default function Login() {
             )}
 
             <p className="auth-terms">
-              بالدخول أنت توافق على شروط الاستخدام وسياسة الخصوصية.
+              {activeMode === "register"
+                ? "بإنشاء الحساب أنت توافق على شروط الاستخدام وسياسة الخصوصية."
+                : "بالدخول أنت توافق على شروط الاستخدام وسياسة الخصوصية."}
             </p>
           </div>
         </section>

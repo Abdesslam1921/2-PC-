@@ -1,6 +1,7 @@
 import {
   CheckCircle2,
   LayoutTemplate,
+  ShieldCheck,
   ShoppingBag,
   Store,
   TrendingUp,
@@ -10,71 +11,130 @@ import { useEffect, useRef, type CSSProperties } from "react";
 
 export type AuthSceneField = "name" | "email" | "password" | null;
 
-type SceneCardDef = {
+type StationDef = {
   id: string;
   title: string;
   subtitle: string;
+  subtitleLines?: string[];
   field?: Exclude<AuthSceneField, null>;
-  className: string;
+  side: "left" | "right";
+  top: string;
+  w: number;
   depth: number;
   icon: typeof Store;
+  className: string;
   bars?: boolean;
 };
 
-const CARDS: SceneCardDef[] = [
+const STATIONS: StationDef[] = [
+  {
+    id: "identity",
+    title: "هوية محمية",
+    subtitle: "ختمك وتوقيعك",
+    field: "password",
+    side: "left",
+    top: "9%",
+    w: 184,
+    depth: 0.8,
+    icon: ShieldCheck,
+    className: "auth-station--identity",
+  },
   {
     id: "store",
     title: "متجر جاهز",
     subtitle: "دار سلمى · منشور",
     field: "name",
-    className: "auth-scene-card--store",
-    depth: 1.5,
+    side: "right",
+    top: "13%",
+    w: 206,
+    depth: 1.4,
     icon: Store,
+    className: "auth-station--store",
   },
   {
     id: "order",
     title: "طلب جديد COD",
-    subtitle: "عباية حرير · 8 900 دج",
-    className: "auth-scene-card--order",
-    depth: 2.1,
+    subtitle: "عباية حرير — وهران · 8 900 دج",
+    subtitleLines: ["عباية حرير — وهران", "8 900 دج"],
+    side: "left",
+    top: "35%",
+    w: 204,
+    depth: 1.9,
     icon: ShoppingBag,
+    className: "auth-station--order",
   },
   {
     id: "confirmed",
     title: "تم التأكيد",
-    subtitle: "COD · 58 ولاية",
-    className: "auth-scene-card--confirmed",
-    depth: 0.8,
+    subtitle: "تأكيد الطلب · COD",
+    field: "email",
+    side: "right",
+    top: "46%",
+    w: 190,
+    depth: 1.0,
     icon: CheckCircle2,
+    className: "auth-station--confirmed",
   },
   {
     id: "shipped",
     title: "خرج للتوصيل",
-    subtitle: "في الطريق إلى الزبون",
-    className: "auth-scene-card--shipped",
-    depth: 1.8,
+    subtitle: "توصيل 48س",
+    side: "left",
+    top: "63%",
+    w: 190,
+    depth: 1.6,
     icon: Truck,
-  },
-  {
-    id: "template",
-    title: "قالب متجر",
-    subtitle: "Modern · ألوانك",
-    field: "email",
-    className: "auth-scene-card--template",
-    depth: 1.1,
-    icon: LayoutTemplate,
+    className: "auth-station--shipped",
   },
   {
     id: "profit",
     title: "إحصائيات الربح",
-    subtitle: "+32% هذا الأسبوع",
-    field: "password",
-    className: "auth-scene-card--profit",
-    depth: 0.9,
+    subtitle: "مبيعات الأسبوع",
+    side: "right",
+    top: "74%",
+    w: 218,
+    depth: 1.1,
     icon: TrendingUp,
+    className: "auth-station--profit",
     bars: true,
   },
 ];
+
+const SEGMENTS: Array<{
+  id: string;
+  field?: Exclude<AuthSceneField, null>;
+  d: string;
+}> = [
+  {
+    id: "lead-identity",
+    field: "password",
+    d: "M 40 100 C 120 94, 230 108, 305 123",
+  },
+  {
+    id: "identity-store",
+    field: "name",
+    d: "M 305 123 C 420 95, 550 140, 700 148 C 830 155, 970 145, 1095 163",
+  },
+  {
+    id: "store-order",
+    d: "M 1095 163 C 970 240, 800 330, 700 350 C 600 368, 440 365, 305 383",
+  },
+  {
+    id: "order-confirmed",
+    field: "email",
+    d: "M 305 383 C 440 420, 600 465, 700 475 C 810 485, 970 475, 1095 493",
+  },
+  {
+    id: "confirmed-shipped",
+    d: "M 1095 493 C 970 575, 800 630, 700 640 C 600 650, 440 648, 305 663",
+  },
+  {
+    id: "shipped-profit",
+    d: "M 305 663 C 440 720, 600 755, 700 763 C 810 770, 970 755, 1095 773",
+  },
+];
+
+const FULL_PATH = SEGMENTS.map(segment => segment.d).join(" ");
 
 export function AuthOrbitScene({
   activeField,
@@ -115,96 +175,77 @@ export function AuthOrbitScene({
       aria-hidden="true"
       data-auth-scene="true"
     >
-      <div className="auth-scene__wash" />
-
-      <svg
-        className="auth-scene__orbits"
-        viewBox="0 0 1440 900"
-        preserveAspectRatio="xMidYMid slice"
-        focusable="false"
-      >
-        <g className="auth-ring auth-ring--1">
-          <ellipse
-            cx="720"
-            cy="450"
-            rx="610"
-            ry="300"
-            fill="none"
-            stroke="rgba(15,118,110,0.20)"
-            strokeWidth="1.5"
-            strokeDasharray="2 10"
-            strokeLinecap="round"
-          />
-          <circle cx="107" cy="450" r="5" fill="rgba(15,118,110,0.55)" />
-          <circle cx="1333" cy="450" r="4" fill="rgba(245,177,61,0.85)" />
-        </g>
-        <g className="auth-ring auth-ring--2">
-          <ellipse
-            cx="720"
-            cy="450"
-            rx="470"
-            ry="370"
-            fill="none"
-            stroke="rgba(15,118,110,0.14)"
-            strokeWidth="1.2"
-          />
-          <circle cx="720" cy="80" r="4" fill="rgba(245,177,61,0.8)" />
-          <circle cx="720" cy="820" r="4" fill="rgba(15,118,110,0.5)" />
-        </g>
-        <g className="auth-ring auth-ring--3">
-          <ellipse
-            cx="720"
-            cy="450"
-            rx="720"
-            ry="210"
-            fill="none"
-            stroke="rgba(180,83,9,0.14)"
-            strokeWidth="1.2"
-            strokeDasharray="1 14"
-            strokeLinecap="round"
-          />
-          <circle cx="20" cy="450" r="3.5" fill="rgba(20,184,166,0.7)" />
-          <circle cx="1420" cy="450" r="3.5" fill="rgba(180,83,9,0.55)" />
-        </g>
-      </svg>
-
-      <div className="auth-scene__dots">
-        {Array.from({ length: 18 }).map((_, index) => (
-          <span
-            key={index}
-            className={`auth-dot auth-dot--${(index % 4) + 1}`}
-            style={
-              {
-                "--dx": `${(index * 37) % 100}%`,
-                "--dy": `${(index * 53 + 11) % 100}%`,
-                "--delay": `${(index % 6) * 0.8}s`,
-              } as CSSProperties
-            }
-          />
-        ))}
+      <div className="auth-thread" aria-hidden="true">
+        <svg
+          viewBox="0 0 1400 1000"
+          preserveAspectRatio="none"
+          focusable="false"
+        >
+          <defs>
+            <linearGradient id="authThreadLit" x1="0" y1="0" x2="1" y2="0">
+              <stop offset="0" stopColor="#14b8a6" />
+              <stop offset="0.5" stopColor="#f5b13d" />
+              <stop offset="1" stopColor="#14b8a6" />
+            </linearGradient>
+          </defs>
+          <path id="authJourney" d={FULL_PATH} fill="none" stroke="none" />
+          {SEGMENTS.map(segment => {
+            const lit = segment.field && activeField === segment.field;
+            return (
+              <path
+                key={segment.id}
+                d={segment.d}
+                fill="none"
+                vectorEffect="non-scaling-stroke"
+                className={`auth-thread__seg${lit ? " is-lit" : ""}`}
+                data-thread-field={segment.field}
+              />
+            );
+          })}
+          {motion && (
+            <circle r="4" className="auth-thread__pulse">
+              <animateMotion dur="26s" repeatCount="indefinite">
+                <mpath href="#authJourney" />
+              </animateMotion>
+            </circle>
+          )}
+        </svg>
       </div>
 
-      {CARDS.map(card => {
-        const Icon = card.icon;
-        const linked = card.field !== undefined && activeField === card.field;
-        const dimmed = activeField !== null && card.field !== undefined && !linked;
+      {STATIONS.map(station => {
+        const Icon = station.icon;
+        const linked = station.field !== undefined && activeField === station.field;
+        const dimmed =
+          activeField !== null && station.field !== undefined && !linked;
         return (
           <div
-            key={card.id}
-            className={`auth-scene-card ${card.className}${linked ? " is-linked" : ""}${dimmed ? " is-dimmed" : ""}`}
-            style={{ "--depth": card.depth } as CSSProperties}
-            data-linked-field={card.field}
+            key={station.id}
+            className={`auth-station ${station.side === "left" ? "auth-station--left" : "auth-station--right"} ${station.className}${linked ? " is-linked" : ""}${dimmed ? " is-dimmed" : ""}`}
+            style={
+              {
+                "--depth": station.depth,
+                "--w": `${station.w}px`,
+                top: station.top,
+              } as CSSProperties
+            }
+            data-linked-field={station.field}
           >
-            <div className="auth-scene-card__inner">
-              <span className="auth-scene-card__icon">
+            <div className="auth-station__inner">
+              <span className="auth-station__icon">
                 <Icon />
               </span>
-              <span className="auth-scene-card__text">
-                <b>{card.title}</b>
-                <small>{card.subtitle}</small>
+              <span className="auth-station__text">
+                <b>{station.title}</b>
+                <small>
+                  {station.subtitleLines
+                    ? station.subtitleLines.map(line => (
+                        <span key={line}>{line}</span>
+                      ))
+                    : station.subtitle}
+                </small>
               </span>
-              {card.bars && (
-                <span className="auth-scene-card__bars" aria-hidden="true">
+              {station.bars && (
+                <span className="auth-station__bars" aria-hidden="true">
                   <i style={{ height: "34%" }} />
                   <i style={{ height: "58%" }} />
                   <i style={{ height: "46%" }} />
@@ -212,6 +253,86 @@ export function AuthOrbitScene({
                 </span>
               )}
             </div>
+          </div>
+        );
+      })}
+
+      <div
+        className={`auth-station auth-station--right auth-station--template${activeField === "name" ? " is-faded" : ""}`}
+        style={
+          {
+            "--depth": 0.7,
+            "--w": "158px",
+            top: "24.5%",
+          } as CSSProperties
+        }
+        data-template-station="true"
+      >
+        <div className="auth-station__inner">
+          <span className="auth-station__icon">
+            <LayoutTemplate />
+          </span>
+          <span className="auth-station__text">
+            <b>قالب متجر</b>
+            <small>Modern · ألوانك</small>
+          </span>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+const MOBILE_NODES = [
+  { id: "seal", label: "هوية محمية", field: "password" as const },
+  { id: "store", label: "متجر جاهز", field: "name" as const },
+  { id: "confirmed", label: "تم التأكيد", field: "email" as const },
+  { id: "shipped", label: "خرج للتوصيل", field: null },
+];
+
+export function AuthMobileJourney({
+  activeField,
+}: {
+  activeField: AuthSceneField;
+}) {
+  return (
+    <div className="auth-mobile-journey" aria-hidden="true">
+      <svg
+        className="auth-mobile-journey__line"
+        viewBox="0 0 320 20"
+        preserveAspectRatio="none"
+        focusable="false"
+      >
+        <path
+          d="M 34 10 H 64"
+          className={`auth-mj-seg${activeField === "password" ? " is-lit" : ""}`}
+        />
+        <path
+          d="M 68 10 H 96"
+          className={`auth-mj-seg${activeField === "name" ? " is-lit" : ""}`}
+        />
+        <path
+          d="M 112 10 H 168"
+          className={`auth-mj-seg${activeField === "email" ? " is-lit" : ""}`}
+        />
+        <path d="M 184 10 H 286" className="auth-mj-seg" />
+      </svg>
+      {MOBILE_NODES.map(node => {
+        const linked = node.field !== null && activeField === node.field;
+        return (
+          <div
+            key={node.id}
+            className={`auth-mj-node${linked ? " is-linked" : ""}${node.id === "seal" ? " auth-mj-node--seal" : ""}`}
+          >
+            {node.id === "seal" ? (
+              <span className="auth-seal auth-seal--small">ع</span>
+            ) : (
+              <span className="auth-mj-node__icon">
+                {node.id === "store" && <Store />}
+                {node.id === "confirmed" && <CheckCircle2 />}
+                {node.id === "shipped" && <Truck />}
+              </span>
+            )}
+            <small>{node.label}</small>
           </div>
         );
       })}
