@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import type { KeyboardEvent } from "react";
+import { trpc } from "@/lib/trpc";
 import "@/styles/saas-landing.css";
 
 const SIGNUP_HREF = "/login?mode=register";
@@ -10,102 +11,13 @@ function prefersReducedMotion(): boolean {
   return window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 }
 
-function formatNum(value: number): string {
-  return String(value).replace(/\B(?=(\d{3})+(?!\d))/g, "\u202f");
-}
-
-function Counter({
-  end,
-  prefix = "",
-  suffix = "",
-  word,
-  delay = 0,
-  motion,
-}: {
-  end: number;
-  prefix?: string;
-  suffix?: string;
-  word?: string;
-  delay?: number;
-  motion: boolean;
-}) {
-  const ref = useRef<HTMLElement | null>(null);
-  const [value, setValue] = useState(motion ? 0 : end);
-  const [phase, setPhase] = useState<"idle" | "counting" | "counted">(
-    motion ? "idle" : "counted"
-  );
-
-  useEffect(() => {
-    if (!motion) {
-      setValue(end);
-      setPhase("counted");
-      return;
-    }
-    const node = ref.current;
-    if (!node) return;
-    if (typeof IntersectionObserver === "undefined") {
-      setValue(end);
-      setPhase("counted");
-      return;
-    }
-    let raf = 0;
-    let timer = 0;
-    let started = false;
-    const run = () => {
-      if (started) return;
-      started = true;
-      const duration = end > 200 ? 2200 : 1600;
-      timer = window.setTimeout(() => {
-        setPhase("counting");
-        const t0 = performance.now();
-        const tick = (now: number) => {
-          const p = Math.min(1, (now - t0) / duration);
-          const eased = 1 - Math.pow(1 - p, 3);
-          const val = Math.round(end * eased);
-          setValue(val);
-          if (p < 1) {
-            raf = requestAnimationFrame(tick);
-          } else {
-            setValue(end);
-            setPhase("counted");
-          }
-        };
-        raf = requestAnimationFrame(tick);
-      }, delay);
-    };
-    const observer = new IntersectionObserver(
-      entries => {
-        entries.forEach(entry => {
-          if (entry.isIntersecting) {
-            run();
-            observer.unobserve(entry.target);
-          }
-        });
-      },
-      { threshold: 0.35 }
-    );
-    observer.observe(node);
-    return () => {
-      observer.disconnect();
-      window.clearTimeout(timer);
-      cancelAnimationFrame(raf);
-    };
-  }, [delay, end, motion]);
-
-  const text =
-    word && value >= end && phase === "counted"
-      ? word
-      : `${prefix}${formatNum(value)}${suffix}`;
-
-  return (
-    <b ref={ref} className={`count ${phase}`}>
-      {text}
-    </b>
-  );
-}
-
 export default function SaasLanding() {
   const rootRef = useRef<HTMLDivElement | null>(null);
+  const meQuery = trpc.auth.me.useQuery(undefined, {
+    retry: false,
+    refetchOnWindowFocus: false,
+  });
+  const signedIn = Boolean(meQuery.data);
   const [motion] = useState<boolean>(() => !prefersReducedMotion());
   const [gate, setGate] = useState<boolean>(motion);
   const [gateOpen, setGateOpen] = useState<boolean>(!motion);
@@ -232,11 +144,17 @@ export default function SaasLanding() {
           <a href="#why">لماذا نحن</a>
           <a href="#craft">أدوات الدار</a>
           <a href="#plans">الخطط</a>
-          <a href="#voices">آراء</a>
+          <a href="#voices">البداية</a>
         </nav>
-        <a className="nav-cta" href={LOGIN_HREF}>
-          لوحة التحكم
-        </a>
+        {signedIn ? (
+          <a className="nav-cta" href="/dashboard">
+            لوحة التحكم
+          </a>
+        ) : (
+          <a className="nav-cta" href={LOGIN_HREF}>
+            تسجيل الدخول
+          </a>
+        )}
       </header>
 
       <main>
@@ -260,12 +178,16 @@ export default function SaasLanding() {
               <a className="btn-pri" href="#plans">
                 افتح متجرك مجانًا
               </a>
-              <a className="btn-ghost" href="/store">
-                شاهد واجهة المتجر
+              <a className="btn-ghost" href="/templates">
+                شاهد القوالب
               </a>
             </div>
             <p className={`hero-note hero-in d4${heroReady ? " in" : ""}`}>
               بدون بطاقة · توصيل محلّي · بيكسل لكل صفحة
+            </p>
+            <p className={`stage-caption hero-in d4${heroReady ? " in" : ""}`}>
+              المعاينة والأسماء والأسعار أمثلة عرض توضيحية — ليست متجرًا
+              حقيقيًا ولا وعدًا بسعر أو مدة توصيل.
             </p>
           </div>
           <aside
@@ -276,6 +198,7 @@ export default function SaasLanding() {
               <span />
               <span />
               <span />
+              <b className="stage-demo">مثال عرض</b>
               <em>dar-selma.atelier.dz</em>
             </div>
             <div className="stage-shot">
@@ -308,23 +231,23 @@ export default function SaasLanding() {
         <section
           className="strip reveal"
           id="stats"
-          aria-label="أرقام الأتيليه"
+          aria-label="معلومات الأتيليه"
         >
           <div>
-            <Counter end={1200} prefix="+" delay={180} motion={motion} />
-            <span>تاجر هادئ</span>
+            <b>إطلاق مبكر</b>
+            <span>نبني مع أول التجار</span>
           </div>
           <div>
-            <Counter end={90} prefix="~" delay={400} motion={motion} />
-            <span>جودة صفحة البيع</span>
+            <b>عربي RTL</b>
+            <span>الواجهة من الأساس</span>
           </div>
           <div>
-            <Counter end={1000} suffix="+" delay={620} motion={motion} />
-            <span>طلب/شهر عند دور ناضجة</span>
+            <b>بدون بطاقة</b>
+            <span>إنشاء الحساب مجاني</span>
           </div>
           <div>
-            <Counter end={1} word="ضغطة" delay={840} motion={motion} />
-            <span>تحويل الطلب للتوصيل</span>
+            <b>صفحات خفيفة</b>
+            <span>مصممة للموبايل</span>
           </div>
         </section>
 
@@ -448,7 +371,10 @@ export default function SaasLanding() {
                 </svg>
               </div>
               <h3>حماية الطلب الوهمي</h3>
-              <p>فلتر هادئ للطلبات المشبوهة قبل ما تضيّع وقت الموزّع.</p>
+              <p>
+                OrderClean وTurnstile يقللان الطلبات المكررة والمشبوهة قبل ما
+                تضيّع وقت الموزّع.
+              </p>
             </article>
             <article className="card reveal d1">
               <span className="corner c-tl" />
@@ -472,8 +398,11 @@ export default function SaasLanding() {
                   <path d="M11 6h2" />
                 </svg>
               </div>
-              <h3>تطبيق جوّال</h3>
-              <p>الطلبيات في جيبك. تؤكّد وأنت في الورشة.</p>
+              <h3>تطبيق جوّال · قريبًا</h3>
+              <p>
+                قيد التطوير لإدارة الطلبيات من الهاتف؛ حاليًا الواجهة متجاوبة
+                على الموبايل.
+              </p>
             </article>
           </div>
         </section>
@@ -485,7 +414,8 @@ export default function SaasLanding() {
             الأسعار بالدينار الجزائري · معروضة للعرض فقط حاليًا
           </p>
           <p className="plans-note reveal d2">
-            الخطط صناديق عرض فقط — لا يوجد دفع أو اشتراك أو تفعيل تلقائي حاليًا.
+            الخطط ومزاياها معروضة للعرض فقط: لا يوجد دفع ولا اشتراك ولا تفعيل
+            تلقائي حاليًا، والمزايا المذكورة قابلة للتغيير قبل الإطلاق.
           </p>
 
           <div className="plan-grid">
@@ -504,7 +434,7 @@ export default function SaasLanding() {
                 <li>عمولة 0٪ على أول شهر</li>
               </ul>
               <a className="btn-ghost" href={SIGNUP_HREF}>
-                ابدأ مجانًا
+                أنشئ حسابك
               </a>
             </article>
 
@@ -523,7 +453,7 @@ export default function SaasLanding() {
                 <li>دعم عبر الرسائل</li>
               </ul>
               <a className="btn-ghost" href={SIGNUP_HREF}>
-                اختَر الورشة
+                أنشئ حسابك
               </a>
             </article>
 
@@ -546,7 +476,7 @@ export default function SaasLanding() {
                 <li>أولوية في الدعم</li>
               </ul>
               <a className="btn-pri" href={SIGNUP_HREF}>
-                افتح الدار
+                أنشئ حسابك
               </a>
             </article>
             </div>
@@ -565,40 +495,40 @@ export default function SaasLanding() {
                 <li>تخصيص هوية أعمق</li>
                 <li>مدير حساب خاص</li>
               </ul>
-              <a className="btn-ghost" href="#ask">
-                تحدث معنا
+              <a className="btn-ghost" href={SIGNUP_HREF}>
+                أنشئ حسابك
               </a>
             </article>
           </div>
         </section>
 
         <section className="voices" id="voices">
-          <p className="kicker reveal">من داخل الدار</p>
-          <h2 className="reveal d1">كلمات وصلتنا بهدوء</h2>
+          <p className="kicker reveal">إطلاق مبكر</p>
+          <h2 className="reveal d1">نبني مع أول التجار</h2>
           <div className="voice-grid">
             <blockquote className="card reveal">
-              <p className="stat">+1 000 طلب / شهر</p>
+              <p className="stat">إطلاق مبكر</p>
               <p>
-                «الواجهة بسيطة وسريعة بزاف. الطلب يروح للتوصيل بضغطة، وما ضيّعتش
-                وقتي في نسخ الأرقام.»
+                نحن في بداية الطريق. لا نعرض أرقام مبيعات أو شهادات لم نجمعها
+                بعد، ونفضّل أن نكسب ثقتك بالمنتج نفسه.
               </p>
-              <cite>أميرة · وهران</cite>
+              <cite>فريق أتيليه عبد السلام</cite>
             </blockquote>
             <blockquote className="card reveal d1">
-              <p className="stat">جودة صفحة ~90</p>
+              <p className="stat">عربي أولًا</p>
               <p>
-                «أول علامة إنّي بدّلت صح: صفحة البيع خفيفة، والزبون يطلب قبل ما
-                يخرج.»
+                الواجهة، لوحة التحكم، وصفحات الهبوط مبنية للعربية واتجاه RTL من
+                الأساس.
               </p>
-              <cite>ياسين · قسنطينة</cite>
+              <cite>من داخل الدار</cite>
             </blockquote>
             <blockquote className="card reveal d2">
-              <p className="stat">4 أشهر… وما رجعتش</p>
+              <p className="stat">شفافية</p>
               <p>
-                «جرّيت أسبوع، وليت في شهر. الدعم يرجع بسرعة، وكل صفحة بهويتها
-                وبيكسلها.»
+                كل مثال في هذه الصفحة — دار سلمى، عباية حرير، السعر والمدة — هو
+                مثال عرض توضيحي وليس وعدًا أو نتيجة تاجر حقيقي.
               </p>
-              <cite>نورة · الجزائر</cite>
+              <cite>ملاحظة توضيحية</cite>
             </blockquote>
           </div>
         </section>
@@ -687,7 +617,7 @@ export default function SaasLanding() {
         <p className="links">
           <a href={LOGIN_HREF}>اللوحة</a>
           <a href="/templates">القوالب</a>
-          <a href="/store">المتجر</a>
+          <a href="#ask">الأسئلة</a>
           <a href="#plans">الخطط</a>
         </p>
       </footer>
