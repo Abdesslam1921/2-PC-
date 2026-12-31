@@ -308,6 +308,19 @@ describe("generateLandingDraft framework, angle, and awareness", () => {
     expect(userText).toContain("3. failed_solutions/agitate");
   });
 
+  it("rejects a model angle that differs from the merchant-selected angle", async () => {
+    mockLLM(draftFor("AIDA", "short", { angle: "result" }));
+    await expect(
+      generateLandingDraft({
+        product,
+        length: "short",
+        locale: "dz-ar",
+        framework: "AIDA",
+        angle: "price_math",
+      })
+    ).rejects.toThrow("لم يلتزم التوليد بالزاوية التي اختارها التاجر");
+  });
+
   it("persists the model-selected angle when no angle was requested", async () => {
     mockLLM(draftFor("BAB", "long", { angle: "sensation", awarenessLevel: 5 }));
     const result = await generateLandingDraft({

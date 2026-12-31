@@ -2,6 +2,7 @@ import { useAuth } from "@/_core/hooks/useAuth";
 import { EmptyState } from "@/components/EmptyState";
 import { PageIntro } from "@/components/PageIntro";
 import { Button } from "@/components/ui/button";
+import { angleLabel, frameworkName } from "@/lib/landingLabels";
 import { isAiUiEnabled } from "@/lib/runtimeFlags";
 import { trpc } from "@/lib/trpc";
 import {
@@ -265,12 +266,15 @@ export default function Funnels() {
                         </span>
                       </div>
                       <p className="mt-1 text-xs text-[#8A938D]">
-                        /{page.slug} · {page.framework} ·{" "}
+                        /{page.slug} · {frameworkName(page.framework)} ·{" "}
                         {page.pageLength === "short"
                           ? "قصير"
                           : page.pageLength === "medium"
                             ? "متوسط"
                             : "طويل"}{" "}
+                        {angleLabel(page.angle)
+                          ? `· الزاوية: ${angleLabel(page.angle)} `
+                          : ""}
                         · {new Date(page.createdAt).toLocaleDateString("ar-DZ")}
                       </p>
                       {page.generationError && (
