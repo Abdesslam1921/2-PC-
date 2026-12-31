@@ -17,6 +17,8 @@ import {
 } from "lucide-react";
 import { useEffect, useState, type FocusEvent } from "react";
 import { useForm } from "react-hook-form";
+import { useT } from "@/i18n/LanguageContext";
+import { LanguageSwitcher } from "@/i18n/LanguageSwitcher";
 import { z } from "zod";
 import "@/styles/auth.css";
 
@@ -78,6 +80,7 @@ export default function Login() {
       window.location.search.includes("google=error")
   );
   const utils = trpc.useUtils();
+  const t = useT();
 
   const meQuery = trpc.auth.me.useQuery(undefined, {
     retry: false,
@@ -154,15 +157,14 @@ export default function Login() {
   );
 
   const heading =
-    activeMode === "login" ? "تسجيل الدخول" : "إنشاء حساب جديد";
+    activeMode === "login" ? t("auth.login.title") : t("auth.register.title");
   const subtitle =
     activeMode === "login"
-      ? "أدخل بريدك وكلمة المرور وأكمل رحلتك بهدوء."
-      : "ابدأ دارك بهدوء… أنشئ حسابك وافتح متجرك.";
+      ? t("auth.login.subtitle")
+      : t("auth.register.subtitle");
 
   return (
     <div
-      dir="rtl"
       className={`auth-page${motion ? " auth-motion" : ""}`}
       lang="ar"
     >
@@ -190,6 +192,7 @@ export default function Login() {
         <AuthMobileJourney activeField={activeField} />
         <section className="auth-card" aria-labelledby="auth-heading">
           <div className="auth-card__head">
+            <LanguageSwitcher />
             <div className="auth-brand">
               <span className="auth-seal" aria-hidden="true">
                 ع

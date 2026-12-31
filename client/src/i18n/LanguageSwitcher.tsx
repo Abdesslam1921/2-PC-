@@ -1,0 +1,24 @@
+import { useLanguage } from './LanguageContext';
+import type { Locale } from './locales';
+
+const LABELS: Record<Locale, string> = {
+  ar: 'العربية',
+  en: 'English',
+  fr: 'Français',
+};
+
+export function LanguageSwitcher() {
+  const { locale, setLocale } = useLanguage();
+  return (
+    <select
+      aria-label="Language"
+      value={locale}
+      onChange={(e) => setLocale(e.target.value as Locale)}
+      className="rounded border px-2 py-1 text-sm"
+    >
+      {(['ar', 'en', 'fr'] as Locale[]).map((l) => (
+        <option key={l} value={l}>{LABELS[l]}</option>
+      ))}
+    </select>
+  );
+}
