@@ -2,6 +2,7 @@ import { generateImage } from "./_core/imageGeneration";
 import { invokeLLM } from "./_core/llm";
 import { systemPromptForFeature } from "./_core/ai/prompts";
 import { storageGetSignedUrl } from "./storage";
+import { computeLandingPrice, type LandingPriceOfferInput } from "./landingPrice";
 
 export type LandingLength = "short" | "medium" | "long";
 
@@ -51,6 +52,7 @@ export type LandingGenerationProduct = {
   price: string | null;
   compareAtPrice: string | null;
   images: Array<{ url: string; storageKey: string; altText: string | null }>;
+  bundles?: LandingPriceOfferInput[];
   variants: Array<{
     color: string | null;
     size: string | null;
@@ -485,6 +487,15 @@ export async function generateLandingDraft({
   });
   const plan = getLandingSectionPlan(framework, length);
   const planText = planPromptText(plan);
+  const priceContext = computeLandingPrice({
+    price: product.price,
+    compareAtPrice: product.compareAtPrice,
+    variants: product.variants.map(variant => ({
+      label: [variant.color, variant.size].filter(Boolean).join(" / ") || "الخيار",
+      price: variant.price,
+    })),
+    bundles: product.bundles ?? [],
+  });
   const angleInstruction = angle
     ? `${angle} (${LANDING_ANGLE_LABELS[angle]}) — زاوية اختارها التاجر، التزم بها كما هي ولا تغيّرها ولا تخلطها بزاوية أخرى.`
     : "تلقائية — اختر الزاوية الأنسب من الزوايا الاثنتي عشرة، اعلنها في angle، والتزم بها في الصفحة كاملة.";
@@ -505,7 +516,7 @@ export async function generateLandingDraft({
         content: [
           {
             type: "text",
-            text: `اللغة/اللهجة: ${locale}\nبيانات المنتج الفعلية: ${productData}\nإطار العمل المختار: ${framework} (${FRAMEWORK_LABELS[framework]})\nالطول المطلوب: ${length} (${plan.length} أقسام)\nخطة الأقسام الملزمة بالترتيب (sectionType/frameworkStage): ${planText}\nالزاوية: ${angleInstruction}\nمستوى الوعي: اختر من 1 إلى 5 حسب وعي زائر صفحة الهبوط بهذا المنتج والزاوية، واعلنه في awarenessLevel.\nتعليمات المالك الإضافية: ${notes?.trim() || "لا توجد"}\nلكل قسم اكتب visualBrief مفصلًا لمشهد إعلاني كامل مختلف يستعمل صورة المنتج الأصلية مرجعًا ويحذف خلفيتها المصدرية، مع فكرة تصويرية حقيقية لا مجرد gradient، ويوضح علاقته بالزاوية المختارة. يجب أن تتضمن العبارة «صورة المنتج الأصلية» وتمنع النصوص والعلامات الإضافية داخل الصورة.\nتنويع CTA: اجعل نص زر كل قسم مختلفًا ومرتبطًا بالمنتج والحافز، ولا تستعمل «اطلب الآن» في أكثر من قسم واحد.\nmicroCommitment: في القسم الأخير فقط املأ كائن microCommitment بسؤال تفاعلي قصير قبل الطلب مع 2-4 خيارات مشتقة من بيانات المتغيرات الفعلية أعلاه (مثل المقاس M/L أو اللون أو الكمية أو طريقة الاستلام) وctaLabel يُخصّص زر التأكيد بعد الاختيار. اجعل microCommitment مساويًا null في باقي الأقسام.`,
+            text: `اللغة/اللهجة: ${locale}\nبيانات المنتج الفعلية: ${productData}\n${priceContext.promptSection}\nإطار العمل المختار: ${framework} (${FRAMEWORK_LABELS[framework]})\nالطول المطلوب: ${length} (${plan.length} أقسام)\nخطة الأقسام الملزمة بالترتيب (sectionType/frameworkStage): ${planText}\nالزاوية: ${angleInstruction}\nمستوى الوعي: اختر من 1 إلى 5 حسب وعي زائر صفحة الهبوط بهذا المنتج والزاوية، واعلنه في awarenessLevel.\nتعليمات المالك الإضافية: ${notes?.trim() || "لا توجد"}\nلكل قسم اكتب visualBrief مفصلًا لمشهد إعلاني كامل مختلف يستعمل صورة المنتج الأصلية مرجعًا ويحذف خلفيتها المصدرية، مع فكرة تصويرية حقيقية لا مجرد gradient، ويوضح علاقته بالزاوية المختارة. يجب أن تتضمن العبارة «صورة المنتج الأصلية» وتمنع النصوص والعلامات الإضافية داخل الصورة.\nتنويع CTA: اجعل نص زر كل قسم مختلفًا ومرتبطًا بالمنتج والحافز، ولا تستعمل «اطلب الآن» في أكثر من قسم واحد.\nmicroCommitment: في القسم الأخير فقط املأ كائن microCommitment بسؤال تفاعلي قصير قبل الطلب مع 2-4 خيارات مشتقة من بيانات المتغيرات الفعلية أعلاه (مثل المقاس M/L أو اللون أو الكمية أو طريقة الاستلام) وctaLabel يُخصّص زر التأكيد بعد الاختيار. اجعل microCommitment مساويًا null في باقي الأقسام.`,
           },
           ...imageReferences,
         ],
@@ -545,6 +556,106 @@ function imageMimeFromUrl(url: string): string {
   return "image/png";
 }
 
+type SceneService = {
+  key: string;
+  labelEn: string;
+  labelAr: string;
+  direction: string;
+};
+
+function sceneServiceForSection(section: GeneratedLandingSceneSection): SceneService {
+  const type = section.sectionType.trim().toLowerCase();
+  const stage = section.frameworkStage;
+  const service = (
+    key: string,
+    labelEn: string,
+    labelAr: string,
+    direction: string
+  ): SceneService => ({ key, labelEn, labelAr, direction });
+  if (type === "hero" || stage === "attention")
+    return service(
+      "attention",
+      "Attention",
+      "انتباه",
+      "Product as the hero in the result environment implied by the headline, with a clear focal platform and no clutter."
+    );
+  if (type === "problem" || stage === "problem")
+    return service(
+      "problem",
+      "Problem",
+      "مشكلة",
+      "Show the pain context without the product or with the product distant and understated; no exaggeration, humiliation, or fake emergency."
+    );
+  if (type === "agitate" || stage === "agitate")
+    return service(
+      "agitation",
+      "Agitation",
+      "تعميق الألم",
+      "Show the tension and repetition of the problem in a calm, credible environment; no product claim yet."
+    );
+  if (type === "story")
+    return service(
+      "story",
+      "Story scene",
+      "قصة/مشهد",
+      "Tell a specific moment of use or a believable scene tied to the product; no invented before/after claims."
+    );
+  if (
+    type === "solution" ||
+    type === "value" ||
+    type === "benefits" ||
+    stage === "solution"
+  )
+    return service(
+      "solution",
+      "Solution & benefits",
+      "حل وفوائد",
+      "Show the product in a natural use moment that demonstrates the benefit and ease."
+    );
+  if (type === "proof" || type === "comparison")
+    return service(
+      "proof",
+      "Proof & comparison",
+      "إثبات ومقارنة",
+      "Use a close, honest detail or side-by-side context that supports proof; neutral background, no fake competitor or fabricated proof."
+    );
+  if (type === "objection")
+    return service(
+      "objection",
+      "Objection & trust",
+      "اعتراض وثقة",
+      "Show a real service, preparation, or setting that communicates care and trust; no fake authority, certification, or people."
+    );
+  if (
+    type === "price" ||
+    type === "offer" ||
+    type === "direct_offer" ||
+    type === "bundle"
+  )
+    return service(
+      "price",
+      "Price & offer",
+      "سعر وعرض",
+      "Present the offer and options cleanly and truthfully; no artificial scarcity, counts, or elements implying quantity not supported."
+    );
+  if (type === "before") return service("before", "Before", "قبل", "Show the before state plainly without fabricated outcomes.");
+  if (type === "after") return service("after", "After", "بعد", "Show the after state as a believable use or result, not an exaggerated transformation.");
+  if (type === "bridge") return service("bridge", "Bridge", "الجسر", "Show a believable transition between before and after without exaggerated results.");
+  if (type === "cta" || stage === "action")
+    return service(
+      "action",
+      "Action",
+      "فعل",
+      "Keep the scene simple and clear: the product readable, calm background, one clear focal point."
+    );
+  return service(
+    "general",
+    "General campaign scene",
+    "مشهد عام",
+    "Keep the product clear and premium in a credible environment without implying unsupported outcomes."
+  );
+}
+
 export async function generateLandingScenes({
   referenceImageUrl,
   sections,
@@ -559,13 +670,8 @@ export async function generateLandingScenes({
   const scenes: GeneratedLandingScene[] = [];
   for (let position = 0; position < sections.length; position += 1) {
     const section = sections[position];
-    const artDirection = [
-      "Build a dramatic campaign-opening key visual: a surprising but credible environment, cinematic depth, hero-scale lighting, and a sculptural focal platform.",
-      "Build an editorial discovery still life: layered foreground, meaningful supporting props from the product category, tactile materials, and a deliberately composed camera angle.",
-      "Build an aspirational desire scene: an elevated conceptual setting, refined atmospheric light, physical texture, subtle motion cues, and a premium fashion/editorial sensibility.",
-      "Build a decisive conversion scene: the product looks immediately attainable yet premium, with a strong foreground, precise contact shadow, and visual energy without visual clutter.",
-    ][position % 4];
-    const prompt = `Edit the supplied product image into one complete, high-concept premium ecommerce campaign scene for a mobile Arabic landing page. This must look like an award-winning art-directed product photograph, never like a product cutout placed over a colored backdrop. First remove the ENTIRE original photo background and discard it completely. Recompose the same product naturally inside a genuinely new environment. Preserve exactly the recognizable product form, package silhouette, brand marks, printed typography, colors, materials, and proportions; never change, rebrand, reshape, or duplicate the product. Scene purpose: ${section.sectionType} / ${section.frameworkStage}. ${artDirection} Creative brief: ${section.visualBrief}. Palette: primary ${designSystem.primaryColor}, secondary ${designSystem.secondaryColor}, accent ${designSystem.accentColor}; mood: ${designSystem.visualMood}. Use a distinct lens perspective, practical studio/cinematic lighting, spatial depth, authentic contact shadows, rich material contrast, atmospheric layers, and intentional premium styling. Portrait 4:5 composition. Reserve the TOP 38% of the frame as a clean, dark or softly textured IMAGE-ONLY negative-space headline zone: no product, no important props, and no busy detail in that top area. Place the complete product lower in the remaining frame, fully visible and not cropped, so HTML Arabic copy can sit above it without ever covering the product. Generate NO text, NO Arabic letters, NO English letters, NO prices, NO UI, NO borders, NO collage, NO source-photo rectangle, NO flat recolored original background, NO duplicate product, and NO remnants of the original source background.`;
+    const sceneService = sceneServiceForSection(section);
+    const prompt = `Edit the supplied product image into one complete, high-concept premium ecommerce campaign scene for a mobile Arabic landing page. This must look like an award-winning art-directed product photograph, never like a product cutout placed over a colored backdrop. First remove the ENTIRE original photo background and discard it completely. Recompose the same product naturally inside a genuinely new environment. Preserve exactly the recognizable product form, package silhouette, brand marks, printed typography, colors, materials, and proportions; never change, rebrand, reshape, or duplicate the product. Scene purpose: ${section.sectionType} / ${section.frameworkStage}. Scene service: ${sceneService.labelEn} (${sceneService.labelAr}). ${sceneService.direction} Creative brief: ${section.visualBrief}. Palette: primary ${designSystem.primaryColor}, secondary ${designSystem.secondaryColor}, accent ${designSystem.accentColor}; mood: ${designSystem.visualMood}. Use a distinct lens perspective, practical studio/cinematic lighting, spatial depth, authentic contact shadows, rich material contrast, atmospheric layers, and intentional premium styling. Portrait 4:5 composition. Reserve the TOP 38% of the frame as a clean, dark or softly textured IMAGE-ONLY negative-space headline zone: no product, no important props, and no busy detail in that top area. Place the complete product lower in the remaining frame, fully visible and not cropped, so HTML Arabic copy can sit above it without ever covering the product. Generate NO text, NO Arabic letters, NO English letters, NO prices, NO UI, NO borders, NO collage, NO source-photo rectangle, NO flat recolored original background, NO duplicate product, and NO remnants of the original source background. Product lock: preserve the exact product shape, color, label, logo, proportions, and piece count; never redraw, restyle, rewrap, add or remove parts, or invent faces. Hands only when the creative brief requires usage proof and the merchant notes allow it; otherwise no people. Keep the same palette, lighting, and mood across all scenes while varying the camera angle and context. Use a vertical composition with clean top negative space and do not imply a location, outcome, quantity, or size not supported by the source product. If the product image is weak, simplify the scene and invent no details that the product cannot show.`;
     const generated = await generateImage({
       prompt,
       storeId,

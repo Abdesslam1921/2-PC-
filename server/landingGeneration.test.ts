@@ -12,6 +12,7 @@ vi.mock("./_core/imageGeneration", () => ({
 
 import {
   generateLandingDraft,
+  generateLandingScenes,
   getLandingSectionPlan,
   LANDING_FRAMEWORKS,
   validateLandingDraft,
@@ -335,6 +336,111 @@ describe("generateLandingDraft framework, angle, and awareness", () => {
     const userText = call.messages[1].content[0].text as string;
     expect(userText).toContain("BAB");
     expect(userText).toContain("تلقائية");
+  });
+
+  it("locks the product and scene consistency in every generated scene prompt", async () => {
+    mocks.generateImage.mockResolvedValue({ url: "data:image/png;base64,xx" });
+    const sections = [
+      {
+        frameworkStage: "attention" as const,
+        sectionType: "hero",
+        eyebrow: null,
+        headline: "عنوان",
+        body: "نص",
+        bullets: [],
+        ctaLabel: "اطلب الآن",
+        visualBrief: "مشهد",
+      },
+      {
+        frameworkStage: "problem" as const,
+        sectionType: "problem",
+        eyebrow: null,
+        headline: "عنوان",
+        body: "نص",
+        bullets: [],
+        ctaLabel: null,
+        visualBrief: "مشهد",
+      },
+    ];
+    const scenes = await generateLandingScenes({
+      referenceImageUrl: "https://example.com/product.png",
+      sections,
+      designSystem: {
+        primaryColor: "#A66A1F",
+        secondaryColor: "#24130D",
+        accentColor: "#E9C16A",
+        backgroundTone: "دافئ",
+        visualMood: "فاخر",
+      },
+      storeId: 1,
+    });
+    expect(scenes).toHaveLength(2);
+    for (const scene of scenes) {
+      expect(scene.prompt).toContain("Preserve exactly the recognizable product form");
+      expect(scene.prompt).toContain("never redraw, restyle, rewrap");
+      expect(scene.prompt).toContain("Generate NO text");
+      expect(scene.prompt).toContain("NO prices");
+      expect(scene.prompt).toContain("invent faces");
+      expect(scene.prompt).toContain("same palette, lighting, and mood");
+      expect(scene.prompt).toContain("varying the camera angle and context");
+      expect(scene.prompt).toContain("vertical composition");
+      expect(scene.prompt).toContain("do not imply a location, outcome, quantity, or size");
+    }
+  });
+
+  it("changes the scene direction by problem, proof, and offer service", async () => {
+    mocks.generateImage.mockResolvedValue({ url: "data:image/png;base64,xx" });
+    const sections = [
+      {
+        frameworkStage: "problem" as const,
+        sectionType: "problem",
+        eyebrow: null,
+        headline: "problem",
+        body: "n",
+        bullets: [],
+        ctaLabel: null,
+        visualBrief: "brief",
+      },
+      {
+        frameworkStage: "desire" as const,
+        sectionType: "proof",
+        eyebrow: null,
+        headline: "proof",
+        body: "n",
+        bullets: [],
+        ctaLabel: null,
+        visualBrief: "brief",
+      },
+      {
+        frameworkStage: "action" as const,
+        sectionType: "offer",
+        eyebrow: null,
+        headline: "offer",
+        body: "n",
+        bullets: [],
+        ctaLabel: "buy",
+        visualBrief: "brief",
+      },
+    ];
+    const scenes = await generateLandingScenes({
+      referenceImageUrl: "https://example.com/product.png",
+      sections,
+      designSystem: {
+        primaryColor: "#A66A1F",
+        secondaryColor: "#24130D",
+        accentColor: "#E9C16A",
+        backgroundTone: "دافئ",
+        visualMood: "فاخر",
+      },
+      storeId: 1,
+    });
+    const prompts = scenes.map(scene => scene.prompt);
+    expect(new Set(prompts).size).toBe(3);
+    expect(prompts[0]).toContain("Scene service: Problem (مشكلة)");
+    expect(prompts[1]).toContain("Scene service: Proof & comparison (إثبات ومقارنة)");
+    expect(prompts[2]).toContain("Scene service: Price & offer (سعر وعرض)");
+    expect(prompts[0]).not.toBe(prompts[1]);
+    expect(prompts[1]).not.toBe(prompts[2]);
   });
 
   it("keeps the legacy AIDA short output behavior unchanged", async () => {

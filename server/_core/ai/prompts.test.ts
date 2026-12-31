@@ -20,6 +20,8 @@ describe("server-side prompt guides", () => {
     expect(darija).toContain("ممنوع اختراع أسعار أو تقييمات أو مخزون أو ضمانات غير موجودة");
     expect(landing).toContain("ممنوع اختراع أسعار أو تقييمات أو مخزون أو ضمانات غير موجودة");
     expect(darija).toContain("الدارجة الجزائرية");
+    expect(darija).toContain("قواعد الصياغة المشتركة");
+    expect(darija).toContain("بلا ترجمة حرفية");
     expect(landing).toContain("AIDA");
   });
 

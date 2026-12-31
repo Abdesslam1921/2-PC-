@@ -9,6 +9,7 @@ import {
   getLandingPagePublicPreview,
   getStoreProductById,
   listLandingPagesForOwner,
+  listOffersWithDetails,
   replaceLandingScenes,
 } from "../db";
 import {
@@ -24,6 +25,7 @@ import {
   getStoreId,
 } from "../_core/trpc";
 import { assertAiEnabled } from "../_core/aiFeatures";
+import { evaluateLandingPage, type QualityPage } from "../landingQuality";
 import { storageGetSignedUrl } from "../storage";
 
 const settingsInput = z.object({
@@ -47,6 +49,21 @@ const settingsInput = z.object({
   angle: z.enum(LANDING_ANGLES).optional(),
 });
 
+async function getLandingBundles(storeId: number, productId: number) {
+  const offers = await listOffersWithDetails(storeId);
+  return offers
+    .filter(offer => offer.kind === "bundle" && offer.items.some(item => item.productId === productId))
+    .map(offer => ({
+      id: offer.id,
+      name: offer.name,
+      kind: offer.kind,
+      fixedPrice: offer.fixedPrice,
+      discountType: offer.discountType,
+      discountValue: offer.discountValue,
+      freeDelivery: offer.freeDelivery,
+      items: offer.items.map(item => ({ quantity: item.quantity, price: item.price, title: item.title })),
+    }));
+}
 function landingGenerationError(error: unknown, fallback: string) {
   const message = error instanceof Error ? error.message : "";
   if (/usage exhausted|failed_precondition/i.test(message))
@@ -108,6 +125,18 @@ export const landingsRouter = router({
         }
       );
       try {
+        const bundles = (await listOffersWithDetails(getStoreId(ctx)))
+          .filter(offer => offer.kind === "bundle" && offer.items.some(item => item.productId === product.id))
+          .map(offer => ({
+            id: offer.id,
+            name: offer.name,
+            kind: offer.kind,
+            fixedPrice: offer.fixedPrice,
+            discountType: offer.discountType,
+            discountValue: offer.discountValue,
+            freeDelivery: offer.freeDelivery,
+            items: offer.items.map(item => ({ quantity: item.quantity, price: item.price, title: item.title })),
+          }));
         const { draft, referenceImageUrl } = await generateLandingDraft({
           product: {
             title: product.title,
@@ -116,6 +145,7 @@ export const landingsRouter = router({
             collectionName: product.collectionName,
             price: product.price,
             compareAtPrice: product.compareAtPrice,
+            bundles,
             images: product.images.map(image => ({
               url: image.url,
               storageKey: image.storageKey,
@@ -176,6 +206,26 @@ export const landingsRouter = router({
   list: protectedProcedure.query(({ ctx }) =>
     listLandingPagesForOwner(getStoreId(ctx))
   ),
+  qualityCheck: protectedProcedure
+    .input(z.object({ id: z.number().int().positive() }))
+    .query(async ({ ctx, input }) => {
+      const page = await getLandingPageForOwner(getStoreId(ctx), input.id);
+      if (!page)
+        throw new TRPCError({ code: "NOT_FOUND", message: "مسودة صفحة الهبوط غير موجودة." });
+      const product = await getStoreProductById(getStoreId(ctx), page.productId);
+      if (!product)
+        throw new TRPCError({ code: "NOT_FOUND", message: "المنتج غير موجود أو لا تملك صلاحية الاطلاع عليه." });
+      const bundles = await getLandingBundles(getStoreId(ctx), page.productId);
+      let settings: Record<string, unknown> = {};
+      try { settings = JSON.parse(page.settingsJson ?? "{}"); } catch { settings = {}; }
+      return evaluateLandingPage({
+        page: page as unknown as QualityPage,
+        product: product as unknown as Parameters<typeof evaluateLandingPage>[0]["product"],
+        bundles,
+        settings,
+      });
+    }),
+
   approve: protectedProcedure
     .input(z.object({ id: z.number().int().positive() }))
     .mutation(async ({ ctx, input }) => {
@@ -190,6 +240,25 @@ export const landingsRouter = router({
           code: "BAD_REQUEST",
           message: "لا يمكن اعتماد مسودة لم يكتمل توليدها.",
         });
+      const product = await getStoreProductById(getStoreId(ctx), page.productId);
+      if (!product)
+        throw new TRPCError({ code: "NOT_FOUND", message: "المنتج غير موجود أو لا تملك صلاحية الاطلاع عليه." });
+      const bundles = await getLandingBundles(getStoreId(ctx), page.productId);
+      let settings: Record<string, unknown> = {};
+      try { settings = JSON.parse(page.settingsJson ?? "{}"); } catch { settings = {}; }
+      const quality = evaluateLandingPage({
+        page: page as unknown as QualityPage,
+        product: product as unknown as Parameters<typeof evaluateLandingPage>[0]["product"],
+        bundles,
+        settings,
+      });
+      if (quality.decision !== "publish") {
+        const reasons = quality.notes.slice(0, 3).map(item => item.reason).join(" | ");
+        throw new TRPCError({
+          code: "BAD_REQUEST",
+          message: "لم تُقبل الصفحة (" + quality.decision + "): " + reasons,
+        });
+      }
       const approved = await approveLandingPage(getStoreId(ctx), input.id);
       if (!approved?.approvedAt)
         throw new TRPCError({

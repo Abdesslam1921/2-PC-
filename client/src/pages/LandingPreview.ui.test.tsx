@@ -13,6 +13,8 @@ const mocks = vi.hoisted(() => ({
   success: vi.fn(),
   error: vi.fn(),
   page: null as any,
+  quality: null as any,
+  qualityError: false,
 }));
 
 const designSystemJson = JSON.stringify({
@@ -124,6 +126,13 @@ vi.mock("@/lib/trpc", () => ({
     }),
     landings: {
       get: { useQuery: () => ({ isLoading: false, data: mocks.page }) },
+      qualityCheck: {
+        useQuery: () => ({
+          data: mocks.quality,
+          isError: mocks.qualityError,
+          isLoading: false,
+        }),
+      },
       regenerateScenes: {
         useMutation: () => ({ mutate: mocks.regenerate, isPending: false }),
       },
@@ -181,6 +190,69 @@ describe("LandingPreview", () => {
     expect(screen.getByTestId("landing-meta").textContent).toContain(
       "الإطار: السبيكة AIDA"
     );
+  });
+
+  it("shows a green publish decision and keeps the approve action enabled", () => {
+    mocks.quality = {
+      decision: "publish",
+      checks: [],
+      notes: [],
+      summary: "فحوصات الكود ناجحة. النشر مسموح.",
+    };
+    render(<LandingPreview />);
+    const decision = screen.getByTestId("qa-decision");
+    expect(decision.getAttribute("data-quality")).toBe("publish");
+    expect(decision.textContent).toContain("حكم العيار: تنشر");
+    expect((screen.getByRole("button", { name: "اعتماد وحفظ الفانل" }) as HTMLButtonElement).disabled).toBe(false);
+  });
+
+  it("shows fix decisions with notes ordered by section and disables approve with a reason", () => {
+    mocks.quality = {
+      decision: "fix",
+      checks: [],
+      notes: [
+        { sectionId: 3, field: "image", reason: "صورة ناقصة", severity: "fix" },
+        { sectionId: 1, field: "ctaLabel", reason: "زر القسم فارغ", severity: "fix" },
+      ],
+      summary: "تصلح عند ملاحظتين محددة قبل النشر.",
+    };
+    render(<LandingPreview />);
+    const decision = screen.getByTestId("qa-decision");
+    expect(decision.getAttribute("data-quality")).toBe("fix");
+    expect(decision.textContent).toContain("حكم العيار: تتصلح");
+    const notes = screen.getAllByTestId("qa-note");
+    expect(notes).toHaveLength(2);
+    expect(notes[0].getAttribute("data-section-id")).toBe("1");
+    expect(notes[1].getAttribute("data-section-id")).toBe("3");
+    expect((screen.getByRole("button", { name: "اعتماد وحفظ الفانل" }) as HTMLButtonElement).disabled).toBe(true);
+    expect(decision.textContent).toContain("يمنع الاعتماد والنشر");
+  });
+
+  it("shows stop decisions and disables approve with a visible reason", () => {
+    mocks.quality = {
+      decision: "stop",
+      checks: [],
+      notes: [
+        { sectionId: 2, field: "price", reason: "الرقم 4000 دج لا يطابق البيانات.", severity: "stop" },
+      ],
+      summary: "توقف عند ملاحظة تمنع النشر.",
+    };
+    render(<LandingPreview />);
+    const decision = screen.getByTestId("qa-decision");
+    expect(decision.getAttribute("data-quality")).toBe("stop");
+    expect(decision.textContent).toContain("حكم العيار: تتوقف");
+    expect(decision.textContent).toContain("قسم 2");
+    expect((screen.getByRole("button", { name: "اعتماد وحفظ الفانل" }) as HTMLButtonElement).disabled).toBe(true);
+    expect(decision.textContent).toContain("الرقم 4000 دج");
+  });
+
+  it("renders normally without an invented decision when QA is unavailable", () => {
+    mocks.quality = null;
+    mocks.qualityError = true;
+    render(<LandingPreview />);
+    expect(screen.queryByTestId("qa-decision")).toBeNull();
+    expect(screen.getByText(/الحكم غير متاح/)).toBeTruthy();
+    expect((screen.getByRole("button", { name: "اعتماد وحفظ الفانل" }) as HTMLButtonElement).disabled).toBe(false);
   });
 
   it("shows PAS stage names in Arabic with framework, angle, and awareness", () => {
