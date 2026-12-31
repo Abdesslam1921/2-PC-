@@ -19,29 +19,15 @@ import { useEffect, useMemo, useState, type FocusEvent } from "react";
 import { useForm } from "react-hook-form";
 import { useT } from "@/i18n/LanguageContext";
 import { LanguageSwitcher } from "@/i18n/LanguageSwitcher";
-import { z } from "zod";
 import "@/styles/auth.css";
 
-function makeLoginSchema(t: (k: string) => string) {
-  return z.object({
-    email: z.string().trim().toLowerCase().email(t("auth.validation.emailInvalid")),
-    password: z.string().min(1, t("auth.validation.passwordRequired")),
-  });
-}
+import {
+  makeLoginSchema,
+  makeRegisterSchema,
+  type LoginValues,
+  type RegisterValues,
+} from "./loginSchemas";
 
-function makeRegisterSchema(t: (k: string) => string) {
-  return z.object({
-    name: z.string().trim().min(1, t("auth.validation.nameRequired")).max(160, t("auth.validation.nameTooLong")),
-    email: z.string().trim().toLowerCase().email(t("auth.validation.emailInvalid")),
-    password: z
-      .string()
-      .min(8, t("auth.validation.passwordMin"))
-      .max(128, t("auth.validation.passwordMax")),
-  });
-}
-
-type LoginValues = z.infer<ReturnType<typeof makeLoginSchema>>;
-type RegisterValues = z.infer<ReturnType<typeof makeRegisterSchema>>;
 type AuthMode = "login" | "register";
 
 function initialMode(): AuthMode {
@@ -113,6 +99,9 @@ export default function Login() {
   });
 
   const login = trpc.auth.login.useMutation({
+    onError: (error) => {
+      if (import.meta.env.DEV) console.error("[i18n] login server message:", error.message);
+    },
     onSuccess: async () => {
       await utils.auth.me.invalidate();
       window.location.href = "/dashboard";
@@ -120,6 +109,9 @@ export default function Login() {
   });
 
   const register = trpc.auth.register.useMutation({
+    onError: (error) => {
+      if (import.meta.env.DEV) console.error("[i18n] register server message:", error.message);
+    },
     onSuccess: async () => {
       await utils.auth.me.invalidate();
       window.location.href = "/dashboard";
@@ -331,10 +323,7 @@ export default function Login() {
 
                 {login.error && (
                   <FormError
-                      message={
-                        login.error.message ||
-                        t("auth.error.loginFailed")
-                      }
+                    message={t("auth.error.loginFailed")}
                   />
                 )}
 
@@ -466,16 +455,13 @@ export default function Login() {
                     message={registerForm.formState.errors.password?.message}
                   />
                   <p className="auth-hint">
-                    يجب أن تتكون كلمة المرور من 8 أحرف على الأقل.
+                    {t("auth.passwordHint")}
                   </p>
                 </label>
 
                 {register.error && (
                   <FormError
-                      message={
-                        register.error.message ||
-                        t("auth.error.registerFailed")
-                      }
+                    message={t("auth.error.registerFailed")}
                   />
                 )}
 

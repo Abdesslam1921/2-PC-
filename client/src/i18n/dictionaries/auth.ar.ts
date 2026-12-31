@@ -32,6 +32,7 @@ export const auth = {
   'auth.validation.nameTooLong': 'الاسم طويل جدًا.',
   'auth.validation.passwordMin': 'كلمة المرور يجب أن تكون 8 أحرف على الأقل.',
   'auth.validation.passwordMax': 'كلمة المرور طويلة جدًا.',
+  'auth.passwordHint': 'يجب أن تتكون كلمة المرور من 8 أحرف على الأقل.',
   'auth.demoNote': 'أسماء المتاجر والأسعار في المشهد أمثلة عرض توضيحية.',
   'auth.backHome': 'العودة إلى الصفحة الرئيسية',
   'auth.accountSelect': 'اختيار الحساب',

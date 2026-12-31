@@ -32,6 +32,7 @@ export const auth = {
   'auth.validation.nameTooLong': 'Nom trop long.',
   'auth.validation.passwordMin': 'Le mot de passe doit contenir au moins 8 caractères.',
   'auth.validation.passwordMax': 'Mot de passe trop long.',
+  'auth.passwordHint': 'Le mot de passe doit contenir au moins 8 caractères.',
   'auth.demoNote': "Les noms de boutiques et prix de la scène sont des exemples illustratifs.",
   'auth.backHome': "Retour à la page d'accueil",
   'auth.accountSelect': 'Choisir le compte',

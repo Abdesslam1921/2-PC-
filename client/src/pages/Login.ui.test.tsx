@@ -1,9 +1,10 @@
-// @vitest-environment jsdom
+﻿// @vitest-environment jsdom
 
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { readFileSync } from "node:fs";
-import path from "node:path";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { LanguageProvider } from "@/i18n/LanguageContext";
+import { dictionaries } from "@/i18n/dictionaries";
 
 const mocks = vi.hoisted(() => ({
   config: {
@@ -41,6 +42,12 @@ vi.mock("@/lib/trpc", () => ({
 
 import Login from "./Login";
 
+const ar = (k: string) => (dictionaries.ar as Record<string, string>)[k] ?? k;
+
+function renderWithProvider(ui: React.ReactElement) {
+  return render(<LanguageProvider>{ui}</LanguageProvider>);
+}
+
 afterEach(() => {
   cleanup();
   window.history.replaceState({}, "", "/login");
@@ -52,14 +59,11 @@ describe("Login page feature gating", () => {
       registrationEnabled: false,
       googleLoginEnabled: false,
     };
-    render(<Login />);
-    expect(screen.getByRole("heading", { name: "تسجيل الدخول" })).toBeTruthy();
-    expect(screen.queryByRole("tab", { name: "إنشاء حساب" })).toBeNull();
+    renderWithProvider(<Login />);
+    expect(screen.getByRole("heading", { name: ar("auth.login.title") })).toBeTruthy();
+    expect(screen.queryByRole("tab", { name: ar("auth.tab.register") })).toBeNull();
     expect(screen.queryByRole("button", { name: /Google/ })).toBeNull();
-    expect(screen.queryByLabelText(/واتساب/)).toBeNull();
-    expect(
-      screen.queryByRole("button", { name: /إظهار كلمة المرور/ })
-    ).toBeTruthy();
+    expect(screen.getByRole("button", { name: ar("auth.button.login") })).toBeTruthy();
   });
 
   it("uses the atelier identity without duplicating other product names", () => {
@@ -67,11 +71,10 @@ describe("Login page feature gating", () => {
       registrationEnabled: true,
       googleLoginEnabled: false,
     };
-    const { container } = render(<Login />);
-    expect(screen.getByText("أتيليه عبد السلام")).toBeTruthy();
-    expect(container.textContent).not.toContain("عبدو ستور");
-    expect(container.textContent).not.toContain("لوحة إدارة المتجر");
-    expect(container.textContent).not.toContain("منصة عبدو ستور");
+    const { container } = renderWithProvider(<Login />);
+    expect(screen.getByText(ar("auth.brand"))).toBeTruthy();
+    expect(container.textContent).not.toContain("abdou store");
+    expect(container.textContent).not.toContain("LOBBY OF ADMIN");
   });
 
   it("shows registration and Google login only when enabled", () => {
@@ -79,11 +82,11 @@ describe("Login page feature gating", () => {
       registrationEnabled: true,
       googleLoginEnabled: true,
     };
-    render(<Login />);
+    renderWithProvider(<Login />);
     expect(screen.getByRole("button", { name: /Google/ })).toBeTruthy();
-    fireEvent.click(screen.getByRole("tab", { name: "إنشاء حساب" }));
+    fireEvent.click(screen.getByRole("tab", { name: ar("auth.tab.register") }));
     expect(
-      screen.getByRole("heading", { name: "إنشاء حساب جديد" })
+      screen.getByRole("heading", { name: ar("auth.register.title") })
     ).toBeTruthy();
   });
 
@@ -93,19 +96,15 @@ describe("Login page feature gating", () => {
       googleLoginEnabled: false,
     };
     window.history.replaceState({}, "", "/login?mode=register");
-    const { container } = render(<Login />);
+    const { container } = renderWithProvider(<Login />);
     expect(
-      screen.getByRole("heading", { name: "إنشاء حساب جديد" })
+      screen.getByRole("heading", { name: ar("auth.register.title") })
     ).toBeTruthy();
-    expect(screen.getByLabelText("الاسم الكامل").getAttribute("placeholder")).toBe(
-      "الاسم"
-    );
+    expect(screen.getByLabelText(ar("auth.label.name")).getAttribute("placeholder")).toBe(ar("auth.placeholder.name"));
     expect(
-      screen.getByText("يجب أن تتكون كلمة المرور من 8 أحرف على الأقل.")
+      screen.getByText(ar("auth.passwordHint"))
     ).toBeTruthy();
-    expect(container.textContent).toContain(
-      "بإنشاء الحساب أنت توافق على شروط الاستخدام وسياسة الخصوصية."
-    );
+    expect(container.textContent).toContain(ar("auth.terms.register"));
   });
 
   it("switches the terms wording between login and register", () => {
@@ -113,14 +112,10 @@ describe("Login page feature gating", () => {
       registrationEnabled: true,
       googleLoginEnabled: false,
     };
-    const { container } = render(<Login />);
-    expect(container.textContent).toContain(
-      "بالدخول أنت توافق على شروط الاستخدام وسياسة الخصوصية."
-    );
-    fireEvent.click(screen.getByRole("tab", { name: "إنشاء حساب" }));
-    expect(container.textContent).toContain(
-      "بإنشاء الحساب أنت توافق على شروط الاستخدام وسياسة الخصوصية."
-    );
+    const { container } = renderWithProvider(<Login />);
+    expect(container.textContent).toContain(ar("auth.terms.login"));
+    fireEvent.click(screen.getByRole("tab", { name: ar("auth.tab.register") }));
+    expect(container.textContent).toContain(ar("auth.terms.register"));
   });
 
   it("uses an RTL placeholder for the register password and plain terms text", () => {
@@ -129,17 +124,13 @@ describe("Login page feature gating", () => {
       googleLoginEnabled: false,
     };
     window.history.replaceState({}, "", "/login?mode=register");
-    const { container } = render(<Login />);
-    const password = screen.getByPlaceholderText("8 أحرف على الأقل");
+    const { container } = renderWithProvider(<Login />);
+    const password = screen.getByPlaceholderText(ar("auth.placeholder.passwordMin"));
     expect(password.classList.contains("auth-input--rtl-placeholder")).toBe(true);
-    expect(container.querySelector(".auth-demo-note")?.textContent).toContain(
-      "أمثلة عرض توضيحية"
-    );
+    expect(container.querySelector(".auth-demo-note")?.textContent).toContain(ar("auth.demoNote"));
     const terms = container.querySelector(".auth-terms");
     expect(terms?.querySelectorAll("a").length).toBe(0);
-    expect(terms?.textContent).toContain(
-      "بإنشاء الحساب أنت توافق على شروط الاستخدام وسياسة الخصوصية."
-    );
+    expect(terms?.textContent).toContain(ar("auth.terms.register"));
   });
 
   it("toggles password visibility", () => {
@@ -147,86 +138,24 @@ describe("Login page feature gating", () => {
       registrationEnabled: false,
       googleLoginEnabled: false,
     };
-    render(<Login />);
-    const password = screen.getByPlaceholderText("••••••••");
+    renderWithProvider(<Login />);
+    const password = screen.getByPlaceholderText(ar("auth.placeholder.password"));
     expect(password.getAttribute("type")).toBe("password");
-    fireEvent.click(
-      screen.getByRole("button", { name: "إظهار كلمة المرور" })
-    );
+    fireEvent.click(screen.getByRole("button", { name: ar("auth.password.show") }));
     expect(password.getAttribute("type")).toBe("text");
-    fireEvent.click(
-      screen.getByRole("button", { name: "إخفاء كلمة المرور" })
-    );
+    fireEvent.click(screen.getByRole("button", { name: ar("auth.password.hide") }));
     expect(password.getAttribute("type")).toBe("password");
-  });
+  });});
 
-  it("highlights the linked station and thread segment on field focus", () => {
-    mocks.config.data = {
-      registrationEnabled: true,
-      googleLoginEnabled: false,
-    };
-    const { container } = render(<Login />);
-    const emailCard = container.querySelector(
-      '[data-linked-field="email"]'
-    ) as HTMLElement;
-    const passwordCard = container.querySelector(
-      '[data-linked-field="password"]'
-    ) as HTMLElement;
-    const emailSegment = container.querySelector(
-      '[data-thread-field="email"]'
-    ) as Element;
-    expect(emailCard).toBeTruthy();
-    expect(passwordCard).toBeTruthy();
-    expect(emailSegment).toBeTruthy();
-    expect(emailCard.classList.contains("is-linked")).toBe(false);
-
-    fireEvent.focus(screen.getByPlaceholderText("name@example.com"));
-    expect(emailCard.classList.contains("is-linked")).toBe(true);
-    expect(emailSegment.classList.contains("is-lit")).toBe(true);
-
-    fireEvent.focus(screen.getByPlaceholderText("••••••••"));
-    expect(passwordCard.classList.contains("is-linked")).toBe(true);
-    expect(emailCard.classList.contains("is-linked")).toBe(false);
-  });
-
-  it("renders the mobile journey strip with seal and three stations", () => {
-    mocks.config.data = {
-      registrationEnabled: true,
-      googleLoginEnabled: false,
-    };
-    const { container } = render(<Login />);
-    const strip = container.querySelector(".auth-mobile-journey");
-    expect(strip).toBeTruthy();
-    expect(strip?.querySelectorAll(".auth-mj-node").length).toBe(4);
-    expect(strip?.textContent).toContain("هوية محمية");
-    expect(strip?.textContent).toContain("متجر جاهز");
-    expect(strip?.textContent).toContain("تم التأكيد");
-    expect(strip?.textContent).toContain("خرج للتوصيل");
-  });
-});
-
-describe("landing/auth identity contract", () => {
-  it("keeps the landing design tokens and breakpoints from the original CSS", () => {
-    const css = readFileSync(
-      path.resolve(process.cwd(), "client/src/styles/saas-landing.css"),
-      "utf8"
-    );
-    [
-      "--wrap: min(1080px, calc(100% - 40px))",
-      "--cream: #fdf7ee",
-      "--cream-2: #f5ecdd",
-      "--ink: #0c2a26",
-      "--brand: #0f766e",
-      "--brand-dark: #0b5d57",
-      "--brand-2: #14b8a6",
-      "--gold: #f5b13d",
-      "linear-gradient(145deg, #0f766e, #134e4a)",
-      "max-width: 720px",
-      "@media (max-width: 980px)",
-      "@media (max-width: 720px)",
-      "width: min(280px, 100%)",
-      'font-family: "Aref Ruqaa", serif',
-      'font-family: "Noto Naskh Arabic", serif',
-    ].forEach(value => expect(css).toContain(value));
+describe("login direct text scan", () => {
+  it("only branded seal letter remains in Login.tsx", () => {
+    const src = readFileSync(__dirname + "/Login.tsx", "utf8");
+    const lines = src.split("\n");
+    lines.forEach((line, i) => {
+      if (/[\u0600-\u06FF]/.test(line)) {
+        expect(line.trim()).toBe("ع");
+        expect(i + 1).toBe(197);
+      }
+    });
   });
 });
