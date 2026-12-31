@@ -1,19 +1,24 @@
-﻿import { BrandLockup } from "@/components/BrandLockup";
-import { Button } from "@/components/ui/button";
+﻿import {
+  AuthOrbitScene,
+  type AuthSceneField,
+} from "@/components/AuthOrbitScene";
+import { BrandLockup } from "@/components/BrandLockup";
 import { trpc } from "@/lib/trpc";
 import { zodResolver } from "@hookform/resolvers/zod";
 import {
   AlertCircle,
-  ArrowRight,
+  Eye,
+  EyeOff,
   Loader2,
   LockKeyhole,
   LogIn,
   Mail,
   UserRound,
 } from "lucide-react";
-import { useState } from "react";
+import { useEffect, useState, type FocusEvent } from "react";
 import { useForm } from "react-hook-form";
 import { z } from "zod";
+import "@/styles/auth.css";
 
 const loginSchema = z.object({
   email: z.string().trim().toLowerCase().email("بريد إلكتروني غير صالح."),
@@ -31,26 +36,42 @@ const registerSchema = z.object({
 
 type LoginValues = z.infer<typeof loginSchema>;
 type RegisterValues = z.infer<typeof registerSchema>;
+type AuthMode = "login" | "register";
 
-const inputClass =
-  "h-12 w-full rounded-2xl border border-[#E3E1D8] bg-white px-4 pl-11 text-sm font-bold text-[#1F2A25] outline-none transition placeholder:font-medium placeholder:text-[#9AA39C] focus:border-[var(--brand)] focus:ring-4 focus:ring-[var(--brand)]/10";
+function initialMode(): AuthMode {
+  if (typeof window === "undefined") return "login";
+  const search = new URLSearchParams(window.location.search);
+  return search.get("mode") === "register" ? "register" : "login";
+}
 
-function FieldError({ message }: { message?: string }) {
+function prefersReducedMotion(): boolean {
+  if (typeof window === "undefined" || !window.matchMedia) return false;
+  return window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+}
+
+function FieldError({ id, message }: { id: string; message?: string }) {
   if (!message) return null;
-  return <p className="mt-1.5 text-xs font-bold text-[#A63D28]">{message}</p>;
+  return (
+    <p id={id} className="auth-error-text" role="alert">
+      {message}
+    </p>
+  );
 }
 
 function FormError({ message }: { message: string }) {
   return (
-    <div className="flex items-center gap-2 rounded-2xl border border-[#F3D2CB] bg-[#FCE8E4] px-3.5 py-2.5 text-xs font-bold text-[#A63D28]">
-      <AlertCircle className="size-4 shrink-0" />
+    <div className="auth-error-box" role="alert">
+      <AlertCircle aria-hidden="true" />
       <span>{message}</span>
     </div>
   );
 }
 
 export default function Login() {
-  const [mode, setMode] = useState<"login" | "register">("login");
+  const [mode, setMode] = useState<AuthMode>(() => initialMode());
+  const [activeField, setActiveField] = useState<AuthSceneField>(null);
+  const [showPassword, setShowPassword] = useState(false);
+  const [motion] = useState<boolean>(() => !prefersReducedMotion());
   const [googleError] = useState(
     () =>
       typeof window !== "undefined" &&
@@ -68,7 +89,7 @@ export default function Login() {
   });
   const registrationEnabled = configQuery.data?.registrationEnabled === true;
   const googleLoginEnabled = configQuery.data?.googleLoginEnabled === true;
-  const activeMode =
+  const activeMode: AuthMode =
     mode === "register" && registrationEnabled ? "register" : "login";
 
   const loginForm = useForm<LoginValues>({
@@ -95,199 +116,368 @@ export default function Login() {
     },
   });
 
+  useEffect(() => {
+    if (activeMode === "login") setShowPassword(false);
+    setActiveField(null);
+  }, [activeMode]);
+
   if (meQuery.data) {
     if (typeof window !== "undefined") window.location.href = "/dashboard";
     return null;
   }
+
+  const switchMode = (next: AuthMode) => {
+    if (next === "register" && !registrationEnabled) return;
+    setMode(next);
+    loginForm.clearErrors();
+    registerForm.clearErrors();
+    login.reset?.();
+    register.reset?.();
+  };
+
+  const handleFormFocus = (event: FocusEvent<HTMLFormElement>) => {
+    const name = (event.target as unknown as HTMLInputElement).name;
+    if (name === "name" || name === "email" || name === "password") {
+      setActiveField(name);
+    }
+  };
+
+  const handleFormBlur = (event: React.FocusEvent<HTMLFormElement>) => {
+    if (!event.currentTarget.contains(event.relatedTarget as Node | null)) {
+      setActiveField(null);
+    }
+  };
 
   const submitLogin = loginForm.handleSubmit(values => login.mutate(values));
   const submitRegister = registerForm.handleSubmit(values =>
     register.mutate(values)
   );
 
+  const heading =
+    activeMode === "login" ? "تسجيل الدخول" : "إنشاء حساب جديد";
+  const subtitle =
+    activeMode === "login"
+      ? "أدخل بريدك وكلمة المرور للوصول إلى لوحة التحكم."
+      : "أنشئ حسابًا جديدًا للبدء في إدارة متجرك.";
+
   return (
     <div
       dir="rtl"
-      className="relative grid min-h-screen place-items-center overflow-hidden bg-[var(--paper)] px-4 py-10"
+      className={`auth-page${motion ? " auth-motion" : ""}`}
+      lang="ar"
     >
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute -top-32 right-1/2 size-[420px] translate-x-1/2 rounded-full bg-[var(--brand-soft)] blur-3xl"
-      />
-      <div className="relative w-full max-w-[420px] animate-fade-up">
-        <div className="mb-8 flex justify-center">
-          <BrandLockup />
-        </div>
+      <AuthOrbitScene activeField={activeField} motion={motion} />
 
-        <div className="overflow-hidden rounded-[24px] border border-[#E7E9E2] bg-white shadow-lift">
-          <div className="border-b border-[#EEF0E8] bg-[#FBFBF7] px-6 py-6">
-            <p className="text-xs font-extrabold tracking-[0.08em] text-[var(--brand)]">
-              منصة عبدو ستور
-            </p>
-            <h1 className="mt-2 text-2xl font-extrabold tracking-tight text-[#1F2A25]">
-              {activeMode === "login" ? "تسجيل الدخول" : "إنشاء حساب جديد"}
-            </h1>
-            <p className="mt-2 text-sm leading-6 text-[#79837D]">
-              {activeMode === "login"
-                ? "أدخل بريدك وكلمة المرور للوصول إلى لوحة التحكم."
-                : "أنشئ حسابًا جديدًا للبدء في إدارة متجرك."}
-            </p>
+      <main className="auth-main">
+        <section className="auth-card" aria-labelledby="auth-heading">
+          <div className="auth-card__head">
+            <div className="auth-brand">
+              <BrandLockup />
+            </div>
+            <p className="auth-eyebrow">منصة عبدو ستور</p>
+            <h1 id="auth-heading">{heading}</h1>
+            <p className="auth-sub">{subtitle}</p>
           </div>
 
-          <div className="p-6">
+          {registrationEnabled && (
+            <div
+              className="auth-tabs"
+              role="tablist"
+              aria-label="اختيار الحساب"
+            >
+              <button
+                type="button"
+                role="tab"
+                id="auth-tab-login"
+                aria-selected={activeMode === "login"}
+                aria-controls="auth-panel-login"
+                className="auth-tab"
+                onClick={() => switchMode("login")}
+              >
+                تسجيل الدخول
+              </button>
+              <button
+                type="button"
+                role="tab"
+                id="auth-tab-register"
+                aria-selected={activeMode === "register"}
+                aria-controls="auth-panel-register"
+                className="auth-tab"
+                onClick={() => switchMode("register")}
+              >
+                إنشاء حساب
+              </button>
+            </div>
+          )}
+
+          <div className="auth-body">
             {activeMode === "login" ? (
-              <form onSubmit={submitLogin} noValidate className="space-y-4">
-                <label className="block">
-                  <span className="mb-2 block text-xs font-extrabold text-[#46524C]">
-                    البريد الإلكتروني
-                  </span>
-                  <div className="relative">
-                    <Mail className="pointer-events-none absolute right-3.5 top-1/2 size-4 -translate-y-1/2 text-[#9AA39C]" />
+              <form
+                id="auth-panel-login"
+                role="tabpanel"
+                aria-labelledby={
+                  registrationEnabled ? "auth-tab-login" : undefined
+                }
+                onSubmit={submitLogin}
+                noValidate
+                className="auth-form"
+                onFocus={handleFormFocus}
+                onBlur={handleFormBlur}
+              >
+                <label className="auth-field">
+                  <span className="auth-label">البريد الإلكتروني</span>
+                  <div className="auth-input-wrap">
+                    <Mail className="auth-input-icon" aria-hidden="true" />
                     <input
                       type="email"
                       dir="ltr"
+                      autoComplete="username"
                       placeholder="name@example.com"
-                      className={inputClass}
+                      className="auth-input"
+                      aria-invalid={
+                        loginForm.formState.errors.email ? "true" : "false"
+                      }
+                      aria-describedby={
+                        loginForm.formState.errors.email
+                          ? "login-email-error"
+                          : undefined
+                      }
                       {...loginForm.register("email")}
                     />
                   </div>
                   <FieldError
+                    id="login-email-error"
                     message={loginForm.formState.errors.email?.message}
                   />
                 </label>
 
-                <label className="block">
-                  <span className="mb-2 block text-xs font-extrabold text-[#46524C]">
-                    كلمة المرور
-                  </span>
-                  <div className="relative">
-                    <LockKeyhole className="pointer-events-none absolute right-3.5 top-1/2 size-4 -translate-y-1/2 text-[#9AA39C]" />
+                <label className="auth-field">
+                  <span className="auth-label">كلمة المرور</span>
+                  <div className="auth-input-wrap">
+                    <LockKeyhole
+                      className="auth-input-icon"
+                      aria-hidden="true"
+                    />
                     <input
-                      type="password"
+                      type={showPassword ? "text" : "password"}
                       dir="ltr"
+                      autoComplete="current-password"
                       placeholder="••••••••"
-                      className={inputClass}
+                      className="auth-input auth-input--password"
+                      aria-invalid={
+                        loginForm.formState.errors.password ? "true" : "false"
+                      }
+                      aria-describedby={
+                        loginForm.formState.errors.password
+                          ? "login-password-error"
+                          : undefined
+                      }
                       {...loginForm.register("password")}
                     />
+                    <button
+                      type="button"
+                      className="auth-toggle"
+                      aria-label={
+                        showPassword
+                          ? "إخفاء كلمة المرور"
+                          : "إظهار كلمة المرور"
+                      }
+                      aria-pressed={showPassword}
+                      onClick={() => setShowPassword(current => !current)}
+                    >
+                      {showPassword ? (
+                        <EyeOff aria-hidden="true" />
+                      ) : (
+                        <Eye aria-hidden="true" />
+                      )}
+                    </button>
                   </div>
                   <FieldError
+                    id="login-password-error"
                     message={loginForm.formState.errors.password?.message}
                   />
                 </label>
 
-                {login.error && <FormError message={login.error.message} />}
+                {login.error && (
+                  <FormError
+                    message={
+                      login.error.message ||
+                      "تعذر تسجيل الدخول. حاول مرة أخرى."
+                    }
+                  />
+                )}
 
-                <Button
+                <button
                   type="submit"
                   disabled={login.isPending}
-                  className="btn-press h-12 w-full rounded-2xl bg-[var(--brand)] font-extrabold shadow-cta transition duration-200 hover:bg-[var(--brand-strong)]"
+                  className="auth-submit"
                 >
                   {login.isPending ? (
-                    <Loader2 className="size-4 animate-spin" />
+                    <Loader2 className="auth-spin" aria-hidden="true" />
                   ) : (
-                    <LogIn className="size-4" />
+                    <LogIn aria-hidden="true" />
                   )}
-                  تسجيل الدخول
-                </Button>
+                  {login.isPending ? "جارٍ تسجيل الدخول…" : "تسجيل الدخول"}
+                </button>
               </form>
             ) : (
-              <form onSubmit={submitRegister} noValidate className="space-y-4">
-                <label className="block">
-                  <span className="mb-2 block text-xs font-extrabold text-[#46524C]">
-                    الاسم الكامل
-                  </span>
-                  <div className="relative">
-                    <UserRound className="pointer-events-none absolute right-3.5 top-1/2 size-4 -translate-y-1/2 text-[#9AA39C]" />
+              <form
+                id="auth-panel-register"
+                role="tabpanel"
+                aria-labelledby="auth-tab-register"
+                onSubmit={submitRegister}
+                noValidate
+                className="auth-form"
+                onFocus={handleFormFocus}
+                onBlur={handleFormBlur}
+              >
+                <label className="auth-field">
+                  <span className="auth-label">الاسم الكامل</span>
+                  <div className="auth-input-wrap">
+                    <UserRound
+                      className="auth-input-icon"
+                      aria-hidden="true"
+                    />
                     <input
                       type="text"
+                      autoComplete="name"
                       placeholder="اسم المتجر أو اسمك"
-                      className={inputClass}
+                      className="auth-input"
+                      aria-invalid={
+                        registerForm.formState.errors.name ? "true" : "false"
+                      }
+                      aria-describedby={
+                        registerForm.formState.errors.name
+                          ? "register-name-error"
+                          : undefined
+                      }
                       {...registerForm.register("name")}
                     />
                   </div>
                   <FieldError
+                    id="register-name-error"
                     message={registerForm.formState.errors.name?.message}
                   />
                 </label>
 
-                <label className="block">
-                  <span className="mb-2 block text-xs font-extrabold text-[#46524C]">
-                    البريد الإلكتروني
-                  </span>
-                  <div className="relative">
-                    <Mail className="pointer-events-none absolute right-3.5 top-1/2 size-4 -translate-y-1/2 text-[#9AA39C]" />
+                <label className="auth-field">
+                  <span className="auth-label">البريد الإلكتروني</span>
+                  <div className="auth-input-wrap">
+                    <Mail className="auth-input-icon" aria-hidden="true" />
                     <input
                       type="email"
                       dir="ltr"
+                      autoComplete="email"
                       placeholder="name@example.com"
-                      className={inputClass}
+                      className="auth-input"
+                      aria-invalid={
+                        registerForm.formState.errors.email ? "true" : "false"
+                      }
+                      aria-describedby={
+                        registerForm.formState.errors.email
+                          ? "register-email-error"
+                          : undefined
+                      }
                       {...registerForm.register("email")}
                     />
                   </div>
                   <FieldError
+                    id="register-email-error"
                     message={registerForm.formState.errors.email?.message}
                   />
                 </label>
 
-                <label className="block">
-                  <span className="mb-2 block text-xs font-extrabold text-[#46524C]">
-                    كلمة المرور
-                  </span>
-                  <div className="relative">
-                    <LockKeyhole className="pointer-events-none absolute right-3.5 top-1/2 size-4 -translate-y-1/2 text-[#9AA39C]" />
+                <label className="auth-field">
+                  <span className="auth-label">كلمة المرور</span>
+                  <div className="auth-input-wrap">
+                    <LockKeyhole
+                      className="auth-input-icon"
+                      aria-hidden="true"
+                    />
                     <input
-                      type="password"
+                      type={showPassword ? "text" : "password"}
                       dir="ltr"
+                      autoComplete="new-password"
                       placeholder="8 أحرف على الأقل"
-                      className={inputClass}
+                      className="auth-input auth-input--password"
+                      aria-invalid={
+                        registerForm.formState.errors.password
+                          ? "true"
+                          : "false"
+                      }
+                      aria-describedby={
+                        registerForm.formState.errors.password
+                          ? "register-password-error"
+                          : undefined
+                      }
                       {...registerForm.register("password")}
                     />
+                    <button
+                      type="button"
+                      className="auth-toggle"
+                      aria-label={
+                        showPassword
+                          ? "إخفاء كلمة المرور"
+                          : "إظهار كلمة المرور"
+                      }
+                      aria-pressed={showPassword}
+                      onClick={() => setShowPassword(current => !current)}
+                    >
+                      {showPassword ? (
+                        <EyeOff aria-hidden="true" />
+                      ) : (
+                        <Eye aria-hidden="true" />
+                      )}
+                    </button>
                   </div>
                   <FieldError
+                    id="register-password-error"
                     message={registerForm.formState.errors.password?.message}
                   />
                 </label>
 
                 {register.error && (
-                  <FormError message={register.error.message} />
+                  <FormError
+                    message={
+                      register.error.message ||
+                      "تعذر إنشاء الحساب. حاول مرة أخرى."
+                    }
+                  />
                 )}
 
-                <Button
+                <button
                   type="submit"
                   disabled={register.isPending}
-                  className="btn-press h-12 w-full rounded-2xl bg-[var(--brand)] font-extrabold shadow-cta transition duration-200 hover:bg-[var(--brand-strong)]"
+                  className="auth-submit"
                 >
                   {register.isPending ? (
-                    <Loader2 className="size-4 animate-spin" />
+                    <Loader2 className="auth-spin" aria-hidden="true" />
                   ) : (
-                    <UserRound className="size-4" />
+                    <UserRound aria-hidden="true" />
                   )}
-                  إنشاء الحساب
-                </Button>
+                  {register.isPending ? "جارٍ إنشاء الحساب…" : "إنشاء الحساب"}
+                </button>
               </form>
             )}
 
             {googleLoginEnabled && (
               <>
-                <div className="relative my-5 text-center">
-                  <span className="absolute inset-x-0 top-1/2 h-px bg-[#EDEEE6]" />
-                  <span className="relative z-10 bg-white px-3 text-xs font-bold text-[#8A938D]">
-                    أو
-                  </span>
+                <div className="auth-divider">
+                  <span>أو</span>
                 </div>
 
                 {googleError && (
-                  <div className="mb-4">
+                  <div style={{ marginBottom: 14 }}>
                     <FormError message="تعذر تسجيل الدخول عبر Google. حاول مرة أخرى." />
                   </div>
                 )}
 
                 <button
                   type="button"
+                  className="auth-google"
                   onClick={() => {
                     window.location.href = "/api/google/auth/start";
                   }}
-                  className="btn-press flex h-12 w-full items-center justify-center gap-3 rounded-2xl border border-[#E3E1D8] bg-white font-extrabold text-[#3D4A43] transition duration-200 hover:bg-[#F6F7F2]"
                 >
                   <GoogleIcon />
                   {activeMode === "login"
@@ -297,31 +487,16 @@ export default function Login() {
               </>
             )}
 
-            {registrationEnabled && (
-              <div className="mt-5 border-t border-[#EEF0E8] pt-4 text-center">
-                <button
-                  type="button"
-                  onClick={() => {
-                    setMode(current =>
-                      current === "login" ? "register" : "login"
-                    );
-                    loginForm.clearErrors();
-                    registerForm.clearErrors();
-                  }}
-                  className="inline-flex items-center gap-1.5 text-sm font-extrabold text-[var(--brand)] transition duration-200 hover:gap-2.5 hover:text-[var(--brand-strong)]"
-                >
-                  {activeMode === "login" ? "حساب جديد" : "لدي حساب بالفعل"}
-                  <ArrowRight className="size-4" />
-                </button>
-              </div>
-            )}
+            <p className="auth-terms">
+              بالدخول أنت توافق على شروط الاستخدام وسياسة الخصوصية.
+            </p>
           </div>
-        </div>
+        </section>
 
-        <p className="mt-6 text-center text-xs text-[#8A938D]">
-          بالدخول أنت توافق على شروط الاستخدام وسياسة الخصوصية.
+        <p className="auth-foot">
+          <a href="/">العودة إلى الصفحة الرئيسية</a>
         </p>
-      </div>
+      </main>
     </div>
   );
 }
