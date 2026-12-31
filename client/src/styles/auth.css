@@ -632,6 +632,12 @@
   padding-left: 46px !important;
 }
 
+.auth-input--rtl-placeholder::placeholder {
+  direction: rtl;
+  text-align: right;
+  unicode-bidi: plaintext;
+}
+
 .auth-input::placeholder {
   color: #8a968f;
   font-weight: 500;
@@ -862,6 +868,15 @@
   color: #5d726c;
   font-size: 12.5px;
   line-height: 1.8;
+}
+
+.auth-demo-note {
+  margin: 0;
+  max-width: 420px;
+  text-align: center;
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.7;
 }
 
 .auth-foot {

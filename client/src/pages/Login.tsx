@@ -420,7 +420,7 @@ export default function Login() {
                       dir="ltr"
                       autoComplete="new-password"
                       placeholder="8 أحرف على الأقل"
-                      className="auth-input auth-input--password"
+                      className="auth-input auth-input--password auth-input--rtl-placeholder"
                       aria-invalid={
                         registerForm.formState.errors.password
                           ? "true"
@@ -518,6 +518,10 @@ export default function Login() {
             </p>
           </div>
         </section>
+
+        <p className="auth-demo-note">
+          أسماء المتاجر والأسعار في المشهد أمثلة عرض توضيحية.
+        </p>
 
         <p className="auth-foot">
           <a href="/">العودة إلى الصفحة الرئيسية</a>

@@ -123,6 +123,25 @@ describe("Login page feature gating", () => {
     );
   });
 
+  it("uses an RTL placeholder for the register password and plain terms text", () => {
+    mocks.config.data = {
+      registrationEnabled: true,
+      googleLoginEnabled: false,
+    };
+    window.history.replaceState({}, "", "/login?mode=register");
+    const { container } = render(<Login />);
+    const password = screen.getByPlaceholderText("8 أحرف على الأقل");
+    expect(password.classList.contains("auth-input--rtl-placeholder")).toBe(true);
+    expect(container.querySelector(".auth-demo-note")?.textContent).toContain(
+      "أمثلة عرض توضيحية"
+    );
+    const terms = container.querySelector(".auth-terms");
+    expect(terms?.querySelectorAll("a").length).toBe(0);
+    expect(terms?.textContent).toContain(
+      "بإنشاء الحساب أنت توافق على شروط الاستخدام وسياسة الخصوصية."
+    );
+  });
+
   it("toggles password visibility", () => {
     mocks.config.data = {
       registrationEnabled: false,
