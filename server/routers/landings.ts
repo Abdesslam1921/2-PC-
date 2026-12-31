@@ -9,6 +9,7 @@ import {
   getLandingPagePublicPreview,
   getStoreProductById,
   listLandingPagesForOwner,
+  listOffersWithDetails,
   replaceLandingScenes,
 } from "../db";
 import {
@@ -108,6 +109,18 @@ export const landingsRouter = router({
         }
       );
       try {
+        const bundles = (await listOffersWithDetails(getStoreId(ctx)))
+          .filter(offer => offer.kind === "bundle" && offer.items.some(item => item.productId === product.id))
+          .map(offer => ({
+            id: offer.id,
+            name: offer.name,
+            kind: offer.kind,
+            fixedPrice: offer.fixedPrice,
+            discountType: offer.discountType,
+            discountValue: offer.discountValue,
+            freeDelivery: offer.freeDelivery,
+            items: offer.items.map(item => ({ quantity: item.quantity, price: item.price, title: item.title })),
+          }));
         const { draft, referenceImageUrl } = await generateLandingDraft({
           product: {
             title: product.title,
@@ -116,6 +129,7 @@ export const landingsRouter = router({
             collectionName: product.collectionName,
             price: product.price,
             compareAtPrice: product.compareAtPrice,
+            bundles,
             images: product.images.map(image => ({
               url: image.url,
               storageKey: image.storageKey,

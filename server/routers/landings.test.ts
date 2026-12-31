@@ -10,6 +10,7 @@ const mocks = vi.hoisted(() => ({
   getLandingPageForOwner: vi.fn(),
   listLandingPagesForOwner: vi.fn(),
   replaceLandingScenes: vi.fn(),
+  listOffersWithDetails: vi.fn(async () => []),
   generateLandingDraft: vi.fn(),
   generateLandingScenes: vi.fn(),
 }));
@@ -23,6 +24,7 @@ vi.mock("../db", () => ({
   getLandingPageForOwner: mocks.getLandingPageForOwner,
   listLandingPagesForOwner: mocks.listLandingPagesForOwner,
   replaceLandingScenes: mocks.replaceLandingScenes,
+  listOffersWithDetails: mocks.listOffersWithDetails,
 }));
 vi.mock("../landingGeneration", () => ({
   generateLandingDraft: mocks.generateLandingDraft,

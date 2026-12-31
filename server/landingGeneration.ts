@@ -2,6 +2,7 @@ import { generateImage } from "./_core/imageGeneration";
 import { invokeLLM } from "./_core/llm";
 import { systemPromptForFeature } from "./_core/ai/prompts";
 import { storageGetSignedUrl } from "./storage";
+import { computeLandingPrice, type LandingPriceOfferInput } from "./landingPrice";
 
 export type LandingLength = "short" | "medium" | "long";
 
@@ -51,6 +52,7 @@ export type LandingGenerationProduct = {
   price: string | null;
   compareAtPrice: string | null;
   images: Array<{ url: string; storageKey: string; altText: string | null }>;
+  bundles?: LandingPriceOfferInput[];
   variants: Array<{
     color: string | null;
     size: string | null;
@@ -485,6 +487,15 @@ export async function generateLandingDraft({
   });
   const plan = getLandingSectionPlan(framework, length);
   const planText = planPromptText(plan);
+  const priceContext = computeLandingPrice({
+    price: product.price,
+    compareAtPrice: product.compareAtPrice,
+    variants: product.variants.map(variant => ({
+      label: [variant.color, variant.size].filter(Boolean).join(" / ") || "الخيار",
+      price: variant.price,
+    })),
+    bundles: product.bundles ?? [],
+  });
   const angleInstruction = angle
     ? `${angle} (${LANDING_ANGLE_LABELS[angle]}) — زاوية اختارها التاجر، التزم بها كما هي ولا تغيّرها ولا تخلطها بزاوية أخرى.`
     : "تلقائية — اختر الزاوية الأنسب من الزوايا الاثنتي عشرة، اعلنها في angle، والتزم بها في الصفحة كاملة.";
@@ -505,7 +516,7 @@ export async function generateLandingDraft({
         content: [
           {
             type: "text",
-            text: `اللغة/اللهجة: ${locale}\nبيانات المنتج الفعلية: ${productData}\nإطار العمل المختار: ${framework} (${FRAMEWORK_LABELS[framework]})\nالطول المطلوب: ${length} (${plan.length} أقسام)\nخطة الأقسام الملزمة بالترتيب (sectionType/frameworkStage): ${planText}\nالزاوية: ${angleInstruction}\nمستوى الوعي: اختر من 1 إلى 5 حسب وعي زائر صفحة الهبوط بهذا المنتج والزاوية، واعلنه في awarenessLevel.\nتعليمات المالك الإضافية: ${notes?.trim() || "لا توجد"}\nلكل قسم اكتب visualBrief مفصلًا لمشهد إعلاني كامل مختلف يستعمل صورة المنتج الأصلية مرجعًا ويحذف خلفيتها المصدرية، مع فكرة تصويرية حقيقية لا مجرد gradient، ويوضح علاقته بالزاوية المختارة. يجب أن تتضمن العبارة «صورة المنتج الأصلية» وتمنع النصوص والعلامات الإضافية داخل الصورة.\nتنويع CTA: اجعل نص زر كل قسم مختلفًا ومرتبطًا بالمنتج والحافز، ولا تستعمل «اطلب الآن» في أكثر من قسم واحد.\nmicroCommitment: في القسم الأخير فقط املأ كائن microCommitment بسؤال تفاعلي قصير قبل الطلب مع 2-4 خيارات مشتقة من بيانات المتغيرات الفعلية أعلاه (مثل المقاس M/L أو اللون أو الكمية أو طريقة الاستلام) وctaLabel يُخصّص زر التأكيد بعد الاختيار. اجعل microCommitment مساويًا null في باقي الأقسام.`,
+            text: `اللغة/اللهجة: ${locale}\nبيانات المنتج الفعلية: ${productData}\n${priceContext.promptSection}\nإطار العمل المختار: ${framework} (${FRAMEWORK_LABELS[framework]})\nالطول المطلوب: ${length} (${plan.length} أقسام)\nخطة الأقسام الملزمة بالترتيب (sectionType/frameworkStage): ${planText}\nالزاوية: ${angleInstruction}\nمستوى الوعي: اختر من 1 إلى 5 حسب وعي زائر صفحة الهبوط بهذا المنتج والزاوية، واعلنه في awarenessLevel.\nتعليمات المالك الإضافية: ${notes?.trim() || "لا توجد"}\nلكل قسم اكتب visualBrief مفصلًا لمشهد إعلاني كامل مختلف يستعمل صورة المنتج الأصلية مرجعًا ويحذف خلفيتها المصدرية، مع فكرة تصويرية حقيقية لا مجرد gradient، ويوضح علاقته بالزاوية المختارة. يجب أن تتضمن العبارة «صورة المنتج الأصلية» وتمنع النصوص والعلامات الإضافية داخل الصورة.\nتنويع CTA: اجعل نص زر كل قسم مختلفًا ومرتبطًا بالمنتج والحافز، ولا تستعمل «اطلب الآن» في أكثر من قسم واحد.\nmicroCommitment: في القسم الأخير فقط املأ كائن microCommitment بسؤال تفاعلي قصير قبل الطلب مع 2-4 خيارات مشتقة من بيانات المتغيرات الفعلية أعلاه (مثل المقاس M/L أو اللون أو الكمية أو طريقة الاستلام) وctaLabel يُخصّص زر التأكيد بعد الاختيار. اجعل microCommitment مساويًا null في باقي الأقسام.`,
           },
           ...imageReferences,
         ],
