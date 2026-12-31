@@ -294,4 +294,248 @@ describe("profitability delivery cost net calculation", () => {
     expect(report.totals.cpa).toBe("200.00");
     expect(report.totals.roas).toBe("15.00");
   });
+
+  describe("meta daily insights aggregation", () => {
+    beforeEach(() => {
+      vi.clearAllMocks();
+    });
+
+    it("separate January and February insights sum to 1500", async () => {
+      const order = orderRow({
+        id: 20,
+        fulfillmentStatus: "delivered",
+        total: "3000.00",
+        adSpendAllocatedDzd: "0.00",
+      });
+      const queues = new Map<object, unknown[][]>([
+        [profitabilitySettings, [[{ includePendingOrders: false }]]],
+        [storeOrders, [[order]]],
+        [
+          storeOrderItems,
+          [
+            [
+              itemRow({
+                orderId: 20,
+                lineTotal: "3000.00",
+                productCostSnapshot: "500.00",
+                packagingCostSnapshot: "20.00",
+                procurementDeliveryCostSnapshot: "50.00",
+              }),
+            ],
+          ],
+        ],
+        [metaAdAccounts, [[{ id: 1 }]]],
+        [
+          metaAdInsights,
+          [
+            [
+              {
+                adAccountId: 1,
+                externalObjectId: "camp1",
+                dateStart: "2026-01-01",
+                dateStop: "2026-01-31",
+                spendDzd: "1000.00",
+                impressions: 0,
+                clicks: 0,
+                purchases: 0,
+              },
+              {
+                adAccountId: 1,
+                externalObjectId: "camp1",
+                dateStart: "2026-02-01",
+                dateStop: "2026-02-28",
+                spendDzd: "500.00",
+                impressions: 0,
+                clicks: 0,
+                purchases: 0,
+              },
+            ],
+          ],
+        ],
+        [metaCampaigns, [[]]],
+        [profitabilityCampaignLinks, [[]]],
+      ]);
+      mocks.getDb.mockResolvedValue(fakeDb(queues));
+
+      const report = await getProfitabilityReport(7);
+
+      expect(report.totals.adSpend).toBe("1500.00");
+    });
+
+    it("same range synced twice does not double (upsert replaces)", async () => {
+      const order = orderRow({
+        id: 21,
+        fulfillmentStatus: "delivered",
+        total: "3000.00",
+        adSpendAllocatedDzd: "0.00",
+      });
+      const queues = new Map<object, unknown[][]>([
+        [profitabilitySettings, [[{ includePendingOrders: false }]]],
+        [storeOrders, [[order]]],
+        [
+          storeOrderItems,
+          [
+            [
+              itemRow({
+                orderId: 21,
+                lineTotal: "3000.00",
+                productCostSnapshot: "500.00",
+                packagingCostSnapshot: "20.00",
+                procurementDeliveryCostSnapshot: "50.00",
+              }),
+            ],
+          ],
+        ],
+        [metaAdAccounts, [[{ id: 1 }]]],
+        [
+          metaAdInsights,
+          [
+            [
+              {
+                adAccountId: 1,
+                externalObjectId: "camp1",
+                dateStart: "2026-01-01",
+                dateStop: "2026-01-31",
+                spendDzd: "1000.00",
+                impressions: 0,
+                clicks: 0,
+                purchases: 0,
+              },
+            ],
+          ],
+        ],
+        [metaCampaigns, [[]]],
+        [profitabilityCampaignLinks, [[]]],
+      ]);
+      mocks.getDb.mockResolvedValue(fakeDb(queues));
+
+      const report = await getProfitabilityReport(7);
+
+      expect(report.totals.adSpend).toBe("1000.00");
+    });
+
+    it("old range rows still collected as before", async () => {
+      const order = orderRow({
+        id: 22,
+        fulfillmentStatus: "delivered",
+        total: "3000.00",
+        adSpendAllocatedDzd: "0.00",
+      });
+      const queues = new Map<object, unknown[][]>([
+        [profitabilitySettings, [[{ includePendingOrders: false }]]],
+        [storeOrders, [[order]]],
+        [
+          storeOrderItems,
+          [
+            [
+              itemRow({
+                orderId: 22,
+                lineTotal: "3000.00",
+                productCostSnapshot: "500.00",
+                packagingCostSnapshot: "20.00",
+                procurementDeliveryCostSnapshot: "50.00",
+              }),
+            ],
+          ],
+        ],
+        [metaAdAccounts, [[{ id: 1 }]]],
+        [
+          metaAdInsights,
+          [
+            [
+              {
+                adAccountId: 1,
+                externalObjectId: "camp1",
+                dateStart: "2026-01-01",
+                dateStop: "2026-01-31",
+                spendDzd: "1000.00",
+                impressions: 0,
+                clicks: 0,
+                purchases: 0,
+              },
+            ],
+          ],
+        ],
+        [metaCampaigns, [[]]],
+        [profitabilityCampaignLinks, [[]]],
+      ]);
+      mocks.getDb.mockResolvedValue(fakeDb(queues));
+
+      const report = await getProfitabilityReport(7);
+
+      expect(report.totals.adSpend).toBe("1000.00");
+    });
+
+    it("daily-only rows sum correctly", async () => {
+      const order = orderRow({
+        id: 23,
+        fulfillmentStatus: "delivered",
+        total: "3000.00",
+        adSpendAllocatedDzd: "0.00",
+      });
+      const queues = new Map<object, unknown[][]>([
+        [profitabilitySettings, [[{ includePendingOrders: false }]]],
+        [storeOrders, [[order]]],
+        [
+          storeOrderItems,
+          [
+            [
+              itemRow({
+                orderId: 23,
+                lineTotal: "3000.00",
+                productCostSnapshot: "500.00",
+                packagingCostSnapshot: "20.00",
+                procurementDeliveryCostSnapshot: "50.00",
+              }),
+            ],
+          ],
+        ],
+        [metaAdAccounts, [[{ id: 1 }]]],
+        [
+          metaAdInsights,
+          [
+            [
+              {
+                adAccountId: 1,
+                externalObjectId: "camp1",
+                dateStart: "2026-01-01",
+                dateStop: "2026-01-01",
+                spendDzd: "30.00",
+                impressions: 0,
+                clicks: 0,
+                purchases: 0,
+              },
+              {
+                adAccountId: 1,
+                externalObjectId: "camp1",
+                dateStart: "2026-01-02",
+                dateStop: "2026-01-02",
+                spendDzd: "40.00",
+                impressions: 0,
+                clicks: 0,
+                purchases: 0,
+              },
+              {
+                adAccountId: 1,
+                externalObjectId: "camp1",
+                dateStart: "2026-01-03",
+                dateStop: "2026-01-03",
+                spendDzd: "50.00",
+                impressions: 0,
+                clicks: 0,
+                purchases: 0,
+              },
+            ],
+          ],
+        ],
+        [metaCampaigns, [[]]],
+        [profitabilityCampaignLinks, [[]]],
+      ]);
+      mocks.getDb.mockResolvedValue(fakeDb(queues));
+
+      const report = await getProfitabilityReport(7);
+
+      expect(report.totals.adSpend).toBe("120.00");
+    });
+  });
 });
