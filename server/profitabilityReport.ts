@@ -126,19 +126,23 @@ export async function getProfitabilityReport(storeId: number) {
     const itemRevenue = isDelivered
       ? orderItems.reduce((sum, item) => sum + cents(item.lineTotal), 0)
       : 0;
-    const productCost = orderItems.reduce(
-      (sum, item) => sum + cents(item.productCostSnapshot) * item.quantity,
-      0
-    );
+    const productCost = isReturned
+      ? 0
+      : orderItems.reduce(
+          (sum, item) => sum + cents(item.productCostSnapshot) * item.quantity,
+          0
+        );
     const packagingCost = orderItems.reduce(
       (sum, item) => sum + cents(item.packagingCostSnapshot) * item.quantity,
       0
     );
-    const procurementDeliveryCost = orderItems.reduce(
-      (sum, item) =>
-        sum + cents(item.procurementDeliveryCostSnapshot) * item.quantity,
-      0
-    );
+    const procurementDeliveryCost = isReturned
+      ? 0
+      : orderItems.reduce(
+          (sum, item) =>
+            sum + cents(item.procurementDeliveryCostSnapshot) * item.quantity,
+          0
+        );
     const returnCost = isReturned
       ? orderItems.reduce(
           (sum, item) =>
@@ -153,7 +157,9 @@ export async function getProfitabilityReport(storeId: number) {
       orderItems,
       isDelivered
     );
-    const deliveryCost = cents(order.deliveryCostSnapshot);
+    const deliveryCost = isReturned
+      ? cents(order.deliveryCostSnapshot)
+      : cents(order.deliveryCostSnapshot) - cents(order.deliveryFee);
     const totalCost =
       productCost +
       packagingCost +
