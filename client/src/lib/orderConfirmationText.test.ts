@@ -17,7 +17,8 @@ describe("buildOrderConfirmationTexts", () => {
     expect(result.message).toContain("متجر تجريبي");
     expect(result.message).toContain("2500 د.ج");
     expect(result.message).toContain("500 د.ج");
-    expect(result.missingFields).toEqual([]);
+    expect(result.message).toContain("نأكد الطلب ونبعثوه؟");
+    expect(result.callScript).toContain("نأكد الطلب ونبعثوه؟");
   });
 
   it("multiple products", () => {

@@ -79,7 +79,7 @@ export function buildOrderConfirmationTexts(
   const callParts: string[] = [];
   callParts.push(`أنا من ${storeName}.`);
   if (itemLines) callParts.push(`طلبت:\n${itemLines}`);
-  callParts.push(`التوصيل ${deliveryLabel} بـ${deliveryText}، والمجموع اللي تخلصو عند الاستلام ${totalText}.`);
+  callParts.push(`${deliveryLabel} بـ${deliveryText}، والمجموع اللي تخلصو عند الاستلام ${totalText}.`);
   if (locationLine) callParts.push(`والعنوان: ${locationLine}. صح؟`);
   callParts.push("نأكد الطلب ونبعثوه؟");
 
@@ -89,3 +89,4 @@ export function buildOrderConfirmationTexts(
     missingFields,
   };
 }
+
