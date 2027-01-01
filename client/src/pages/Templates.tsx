@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { isAiUiEnabled } from "@/lib/runtimeFlags";
 import { trpc } from "@/lib/trpc";
+import { useLanguage } from "@/i18n/LanguageContext";
 import { toast } from "sonner";
 import { ModernStorefront } from "@/storefront/ModernStorefront";
 import { MinimalStorefront } from "@/storefront/MinimalStorefront";
@@ -21,14 +22,23 @@ import type {
 
 type TemplateKey = StorefrontTemplateKey;
 
-const TEMPLATES: Array<{ key: TemplateKey; label: string; hint: string }> = [
-  { key: "modern", label: "Modern", hint: "هيرو بصورة كاملة، بطاقات ناعمة، هوية تيركواز." },
-  { key: "minimal", label: "Minimal", hint: "هادئ، حواف حادة، هيرو نصّي، مساحات واسعة." },
-  { key: "bold", label: "Bold", hint: "تباين عالٍ، هيرو داكن، حدود سميكة، ذهبي." },
-  { key: "boutique", label: "Boutique", hint: "كريمي دافئ، هيرو مقسوم بإطار، لمسات ذهبية." },
-  { key: "showcase", label: "Showcase (تجزئة منظمة)", hint: "سلايدر هيرو للهاتف والحاسوب، شريط منتجات جديد، شبكة منظمة مع محرر سريع مخصص." },
-  { key: "luxury-minimal", label: "Luxury Minimal", hint: "تصميم فاخر وهادئ بمساحات واسعة، عرض كامل لصور المنتجات، وصفحة منتج متزنة للدفع عند الاستلام." },
+const TEMPLATES: Array<{
+  key: TemplateKey;
+  labelKey: string | null;
+  hintKey: string;
+}> = [
+  { key: "modern", labelKey: null, hintKey: "tp.hint.modern" },
+  { key: "minimal", labelKey: null, hintKey: "tp.hint.minimal" },
+  { key: "bold", labelKey: null, hintKey: "tp.hint.bold" },
+  { key: "boutique", labelKey: null, hintKey: "tp.hint.boutique" },
+  { key: "showcase", labelKey: "tp.label.showcase", hintKey: "tp.hint.showcase" },
+  { key: "luxury-minimal", labelKey: null, hintKey: "tp.hint.luxury" },
 ];
+
+const templateLabel = (
+  t: (key: string) => string,
+  template: { key: TemplateKey; labelKey: string | null }
+) => (template.labelKey ? t(template.labelKey) : template.key === "luxury-minimal" ? "Luxury Minimal" : template.key.charAt(0).toUpperCase() + template.key.slice(1));
 
 /** Width of the simulated browser viewport used for the live thumbs. */
 const PREVIEW_WIDTH = 1280;
@@ -132,20 +142,21 @@ function LiveTemplatePreview({
 }
 
 export default function Templates() {
+  const { t } = useLanguage();
   const [, setLocation] = useLocation();
   const storefrontManaged = trpc.storefront.managed.useQuery();
   const templateDefaults = trpc.storefront.templateDefaults.useQuery(undefined, {
     staleTime: 5 * 60 * 1000,
   });
   const activeStore = trpc.stores.active.useQuery(undefined, { retry: false });
-  const storeName = activeStore.data?.name || "المتجر";
+  const storeName = activeStore.data?.name || t("tp.storeFallback");
 
   const enableTemplate = trpc.storefront.enableTemplate.useMutation({
     onSuccess: data => {
       if (data.alreadyActive) {
-        toast.message(`قالب ${data.templateKey} مفعّل بالفعل — لم يتغيّر شيء.`);
+        toast.message(t("tp.toast.already", { key: data.templateKey }));
       } else {
-        toast.success(`تم تفعيل قالب ${data.templateKey} ونشره على واجهة المتجر.`);
+        toast.success(t("tp.toast.enabled", { key: data.templateKey }));
       }
       void storefrontManaged.refetch();
     },
@@ -166,7 +177,7 @@ export default function Templates() {
             /* ignore storage failures */
           }
           if (data.seededFrom === "published") {
-            toast.message("تم فتح التصميم المنشور للقالب.");
+            toast.message(t("tp.toast.openedPublished"));
           }
           setLocation(
             templateKey === "showcase" || templateKey === "luxury-minimal"
@@ -179,36 +190,39 @@ export default function Templates() {
     );
 
   const publishedKey = storefrontManaged.data?.published?.templateKey ?? null;
-  const publishedLabel =
-    TEMPLATES.find(t => t.key === publishedKey)?.label ?? publishedKey;
+  const publishedTemplate = TEMPLATES.find(item => item.key === publishedKey);
+  const publishedLabel = publishedTemplate
+    ? templateLabel(t, publishedTemplate)
+    : publishedKey;
   const publishedVersion = storefrontManaged.data?.published?.versionNumber;
 
   return (
-    <div dir="rtl" className="mx-auto max-w-7xl space-y-6 pb-12">
+    <div className="mx-auto max-w-7xl space-y-6 pb-12">
       {/* Header */}
       <div className="flex flex-col gap-4 rounded-[2rem] border border-[rgba(15,118,110,0.18)] bg-[linear-gradient(180deg,#f7fbfa,#ffffff)] p-6 shadow-soft sm:flex-row sm:items-center sm:justify-between">
         <div>
           <div className="mb-2 flex items-center gap-2 text-sm font-bold text-[var(--brand)]">
-            <LayoutTemplate className="size-4" /> مركز القوالب
+            <LayoutTemplate className="size-4" /> {t("tp.eyebrow")}
           </div>
           <h1 className="text-3xl font-black tracking-tight text-[#181a2b]">
-            اختر تصميم متجرك
+            {t("tp.title")}
           </h1>
           <p className="mt-2 max-w-xl text-sm leading-7 text-[#73758a]">
-            ستة قوالب بهويات بصرية مختلفة. المعاينة أدناه تعرض القالب الحقيقي
-            ببيانات متجرك. فعّل التصميم أو افتح المحرّر لتخصيص المحتوى والثيم.
+            {t("tp.desc")}
           </p>
           <div className="mt-3 inline-flex items-center gap-2 rounded-full border border-[rgba(15,118,110,0.25)] bg-white px-3.5 py-1.5 text-[12.5px] font-bold text-[#181a2b]">
             <span className="size-2 rounded-full bg-[var(--brand)]" />
             {publishedLabel ? (
               <>
-                القالب النشط الآن: {publishedLabel}
+                {t("tp.activeNow", { label: publishedLabel ?? "" })}
                 {publishedVersion ? (
-                  <span className="text-[#73758a]">· الإصدار {publishedVersion}</span>
+                  <span className="text-[#73758a]">
+                    {t("tp.version", { version: publishedVersion })}
+                  </span>
                 ) : null}
               </>
             ) : (
-              <span className="text-[#73758a]">لا يوجد قالب منشور بعد</span>
+              <span className="text-[#73758a]">{t("tp.noPublished")}</span>
             )}
           </div>
         </div>
@@ -217,8 +231,8 @@ export default function Templates() {
             onClick={() => setLocation("/templates/ai")}
             className="h-12 rounded-2xl brand-shine cta-gradient px-5 font-extrabold"
           >
-            <Sparkles className="ml-2 size-4" />
-            إنشاء قالب بالذكاء الاصطناعي
+            <Sparkles className="ms-2 size-4" />
+            {t("tp.aiButton")}
           </Button>
         )}
       </div>
@@ -252,13 +266,13 @@ export default function Templates() {
                       />
                     ) : (
                       <div className="grid h-[300px] place-items-center rounded-2xl border border-dashed border-[rgba(15,118,110,0.25)] bg-[#f7fbfa] text-xs font-bold text-[#73758a]">
-                        المعاينة غير متوفرة
+                        {t("tp.previewUnavailable")}
                       </div>
                     )}
                     {isPublished ? (
-                      <span className="absolute right-3 top-3 z-10 inline-flex items-center gap-1.5 rounded-full bg-[var(--brand)] px-3 py-1.5 text-[11.5px] font-black text-white shadow-[0_10px_24px_-12px_rgba(11,93,87,0.9)]">
+                      <span className="absolute end-3 top-3 z-10 inline-flex items-center gap-1.5 rounded-full bg-[var(--brand)] px-3 py-1.5 text-[11.5px] font-black text-white shadow-[0_10px_24px_-12px_rgba(11,93,87,0.9)]">
                         <Check className="size-3.5" />
-                        القالب النشط
+                        {t("tp.activeBadge")}
                       </span>
                     ) : null}
                   </div>
@@ -266,17 +280,17 @@ export default function Templates() {
                     <div>
                       <div className="flex items-center gap-2">
                         <h2 className="text-lg font-black text-[#181a2b]">
-                          {template.label}
+                          {templateLabel(t, template)}
                         </h2>
                         {isPublished ? (
                           <Badge className="rounded-full bg-[#e4f3ef] text-[var(--brand)] hover:bg-[#e4f3ef]">
-                            <Check className="ml-1 size-3" />
-                            نشط
+                            <Check className="ms-1 size-3" />
+                            {t("tp.badgeActive")}
                           </Badge>
                         ) : null}
                       </div>
                       <p className="mt-1 text-[12.5px] leading-6 text-[#73758a]">
-                        {template.hint}
+                        {t(template.hintKey)}
                       </p>
                     </div>
                   </div>
@@ -286,8 +300,8 @@ export default function Templates() {
                         disabled
                         className="h-10 flex-1 rounded-xl border border-[rgba(15,118,110,0.25)] bg-[#e4f3ef] text-sm font-extrabold text-[var(--brand)] opacity-100"
                       >
-                        <Check className="ml-1.5 size-4" />
-                        مفعّل
+                        <Check className="ms-1.5 size-4" />
+                        {t("tp.enabled")}
                       </Button>
                     ) : (
                       <Button
@@ -297,7 +311,7 @@ export default function Templates() {
                         disabled={enableTemplate.isPending}
                         className="h-10 flex-1 rounded-xl brand-shine cta-gradient text-sm font-extrabold"
                       >
-                        تفعيل
+                        {t("tp.enable")}
                       </Button>
                     )}
                     <Button
@@ -310,8 +324,8 @@ export default function Templates() {
                           : "h-10 flex-1 rounded-xl text-sm font-extrabold"
                       }
                     >
-                      <Eye className="ml-1.5 size-3.5" />
-                      تعديل
+                      <Eye className="ms-1.5 size-3.5" />
+                      {t("tp.edit")}
                     </Button>
                   </div>
                 </CardContent>

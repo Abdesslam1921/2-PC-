@@ -3,6 +3,7 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import TemplateAi from "./TemplateAi";
+import { LanguageProvider } from "@/i18n/LanguageContext";
 
 const mutate = vi.fn();
 const saveMutate = vi.fn();
@@ -44,7 +45,7 @@ vi.mock("@/lib/trpc", () => ({
 
 describe("TemplateAi", () => {
   it("submits a prompt and renders a structured preview", () => {
-    render(<TemplateAi />);
+    render(<LanguageProvider><TemplateAi /></LanguageProvider>);
     const input = screen.getByPlaceholderText(/متجر جزائري/);
     fireEvent.change(input, {
       target: { value: "متجر جزائري للعناية الطبيعية بألوان زيتونية وذهبية" },
