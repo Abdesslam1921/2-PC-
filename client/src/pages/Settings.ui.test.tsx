@@ -1,8 +1,9 @@
 // @vitest-environment jsdom
 
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import Settings from "./Settings";
+import { LanguageProvider } from "@/i18n/LanguageContext";
 
 const setLocation = vi.fn();
 const saveDomain = vi.fn();
@@ -81,8 +82,12 @@ vi.mock("@/lib/trpc", () => ({
 describe("Settings", () => {
   afterEach(() => cleanup());
 
+  beforeEach(() => {
+    localStorage.setItem("ordream:locale", "ar");
+  });
+
   it("starts with profile, opens the menu sections, and saves a domain", () => {
-    render(<Settings />);
+    render(<LanguageProvider><Settings /></LanguageProvider>);
     expect(screen.getByRole("heading", { name: "الملف الشخصي" })).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: /القائمة/ }));
     fireEvent.click(screen.getAllByRole("button", { name: /اسم النطاق/ })[1]);
@@ -100,7 +105,7 @@ describe("Settings", () => {
   });
 
   it("validates and submits the change-password form", () => {
-    const { container } = render(<Settings />);
+    const { container } = render(<LanguageProvider><Settings /></LanguageProvider>);
     const passwords = Array.from(
       container.querySelectorAll('input[type="password"]')
     ) as HTMLInputElement[];
@@ -127,7 +132,7 @@ describe("Settings", () => {
   });
 
   it("edits and saves the store name from settings", () => {
-    render(<Settings />);
+    render(<LanguageProvider><Settings /></LanguageProvider>);
     const input = screen.getByPlaceholderText("اسم المتجر") as HTMLInputElement;
     expect(input.value).toBe("متجر عبدو");
     fireEvent.change(input, { target: { value: "  متجر جديد  " } });
@@ -142,7 +147,7 @@ describe("Settings", () => {
   });
 
   it("edits and saves store contact, RC/NIF and legal pages", () => {
-    render(<Settings />);
+    render(<LanguageProvider><Settings /></LanguageProvider>);
     fireEvent.click(screen.getByRole("button", { name: /القائمة/ }));
     fireEvent.click(
       screen.getAllByRole("button", { name: /المتجر والقانونية/ })[1]
@@ -183,7 +188,7 @@ describe("Settings", () => {
   });
 
   it("shows honest notifications state without fake switches", () => {
-    render(<Settings />);
+    render(<LanguageProvider><Settings /></LanguageProvider>);
     fireEvent.click(screen.getByRole("button", { name: /القائمة/ }));
     fireEvent.click(screen.getAllByRole("button", { name: /الإشعارات/ })[1]);
     expect(screen.getByRole("heading", { name: "الإشعارات" })).toBeTruthy();
