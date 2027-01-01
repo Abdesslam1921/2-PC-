@@ -3,6 +3,7 @@
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import TemplateQuickEditorPage from "./TemplateQuickEditorPage";
+import { LanguageProvider } from "@/i18n/LanguageContext";
 import {
   DEFAULT_LUXURY_MINIMAL_CONFIG,
   DEFAULT_SHOWCASE_CONFIG,
@@ -151,6 +152,7 @@ function getPreviewByTestId(id: string): HTMLElement {
 
 describe("TemplateQuickEditorPage", () => {
   beforeEach(() => {
+  localStorage.setItem("ordream:locale", "ar");
     vi.clearAllMocks();
     mockDraftConfig = cloneDefault();
     mockDraftVersion = 3;
@@ -167,14 +169,14 @@ describe("TemplateQuickEditorPage", () => {
 
   it("shows a friendly Arabic empty state when no draft exists", () => {
     mockDraftConfig = null;
-    render(<TemplateQuickEditorPage />);
+    render(<LanguageProvider><TemplateQuickEditorPage /></LanguageProvider>);
     expect(screen.getByText("لا توجد مسودة قالب مهيّأة بعد.")).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "العودة إلى القوالب" }));
     expect(setLocation).toHaveBeenCalledWith("/templates");
   });
 
   it("toggles announcement bar on/off and updates its text in draft preview only", () => {
-    render(<TemplateQuickEditorPage />);
+    render(<LanguageProvider><TemplateQuickEditorPage /></LanguageProvider>);
     expect(screen.getByTestId("preview-frame").tagName).toBe("IFRAME");
     expect(getPreviewByTestId("preview-announcement").textContent).toBe("HIDDEN");
 
@@ -195,7 +197,7 @@ describe("TemplateQuickEditorPage", () => {
   });
 
   it("adds a hero slide and edits desktop/mobile images, title, and CTA label", () => {
-    render(<TemplateQuickEditorPage />);
+    render(<LanguageProvider><TemplateQuickEditorPage /></LanguageProvider>);
     fireEvent.click(screen.getByRole("button", { name: "إضافة شريحة" }));
 
     fireEvent.change(screen.getByLabelText("صورة الحاسوب (شريحة 3)"), {
@@ -218,7 +220,7 @@ describe("TemplateQuickEditorPage", () => {
   });
 
   it("reorders sections via up/down buttons and toggles visibility", () => {
-    render(<TemplateQuickEditorPage />);
+    render(<LanguageProvider><TemplateQuickEditorPage /></LanguageProvider>);
     const before = getPreviewByTestId("preview-section-order").textContent ?? "";
     expect(before.startsWith("announcement:off,header:on,hero:on")).toBe(true);
 
@@ -235,7 +237,7 @@ describe("TemplateQuickEditorPage", () => {
   });
 
   it("adds a category item, edits its name/image URL, and supports Save Draft without publish", async () => {
-    render(<TemplateQuickEditorPage />);
+    render(<LanguageProvider><TemplateQuickEditorPage /></LanguageProvider>);
     fireEvent.click(screen.getByRole("button", { name: "إضافة فئة" }));
 
     fireEvent.change(screen.getByLabelText("اسم الفئة 1"), {
@@ -263,7 +265,7 @@ describe("TemplateQuickEditorPage", () => {
     mockDraftConfig = JSON.parse(
       JSON.stringify(DEFAULT_LUXURY_MINIMAL_CONFIG)
     ) as StorefrontConfig;
-    render(<TemplateQuickEditorPage />);
+    render(<LanguageProvider><TemplateQuickEditorPage /></LanguageProvider>);
 
     expect(getPreviewByTestId("luxury-preview-demo").textContent).toBe("ON");
     fireEvent.click(screen.getByRole("switch", { name: "المنتجات والمحتوى التجريبي في المعاينة" }));
