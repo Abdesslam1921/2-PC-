@@ -11,6 +11,14 @@ const layout = readFileSync(
   "client/src/components/DashboardLayout.tsx",
   "utf8"
 );
+const chromeCss = readFileSync(
+  "client/src/styles/dashboard-chrome.css",
+  "utf8"
+);
+const switcherSource = readFileSync(
+  "client/src/i18n/LanguageSwitcher.tsx",
+  "utf8"
+);
 
 const arabicWords = layout.match(/[\u0600-\u06FF][\u0600-\u06FF]{1,}/g) ?? [];
 
@@ -64,5 +72,37 @@ describe("DashboardLayout direct-text scan", () => {
   it("mounts the LanguageSwitcher in the header", () => {
     expect(layout).toContain("LanguageSwitcher");
     expect(layout).toContain("shell.dash.header.openMenu");
+  });
+
+  describe("sidebar width compensation", () => {
+    it("uses a single logical offset and no physical right margin", () => {
+      expect(layout).not.toMatch(/mr-\[?232|margin-right|pr-\[?232/);
+      expect(layout).toContain("lg:ms-[232px]");
+      // The leftover physical margin-right on the content wrapper must be gone.
+      expect(chromeCss).not.toMatch(/margin-right:\s*var\(--dash-sidebar\)/);
+      expect(chromeCss).not.toMatch(/border-left-color/);
+    });
+  });
+
+  describe("language switcher placement", () => {
+    it("renders the compact switcher in the end group after the bell", () => {
+      expect(layout).toContain("<LanguageSwitcher compact");
+      const bellIdx = layout.indexOf("shell.dash.header.notifications");
+      const switcherIdx = layout.indexOf("<LanguageSwitcher compact");
+      expect(switcherIdx).toBeGreaterThan(bellIdx);
+      // It must not sit in the start cluster before the create-store action.
+      expect(switcherIdx).toBeGreaterThan(
+        layout.indexOf("shell.dash.header.createStore")
+      );
+    });
+
+    it("compact switcher uses a globe icon, full-name options, and no arrow", () => {
+      expect(switcherSource).toContain("Globe");
+      expect(switcherSource).toContain("DropdownMenu");
+      expect(switcherSource).toContain("العربية");
+      expect(switcherSource).toContain("English");
+      expect(switcherSource).toContain("Français");
+      expect(switcherSource).not.toMatch(/ChevronDown/);
+    });
   });
 });

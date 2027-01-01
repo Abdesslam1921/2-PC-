@@ -568,23 +568,22 @@ export default function DashboardLayout({
             <div className="lg:hidden">
               <BrandLockup compact />
             </div>
-            <div className="hidden lg:block">
-              <p className="text-xs font-bold text-[#9AA49E]">
+            <div className="hidden min-w-0 lg:block">
+              <p className="truncate text-xs font-bold text-[#9AA49E]">
                 {t("shell.dash.header.admin")}
               </p>
-              <p className="mt-1 text-sm font-extrabold text-[#1F2A25]">
+              <p className="mt-1 max-w-[240px] truncate text-sm font-extrabold text-[#1F2A25]">
                 {pageName}
               </p>
             </div>
           </div>
           <div className="flex items-center gap-2 sm:gap-3">
-            <LanguageSwitcher className="rounded-xl border border-[#E5E6DE] bg-white px-2 py-1.5 text-xs font-bold text-[#66716B]" />
             <StoreSwitcher />
             <button
               onClick={() => setLocation("/stores/new")}
-              className="brand-shine cta-gradient flex items-center gap-2 rounded-full px-3 py-2.5 text-[11px] font-extrabold text-white shadow-cta sm:px-4 sm:text-xs"
+              className="brand-shine cta-gradient flex shrink-0 items-center gap-2 whitespace-nowrap rounded-full px-3 py-2.5 text-[11px] font-extrabold text-white shadow-cta sm:px-4 sm:text-xs"
             >
-              <Store className="size-4" />
+              <Store className="size-4 shrink-0" />
               {t("shell.dash.header.createStore")}
             </button>
             <button
@@ -606,7 +605,8 @@ export default function DashboardLayout({
               <Bell className="size-[18px]" />
               <span className="notif-ping absolute end-2 top-2 size-1.5 rounded-full bg-[var(--warm)]" />
             </button>
-            <div className="hidden w-48 sm:block">
+            <LanguageSwitcher compact />
+            <div className="hidden w-48 shrink-0 sm:block">
               <UserAccount />
             </div>
           </div>
