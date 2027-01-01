@@ -1,6 +1,7 @@
 /* @vitest-environment jsdom */
 
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { LanguageProvider } from "@/i18n/LanguageContext";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { useState } from "react";
 import { ThemePanel } from "./ThemePanel";
@@ -42,13 +43,18 @@ const colorsOf = (cfg: StorefrontConfig) =>
     string
   >;
 
+function renderWithLanguage(ui: React.ReactElement) {
+  localStorage.setItem("ordream:locale", "ar");
+  return render(<LanguageProvider>{ui}</LanguageProvider>);
+}
+
 describe("ThemePanel primary→hover derivation", () => {
   beforeEach(() => localStorage.clear());
   afterEach(() => cleanup());
 
   it("derives the hover color when the primary color changes", () => {
     let latest = makeConfig();
-    render(
+    renderWithLanguage(
       <Harness
         onConfig={next => {
           latest = next;
@@ -64,7 +70,7 @@ describe("ThemePanel primary→hover derivation", () => {
 
   it("keeps a manually edited hover color when primary changes again", () => {
     let latest = makeConfig();
-    render(
+    renderWithLanguage(
       <Harness
         onConfig={next => {
           latest = next;
@@ -99,7 +105,7 @@ describe("ThemePanel primary→hover derivation", () => {
       ])
     );
     let latest = makeConfig();
-    render(
+    renderWithLanguage(
       <Harness
         onConfig={next => {
           latest = next;

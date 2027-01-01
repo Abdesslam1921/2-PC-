@@ -21,6 +21,7 @@ import { ThemePanel } from "@/storefront/editor/ThemePanel";
 import { PublishedHealthBanner } from "@/storefront/editor/PublishedHealthBanner";
 import { useStoreDraft } from "@/storefront/editor/useStoreDraft";
 import { trpc } from "@/lib/trpc";
+import { useLanguage } from "@/i18n/LanguageContext";
 import { resolveStorefrontTokens } from "@shared/storefront/themeResolve";
 import {
   isStorefrontPreviewDemoEnabled,
@@ -57,6 +58,7 @@ function resolveBackground(el: HTMLElement | null): string | null {
 }
 
 export default function StoreEditorPage() {
+  const { t, locale } = useLanguage();
   const [, setLocation] = useLocation();
   const [mobilePanelOpen, setMobilePanelOpen] = useState(false);
   const {
@@ -136,7 +138,7 @@ export default function StoreEditorPage() {
   }, [config]);
 
   const activeStore = trpc.stores.active.useQuery(undefined, { retry: false });
-  const storeName = activeStore.data?.name || "المتجر";
+  const storeName = activeStore.data?.name || t("ed.page.storeFallback");
 
   /**
    * Colors actually rendered by the selected section (e.g. Bold's dark hero),
@@ -203,11 +205,9 @@ export default function StoreEditorPage() {
     return (
       <div className="grid min-h-screen place-items-center bg-[#f4f1ea] px-6 text-center">
         <div>
-          <p className="text-[15px] font-black">
-            لا توجد مسودة قالب بعد. اختر قالبًا وفعّله أولًا.
-          </p>
+          <p className="text-[15px] font-black">{t("ed.page.noDraft")}</p>
           <Button className="mt-4" onClick={() => setLocation("/templates")}>
-            فتح القوالب
+            {t("ed.page.openTemplates")}
           </Button>
         </div>
       </div>
@@ -217,7 +217,7 @@ export default function StoreEditorPage() {
   const showPreviewDemo = isStorefrontPreviewDemoEnabled(config);
 
   const preview = (
-    <div data-sf-root style={previewStyle}>
+    <div data-sf-root dir="rtl" style={previewStyle}>
       {config.templateKey === "minimal" ? (
         <MinimalStorefront
           config={config}
@@ -311,7 +311,7 @@ export default function StoreEditorPage() {
     });
 
   return (
-    <div dir="rtl" className="flex h-screen flex-col bg-[#f4f1ea] text-[#0C2A26]">
+    <div className="flex h-screen flex-col bg-[#f4f1ea] text-[#0C2A26]">
       {/* Toolbar */}
       <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#e7e9e8] bg-white px-3.5 py-2.5">
         <div className="flex items-center gap-2.5">
@@ -320,11 +320,14 @@ export default function StoreEditorPage() {
             onClick={() => setLocation("/templates")}
             className="inline-flex min-h-11 items-center gap-1.5 text-[12.5px] font-extrabold text-[#576B66]"
           >
-            <ArrowRight className="size-4" /> رجوع
+            <ArrowRight
+              className={`size-4 ${locale === "ar" ? "" : "rotate-180"}`}
+            />{" "}
+            {t("ed.page.back")}
           </button>
-          <span className="text-[14px] font-black">الثيم</span>
+          <span className="text-[14px] font-black">{t("ed.page.theme")}</span>
           <span className="rounded-full bg-[#e4f3ef] px-2.5 py-1 text-[11px] font-bold text-[#0B5D57]">
-            القالب: {config.templateKey}
+            {t("ed.page.templateBadge", { key: config.templateKey })}
           </span>
         </div>
         <div className="flex flex-wrap items-center gap-2">
@@ -333,7 +336,7 @@ export default function StoreEditorPage() {
             onClick={undo}
             disabled={!canUndo}
             className="grid size-11 place-items-center rounded-lg border border-[#e7e9e8] bg-white disabled:opacity-40"
-            title="تراجع"
+            title={t("ed.page.undo")}
           >
             <Undo2 className="size-4" />
           </button>
@@ -342,33 +345,39 @@ export default function StoreEditorPage() {
             onClick={redo}
             disabled={!canRedo}
             className="grid size-11 place-items-center rounded-lg border border-[#e7e9e8] bg-white disabled:opacity-40"
-            title="إعادة"
+            title={t("ed.page.redo")}
           >
             <Redo2 className="size-4" />
           </button>
           <button
             type="button"
             onClick={resetAll}
-            title="إعادة تعيين كل شيء (المحتوى + الثيم) لافتراضي القالب"
+            title={t("ed.page.resetAllTitle")}
             className="inline-flex h-11 items-center gap-1.5 rounded-lg border border-[#e7e9e8] bg-white px-3 text-[11.5px] font-extrabold text-[#0B5D57] hover:border-[#0F766E]"
           >
             <RotateCcw className="size-4" />
-            إعادة تعيين الكل
+            {t("ed.page.resetAll")}
           </button>
           <span className="inline-flex items-center gap-1.5 text-[11.5px] font-bold text-[#576B66]">
             <span className={`size-2 rounded-full ${dirty ? "bg-[#d97706]" : "bg-[#0F766E]"}`} />
-            {saving ? "جارٍ الحفظ…" : dirty ? "غير محفوظ" : "محفوظ"}
+            {saving
+              ? t("ed.page.saving")
+              : dirty
+                ? t("ed.page.unsaved")
+                : t("ed.page.saved")}
           </span>
           <Button
             onClick={publish}
             disabled={conflict !== null}
             className="h-11 gap-1.5 rounded-lg px-3 text-xs font-extrabold"
           >
-            <Rocket className="size-4" /> نشر
+            <Rocket className="size-4" /> {t("ed.page.publish")}
           </Button>
           {managed.data?.published ? (
             <span className="rounded-full bg-[#e4f3ef] px-2.5 py-1 text-[11px] font-bold text-[#0B5D57]">
-              منشور: v{managed.data.published.versionNumber}
+              {t("ed.page.publishedVersion", {
+                n: managed.data.published.versionNumber,
+              })}
             </span>
           ) : null}
         </div>
@@ -382,15 +391,14 @@ export default function StoreEditorPage() {
           className="flex flex-wrap items-center justify-between gap-3 border-b border-[#0F5C54]/25 bg-[#E6F2F0] px-3.5 py-2.5 text-[12.5px] text-[#0C2A26]"
         >
           <p className="font-bold leading-6">
-            لتعديل شرائح الهيرو (صورة الهاتف والحاسوب)، شريط الإعلان، ترتيب
-            الأقسام، وصور الفئات بسهولة:
+            {t("ed.page.quickHint")}
           </p>
           <div className="flex flex-wrap items-center gap-3">
             {config.templateKey === "luxury-minimal" ? (
               <label className="inline-flex min-h-10 cursor-pointer items-center gap-2 rounded-lg border border-[#0F5C54]/25 bg-white px-3 text-[12px] font-bold text-[#0C2A26]">
                 <Switch
                   checked={showPreviewDemo}
-                  aria-label="المنتجات والمحتوى التجريبي في المعاينة"
+                  aria-label={t("ed.page.demoAria")}
                   onCheckedChange={checked =>
                     update({
                       ...config,
@@ -405,7 +413,7 @@ export default function StoreEditorPage() {
                     })
                   }
                 />
-                <span>التجريبي في المعاينة</span>
+                <span>{t("ed.page.demoLabel")}</span>
               </label>
             ) : null}
             <Button
@@ -414,9 +422,11 @@ export default function StoreEditorPage() {
               className="min-h-11 shrink-0 gap-1.5 rounded-lg bg-[#0F5C54] px-3.5 text-xs font-extrabold text-white hover:bg-[#0B4640]"
             >
               {config.templateKey === "luxury-minimal"
-                ? "فتح المحرر المخصص لقالب Luxury Minimal"
-                : "فتح المحرر المخصص لقالب Showcase"}
-              <ArrowLeft className="size-4" />
+                ? t("ed.page.openLuxuryEditor")
+                : t("ed.page.openShowcaseEditor")}
+              <ArrowLeft
+                className={`size-4 ${locale === "ar" ? "" : "rotate-180"}`}
+              />
             </Button>
           </div>
         </div>
@@ -425,8 +435,7 @@ export default function StoreEditorPage() {
       {conflict !== null ? (
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#f3d9a6] bg-[#FEF3E2] px-3.5 py-2.5 text-[12.5px] font-bold text-[#8A4B00]">
           <span>
-            المسودة تغيّرت من جلسة أخرى (نسخة {conflict}). أوقفنا الحفظ التلقائي
-            ولم نكتب فوق النسخة الأحدث.
+            {t("ed.page.conflict", { version: conflict })}
           </span>
           <div className="flex gap-2">
             <Button
@@ -434,10 +443,10 @@ export default function StoreEditorPage() {
               variant="outline"
               className="h-11 rounded-lg text-xs"
             >
-              تحميل الأحدث
+              {t("ed.page.reloadLatest")}
             </Button>
             <Button onClick={forceSave} className="h-11 rounded-lg text-xs">
-              فرض حفظ تعديلاتي
+              {t("ed.page.forceSave")}
             </Button>
           </div>
         </div>
@@ -463,7 +472,7 @@ export default function StoreEditorPage() {
 
         <main className="min-h-0 overflow-auto p-4">
           <p className="mb-3 text-center text-[11.5px] font-bold text-[#576B66]">
-            معاينة حيّة (المسودة) — اضغط على أي عنصر لتعديله
+            {t("ed.page.previewHint")}
           </p>
           <div className="mx-auto max-w-[900px] overflow-hidden rounded-[18px] border border-[#e7e9e8] shadow-[0_24px_60px_-40px_rgba(12,42,38,0.5)]">
             {preview}
@@ -490,11 +499,14 @@ export default function StoreEditorPage() {
             onClick={() => setMobilePanelOpen(true)}
             className="flex min-h-11 flex-1 items-center justify-center rounded-lg border border-[#0F766E] bg-[#e4f3ef] px-3 py-2 text-xs font-extrabold text-[#0B5D57]"
           >
-            الثيم
+            {t("ed.page.theme")}
           </button>
-          <SheetContent side="right" className="w-[340px] p-0">
+          <SheetContent
+            side={locale === "ar" ? "right" : "left"}
+            className="w-[340px] p-0"
+          >
             <SheetHeader>
-              <SheetTitle>الثيم</SheetTitle>
+              <SheetTitle>{t("ed.page.theme")}</SheetTitle>
             </SheetHeader>
             <div className="flex h-full min-h-0 flex-col">{panel}</div>
           </SheetContent>

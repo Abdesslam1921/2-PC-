@@ -1,6 +1,7 @@
 /* @vitest-environment jsdom */
 
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { LanguageProvider } from "@/i18n/LanguageContext";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { useState } from "react";
 import { SectionSettingsDialog } from "./SectionSettingsDialog";
@@ -28,11 +29,16 @@ Element.prototype.scrollIntoView = vi.fn();
 const config = (): StorefrontConfig =>
   JSON.parse(JSON.stringify(DEFAULT_MODERN_CONFIG)) as StorefrontConfig;
 
+function renderWithLanguage(ui: React.ReactElement) {
+  localStorage.setItem("ordream:locale", "ar");
+  return render(<LanguageProvider>{ui}</LanguageProvider>);
+}
+
 describe("SectionSettingsDialog", () => {
   it("renders the section content fields and the grouped overrides", () => {
     const cfg = config();
     const announcement = cfg.sections.find(s => s.type === "announcement")!;
-    render(
+    renderWithLanguage(
       <SectionSettingsDialog
         config={cfg}
         onChange={() => {}}
@@ -51,7 +57,7 @@ describe("SectionSettingsDialog", () => {
   it("focuses the exact field that was clicked in the preview", async () => {
     const cfg = config();
     const announcement = cfg.sections.find(s => s.type === "announcement")!;
-    const { container } = render(
+    const { container } = renderWithLanguage(
       <SectionSettingsDialog
         config={cfg}
         onChange={() => {}}
@@ -88,7 +94,7 @@ describe("SectionSettingsDialog", () => {
         </>
       );
     }
-    render(<Harness />);
+    renderWithLanguage(<Harness />);
     // no inline settings before editing
     expect(screen.queryByText("إعدادات القسم")).toBeNull();
 
@@ -120,7 +126,7 @@ describe("SectionSettingsDialog", () => {
         />
       );
     }
-    const { container } = render(<Harness />);
+    const { container } = renderWithLanguage(<Harness />);
 
     const modeSelect = (Array.from(container.querySelectorAll("select")) as HTMLSelectElement[]).find(
       el => Array.from(el.options).some(option => option.value === "solid")

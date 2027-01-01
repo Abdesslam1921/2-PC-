@@ -128,7 +128,10 @@ describe("no duplicated control can slip in", () => {
       "utf8"
     );
     expect(source).not.toContain("DefaultToggle");
-    expect(source).toContain("افتراضي القالب");
+    expect(source).toContain("ed.settings.defaultTemplate");
+    expect(
+      readFileSync("client/src/i18n/dictionaries/editor.ar.ts", "utf8")
+    ).toContain("افتراضي القالب");
   });
 });
 

@@ -17,6 +17,8 @@ import {
 import { CSS } from "@dnd-kit/utilities";
 import { Copy, Eye, EyeOff, GripVertical, Plus, RotateCcw, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { useLanguage } from "@/i18n/LanguageContext";
+import { editorLabel, sectionTypeLabel } from "@/i18n/editorLabels";
 import {
   ADDABLE_SECTION_TYPES,
   SECTION_LABELS,
@@ -56,6 +58,7 @@ function SectionRow({
   onDelete: () => void;
   onReset: () => void;
 }) {
+  const { t } = useLanguage();
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } =
     useSortable({ id: section.id });
 
@@ -81,7 +84,7 @@ function SectionRow({
           onEdit();
         }
       }}
-      title="افتح إعدادات القسم"
+      title={t("ed.content.openTitle")}
       className={`flex min-h-11 cursor-pointer items-center gap-2 border-b border-[#f1f3f2] px-3 py-2.5 text-[13px] font-bold outline-none transition hover:bg-[#f7faf9] focus-visible:bg-[#f7faf9] ${
         active ? "bg-[#e4f3ef] text-[#0B5D57]" : "text-[#2f433f]"
       }`}
@@ -89,21 +92,21 @@ function SectionRow({
       <button
         type="button"
         className="grid size-11 shrink-0 touch-none place-items-center text-[#576B66]"
-        aria-label="سحب لإعادة الترتيب"
+        aria-label={t("ed.content.dragAria")}
         onClick={event => event.stopPropagation()}
         {...attributes}
         {...listeners}
       >
         <GripVertical className="size-4" />
       </button>
-      <span className="min-w-0 flex-1 whitespace-normal text-right">
-        {SECTION_LABELS[section.type]}
+      <span className="min-w-0 flex-1 whitespace-normal text-end">
+        {sectionTypeLabel(t, section.type, SECTION_LABELS[section.type])}
       </span>
       <div className="flex items-center gap-1">
         <button
           type="button"
           onClick={stop(onToggle)}
-          title={section.enabled ? "إخفاء" : "إظهار"}
+          title={section.enabled ? t("ed.content.hide") : t("ed.content.show")}
           className="grid size-11 place-items-center rounded-md text-[#576B66] hover:bg-white"
         >
           {section.enabled ? <Eye className="size-3.5" /> : <EyeOff className="size-3.5" />}
@@ -111,7 +114,7 @@ function SectionRow({
         <button
           type="button"
           onClick={stop(onDuplicate)}
-          title="تكرار"
+          title={t("ed.content.duplicate")}
           className="grid size-11 place-items-center rounded-md text-[#576B66] hover:bg-white"
         >
           <Copy className="size-3.5" />
@@ -119,7 +122,7 @@ function SectionRow({
         <button
           type="button"
           onClick={stop(onReset)}
-          title="إعادة تعيين القسم إلى الافتراضي"
+          title={t("ed.content.resetTitle")}
           className="grid size-11 place-items-center rounded-md text-[#0F766E] hover:bg-white"
         >
           <RotateCcw className="size-3.5" />
@@ -127,7 +130,7 @@ function SectionRow({
         <button
           type="button"
           onClick={stop(onDelete)}
-          title="حذف"
+          title={t("ed.content.delete")}
           className="grid size-11 place-items-center rounded-md text-[#b03a2e] hover:bg-white"
         >
           <Trash2 className="size-3.5" />
@@ -152,6 +155,7 @@ export function ContentPanel({
   /** Opens the section settings editor (dialog on desktop, full-screen on mobile). */
   onEditSection: (id: string) => void;
 }) {
+  const { t } = useLanguage();
   const sections = useMemo(() => sortSections(config.sections), [config.sections]);
   const [addType, setAddType] = useState<StorefrontSectionType>("hero");
 
@@ -221,7 +225,7 @@ export function ContentPanel({
   return (
     <div>
       <div className="flex items-center justify-between px-3.5 py-3">
-        <span className="text-[13.5px] font-black">أقسام المتجر</span>
+        <span className="text-[13.5px] font-black">{t("ed.content.title")}</span>
         <span className="rounded-full bg-[#e4f3ef] px-2.5 py-0.5 text-[11px] font-bold text-[#0B5D57]">
           {sections.length}
         </span>
@@ -253,20 +257,23 @@ export function ContentPanel({
           onChange={e => setAddType(e.target.value as StorefrontSectionType)}
           className="h-11 flex-1 rounded-lg border border-[#e7e9e8] bg-white px-2 text-xs font-bold"
         >
-          {ADDABLE_SECTION_TYPES.map(t => (
-            <option key={t} value={t}>
-              {SECTION_LABELS[t]}
+          {ADDABLE_SECTION_TYPES.map(sectionType => (
+            <option key={sectionType} value={sectionType}>
+              {sectionTypeLabel(
+                t,
+                sectionType,
+                SECTION_LABELS[sectionType]
+              )}
             </option>
           ))}
         </select>
         <Button onClick={addSection} className="h-11 rounded-lg px-3 text-xs font-extrabold">
-          <Plus className="ml-1 size-4" /> إضافة
+          <Plus className="ms-1 size-4" /> {t("ed.content.add")}
         </Button>
       </div>
 
       <p className="px-3.5 pb-3 text-[11.5px] leading-6 text-[#576B66]">
-        اضغط على أي قسم لفتح إعداداته، أو اضغط على عنصر داخل المعاينة للوصول
-        مباشرة لحقله. إعدادات القسم هي تجاوزات فوق الثيم العام.
+        {t("ed.content.hint")}
       </p>
     </div>
   );

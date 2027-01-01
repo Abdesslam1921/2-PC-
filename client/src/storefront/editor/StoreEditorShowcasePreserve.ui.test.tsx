@@ -1,6 +1,7 @@
 /* @vitest-environment jsdom */
 
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { LanguageProvider } from "@/i18n/LanguageContext";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import StoreEditorPage from "./StoreEditorPage";
 import {
@@ -166,6 +167,11 @@ function buildCustomizedShowcaseConfig(): StorefrontConfig {
   };
 }
 
+function renderWithLanguage(ui: React.ReactElement) {
+  localStorage.setItem("ordream:locale", "ar");
+  return render(<LanguageProvider>{ui}</LanguageProvider>);
+}
+
 describe("StoreEditorPage showcase linking & preservation", () => {
   beforeEach(() => {
     vi.clearAllMocks();
@@ -179,7 +185,7 @@ describe("StoreEditorPage showcase linking & preservation", () => {
 
   it("shows the dedicated quick editor banner only for showcase and navigates to /store/template-editor", () => {
     mockDraftConfig = buildCustomizedShowcaseConfig();
-    const { unmount } = render(<StoreEditorPage />);
+    const { unmount } = renderWithLanguage(<StoreEditorPage />);
 
     const banner = screen.getByTestId("showcase-quick-editor-banner");
     expect(banner.textContent).toContain("صورة الهاتف والحاسوب");
@@ -196,7 +202,7 @@ describe("StoreEditorPage showcase linking & preservation", () => {
     setLocation.mockClear();
 
     mockDraftConfig = JSON.parse(JSON.stringify(DEFAULT_MODERN_CONFIG)) as StorefrontConfig;
-    render(<StoreEditorPage />);
+    renderWithLanguage(<StoreEditorPage />);
     expect(screen.queryByTestId("showcase-quick-editor-banner")).toBeNull();
     expect(
       screen.queryByRole("button", { name: "فتح المحرر المخصص لقالب Showcase" })
@@ -208,7 +214,7 @@ describe("StoreEditorPage showcase linking & preservation", () => {
       ...buildCustomizedShowcaseConfig(),
       templateKey: "luxury-minimal",
     };
-    render(<StoreEditorPage />);
+    renderWithLanguage(<StoreEditorPage />);
 
     expect(screen.getByTestId("showcase-quick-editor-banner")).toBeTruthy();
     fireEvent.click(
@@ -225,7 +231,7 @@ describe("StoreEditorPage showcase linking & preservation", () => {
     const expectedHeroItems = mockDraftConfig.sections.find(s => s.type === "hero")!.items;
     const expectedCategoryItems = mockDraftConfig.sections.find(s => s.type === "categories")!.items;
 
-    render(<StoreEditorPage />);
+    renderWithLanguage(<StoreEditorPage />);
 
     // 1. Edit a theme color in the old editor ThemePanel
     const primaryColorInput = screen.getByLabelText("اللون الأساسي");

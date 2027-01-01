@@ -8,6 +8,8 @@ import {
   uploadResultMessage,
 } from "@/lib/imageUpload";
 import { ColorField } from "@/storefront/editor/ColorField";
+import { useLanguage } from "@/i18n/LanguageContext";
+import { editorLabel, sectionTypeLabel } from "@/i18n/editorLabels";
 import {
   COMMON_STYLE_FIELDS,
   COMMON_STYLE_GROUPS,
@@ -29,6 +31,7 @@ const newItemId = (prefix: string) => `${prefix}-${Date.now().toString(36)}`;
 
 /** Upload an image file through the existing asset pipeline. */
 function useImageUpload() {
+  const { t } = useLanguage();
   const uploadAsset = trpc.storefront.uploadAsset.useMutation();
   return async (file: File): Promise<string | null> => {
     try {
@@ -42,7 +45,9 @@ function useImageUpload() {
       );
       return out.url;
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : "تعذّر رفع الصورة.");
+      toast.error(
+        error instanceof Error ? error.message : t("ed.settings.uploadError")
+      );
       return null;
     }
   };
@@ -70,12 +75,15 @@ function FieldControl({
   /** Friendly label of the effective value (selects). */
   effectiveLabel?: string;
 }) {
+  const { t } = useLanguage();
   const inputClass = compact
     ? "h-11 w-full rounded-lg border border-[#e7e9e8] px-2 text-[12.5px] outline-none focus:border-[#0F766E]"
     : "w-full rounded-[10px] border border-[#e7e9e8] p-2.5 text-[13px] outline-none focus:border-[#0F766E]";
   const hasEffective =
     effective !== undefined && effective !== null && String(effective) !== "";
-  const placeholder = hasEffective ? `افتراضي: ${effective}` : undefined;
+  const placeholder = hasEffective
+    ? t("ed.settings.defaultValue", { value: String(effective) })
+    : undefined;
 
   if (field.type === "color") {
     const chosen = typeof value === "string" ? value : "";
@@ -85,7 +93,7 @@ function FieldControl({
         onChange={onChange}
         defaultValue={hasEffective ? String(effective) : undefined}
         compact={compact}
-        ariaLabel={field.label}
+        ariaLabel={editorLabel(t, field.label)}
       />
     );
   }
@@ -99,7 +107,7 @@ function FieldControl({
           style={url ? { backgroundImage: `url(${url})` } : undefined}
         />
         <label className="inline-flex min-h-11 cursor-pointer items-center rounded-lg border border-[#e7e9e8] px-3 py-2 text-xs font-bold hover:border-[#0F766E]">
-          تغيير الصورة
+          {t("ed.settings.image.change")}
           <input
             type="file"
             accept="image/*"
@@ -119,7 +127,7 @@ function FieldControl({
             onClick={onClear}
             className="text-xs font-bold text-[#b03a2e]"
           >
-            إزالة
+            {t("ed.settings.remove")}
           </button>
         ) : null}
       </div>
@@ -143,13 +151,17 @@ function FieldControl({
         className={`${inputClass} bg-white font-bold`}
       >
         <option value="">
-          {label ? `افتراضي القالب (${label})` : "افتراضي القالب"}
+          {label
+            ? t("ed.settings.defaultTemplateWith", {
+                label: editorLabel(t, label),
+              })
+            : t("ed.settings.defaultTemplate")}
         </option>
         {(field.options ?? [])
           .filter(option => option.value !== "")
           .map(option => (
             <option key={option.value} value={option.value}>
-              {option.label}
+              {editorLabel(t, option.label)}
             </option>
           ))}
       </select>
@@ -158,22 +170,27 @@ function FieldControl({
 
   if (field.type === "boolean") {
     const stored = typeof value === "boolean";
-    const effectiveText = effective === undefined ? null : effective ? "مفعّل" : "معطّل";
+    const effectiveText =
+      effective === undefined
+        ? null
+        : effective
+          ? t("ed.settings.enabled")
+          : t("ed.settings.disabled");
     return (
       <span className="flex items-center gap-2">
         {stored ? (
           <button
             type="button"
             onClick={onClear}
-            title="رجوع للافتراضي"
+            title={t("ed.settings.resetDefault")}
             className="inline-flex min-h-11 items-center rounded-md px-2 text-[11px] font-bold text-[#0B5D57] hover:bg-[#f7faf9]"
           >
-            افتراضي
+            {t("ed.settings.default")}
           </button>
         ) : null}
         {effectiveText ? (
           <span className="text-[10.5px] font-bold text-[#576B66]">
-            افتراضي: {effectiveText}
+            {t("ed.settings.defaultValue", { value: effectiveText })}
           </span>
         ) : null}
         <input
@@ -241,6 +258,7 @@ export function SectionSettingsDialog({
   liveValues?: Record<string, string | number | boolean>;
   onClose: () => void;
 }) {
+  const { t } = useLanguage();
   const upload = useImageUpload();
   const bodyRef = useRef<HTMLDivElement>(null);
   const fieldRefs = useRef<Record<string, HTMLElement | null>>({});
@@ -377,13 +395,13 @@ export function SectionSettingsDialog({
       >
         {field.type === "boolean" ? (
           <label className="flex items-center justify-between rounded-xl border border-[#e7e9e8] p-3 text-[12.5px] font-bold">
-            {field.label}
+            {editorLabel(t, field.label)}
             {control}
           </label>
         ) : (
           <>
             <label className="mb-1.5 block text-[11.5px] font-bold text-[#576B66]">
-              {field.label}
+              {editorLabel(t, field.label)}
             </label>
             {control}
           </>
@@ -398,21 +416,25 @@ export function SectionSettingsDialog({
     <section
       role="dialog"
       aria-modal="true"
-      aria-label={`إعدادات القسم: ${SECTION_LABELS[section.type]}`}
+      aria-label={t("ed.settings.dialogAria", {
+        label: sectionTypeLabel(t, section.type, SECTION_LABELS[section.type]),
+      })}
       className="fixed inset-0 z-[60] flex min-h-0 flex-col bg-white lg:static lg:z-auto lg:h-full lg:border-inline-start lg:border-[#e7e9e8]"
     >
       <div className="flex items-center justify-between gap-2 border-b border-[#e7e9e8] px-4 py-3">
         <div className="flex items-center gap-2">
-          <span className="text-[14px] font-black">إعدادات القسم</span>
+          <span className="text-[14px] font-black">
+            {t("ed.settings.title")}
+          </span>
           <span className="rounded-full bg-[#e4f3ef] px-2.5 py-1 text-[11px] font-bold text-[#0B5D57]">
-            {SECTION_LABELS[section.type]}
+            {sectionTypeLabel(t, section.type, SECTION_LABELS[section.type])}
           </span>
         </div>
         <div className="flex items-center gap-1">
           <button
             type="button"
             onClick={resetSection}
-            title="إعادة تعيين القسم إلى الافتراضي"
+            title={t("ed.settings.resetSection")}
             className="grid size-11 place-items-center rounded-lg text-[#0F766E] hover:bg-[#f7faf9]"
           >
             <RotateCcw className="size-4" />
@@ -420,8 +442,8 @@ export function SectionSettingsDialog({
           <button
             type="button"
             onClick={onClose}
-            title="إغلاق"
-            aria-label="إغلاق"
+            title={t("ed.settings.close")}
+            aria-label={t("ed.settings.close")}
             className="grid size-11 place-items-center rounded-lg border border-[#e7e9e8] hover:bg-[#f7faf9]"
           >
             <X className="size-4" />
@@ -431,7 +453,7 @@ export function SectionSettingsDialog({
 
       <div ref={bodyRef} className="min-h-0 flex-1 space-y-3 overflow-y-auto px-4 py-4">
         <label className="flex items-center justify-between rounded-xl bg-[#f7faf9] p-3 text-[12.5px] font-bold">
-          القسم مفعّل
+          {t("ed.settings.sectionEnabled")}
           <input
             type="checkbox"
             checked={section.enabled}
@@ -444,21 +466,26 @@ export function SectionSettingsDialog({
           <div className="rounded-xl border border-[#e7e9e8] p-3">
             <div className="mb-2 flex items-center justify-between">
               <span className="text-[12px] font-black">
-                {SECTION_ITEM_LABELS[section.type] ?? "العناصر"}
+                {SECTION_ITEM_LABELS[section.type]
+                  ? editorLabel(t, SECTION_ITEM_LABELS[section.type] as string)
+                  : t("ed.settings.itemsFallback")}
               </span>
               <button
                 type="button"
                 onClick={() =>
-                  setItems([...items, { id: newItemId("item"), name: "عنصر جديد" }])
+                  setItems([
+                    ...items,
+                    { id: newItemId("item"), name: t("ed.settings.newItemName") },
+                  ])
                 }
                 className="inline-flex min-h-11 items-center rounded-md px-2 text-[11px] font-extrabold text-[#0B5D57] hover:bg-[#f7faf9]"
               >
-                + إضافة عنصر
+                {t("ed.settings.addItem")}
               </button>
             </div>
             {items.length === 0 ? (
               <p className="text-[11.5px] leading-6 text-[#576B66]">
-                لا عناصر مخصّصة — تُعرض العناصر الافتراضية للقالب.
+                {t("ed.settings.emptyItems")}
               </p>
             ) : null}
             <div className="space-y-3">
@@ -469,7 +496,7 @@ export function SectionSettingsDialog({
                 >
                   <div className="flex items-center justify-between">
                     <span className="text-[11px] font-black text-[#576B66]">
-                      عنصر {index + 1}
+                      {t("ed.settings.itemN", { n: index + 1 })}
                     </span>
                     <button
                       type="button"
@@ -482,13 +509,13 @@ export function SectionSettingsDialog({
                       }
                       className="text-[11px] font-bold text-[#b03a2e]"
                     >
-                      حذف
+                      {t("ed.settings.delete")}
                     </button>
                   </div>
                   {itemFields.map(field => (
                     <div key={field.key}>
                       <label className="mb-1 block text-[11px] font-bold text-[#576B66]">
-                        {field.label}
+                        {editorLabel(t, field.label)}
                       </label>
                       <FieldControl
                         field={field}
@@ -523,7 +550,7 @@ export function SectionSettingsDialog({
 
         {contentFields.length === 0 ? (
           <p className="text-[12px] text-[#576B66]">
-            لا توجد إعدادات محتوى لهذا القسم — يظهر تلقائيًا من بيانات المتجر.
+            {t("ed.settings.noContent")}
           </p>
         ) : (
           contentFields.map(renderField)
@@ -532,7 +559,7 @@ export function SectionSettingsDialog({
         {styleGroups.map(group => (
           <div key={group.label} className="space-y-3 pt-1">
             <div className="border-t border-[#e7e9e8] pt-3 text-[12px] font-black text-[#0C2A26]">
-              {group.label}
+              {editorLabel(t, group.label)}
             </div>
             {group.fields.map(renderField)}
           </div>
@@ -541,10 +568,10 @@ export function SectionSettingsDialog({
 
       <div className="flex items-center justify-between gap-3 border-t border-[#e7e9e8] px-4 py-3">
         <span className="text-[11px] font-bold text-[#576B66]">
-          الحفظ تلقائي (مسودة) — «نشر» باش يبان فالمتجر.
+          {t("ed.settings.autosaveNote")}
         </span>
         <Button onClick={onClose} className="h-11 rounded-lg px-4 text-xs font-extrabold">
-          تم
+          {t("ed.settings.done")}
         </Button>
       </div>
     </section>

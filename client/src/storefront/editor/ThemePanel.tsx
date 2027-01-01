@@ -5,6 +5,8 @@ import { Button } from "@/components/ui/button";
 import { templateDefaultTokens } from "@/storefront/themeDefaults";
 import { applyThemeColorChange } from "@shared/storefront/themeResolve";
 import { ColorField } from "@/storefront/editor/ColorField";
+import { useLanguage } from "@/i18n/LanguageContext";
+import { editorLabel } from "@/i18n/editorLabels";
 import type { StorefrontConfig } from "@shared/storefront/storefrontConfig";
 
 type SavedTheme = {
@@ -43,60 +45,60 @@ type Category =
   | "effects"
   | "density";
 
-const CATEGORIES: Array<{ id: Category; label: string; icon: string }> = [
-  { id: "colors", label: "الألوان", icon: "◐" },
-  { id: "typography", label: "الطباعة", icon: "Aa" },
-  { id: "radius", label: "الحواف", icon: "◜" },
-  { id: "spacing", label: "المسافات", icon: "↔" },
-  { id: "layout", label: "التخطيط", icon: "▭" },
-  { id: "borders", label: "الحدود", icon: "▤" },
-  { id: "effects", label: "الظلال والتأثيرات", icon: "✷" },
-  { id: "density", label: "الكثافة", icon: "≣" },
+const CATEGORIES: Array<{ id: Category; labelKey: string; icon: string }> = [
+  { id: "colors", labelKey: "ed.theme.cat.colors", icon: "◐" },
+  { id: "typography", labelKey: "ed.theme.cat.typography", icon: "Aa" },
+  { id: "radius", labelKey: "ed.theme.cat.radius", icon: "◜" },
+  { id: "spacing", labelKey: "ed.theme.cat.spacing", icon: "↔" },
+  { id: "layout", labelKey: "ed.theme.cat.layout", icon: "▭" },
+  { id: "borders", labelKey: "ed.theme.cat.borders", icon: "▤" },
+  { id: "effects", labelKey: "ed.theme.cat.effects", icon: "✷" },
+  { id: "density", labelKey: "ed.theme.cat.density", icon: "≣" },
 ];
 
-const COLOR_FIELDS: Array<{ token: string; label: string }> = [
-  { token: "--sf-color-primary", label: "اللون الأساسي" },
-  { token: "--sf-color-primary-hover", label: "الأساسي (عند المرور)" },
-  { token: "--sf-color-primary-foreground", label: "نص الزر على الأساسي" },
-  { token: "--sf-color-background", label: "الخلفية" },
-  { token: "--sf-color-surface", label: "السطح" },
-  { token: "--sf-color-surface-raised", label: "السطح البارز (الأشرطة الداكنة)" },
-  { token: "--sf-color-surface-muted", label: "السطح الباهت" },
-  { token: "--sf-color-text", label: "النص الأساسي" },
-  { token: "--sf-color-text-muted", label: "النص الباهت" },
-  { token: "--sf-color-text-inverted", label: "النص على السطح الداكن" },
-  { token: "--sf-color-accent", label: "التمييز" },
-  { token: "--sf-color-accent-soft", label: "التمييز الفاتح (الإطارات)" },
+const COLOR_FIELDS: Array<{ token: string; labelKey: string }> = [
+  { token: "--sf-color-primary", labelKey: "ed.theme.color.primary" },
+  { token: "--sf-color-primary-hover", labelKey: "ed.theme.color.primaryHover" },
+  { token: "--sf-color-primary-foreground", labelKey: "ed.theme.color.primaryForeground" },
+  { token: "--sf-color-background", labelKey: "ed.theme.color.background" },
+  { token: "--sf-color-surface", labelKey: "ed.theme.color.surface" },
+  { token: "--sf-color-surface-raised", labelKey: "ed.theme.color.surfaceRaised" },
+  { token: "--sf-color-surface-muted", labelKey: "ed.theme.color.surfaceMuted" },
+  { token: "--sf-color-text", labelKey: "ed.theme.color.text" },
+  { token: "--sf-color-text-muted", labelKey: "ed.theme.color.textMuted" },
+  { token: "--sf-color-text-inverted", labelKey: "ed.theme.color.textInverted" },
+  { token: "--sf-color-accent", labelKey: "ed.theme.color.accent" },
+  { token: "--sf-color-accent-soft", labelKey: "ed.theme.color.accentSoft" },
 ];
 const FONT_OPTIONS = ["Cairo", "Tajawal", "Rubik"];
 
 type Ctrl = {
   group: string;
   token: string;
-  label: string;
+  labelKey: string;
   type: "px" | "ms" | "select";
-  options?: Array<{ value: string; label: string }>;
+  options?: Array<{ value: string; labelKey: string }>;
 };
 const CONTROLS: Record<Category, Ctrl[]> = {
   colors: [],
   typography: [],
   radius: [],
   spacing: [
-    { group: "spacing", token: "--sf-space-section", label: "المسافة الرأسية بين الأقسام (px)", type: "px" },
+    { group: "spacing", token: "--sf-space-section", labelKey: "ed.theme.ctrl.sectionSpace", type: "px" },
   ],
   layout: [
-    { group: "layout", token: "--sf-container-max", label: "أقصى عرض للمحتوى (px)", type: "px" },
+    { group: "layout", token: "--sf-container-max", labelKey: "ed.theme.ctrl.containerMax", type: "px" },
   ],
   borders: [
-    { group: "borders", token: "--sf-border-width-base", label: "سماكة حدود الأقسام (px)", type: "px" },
+    { group: "borders", token: "--sf-border-width-base", labelKey: "ed.theme.ctrl.borderWidth", type: "px" },
     {
       group: "borders",
       token: "--sf-border-style",
-      label: "نمط الحدود",
+      labelKey: "ed.theme.ctrl.borderStyle",
       type: "select",
       options: [
-        { value: "solid", label: "متصل" },
-        { value: "dashed", label: "متقطع" },
+        { value: "solid", labelKey: "ed.theme.opt.solid" },
+        { value: "dashed", labelKey: "ed.theme.opt.dashed" },
       ],
     },
   ],
@@ -104,22 +106,22 @@ const CONTROLS: Record<Category, Ctrl[]> = {
     {
       group: "shadows",
       token: "--sf-shadow-soft",
-      label: "ظل الأقسام",
+      labelKey: "ed.theme.ctrl.shadow",
       type: "select",
       options: [
-        { value: "none", label: "بدون" },
-        { value: "0 8px 24px rgba(12,42,38,0.10)", label: "ناعم" },
-        { value: "0 20px 44px rgba(12,42,38,0.22)", label: "قوي" },
+        { value: "none", labelKey: "ed.theme.opt.none" },
+        { value: "0 8px 24px rgba(12,42,38,0.10)", labelKey: "ed.theme.opt.soft" },
+        { value: "0 20px 44px rgba(12,42,38,0.22)", labelKey: "ed.theme.opt.strong" },
       ],
     },
-    { group: "effects", token: "--sf-effect-transition-base", label: "مدة الانتقال (ms)", type: "ms" },
+    { group: "effects", token: "--sf-effect-transition-base", labelKey: "ed.theme.ctrl.transition", type: "ms" },
   ],
   density: [],
 };
 const DENSITY_PRESETS = [
-  { id: "compact", label: "مدمجة", pad: "40px" },
-  { id: "comfortable", label: "مريحة", pad: "64px" },
-  { id: "spacious", label: "واسعة", pad: "88px" },
+  { id: "compact", labelKey: "ed.theme.opt.compact", pad: "40px" },
+  { id: "comfortable", labelKey: "ed.theme.opt.comfortable", pad: "64px" },
+  { id: "spacious", labelKey: "ed.theme.opt.spacious", pad: "88px" },
 ];
 
 const HEX = /^#[0-9a-fA-F]{6}$/;
@@ -182,19 +184,22 @@ function ResetOverride({
   onReset: () => void;
   hint: string;
 }) {
+  const { t } = useLanguage();
   if (isDefault) {
     return (
-      <span className="shrink-0 text-[10.5px] font-bold text-[#576B66]">افتراضي: {hint}</span>
+      <span className="shrink-0 text-[10.5px] font-bold text-[#576B66]">
+        {t("ed.settings.defaultValue", { value: hint })}
+      </span>
     );
   }
   return (
     <button
       type="button"
       onClick={onReset}
-      title="رجوع لافتراضي القالب"
+      title={t("ed.theme.resetDefaultTitle")}
       className="inline-flex min-h-11 shrink-0 items-center rounded-md px-2 text-[11px] font-bold text-[#0B5D57] hover:bg-[#f7faf9]"
     >
-      افتراضي
+      {t("ed.theme.default")}
     </button>
   );
 }
@@ -212,6 +217,7 @@ export function ThemePanel({
   /** Colors actually rendered by the selected section (preferred over defaults). */
   liveColors?: Record<string, string>;
 }) {
+  const { t } = useLanguage();
   const [category, setCategory] = useState<Category>("colors");
   const [savedThemes, setSavedThemes] = useState<SavedTheme[]>(() =>
     readSavedThemes()
@@ -307,12 +313,14 @@ export function ThemePanel({
   /** Save the current theme under a name (max 3, stored in this browser). */
   const saveTheme = () => {
     if (savedThemes.length >= MAX_SAVED_THEMES) {
-      toast.error("الحد الأقصى ٣ ثيمات محفوظة.");
+      toast.error(t("ed.theme.saveLimit"));
       return;
     }
     const entry: SavedTheme = {
       id: Date.now().toString(36),
-      name: themeName.trim() || `ثيم ${savedThemes.length + 1}`,
+      name:
+        themeName.trim() ||
+        t("ed.theme.defaultName", { n: savedThemes.length + 1 }),
       theme: JSON.parse(JSON.stringify(theme)) as Record<string, unknown>,
       savedAt: new Date().toISOString(),
     };
@@ -320,14 +328,14 @@ export function ThemePanel({
     setSavedThemes(next);
     writeSavedThemes(next);
     setThemeName("");
-    toast.success("تم حفظ الثيم.");
+    toast.success(t("ed.theme.savedToast"));
   };
   const restoreTheme = (saved: SavedTheme) => {
     onChange({
       ...config,
       theme: saved.theme as unknown as StorefrontConfig["theme"],
     });
-    toast.success(`تم استرجاع «${saved.name}».`);
+    toast.success(t("ed.theme.restoredToast", { name: saved.name }));
   };
   const deleteTheme = (id: string) => {
     const next = savedThemes.filter(t => t.id !== id);
@@ -336,20 +344,20 @@ export function ThemePanel({
   };
 
   const pairs: Array<[string, string, string]> = [
-    ["النص على الخلفية", effective("--sf-color-text"), effective("--sf-color-background")],
-    ["نص الزر على الأساسي", effective("--sf-color-primary-foreground") || "#FFFFFF", effective("--sf-color-primary")],
-    ["التمييز على الخلفية", effective("--sf-color-accent"), effective("--sf-color-background")],
-    ["الأساسي على الخلفية", effective("--sf-color-primary"), effective("--sf-color-background")],
+    ["ed.theme.pair.textBg", effective("--sf-color-text"), effective("--sf-color-background")],
+    ["ed.theme.pair.buttonText", effective("--sf-color-primary-foreground") || "#FFFFFF", effective("--sf-color-primary")],
+    ["ed.theme.pair.accentBg", effective("--sf-color-accent"), effective("--sf-color-background")],
+    ["ed.theme.pair.primaryBg", effective("--sf-color-primary"), effective("--sf-color-background")],
   ];
 
   return (
     <div>
       <div className="flex items-center justify-between border-b border-[#e7e9e8] px-3.5 py-3">
-        <span className="text-[13.5px] font-black">الثيم</span>
+        <span className="text-[13.5px] font-black">{t("ed.theme.title")}</span>
         <button
           type="button"
           onClick={resetCategory}
-          title="إعادة تعيين هذه الفئة لافتراضي القالب"
+          title={t("ed.theme.resetCategoryTitle")}
           className="grid size-11 place-items-center rounded-md text-[#0F766E] hover:bg-[#f7faf9]"
         >
           <RotateCcw className="size-3.5" />
@@ -367,7 +375,7 @@ export function ThemePanel({
                 : "border-[#e7e9e8] bg-white text-[#576B66]"
             }`}
           >
-            {c.label}
+            {t(c.labelKey)}
           </button>
         ))}
       </div>
@@ -393,11 +401,13 @@ export function ThemePanel({
                   >
                     <div className="mb-1.5 flex items-center justify-between gap-2">
                       <label className="block text-[11.5px] font-bold text-[#576B66]">
-                        {field.label}
+                        {t(field.labelKey)}
                       </label>
                       {isDefault ? (
                         <span className="shrink-0 text-[10.5px] font-bold text-[#576B66]">
-                          افتراضي: {defaults[field.token] ?? "—"}
+                          {t("ed.settings.defaultValue", {
+                            value: defaults[field.token] ?? "—",
+                          })}
                         </span>
                       ) : null}
                     </div>
@@ -405,7 +415,7 @@ export function ThemePanel({
                       value={value}
                       onChange={next => setColor(field.token, next)}
                       defaultValue={defaults[field.token]}
-                      ariaLabel={field.label}
+                      ariaLabel={t(field.labelKey)}
                     />
                   </div>
                 );
@@ -415,14 +425,16 @@ export function ThemePanel({
             {/* Global fill style: solid vs gradient for every brand surface. */}
             <div className="border-t border-[#e7e9e8] px-3.5 py-3">
               <div className="mb-2 flex items-center justify-between gap-2">
-                <span className="text-[12.5px] font-black">تعبئة العلامة</span>
+                <span className="text-[12.5px] font-black">
+                  {t("ed.theme.brandFill")}
+                </span>
                 <ResetOverride
                   isDefault={!brandFill}
                   onReset={() => setToken("fills", "--sf-brand-fill", undefined)}
                   hint={
                     (defaults["--sf-brand-fill"] ?? "").includes("gradient")
-                      ? "متدرّج"
-                      : "لون صلب"
+                      ? t("ed.theme.defaultGradient")
+                      : t("ed.theme.defaultSolid")
                   }
                 />
               </div>
@@ -434,7 +446,7 @@ export function ThemePanel({
                     !brandFillIsGradient ? "bg-white text-[#0C2A26]" : "text-[#576B66]"
                   }`}
                 >
-                  لون صلب
+                  {t("ed.theme.defaultSolid")}
                 </button>
                 <button
                   type="button"
@@ -443,27 +455,25 @@ export function ThemePanel({
                     brandFillIsGradient ? "bg-white text-[#0C2A26]" : "text-[#576B66]"
                   }`}
                 >
-                  متدرّج
+                  {t("ed.theme.defaultGradient")}
                 </button>
               </div>
               <p className="mt-2 text-[11px] leading-6 text-[#576B66]">
-                يتحكم في تعبئة الواجهة/الشريط/الأزرار في القوالب كلها (من
-                «الأساسي» إلى «الأساسي عند المرور»). وللتخصيص لقسم واحد استخدم
-                «خلفية القسم» في المحتوى.
+                {t("ed.theme.brandFillHint")}
               </p>
             </div>
 
             <div className="border-y border-[#e7e9e8] px-3.5 py-3 text-[12.5px] font-black">
-              نسبة التباين (WCAG AA)
+              {t("ed.theme.contrastTitle")}
             </div>
             <div className="space-y-2 p-3.5">
-              {pairs.map(([label, a, b]) => {
+              {pairs.map(([labelKey, a, b]) => {
                 if (!HEX.test(a) || !HEX.test(b)) return null;
                 const ratio = contrast(a, b);
                 const ok = ratio >= 4.5;
                 return (
-                  <div key={label} className="flex items-center justify-between gap-2 text-[12px]">
-                    <span>{label}</span>
+                  <div key={labelKey} className="flex items-center justify-between gap-2 text-[12px]">
+                    <span>{t(labelKey)}</span>
                     <span className="flex items-center gap-2">
                       <b>{ratio.toFixed(2)}:1</b>
                       <span
@@ -471,13 +481,15 @@ export function ThemePanel({
                           ok ? "bg-[#e4f3ef] text-[#0B5D57]" : "bg-[#fdeaea] text-[#B03A2E]"
                         }`}
                       >
-                        {ok ? "AA ✓" : "تحذير <4.5"}
+                        {ok ? "AA ✓" : t("ed.theme.contrastWarn")}
                       </span>
                     </span>
                   </div>
                 );
               })}
-              <p className="pt-1 text-[11px] text-[#576B66]">التحذير بصري فقط ولا يمنع الحفظ.</p>
+              <p className="pt-1 text-[11px] text-[#576B66]">
+                {t("ed.theme.contrastNote")}
+              </p>
             </div>
           </>
         ) : null}
@@ -486,10 +498,10 @@ export function ThemePanel({
           <div className="space-y-3 p-3.5">
             <div className="flex items-center justify-between gap-2">
               <label className="block text-[11.5px] font-bold text-[#576B66]">
-                خط العناوين
+                {t("ed.theme.headingFont")}
               </label>
               <span className="shrink-0 text-[10.5px] font-bold text-[#576B66]">
-                افتراضي: Cairo
+                {t("ed.settings.defaultValue", { value: "Cairo" })}
               </span>
             </div>
             <select
@@ -497,7 +509,7 @@ export function ThemePanel({
               onChange={e => setFont(e.target.value)}
                       className="h-11 w-full rounded-[10px] border border-[#e7e9e8] bg-white px-2 text-[13px] font-bold"
             >
-              <option value="">افتراضي</option>
+              <option value="">{t("ed.theme.default")}</option>
               {FONT_OPTIONS.map(f => (
                 <option key={f} value={f}>
                   {f}
@@ -511,7 +523,7 @@ export function ThemePanel({
           <div className="space-y-3 p-3.5">
             <div className="flex items-center justify-between gap-2">
               <label className="block text-[11.5px] font-bold text-[#576B66]">
-                انحناء حواف البطاقات (px)
+                {t("ed.theme.radiusCards")}
               </label>
               <ResetOverride
                 isDefault={!radius["--sf-radius-lg"]}
@@ -522,7 +534,9 @@ export function ThemePanel({
             <input
               type="number"
               value={radius["--sf-radius-lg"] ? parseInt(radius["--sf-radius-lg"], 10) : ""}
-              placeholder={`افتراضي: ${parseInt(defaults["--sf-radius-lg"] ?? "22", 10)}`}
+              placeholder={t("ed.settings.defaultValue", {
+                value: parseInt(defaults["--sf-radius-lg"] ?? "22", 10),
+              })}
               onChange={e =>
                 setToken(
                   "radius",
@@ -533,7 +547,7 @@ export function ThemePanel({
                     className="h-11 w-full rounded-[10px] border border-[#e7e9e8] p-2.5 text-[13px] outline-none focus:border-[#0F766E]"
             />
             <p className="text-[11px] text-[#576B66]">
-              الحواف مصدرها الوحيد توكن الثيم (لا يوجد إعداد حواف لكل قسم).
+              {t("ed.theme.radiusNote")}
             </p>
           </div>
         ) : null}
@@ -548,10 +562,12 @@ export function ThemePanel({
                   <div key={ctrl.token}>
                     <div className="mb-1.5 flex items-center justify-between gap-2">
                       <label className="block text-[11.5px] font-bold text-[#576B66]">
-                        {ctrl.label}
+                        {t(ctrl.labelKey)}
                       </label>
                       <span className="shrink-0 text-[10.5px] font-bold text-[#576B66]">
-                        افتراضي: {defaults[ctrl.token] ?? "—"}
+                        {t("ed.settings.defaultValue", {
+                          value: defaults[ctrl.token] ?? "—",
+                        })}
                       </span>
                     </div>
                     <select
@@ -559,10 +575,10 @@ export function ThemePanel({
                       onChange={e => setToken(ctrl.group, ctrl.token, e.target.value || undefined)}
               className="h-11 w-full rounded-[10px] border border-[#e7e9e8] bg-white px-2 text-[13px] font-bold"
                     >
-                      <option value="">افتراضي</option>
+                      <option value="">{t("ed.theme.default")}</option>
                       {(ctrl.options ?? []).map(o => (
                         <option key={o.value} value={o.value}>
-                          {o.label}
+                          {t(o.labelKey)}
                         </option>
                       ))}
                     </select>
@@ -584,7 +600,7 @@ export function ThemePanel({
                 >
                   <div className="mb-1.5 flex items-center justify-between gap-2">
                     <label className="block text-[11.5px] font-bold text-[#576B66]">
-                      {ctrl.label}
+                      {t(ctrl.labelKey)}
                     </label>
                     <ResetOverride
                       isDefault={isDefault}
@@ -595,7 +611,9 @@ export function ThemePanel({
                   <input
                     type="number"
                     value={current ? parseInt(current, 10) : ""}
-                    placeholder={`افتراضي: ${defaults[ctrl.token] ?? ""}`}
+                    placeholder={t("ed.settings.defaultValue", {
+                      value: defaults[ctrl.token] ?? "",
+                    })}
                     onChange={e => setToken(ctrl.group, ctrl.token, e.target.value ? `${Number(e.target.value)}${unit}` : undefined)}
               className="h-11 w-full rounded-[10px] border border-[#e7e9e8] p-2.5 text-[13px] outline-none focus:border-[#0F766E]"
                   />
@@ -603,7 +621,7 @@ export function ThemePanel({
               );
             })}
             <p className="text-[11px] text-[#576B66]">
-              تُطبَّق على الأقسام مباشرةً؛ وعند غياب القيمة يبقى مظهر القالب كما هو.
+              {t("ed.theme.sectionNote")}
             </p>
           </div>
         ) : null}
@@ -611,11 +629,13 @@ export function ThemePanel({
         {category === "density" ? (
           <div className="space-y-3 p-3.5">
             <div className="flex items-center justify-between gap-2">
-              <label className="block text-[11.5px] font-bold text-[#576B66]">الكثافة</label>
+              <label className="block text-[11.5px] font-bold text-[#576B66]">
+                {t("ed.theme.densityLabel")}
+              </label>
               <ResetOverride
                 isDefault={!spacingPad}
                 onReset={() => setToken("spacing", "--sf-space-section", undefined)}
-                hint="افتراضي القالب"
+                hint={t("ed.theme.densityDefaultHint")}
               />
             </div>
             <div className="inline-flex rounded-[10px] bg-[#f1f3f2] p-1">
@@ -630,7 +650,7 @@ export function ThemePanel({
                       active ? "bg-white text-[#0C2A26]" : "text-[#576B66]"
                     }`}
                   >
-                    {d.label}
+                    {t(d.labelKey)}
                   </button>
                 );
               })}
@@ -649,12 +669,11 @@ export function ThemePanel({
                 className="h-11 w-28 rounded-[10px] border border-[#e7e9e8] p-2.5 text-[13px] outline-none focus:border-[#0F766E]"
               />
               <span className="text-[12px] font-bold text-[#576B66]">
-                px (نفس رقم فئة «المسافات»)
+                {t("ed.theme.densityUnit")}
               </span>
             </div>
             <p className="text-[11px] text-[#576B66]">
-              الكثافة تُطبَّق حاليًا كمسافة رأسية للأقسام؛ وربطها الكامل بالمسافات
-              يبقى مشروعًا منفصلًا.
+              {t("ed.theme.densityNote")}
             </p>
           </div>
         ) : null}
@@ -663,7 +682,9 @@ export function ThemePanel({
       {/* Saved themes (max 3, browser-local) */}
       <div className="border-t border-[#e7e9e8] p-3.5">
         <div className="mb-2 flex items-center justify-between">
-          <span className="text-[12.5px] font-black">الثيمات المحفوظة</span>
+          <span className="text-[12.5px] font-black">
+            {t("ed.theme.savedTitle")}
+          </span>
           <span className="text-[11px] font-bold text-[#576B66]">
             {savedThemes.length}/{MAX_SAVED_THEMES}
           </span>
@@ -672,7 +693,7 @@ export function ThemePanel({
           <input
             value={themeName}
             onChange={e => setThemeName(e.target.value)}
-            placeholder="اسم الثيم"
+            placeholder={t("ed.theme.themeNamePlaceholder")}
             className="h-11 flex-1 rounded-lg border border-[#e7e9e8] px-2.5 text-[12.5px] outline-none focus:border-[#0F766E]"
           />
           <Button
@@ -680,12 +701,14 @@ export function ThemePanel({
             disabled={savedThemes.length >= MAX_SAVED_THEMES}
             className="h-11 rounded-lg px-3 text-xs font-extrabold"
           >
-            حفظ الثيم
+            {t("ed.theme.saveTheme")}
           </Button>
         </div>
         <div className="space-y-1.5">
           {savedThemes.length === 0 ? (
-            <p className="text-[11.5px] text-[#576B66]">لا توجد ثيمات محفوظة بعد.</p>
+            <p className="text-[11.5px] text-[#576B66]">
+              {t("ed.theme.noSaved")}
+            </p>
           ) : null}
           {savedThemes.map(saved => (
             <div
@@ -699,21 +722,21 @@ export function ThemePanel({
                   onClick={() => restoreTheme(saved)}
                   className="inline-flex min-h-11 items-center rounded-md px-2 text-[11px] font-extrabold text-[#0B5D57] hover:bg-[#f7faf9]"
                 >
-                  استرجاع
+                  {t("ed.theme.restore")}
                 </button>
                 <button
                   type="button"
                   onClick={() => deleteTheme(saved.id)}
                   className="inline-flex min-h-11 items-center rounded-md px-2 text-[11px] font-extrabold text-[#b03a2e] hover:bg-[#f7faf9]"
                 >
-                  حذف
+                  {t("ed.theme.delete")}
                 </button>
               </span>
             </div>
           ))}
         </div>
         <p className="mt-2 text-[10.5px] text-[#576B66]">
-          محفوظة في هذا المتصفح (٣ كحد أقصى).
+          {t("ed.theme.savedNote")}
         </p>
       </div>
     </div>

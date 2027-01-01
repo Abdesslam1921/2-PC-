@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { useLanguage } from "@/i18n/LanguageContext";
 
 /**
  * The single color control used by every editor (theme, section settings,
@@ -34,6 +35,7 @@ export function ColorField({
   compact?: boolean;
   ariaLabel?: string;
 }) {
+  const { t } = useLanguage();
   const [draft, setDraft] = useState<string | null>(null);
   // An external reset (e.g. "نوع الخلفية" back to the template default) must
   // win over a stale local draft, otherwise the cleared value keeps showing.
@@ -64,7 +66,11 @@ export function ColorField({
         type="text"
         dir="ltr"
         value={shown}
-        placeholder={defaultValue ? `افتراضي: ${defaultValue}` : "بدون"}
+        placeholder={
+          defaultValue
+            ? t("ed.color.defaultPlaceholder", { value: defaultValue })
+            : t("ed.color.none")
+        }
         onChange={event => {
           const raw = event.target.value;
           setDraft(raw);
@@ -83,10 +89,10 @@ export function ColorField({
             setDraft(null);
             onChange("");
           }}
-          title="رجوع للافتراضي"
+          title={t("ed.color.resetTitle")}
           className="inline-flex min-h-11 shrink-0 items-center rounded-md px-2 text-[11px] font-bold text-[#0B5D57] hover:bg-[#f7faf9]"
         >
-          افتراضي
+          {t("ed.color.default")}
         </button>
       ) : null}
     </div>
