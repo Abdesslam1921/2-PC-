@@ -5,7 +5,6 @@ import {
   Check,
   CheckCircle2,
   ChevronDown,
-  CircleDollarSign,
   Gift,
   Loader2,
   MapPin,
@@ -191,6 +190,23 @@ export function DirectCodOrderForm({
 }: DirectCodOrderFormProps) {
   const formRef = useRef<HTMLFormElement>(null);
   const lastResumeToken = useRef(resumeSubmitToken);
+  const [thumbFailed, setThumbFailed] = useState(false);
+  const thumbImgRef = useRef<HTMLImageElement | null>(null);
+  useEffect(() => {
+    setThumbFailed(false);
+  }, [productImageUrl]);
+  useEffect(() => {
+    if (!productImageUrl || thumbFailed) return;
+    const img = thumbImgRef.current;
+    if (!img) return;
+    if (img.complete && img.naturalWidth === 0) {
+      setThumbFailed(true);
+      return;
+    }
+    const handleError = () => setThumbFailed(true);
+    img.addEventListener("error", handleError);
+    return () => img.removeEventListener("error", handleError);
+  }, [productImageUrl, thumbFailed]);
   const [urlDiscount] = useState(() => {
     try {
       const raw = new URLSearchParams(window.location.search).get("discount");
@@ -767,22 +783,24 @@ export function DirectCodOrderForm({
             }
             style={{ color: accentColor }}
           >
-            {productImageUrl ? (
+            {productImageUrl && !thumbFailed ? (
               <ResponsiveImage
+                ref={thumbImgRef}
                 src={productImageUrl}
                 alt=""
                 sizes={framelessImage ? "56px" : "48px"}
                 loading="lazy"
+                onError={() => setThumbFailed(true)}
                 className={
                   productImageFit === "contain"
                     ? framelessImage
-                      ? "size-full object-contain"
-                      : "size-full object-contain p-0.5"
-                    : "size-full object-cover"
+                      ? "size-full object-contain text-transparent"
+                      : "size-full object-contain p-0.5 text-transparent"
+                    : "size-full object-cover text-transparent"
                 }
               />
             ) : (
-              <CircleDollarSign className="size-5" />
+              <Banknote className="size-5" aria-hidden="true" />
             )}
           </div>
           <div className="min-w-0">

@@ -1,7 +1,23 @@
 import { ResponsiveImage } from "@/components/ResponsiveImage";
 import { LCP_FETCH_PRIORITY } from "@/lib/perfFlags";
-import { ChevronLeft, ChevronRight, ShoppingBag, X, ZoomIn, ZoomOut } from "lucide-react";
-import { type KeyboardEvent, type ReactNode, useCallback, useEffect, useRef, useState } from "react";
+import {
+  ChevronLeft,
+  ChevronRight,
+  Package,
+  ShoppingBag,
+  X,
+  ZoomIn,
+  ZoomOut,
+} from "lucide-react";
+import {
+  type KeyboardEvent,
+  type ReactNode,
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 
 export interface ProductGalleryImage {
   id: number;
@@ -18,7 +34,94 @@ export interface ProductGalleryProps {
   imageFit?: "cover" | "contain";
   /** Renders gallery and thumbnails without card border/padded box (Luxury Minimal). */
   frameless?: boolean;
+  /** Visual placeholder variant when no valid product image exists. */
+  placeholderVariant?: "default" | "editorial";
+  /** Optional category/collection eyebrow rendered in the editorial empty placeholder. */
+  placeholderEyebrow?: string;
   className?: string;
+}
+
+function GallerySlideImage({
+  src,
+  alt,
+  sizes,
+  width,
+  height,
+  loading,
+  fetchPriority,
+  className,
+  onFail,
+}: {
+  src: string;
+  alt: string;
+  sizes: string;
+  width: number;
+  height: number;
+  loading: "eager" | "lazy";
+  fetchPriority?: "high" | "low" | "auto";
+  className: string;
+  onFail: (url: string) => void;
+}) {
+  const imgRef = useRef<HTMLImageElement | null>(null);
+  const onFailRef = useRef(onFail);
+  onFailRef.current = onFail;
+
+  useEffect(() => {
+    const img = imgRef.current;
+    if (!img) return;
+    const checkBroken = () => {
+      if (!img.complete) return false;
+      if (img.naturalWidth === 0) {
+        onFailRef.current(src);
+      }
+      return true;
+    };
+    if (checkBroken()) return;
+    let ticks = 0;
+    let pollId: number | null = null;
+    const stopPoll = () => {
+      if (pollId !== null) {
+        window.clearInterval(pollId);
+        pollId = null;
+      }
+    };
+    const handleError = () => {
+      stopPoll();
+      onFailRef.current(src);
+    };
+    const handleLoad = () => {
+      stopPoll();
+    };
+    img.addEventListener("error", handleError);
+    img.addEventListener("load", handleLoad);
+    pollId = window.setInterval(() => {
+      ticks += 1;
+      if (checkBroken() || ticks >= 20) {
+        stopPoll();
+      }
+    }, 250);
+    return () => {
+      stopPoll();
+      img.removeEventListener("error", handleError);
+      img.removeEventListener("load", handleLoad);
+    };
+  }, [src]);
+
+  return (
+    <ResponsiveImage
+      ref={imgRef}
+      src={src}
+      alt={alt}
+      sizes={sizes}
+      width={width}
+      height={height}
+      loading={loading}
+      fetchPriority={fetchPriority}
+      decoding="async"
+      onError={() => onFailRef.current(src)}
+      className={`${className} text-transparent`}
+    />
+  );
 }
 
 export function ProductGallery({
@@ -29,17 +132,50 @@ export function ProductGallery({
   badge,
   imageFit = "cover",
   frameless = false,
+  placeholderVariant = "default",
+  placeholderEyebrow,
   className = "",
 }: ProductGalleryProps) {
   const [internalIndex, setInternalIndex] = useState(0);
   const [lightboxOpen, setLightboxOpen] = useState(false);
   const [zoomed, setZoomed] = useState(false);
+  const [failedImages, setFailedImages] = useState<Record<string, true>>({});
   const trackRef = useRef<HTMLDivElement>(null);
   const rafRef = useRef<number | null>(null);
   const skipSyncUntilRef = useRef(0);
 
-  const count = images.length;
+  const imagesKey = images.map(image => `${image.id}:${image.url}`).join("|");
+  useEffect(() => {
+    setFailedImages({});
+  }, [imagesKey]);
+
+  const markImageFailed = useCallback((url: string) => {
+    const key = url.trim();
+    if (!key) return;
+    setFailedImages(prev => (prev[key] ? prev : { ...prev, [key]: true }));
+  }, []);
+
+  const validImages = useMemo(
+    () =>
+      images.filter(image => {
+        const url = image.url?.trim();
+        return Boolean(url && !failedImages[url]);
+      }),
+    [images, failedImages]
+  );
+
+  const count = validImages.length;
   const currentIndex = count > 0 ? Math.min(activeIndex ?? internalIndex, count - 1) : 0;
+
+  useEffect(() => {
+    if (count > 0 && internalIndex >= count) {
+      setInternalIndex(count - 1);
+      onActiveIndexChange?.(count - 1);
+    } else if (count === 0 && lightboxOpen) {
+      setLightboxOpen(false);
+      setZoomed(false);
+    }
+  }, [count, internalIndex, lightboxOpen, onActiveIndexChange]);
 
   const setIndex = useCallback(
     (next: number, scrollTrack = true) => {
@@ -101,7 +237,7 @@ export function ProductGallery({
     else if (event.key === "ArrowRight") { event.preventDefault(); setIndex(currentIndex - 1); }
   };
 
-  const activeImage = images[currentIndex];
+  const activeImage = validImages[currentIndex];
   const navBtn = "grid min-h-11 min-w-11 place-items-center rounded-full active:scale-[0.98] transition";
 
   return (
@@ -115,7 +251,7 @@ export function ProductGallery({
       >
         {count > 0 ? (
           <div ref={trackRef} onScroll={handleTrackScroll} className="flex snap-x snap-mandatory overflow-x-auto scroll-smooth [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-            {images.map((image, index) => (
+            {validImages.map((image, index) => (
               <button
                 key={image.id}
                 type="button"
@@ -125,15 +261,15 @@ export function ProductGallery({
                   frameless ? "bg-transparent" : "bg-[var(--sf-color-surface-muted,#F2F2EE)]"
                 }`}
               >
-                <ResponsiveImage
-                  src={image.url}
+                <GallerySlideImage
+                  src={image.url.trim()}
                   alt={image.alt || title}
                   sizes="(max-width: 1024px) 100vw, 560px"
                   width={1024}
                   height={1024}
                   loading={index === 0 ? "eager" : "lazy"}
                   fetchPriority={index === 0 ? LCP_FETCH_PRIORITY : undefined}
-                  decoding="async"
+                  onFail={markImageFailed}
                   className={
                     imageFit === "contain"
                       ? frameless
@@ -148,9 +284,53 @@ export function ProductGallery({
               </button>
             ))}
           </div>
+        ) : placeholderVariant === "editorial" ? (
+          <div
+            data-gallery-empty-placeholder="true"
+            className="relative flex aspect-[16/10] w-full flex-col items-center justify-center overflow-hidden bg-[linear-gradient(145deg,var(--sf-color-surface-raised,#111111)_0%,#1B1B20_58%,#26262E_100%)] px-6 py-8 text-center text-[var(--sf-color-text-inverted,#FFFFFF)] sm:aspect-[16/9]"
+          >
+            <span
+              aria-hidden="true"
+              className="pointer-events-none absolute inset-0"
+              style={{
+                backgroundImage:
+                  "repeating-linear-gradient(-45deg, rgba(255,255,255,0.045) 0 1px, transparent 1px 14px)",
+              }}
+            />
+            <span
+              aria-hidden="true"
+              className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_top_left,color-mix(in_oklab,var(--sf-color-accent,#C83214)_24%,transparent),transparent_58%)]"
+            />
+            <div className="relative z-10 flex max-w-md flex-col items-center">
+              <span
+                aria-hidden="true"
+                className="mb-3 h-0.5 w-10 rounded-full bg-[var(--sf-color-accent,#C83214)]"
+              />
+              <span
+                aria-hidden="true"
+                className="grid size-13 place-items-center rounded-xl border border-white/15 bg-white/10"
+              >
+                <Package className="size-6 text-white" strokeWidth={1.8} />
+              </span>
+              {placeholderEyebrow ? (
+                <span className="mt-3 text-[11px] font-extrabold tracking-wide text-[#FF8B73]">
+                  {placeholderEyebrow}
+                </span>
+              ) : null}
+              <p className="mt-1 text-[16px] font-black leading-snug text-white [text-wrap:balance] sm:text-[18px]">
+                {title}
+              </p>
+              <span className="mt-1.5 text-[12px] font-medium text-white/65">
+                لا تتوفر صورة للمنتج حالياً
+              </span>
+            </div>
+          </div>
         ) : (
-          <div className="grid aspect-square place-items-center bg-[var(--sf-color-surface-muted,#F2F2EE)] text-[var(--sf-color-text-muted,#63636B)]">
-            <ShoppingBag className="size-16 opacity-60" />
+          <div
+            data-gallery-empty-placeholder="true"
+            className="grid aspect-[4/3] place-items-center bg-[var(--sf-color-surface-muted,#F2F2EE)] text-[var(--sf-color-text-muted,#63636B)]"
+          >
+            <ShoppingBag className="size-14 opacity-50" />
           </div>
         )}
         {badge ? <div className="pointer-events-none absolute right-3.5 top-3.5 z-10 flex flex-wrap gap-1.5">{badge}</div> : null}
@@ -171,7 +351,7 @@ export function ProductGallery({
 
       {count > 1 ? (
         <div className="sections-scrollbar mt-3 flex gap-2.5 overflow-x-auto pb-1">
-          {images.map((image, index) => (
+          {validImages.map((image, index) => (
             <button
               key={image.id}
               type="button"
@@ -184,13 +364,14 @@ export function ProductGallery({
                   : `size-[68px] shrink-0 overflow-hidden rounded-[10px] border-2 bg-[var(--sf-color-surface-muted,#F2F2EE)] opacity-100 transition duration-200 active:scale-[0.98] sm:size-[76px] ${index === currentIndex ? "border-[var(--sf-color-primary,#0F5C54)] ring-2 ring-[var(--sf-color-primary,#0F5C54)]/25" : "border-[var(--sf-color-border,#E6E6E1)] hover:border-[var(--sf-color-text-muted,#63636B)]"}`
               }
             >
-              <ResponsiveImage
-                src={image.url}
+              <GallerySlideImage
+                src={image.url.trim()}
                 alt=""
                 sizes="72px"
                 width={144}
                 height={144}
-                loading="lazy"
+                loading={index < 6 ? "eager" : "lazy"}
+                onFail={markImageFailed}
                 className={
                   imageFit === "contain"
                     ? frameless

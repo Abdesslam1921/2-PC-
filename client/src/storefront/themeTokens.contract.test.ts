@@ -57,6 +57,19 @@ const TEMPLATES: Array<{ key: string; files: string[] }> = [
       "./luxuryMinimal/LuxuryMinimalFooter.tsx",
     ],
   },
+  {
+    key: "athletic-editorial",
+    files: [
+      "./AthleticEditorialStorefront.tsx",
+      "./athleticEditorial/AthleticEditorialHeader.tsx",
+      "./athleticEditorial/AthleticEditorialHero.tsx",
+      "./athleticEditorial/AthleticEditorialProductCard.tsx",
+      "./athleticEditorial/AthleticEditorialSlider.tsx",
+      "./athleticEditorial/AthleticEditorialProductGrid.tsx",
+      "./athleticEditorial/AthleticEditorialCategories.tsx",
+      "./athleticEditorial/AthleticEditorialFooter.tsx",
+    ],
+  },
 ];
 
 describe("storefront theme token coverage", () => {

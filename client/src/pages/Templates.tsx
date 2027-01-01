@@ -13,6 +13,7 @@ import { BoldStorefront } from "@/storefront/BoldStorefront";
 import { BoutiqueStorefront } from "@/storefront/BoutiqueStorefront";
 import { ShowcaseStorefront } from "@/storefront/ShowcaseStorefront";
 import { LuxuryMinimalStorefront } from "@/storefront/LuxuryMinimalStorefront";
+import { AthleticEditorialStorefront } from "@/storefront/AthleticEditorialStorefront";
 import { resolveStorefrontTokens } from "@shared/storefront/themeResolve";
 import type {
   StorefrontConfig,
@@ -28,6 +29,7 @@ const TEMPLATES: Array<{ key: TemplateKey; label: string; hint: string }> = [
   { key: "boutique", label: "Boutique", hint: "كريمي دافئ، هيرو مقسوم بإطار، لمسات ذهبية." },
   { key: "showcase", label: "Showcase (تجزئة منظمة)", hint: "سلايدر هيرو للهاتف والحاسوب، شريط منتجات جديد، شبكة منظمة مع محرر سريع مخصص." },
   { key: "luxury-minimal", label: "Luxury Minimal", hint: "تصميم فاخر وهادئ بمساحات واسعة، عرض كامل لصور المنتجات، وصفحة منتج متزنة للدفع عند الاستلام." },
+  { key: "athletic-editorial", label: "Athletic Editorial", hint: "هوية رياضية تحريرية جريئة، صور كاملة الحافة، سلايدر هيرو، وصفحة منتج متكاملة للدفع عند الاستلام." },
 ];
 
 /** Width of the simulated browser viewport used for the live thumbs. */
@@ -59,6 +61,15 @@ function TemplateSurface({
   if (templateKey === "luxury-minimal") {
     return (
       <LuxuryMinimalStorefront config={config} storeName={storeName} allowDemo />
+    );
+  }
+  if (templateKey === "athletic-editorial") {
+    return (
+      <AthleticEditorialStorefront
+        config={config}
+        storeName={storeName}
+        allowDemo
+      />
     );
   }
   return <ModernStorefront config={config} storeName={storeName} />;
@@ -169,7 +180,9 @@ export default function Templates() {
             toast.message("تم فتح التصميم المنشور للقالب.");
           }
           setLocation(
-            templateKey === "showcase" || templateKey === "luxury-minimal"
+            templateKey === "showcase" ||
+              templateKey === "luxury-minimal" ||
+              templateKey === "athletic-editorial"
               ? "/store/template-editor"
               : "/store/editor"
           );
@@ -195,7 +208,7 @@ export default function Templates() {
             اختر تصميم متجرك
           </h1>
           <p className="mt-2 max-w-xl text-sm leading-7 text-[#73758a]">
-            ستة قوالب بهويات بصرية مختلفة. المعاينة أدناه تعرض القالب الحقيقي
+            سبعة قوالب بهويات بصرية مختلفة. المعاينة أدناه تعرض القالب الحقيقي
             ببيانات متجرك. فعّل التصميم أو افتح المحرّر لتخصيص المحتوى والثيم.
           </p>
           <div className="mt-3 inline-flex items-center gap-2 rounded-full border border-[rgba(15,118,110,0.25)] bg-white px-3.5 py-1.5 text-[12.5px] font-bold text-[#181a2b]">

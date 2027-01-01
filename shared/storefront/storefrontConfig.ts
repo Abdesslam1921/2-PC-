@@ -23,6 +23,7 @@ export const STOREFRONT_TEMPLATE_KEYS = [
   "boutique",
   "showcase",
   "luxury-minimal",
+  "athletic-editorial",
 ] as const;
 export type StorefrontTemplateKey = (typeof STOREFRONT_TEMPLATE_KEYS)[number];
 
@@ -1150,6 +1151,148 @@ export const DEFAULT_LUXURY_MINIMAL_CONFIG: StorefrontConfig = {
   ],
 };
 
+export const DEFAULT_ATHLETIC_EDITORIAL_CONFIG: StorefrontConfig = {
+  templateKey: "athletic-editorial",
+  theme: {},
+  sections: [
+    {
+      id: "announcement",
+      type: "announcement",
+      enabled: false,
+      order: 0,
+      settings: {
+        text: "توصيل لكل الولايات · الدفع عند الاستلام متاح",
+        subtitle: "تصفح المنتجات المتوفرة الآن",
+      },
+    },
+    {
+      id: "header",
+      type: "header",
+      enabled: true,
+      order: 1,
+      settings: { showSearch: true, showCart: true, showAccount: false },
+    },
+    {
+      id: "hero",
+      type: "hero",
+      enabled: true,
+      order: 2,
+      settings: {
+        eyebrow: "إصدار جديد",
+        title: "حركة بلا حدود. أداء كل يوم.",
+        subtitle: "قطع عملية بتصميم جريء وحضور متزن.",
+        ctaLabel: "تسوّق الآن",
+      },
+      items: [
+        {
+          id: "hero-slide-1",
+          badge: "إصدار جديد",
+          name: "حركة بلا حدود. أداء كل يوم.",
+          text: "قطع عملية بتصميم جريء وحضور متزن.",
+          imageUrl: "/demo/athletic-editorial/hero-1-desktop.webp",
+          mobileImageUrl: "/demo/athletic-editorial/hero-1-mobile.webp",
+          ctaLabel: "تسوّق الآن",
+          ctaHref: "#athletic-grid",
+        },
+        {
+          id: "hero-slide-2",
+          badge: "مختارات التدريب",
+          name: "جهّز نفسك لكل جولة",
+          text: "ملابس وإكسسوارات عملية بتفاصيل نظيفة.",
+          imageUrl: "/demo/athletic-editorial/hero-2-desktop.webp",
+          mobileImageUrl: "/demo/athletic-editorial/hero-2-mobile.webp",
+          ctaLabel: "وصل حديثاً",
+          ctaHref: "#athletic-featured",
+        },
+        {
+          id: "hero-slide-3",
+          badge: "قوة وثبات",
+          name: "أدوات تدريب بلا تعقيد",
+          text: "تصفح أبرز القطع المتوفرة حالياً في المتجر.",
+          imageUrl: "/demo/athletic-editorial/hero-3-desktop.webp",
+          mobileImageUrl: "/demo/athletic-editorial/hero-3-mobile.webp",
+          ctaLabel: "استكشف الفئات",
+          ctaHref: "#athletic-categories",
+        },
+      ],
+    },
+    {
+      id: "featured_products",
+      type: "featured_products",
+      enabled: true,
+      order: 3,
+      settings: { title: "وصل حديثاً", subtitle: "", limit: 6 },
+    },
+    {
+      id: "promo",
+      type: "promo",
+      enabled: true,
+      order: 4,
+      settings: {
+        title: "تصميم عملي لحركة أسرع",
+        body: "تشكيلة مختارة تجمع بين البساطة والوضوح ليومياتك وتدريباتك.",
+        ctaLabel: "اكتشف المختارات",
+        imageUrl: "/demo/athletic-editorial/promo-editorial.webp",
+      },
+    },
+    {
+      id: "product_grid",
+      type: "product_grid",
+      enabled: true,
+      order: 5,
+      settings: { title: "المجموعة الكاملة", subtitle: "", limit: 12 },
+    },
+    {
+      id: "categories",
+      type: "categories",
+      enabled: true,
+      order: 6,
+      settings: { title: "تسوّق حسب الفئة", subtitle: "" },
+    },
+    {
+      id: "offers",
+      type: "offers",
+      enabled: true,
+      order: 7,
+      settings: { title: "الباقات", subtitle: "وفّر أكثر عند شراء الباقة" },
+    },
+    {
+      id: "benefits",
+      type: "benefits",
+      enabled: false,
+      order: 8,
+      settings: { title: "مزايا المتجر" },
+      items: [
+        { id: "benefit-delivery", name: "التوصيل", text: "حسب الولاية", icon: "truck" },
+        { id: "benefit-cod", name: "الدفع عند الاستلام", text: "متاح عند الطلب", icon: "banknote" },
+        { id: "benefit-policy", name: "سياسة المتجر", text: "وفق الشروط المنشورة", icon: "return" },
+        { id: "benefit-support", name: "تواصل مباشر", text: "لاستفسارات الطلب", icon: "shield" },
+      ],
+    },
+    {
+      id: "newsletter",
+      type: "newsletter",
+      enabled: false,
+      order: 9,
+      settings: { title: "", subtitle: "", ctaLabel: "" },
+    },
+    {
+      id: "footer",
+      type: "footer",
+      enabled: true,
+      order: 10,
+      settings: {},
+    },
+    {
+      id: "signature",
+      type: "signature",
+      enabled: false,
+      order: 11,
+      settings: { text: "", subtitle: "", font: "greatvibes" },
+    },
+  ],
+};
+
 export const TEMPLATE_DEFAULT_CONFIGS: Record<string, StorefrontConfig> = {
   modern: DEFAULT_MODERN_CONFIG,
   minimal: DEFAULT_MINIMAL_CONFIG,
@@ -1157,6 +1300,7 @@ export const TEMPLATE_DEFAULT_CONFIGS: Record<string, StorefrontConfig> = {
   boutique: DEFAULT_BOUTIQUE_CONFIG,
   showcase: DEFAULT_SHOWCASE_CONFIG,
   "luxury-minimal": DEFAULT_LUXURY_MINIMAL_CONFIG,
+  "athletic-editorial": DEFAULT_ATHLETIC_EDITORIAL_CONFIG,
 };
 
 /** Default config of a template, or null for an unknown/legacy key. */

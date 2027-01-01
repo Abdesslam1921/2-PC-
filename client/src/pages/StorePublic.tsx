@@ -44,6 +44,11 @@ const LuxuryMinimalStorefront = lazy(() =>
     default: module.LuxuryMinimalStorefront,
   }))
 );
+const AthleticEditorialStorefront = lazy(() =>
+  import("@/storefront/AthleticEditorialStorefront").then(module => ({
+    default: module.AthleticEditorialStorefront,
+  }))
+);
 
 function StorefrontFallback() {
   return (
@@ -81,6 +86,8 @@ export default function StorePublic() {
     template = <ShowcaseStorefront config={config} storeName={name} />;
   } else if (templateKey === "luxury-minimal") {
     template = <LuxuryMinimalStorefront config={config} storeName={name} />;
+  } else if (templateKey === "athletic-editorial") {
+    template = <AthleticEditorialStorefront config={config} storeName={name} />;
   } else {
     template = <ModernStorefront config={config} storeName={name} />;
   }

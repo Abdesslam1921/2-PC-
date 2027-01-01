@@ -5,6 +5,7 @@
 | قالب عام 1 (`showcase`) | [E-commerce web App UI - Figma (Community)](https://www.figma.com/design/hh9TDPI60L9hpvxTUNv5WI/E-commerce-web-App-UI---Figma--Community-?node-id=0-1&p=f) | غير مثبت (نسخة شخصية منسوخة لا تُظهر صاحب الملف الأصلي) | غير مثبتة (لا يُدّعى CC BY ولا وجود إذن من صاحب الملف) | مرجع هيكلي وتاريخي في المسودة الأولى فقط (بين `3435584` و`b76beb0`)؛ أُعيد بناء قالب `showcase` في `89819a0`، والنسخة الحالية بلا أصول ولا ألوان ولا خطوط ولا نصوص ولا صور ولا أيقونات ولا كود من Figma | رُفع قفل الدمج بقرار المالك لعدم وجود أي أصل منقول من Figma (مع توثيق التاريخ دون ادّعاء رخصة أو إذن) |
 | أيقونات الواجهة (`showcase`) | [Rune Icons (`Runeicons/runeicons`)](https://github.com/Runeicons/runeicons) — [runeicons.com](https://runeicons.com) | Rune Icons Team | Apache License 2.0 (الجزء 1: الأيقونات فقط، بدون شعارات العلامات التجارية) | ملفات SVG مفردة بنمط `outline` (`public/normal/`): `search`, `shopping-bag`, `menu`, `arrow-left`, `arrow-right`, `chevron-left`, `chevron-right`, `x`, `phone`, `mail`, `check` | جاهز للدمج (Apache 2.0) |
 | `luxury-minimal` (Luxury Minimal) | إلهام هيكلي عام فقط (تصميم هادئ بمساحات واسعة، عرض كامل الحافة في الرئيسية، وصورة منتج بدون قص في صفحة المنتج) | غير مرتبط بعلامة تجارية؛ في معاينة التاجر فقط يعيد استخدام صور العرض المحلية من `client/public/demo/showcase/` الموثّقة أدناه | أيقونات `lucide-react` الموجودة في المشروع + إعادة استخدام صور العرض التجريبية المحلية لـ`showcase` في المعاينة فقط (صفر أصول خارجية جديدة) | الهيكل والإيقاع البصري فقط — بدون اسم أو شعار أو ألوان أو صور أي علامة تجارية معروفة | جاهز للمراجعة (لا أصول خارجية جديدة) |
+| `athletic-editorial` (Athletic Editorial) | إلهام هيكلي رياضي تحريري عام فقط (صور كبيرة حافة-لحافة، عناوين ثقيلة، أقسام تحريرية، وبطاقات واضحة) | غير مرتبط بعلامة تجارية؛ أصول عرض مخصصة مولّدة محلياً بأداة توليد الصور المدمجة (Nano Banana) ومضغوطة إلى WebP عبر `sharp` | أيقونات `lucide-react` الموجودة في المشروع + 17 أصلاً مخصصاً مولّداً بـ Nano Banana؛ صفر أصول خارجية وصفر صور من `showcase` | الهيكل والإيقاع البصري فقط — بلا وجوه ولا شعارات ولا نصوص ولا أي هوية لعلامة Nike أو غيرها | مكتمل الأصول (17/17 جاهز) |
 
 ## صور العرض التجريبية لقالب `showcase` (`client/public/demo/showcase/`)
 
@@ -22,3 +23,27 @@
 | `prod-4` | `prod-4.webp` | Pexels | Sound On | [pexels.com/photo/white-wireless-headphones-3394650](https://www.pexels.com/photo/white-wireless-headphones-3394650/) | Pexels License | سماعات لاسلكية بيضاء بتصوير استوديو علوي نظيف على خلفية بيضاء. |
 | `prod-5` | `prod-5.webp` | Pexels | Denys Mikhalevych | [pexels.com/photo/leather-bags-on-white-wooden-shelf-9327162](https://www.pexels.com/photo/leather-bags-on-white-wooden-shelf-9327162/) | Pexels License | حقائب جلدية بألوان هادئة معروضة بأسلوب منظم على رف خشبي أبيض. |
 | `prod-6` | `prod-6.webp` | Pexels | Karolina Grabowska | [pexels.com/photo/composition-of-cosmetic-bottle-with-pink-rose-petals-and-wooden-plate-4041392](https://www.pexels.com/photo/composition-of-cosmetic-bottle-with-pink-rose-petals-and-wooden-plate-4041392/) | Pexels License | زجاجة قطارة كهرمانية بدون علامة تجارية مع صحن خشبي وتكوين هادئ للعناية أو الديكور. |
+
+## صور العرض التجريبية لقالب `athletic-editorial` (`client/public/demo/athletic-editorial/`)
+
+تُستخدم هذه الصور حصراً للعرض التجريبي ومعاينة التاجر لقالب `athletic-editorial` فقط، ولا تظهر للعملاء في المتجر العام (`allowDemo={false}` + `stripDemoAssetUrl`). تم توليدها بأداة `image-generator` (**Nano Banana**) وضغطها محلياً إلى WebP عبر `sharp`، وفُحصت بصرياً صورةً بصورة: **بلا وجوه، بلا شعارات، بلا نصوص أو أرقام، وبلا أي هوية تجارية**.
+
+| الموضع (Slot) | اسم الملف | الأبعاد | الوزن | المصدر / طريقة التوليد | الحالة والوصف |
+|---|---|---|---|---|---|
+| `hero-1-desktop` | `hero-1-desktop.webp` | `1440×810` | `96.5 KB` | Nano Banana + `sharp` WebP | جاهز — ساقان من الركبة للأسفل بحذاء جري أسود/أبيض على مضمار رطب يساراً مع فراغ داكن يميناً للعنوان العربي. |
+| `hero-1-mobile` | `hero-1-mobile.webp` | `780×975` | `66.4 KB` | Nano Banana + `sharp` WebP | جاهز — كاحلان وحذاء جري في النصف العلوي مع رذاذ ماء وفراغ داكن أسفل للعنوان العربي. |
+| `hero-2-desktop` | `hero-2-desktop.webp` | `1440×810` | `55.6 KB` | Nano Banana + `sharp` WebP | جاهز — سترة مقاومة للرياح وحقيبة جيم سوداوان على مقعد خرساني يساراً وفراغ داكن يميناً. |
+| `hero-2-mobile` | `hero-2-mobile.webp` | `780×975` | `24.0 KB` | Nano Banana + `sharp` WebP | جاهز — سترة وحقيبة جيم في النصف العلوي مع فراغ داكن أسفل للعنوان العربي. |
+| `hero-3-desktop` | `hero-3-desktop.webp` | `1440×810` | `97.2 KB` | Nano Banana + `sharp` WebP | جاهز — كيتل بيل ودمبلز سداسية وحبل قفز (بلا أرقام) يساراً وفراغ داكن يميناً. |
+| `hero-3-mobile` | `hero-3-mobile.webp` | `780×975` | `57.6 KB` | Nano Banana + `sharp` WebP | جاهز — صورة عمودية أصلية لمعدات تدريب في النصف العلوي مع توهج دافئ خفيف وفراغ داكن أسفل للعنوان العربي. |
+| `promo-editorial` | `promo-editorial.webp` | `1200×900` | `185.3 KB` | Nano Banana + `sharp` WebP | جاهز — حذاء جري أسود/أبيض على مضمار أحمر طوبي بإضاءة ذهبية، بلا أرقام مسارات. |
+| `cat-shoes` | `cat-shoes.webp` | `720×960` | `43.7 KB` | Nano Banana + `sharp` WebP | جاهز — فئة **أحذية**: حذاء جري مائل فوق حجر داكن بإضاءة حواف حادة. |
+| `cat-apparel` | `cat-apparel.webp` | `720×960` | `33.8 KB` | Nano Banana + `sharp` WebP | جاهز — فئة **ملابس رياضية**: سترة وقميص تدريب داكنان على حامل معدني أمام خرسانة معمارية. |
+| `cat-accessories` | `cat-accessories.webp` | `720×960` | `25.0 KB` | Nano Banana + `sharp` WebP | جاهز — فئة **إكسسوارات**: حقيبة جيم سوداء وقارورة فولاذية معزولة على حجر داكن. |
+| `cat-training` | `cat-training.webp` | `720×960` | `75.7 KB` | Nano Banana + `sharp` WebP | جاهز — فئة **تدريب**: كيتل بيل وحبل قفز وقفازات تدريب سوداء على أرضية مطاطية داكنة. |
+| `prod-1` | `prod-1.webp` | `800×1000` | `31.3 KB` | Nano Banana + `sharp` WebP | جاهز — منتج: **حذاء جري خفيف بوسادة هوائية** على خلفية استوديو `#F2F2F2`. |
+| `prod-2` | `prod-2.webp` | `800×1000` | `22.4 KB` | Nano Banana + `sharp` WebP | جاهز — منتج: **سترة تدريب مقاومة للرياح** على خلفية استوديو `#F2F2F2`. |
+| `prod-3` | `prod-3.webp` | `800×1000` | `18.0 KB` | Nano Banana + `sharp` WebP | جاهز — منتج: **حقيبة جيم عملية متعددة الجيوب** على خلفية استوديو `#F2F2F2`. |
+| `prod-4` | `prod-4.webp` | `800×1000` | `6.4 KB` | Nano Banana + `sharp` WebP | جاهز — منتج: **قارورة رياضية حرارية فولاذية** على خلفية استوديو `#F2F2F2`. |
+| `prod-5` | `prod-5.webp` | `800×1000` | `22.0 KB` | Nano Banana + `sharp` WebP | جاهز — منتج: **طقم حبل قفز وقفازات تدريب** على خلفية استوديو `#F2F2F2`. |
+| `prod-6` | `prod-6.webp` | `800×1000` | `17.3 KB` | Nano Banana + `sharp` WebP | جاهز — منتج: **شورت رياضي خفيف سريع الجفاف** على خلفية استوديو `#F2F2F2`. |
