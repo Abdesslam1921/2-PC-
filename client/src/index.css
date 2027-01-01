@@ -574,7 +574,6 @@
     @apply border-border outline-ring/50;
   }
   html {
-    direction: rtl;
     width: 100%;
     max-width: 100vw;
     overflow-x: clip;
