@@ -18,6 +18,7 @@ export type AthleticProduct = {
   productKind: "physical" | "digital";
   currency: string;
   collectionName: string | null;
+  categoryIds?: number[];
   price: string | null;
   compareAtPrice: string | null;
   inventory: number;
@@ -50,6 +51,10 @@ export function formatAthleticMoney(
   return `${new Intl.NumberFormat("ar-DZ", {
     maximumFractionDigits: 2,
   }).format(Number(value))} ${suffix}`;
+}
+
+export function getProductCoverUrl(product: AthleticProduct): string {
+  return product.images[0]?.url?.trim() ?? "";
 }
 
 export function resolveAthleticPrice(product: AthleticProduct) {

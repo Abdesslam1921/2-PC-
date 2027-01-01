@@ -4,6 +4,7 @@ import type { StorefrontSection } from "@shared/storefront/storefrontConfig";
 import { AthleticEditorialProductCard } from "./AthleticEditorialProductCard";
 import {
   ATHLETIC_WRAP,
+  getProductCoverUrl,
   scrollToAthleticTarget,
   str,
   type AthleticProduct,
@@ -15,6 +16,8 @@ export function AthleticEditorialSlider({
   onOpenProduct,
   onAddProduct,
   showCart = true,
+  brokenImageUrls,
+  onImageBroken,
   style,
 }: {
   section: StorefrontSection;
@@ -22,6 +25,8 @@ export function AthleticEditorialSlider({
   onOpenProduct: (product: AthleticProduct) => void;
   onAddProduct: (product: AthleticProduct) => boolean;
   showCart?: boolean;
+  brokenImageUrls?: Record<string, true>;
+  onImageBroken?: (url: string) => void;
   style?: CSSProperties;
 }) {
   const trackRef = useRef<HTMLDivElement>(null);
@@ -120,6 +125,11 @@ export function AthleticEditorialSlider({
                 onOpen={onOpenProduct}
                 onAdd={onAddProduct}
                 showCart={showCart}
+                knownBroken={Boolean(
+                  getProductCoverUrl(product) &&
+                    brokenImageUrls?.[getProductCoverUrl(product)]
+                )}
+                onImageBroken={onImageBroken}
                 sizes="(max-width: 768px) 70vw, 33vw"
               />
             </div>

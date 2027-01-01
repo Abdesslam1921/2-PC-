@@ -2,7 +2,12 @@ import type { CSSProperties } from "react";
 import { X } from "lucide-react";
 import type { StorefrontSection } from "@shared/storefront/storefrontConfig";
 import { AthleticEditorialProductCard } from "./AthleticEditorialProductCard";
-import { ATHLETIC_WRAP, str, type AthleticProduct } from "./types";
+import {
+  ATHLETIC_WRAP,
+  getProductCoverUrl,
+  str,
+  type AthleticProduct,
+} from "./types";
 
 function productGridLayoutClass(count: number): string {
   const base =
@@ -25,6 +30,8 @@ export function AthleticEditorialProductGrid({
   onOpenProduct,
   onAddProduct,
   showCart = true,
+  brokenImageUrls,
+  onImageBroken,
   style,
 }: {
   id: string;
@@ -36,6 +43,8 @@ export function AthleticEditorialProductGrid({
   onOpenProduct: (product: AthleticProduct) => void;
   onAddProduct: (product: AthleticProduct) => boolean;
   showCart?: boolean;
+  brokenImageUrls?: Record<string, true>;
+  onImageBroken?: (url: string) => void;
   style?: CSSProperties;
 }) {
   const limit =
@@ -103,6 +112,12 @@ export function AthleticEditorialProductGrid({
                   onOpen={onOpenProduct}
                   onAdd={onAddProduct}
                   showCart={showCart}
+                  knownBroken={Boolean(
+                    getProductCoverUrl(product) &&
+                      brokenImageUrls?.[getProductCoverUrl(product)]
+                  )}
+                  onImageBroken={onImageBroken}
+                  compactPlaceholder={items.length === 1}
                   sizes={`(max-width: 768px) 50vw, ${
                     items.length === 4 || items.length === 7 || items.length === 8
                       ? "25vw"

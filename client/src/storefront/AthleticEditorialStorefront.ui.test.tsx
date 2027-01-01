@@ -7,7 +7,10 @@ import {
   DEFAULT_ATHLETIC_EDITORIAL_CONFIG,
   type StorefrontConfig,
 } from "@shared/storefront/storefrontConfig";
-import { AthleticEditorialStorefront } from "./AthleticEditorialStorefront";
+import {
+  AthleticEditorialStorefront,
+  partitionAthleticProducts,
+} from "./AthleticEditorialStorefront";
 import {
   ATHLETIC_DEMO_CATEGORIES,
   ATHLETIC_DEMO_PRODUCTS,
@@ -138,7 +141,7 @@ const REAL_PRODUCT = {
   id: 301,
   title: "حذاء تدريب حقيقي",
   description: "وصف منتج حقيقي",
-  productKind: "physical",
+  productKind: "physical" as const,
   currency: "DZD",
   collectionName: "أحذية",
   price: "8500",
@@ -258,11 +261,15 @@ describe("AthleticEditorialStorefront", () => {
     expect(promo?.getAttribute("data-promo-mode")).toBe("compact");
     expect(promo?.querySelector("img")).toBeNull();
 
-    // Category without image renders themed icon placeholder (not single-letter monogram)
+    // Category without image renders dark editorial icon placeholder (not single-letter monogram)
     const catPlaceholder = container.querySelector('[data-category-placeholder="true"]');
     expect(catPlaceholder).not.toBeNull();
     expect(catPlaceholder?.querySelector("svg")).not.toBeNull();
-    expect(catPlaceholder?.querySelector("span")?.textContent?.trim()).toBe("");
+    expect(catPlaceholder?.textContent).toContain("إكسسوارات يومية");
+
+    // Single category tile without image uses compact balanced aspect ratio
+    const catTileBtn = catPlaceholder?.closest("button");
+    expect(catTileBtn?.className).toContain("aspect-[16/10]");
 
     // Single product renders balanced 1-column centered layout
     const gridEl = container.querySelector("[data-grid-count]");
@@ -270,14 +277,17 @@ describe("AthleticEditorialStorefront", () => {
     expect(gridEl?.className).toContain("[--cols:1]");
     expect(gridEl?.className).toContain("justify-center");
 
-    // Broken product image swaps cleanly to placeholder (no lingering broken <img>)
+    // Broken product image swaps cleanly to compact dark editorial placeholder (no lingering <img>)
     const prodImg = container.querySelector("#athletic-grid article img");
     expect(prodImg).not.toBeNull();
     fireEvent.error(prodImg!);
     expect(container.querySelector("#athletic-grid article img")).toBeNull();
-    expect(
-      container.querySelector('#athletic-grid [data-product-image-placeholder="true"]')
-    ).not.toBeNull();
+    const prodPlaceholder = container.querySelector(
+      '#athletic-grid [data-product-image-placeholder="true"]'
+    );
+    expect(prodPlaceholder).not.toBeNull();
+    expect(prodPlaceholder?.textContent).toContain("حذاء تدريب حقيقي");
+    expect(prodPlaceholder?.closest("button")?.className).toContain("aspect-[4/3]");
   });
 
   it("hides all demo products, categories, and /demo/ URLs on public storefront (allowDemo=false)", () => {
@@ -460,7 +470,7 @@ describe("AthleticEditorialStorefront", () => {
     expect(screen.getByTestId("buyer-chat-stub")).toBeTruthy();
   });
 
-  it("balances 4-item product grid and 5-item categories row without orphan trailing cards, and hides broken images immediately in featured", () => {
+  it("balances 4-item product grid and 5-item categories row, and demotes a broken-image product from featured to grid without hiding it", () => {
     mocks.products = [
       {
         ...REAL_PRODUCT,
@@ -496,8 +506,80 @@ describe("AthleticEditorialStorefront", () => {
     expect(featuredImg).not.toBeNull();
     expect(featuredImg?.className).toContain("text-transparent");
     fireEvent(featuredImg!, new Event("error"));
+
+    // Lamp is demoted out of featured (3 valid athletic images remain) and kept visible in grid with editorial placeholder
     expect(
-      container.querySelector('#athletic-featured [data-product-image-placeholder="true"]')
+      container.querySelector("#athletic-featured")?.textContent
+    ).not.toContain("مصباح مكتب تجريبي للطلب");
+    expect(
+      container.querySelectorAll('#athletic-featured [data-product-image-placeholder="true"]')
+    ).toHaveLength(0);
+    expect(
+      container.querySelector("#athletic-grid")?.textContent
+    ).toContain("مصباح مكتب تجريبي للطلب");
+    expect(
+      container.querySelector('#athletic-grid [data-product-image-placeholder="true"]')
+    ).not.toBeNull();
+  });
+
+  it("prioritizes products with valid images in featured and keeps imageless products in grid", () => {
+    const noImg = { ...REAL_PRODUCT, id: 501, title: "بلا صورة", images: [] };
+    const withBroken = {
+      ...REAL_PRODUCT,
+      id: 502,
+      title: "صورة مكسورة",
+      images: [{ id: 1, url: "/broken.webp", altText: "مكسورة" }],
+    };
+    const valid = [503, 504, 505, 506].map(id => ({
+      ...REAL_PRODUCT,
+      id,
+      title: `منتج ${id}`,
+      images: [{ id, url: `/valid-${id}.webp`, altText: `منتج ${id}` }],
+    }));
+
+    const result = partitionAthleticProducts(
+      [noImg, withBroken, ...valid],
+      { "/broken.webp": true },
+      { isFiltering: false, hasFeatured: true, hasGrid: true }
+    );
+    expect(result.featuredProducts.map(p => p.id)).toEqual([503, 504, 505]);
+    expect(result.gridProducts.map(p => p.id)).toEqual([501, 502, 506]);
+  });
+
+  it("uses the first valid product image as category cover when category has no own image", () => {
+    mocks.products = [
+      {
+        ...REAL_PRODUCT,
+        id: 601,
+        title: "حقيبة كتف",
+        categoryIds: [88],
+        collectionName: "إكسسوارات يومية",
+        images: [
+          { id: 1, url: "/cat-broken.webp", altText: "مكسورة" },
+          { id: 2, url: "/cat-valid-from-product.webp", altText: "صالحة" },
+        ],
+      },
+    ];
+    mocks.categories = [
+      { id: 88, name: "إكسسوارات يومية", slug: "daily-acc", productCount: 1, imageUrl: null },
+    ];
+
+    const { container } = render(
+      <AthleticEditorialStorefront
+        config={DEFAULT_ATHLETIC_EDITORIAL_CONFIG}
+        storeName="متجر الأداء"
+      />
+    );
+
+    const catImg = container.querySelector("#athletic-categories img");
+    expect(catImg?.getAttribute("src")).toBe("/cat-broken.webp");
+    fireEvent.error(catImg!);
+    const fallbackImg = container.querySelector("#athletic-categories img");
+    expect(fallbackImg?.getAttribute("src")).toBe("/cat-valid-from-product.webp");
+    fireEvent.error(fallbackImg!);
+    expect(container.querySelector("#athletic-categories img")).toBeNull();
+    expect(
+      container.querySelector('#athletic-categories [data-category-placeholder="true"]')
     ).not.toBeNull();
   });
 

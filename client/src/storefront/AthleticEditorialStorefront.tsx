@@ -1,4 +1,12 @@
-import { Fragment, lazy, Suspense, useEffect, useMemo, useState } from "react";
+import {
+  Fragment,
+  lazy,
+  Suspense,
+  useCallback,
+  useEffect,
+  useMemo,
+  useState,
+} from "react";
 import { useLocation } from "wouter";
 import { toast } from "sonner";
 import { ArrowLeft, Check } from "lucide-react";
@@ -44,6 +52,7 @@ import {
 } from "./athleticEditorial/AthleticEditorialFooter";
 import {
   ATHLETIC_WRAP,
+  getProductCoverUrl,
   resolveAthleticPrice,
   scrollToAthleticTarget,
   str,
@@ -51,6 +60,41 @@ import {
   type AthleticNavLink,
   type AthleticProduct,
 } from "./athleticEditorial/types";
+
+export function partitionAthleticProducts(
+  visible: AthleticProduct[],
+  brokenImageUrls: Record<string, true>,
+  opts: { isFiltering: boolean; hasFeatured: boolean; hasGrid: boolean }
+): { featuredProducts: AthleticProduct[]; gridProducts: AthleticProduct[] } {
+  const { isFiltering, hasFeatured, hasGrid } = opts;
+  if (isFiltering && hasGrid) {
+    return { featuredProducts: [], gridProducts: visible };
+  }
+  const hasUsableImage = (product: AthleticProduct) => {
+    const url = getProductCoverUrl(product);
+    return Boolean(url && !brokenImageUrls[url]);
+  };
+  const withImage = visible.filter(hasUsableImage);
+  const withoutImage = visible.filter(product => !hasUsableImage(product));
+  const ordered = [...withImage, ...withoutImage];
+
+  if (hasFeatured && hasGrid) {
+    if (visible.length > 3) {
+      const split = Math.min(3, Math.floor(visible.length / 2));
+      const featuredProducts = ordered.slice(0, split);
+      const featuredIds = new Set(featuredProducts.map(product => product.id));
+      const gridProducts = visible.filter(
+        product => !featuredIds.has(product.id)
+      );
+      return { featuredProducts, gridProducts };
+    }
+    return { featuredProducts: [], gridProducts: visible };
+  }
+  if (hasFeatured) {
+    return { featuredProducts: ordered, gridProducts: [] };
+  }
+  return { featuredProducts: [], gridProducts: visible };
+}
 
 const LazyAthleticEditorialProductLanding = lazy(async () => ({
   default: (
@@ -235,6 +279,15 @@ export function AthleticEditorialStorefront({
   const [search, setSearch] = useState("");
   const [activeCategory, setActiveCategory] = useState("");
   const [previewDemoSlug, setPreviewDemoSlug] = useState<string | null>(null);
+  const [brokenImageUrls, setBrokenImageUrls] = useState<Record<string, true>>(
+    {}
+  );
+
+  const markImageBroken = useCallback((url: string) => {
+    const key = url.trim();
+    if (!key) return;
+    setBrokenImageUrls(prev => (prev[key] ? prev : { ...prev, [key]: true }));
+  }, []);
 
   const productsQuery = trpc.products.publicList.useQuery();
   const categoriesQuery = trpc.categories.publicList.useQuery(undefined, {
@@ -338,22 +391,15 @@ export function AthleticEditorialStorefront({
   const hasFeatured = sections.some(s => s.type === "featured_products");
   const hasGrid = sections.some(s => s.type === "product_grid");
 
-  const { featuredProducts, gridProducts } = useMemo(() => {
-    if (isFiltering && hasGrid) {
-      return { featuredProducts: [], gridProducts: visible };
-    }
-    if (hasFeatured && hasGrid) {
-      if (visible.length > 3) {
-        const split = Math.min(3, Math.floor(visible.length / 2));
-        return {
-          featuredProducts: visible.slice(0, split),
-          gridProducts: visible.slice(split),
-        };
-      }
-      return { featuredProducts: [], gridProducts: visible };
-    }
-    return { featuredProducts: visible, gridProducts: visible };
-  }, [visible, isFiltering, hasFeatured, hasGrid]);
+  const { featuredProducts, gridProducts } = useMemo(
+    () =>
+      partitionAthleticProducts(visible, brokenImageUrls, {
+        isFiltering,
+        hasFeatured,
+        hasGrid,
+      }),
+    [visible, brokenImageUrls, isFiltering, hasFeatured, hasGrid]
+  );
 
   const navLinks = useMemo<AthleticNavLink[]>(() => {
     const links: AthleticNavLink[] = [];
@@ -553,6 +599,8 @@ export function AthleticEditorialStorefront({
             onOpenProduct={openProduct}
             onAddProduct={add}
             showCart={showCart}
+            brokenImageUrls={brokenImageUrls}
+            onImageBroken={markImageBroken}
           />
         );
       case "promo":
@@ -571,6 +619,8 @@ export function AthleticEditorialStorefront({
             onOpenProduct={openProduct}
             onAddProduct={add}
             showCart={showCart}
+            brokenImageUrls={brokenImageUrls}
+            onImageBroken={markImageBroken}
           />
         );
       case "categories":
@@ -579,8 +629,11 @@ export function AthleticEditorialStorefront({
             section={section}
             publicCategories={publicCategories}
             collections={collections}
+            products={catalog}
             loading={categoriesQuery.isLoading}
             isDemoMode={isDemoMode}
+            brokenImageUrls={brokenImageUrls}
+            onImageBroken={markImageBroken}
             onOpenCategory={slug => setLocation(`/store/category/${slug}`)}
             onSelectCategory={setActiveCategory}
           />

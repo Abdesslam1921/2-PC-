@@ -1,8 +1,10 @@
 import { useEffect, useRef, useState } from "react";
 import { Check, ShoppingBag } from "lucide-react";
 import { ResponsiveImage } from "@/components/ResponsiveImage";
+import { AthleticEditorialPlaceholder } from "./AthleticEditorialPlaceholder";
 import {
   formatAthleticMoney,
+  getProductCoverUrl,
   resolveAthleticPrice,
   type AthleticProduct,
 } from "./types";
@@ -13,32 +15,48 @@ export function AthleticEditorialProductCard({
   onAdd,
   showCart = true,
   sizes = "(max-width: 768px) 50vw, 33vw",
+  knownBroken = false,
+  onImageBroken,
+  compactPlaceholder = false,
 }: {
   product: AthleticProduct;
   onOpen: (product: AthleticProduct) => void;
   onAdd: (product: AthleticProduct) => boolean;
   showCart?: boolean;
   sizes?: string;
+  knownBroken?: boolean;
+  onImageBroken?: (url: string) => void;
+  compactPlaceholder?: boolean;
 }) {
   const { price, compareAtPrice, discount } = resolveAthleticPrice(product);
   const cover = product.images[0];
+  const coverUrl = getProductCoverUrl(product);
   const [added, setAdded] = useState(false);
   const [imageFailed, setImageFailed] = useState(false);
   const timerRef = useRef<number | null>(null);
   const imgRef = useRef<HTMLImageElement | null>(null);
+  const onImageBrokenRef = useRef(onImageBroken);
+  onImageBrokenRef.current = onImageBroken;
+
+  const markBroken = () => {
+    setImageFailed(true);
+    if (coverUrl) onImageBrokenRef.current?.(coverUrl);
+  };
 
   useEffect(() => {
     setImageFailed(false);
-  }, [cover?.url]);
+  }, [coverUrl]);
+
+  const showImage = Boolean(coverUrl && !imageFailed && !knownBroken);
 
   useEffect(() => {
-    if (!cover?.url || imageFailed) return;
+    if (!showImage) return;
     const img = imgRef.current;
     if (!img) return;
     const checkBroken = () => {
       if (!img.complete) return false;
       if (img.naturalWidth === 0) {
-        setImageFailed(true);
+        markBroken();
       }
       return true;
     };
@@ -53,7 +71,7 @@ export function AthleticEditorialProductCard({
     };
     const handleError = () => {
       stopPoll();
-      setImageFailed(true);
+      markBroken();
     };
     const handleLoad = () => {
       stopPoll();
@@ -71,7 +89,7 @@ export function AthleticEditorialProductCard({
       img.removeEventListener("error", handleError);
       img.removeEventListener("load", handleLoad);
     };
-  }, [cover?.url, imageFailed]);
+  }, [coverUrl, showImage]);
 
   useEffect(() => {
     return () => {
@@ -92,25 +110,28 @@ export function AthleticEditorialProductCard({
       <button
         type="button"
         onClick={() => onOpen(product)}
-        className="relative block aspect-[4/5] w-full shrink-0 overflow-hidden bg-transparent p-0 transition-transform active:scale-[0.99]"
+        className={`relative block w-full shrink-0 overflow-hidden bg-transparent p-0 transition-transform active:scale-[0.99] ${
+          !showImage && compactPlaceholder ? "aspect-[4/3]" : "aspect-[4/5]"
+        }`}
       >
-        {cover?.url && !imageFailed ? (
+        {showImage ? (
           <ResponsiveImage
             ref={imgRef}
-            src={cover.url}
-            alt={cover.altText ?? product.title}
+            src={coverUrl}
+            alt={cover?.altText ?? product.title}
             sizes={sizes}
             loading="lazy"
-            onError={() => setImageFailed(true)}
+            onError={markBroken}
             className="size-full object-cover object-center text-transparent transition-transform duration-500 ease-out md:group-hover:scale-[1.03]"
           />
         ) : (
-          <div
-            data-product-image-placeholder="true"
-            className="grid size-full place-items-center bg-[var(--sf-color-surface-muted,#F5F5F5)] text-[var(--sf-color-text-muted,#59595E)]"
-          >
-            <ShoppingBag className="size-9 opacity-35" strokeWidth={1.6} />
-          </div>
+          <AthleticEditorialPlaceholder
+            kind="product"
+            title={product.title}
+            eyebrow={product.collectionName || "منتج المتجر"}
+            caption="معاينة التفاصيل"
+            compact={compactPlaceholder}
+          />
         )}
         {discount ? (
           <span
