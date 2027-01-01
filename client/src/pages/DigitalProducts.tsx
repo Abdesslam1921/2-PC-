@@ -3,6 +3,9 @@ import { Button } from "@/components/ui/button";
 import { EntityCard } from "@/components/dashboard/EntityCard";
 import { ResponsiveView } from "@/components/dashboard/ResponsiveView";
 import { trpc } from "@/lib/trpc";
+import { useLanguage } from "@/i18n/LanguageContext";
+import { localeToTag } from "@/i18n/locales";
+import { formatNumber } from "@/i18n/format";
 import {
   ArrowLeft,
   CheckCircle2,
@@ -17,12 +20,16 @@ import { useState } from "react";
 import { useLocation } from "wouter";
 import { toast } from "sonner";
 
-const formatPrice = (value: string | null | undefined, currency: string) =>
+const formatPrice = (
+  value: string | null | undefined,
+  currency: string,
+  locale: string
+) =>
   value
-    ? `${new Intl.NumberFormat("ar-DZ", { maximumFractionDigits: 2 }).format(Number(value))} ${currency}`
+    ? `${new Intl.NumberFormat(locale, { maximumFractionDigits: 2 }).format(Number(value))} ${currency}`
     : "—";
-const formatDate = (value: Date | string) =>
-  new Date(value).toLocaleDateString("ar-DZ", {
+const formatDate = (value: Date | string, locale: string) =>
+  new Date(value).toLocaleDateString(locale, {
     day: "numeric",
     month: "short",
     year: "numeric",
@@ -40,11 +47,14 @@ type DigitalOrder = {
 };
 
 function DigitalPaymentBadge({ order }: { order: DigitalOrder }) {
+  const { t } = useLanguage();
   return (
     <span
       className={`rounded-full px-2 py-1 text-[10px] font-extrabold ${order.paymentStatus === "paid" ? "bg-[var(--brand-soft)] text-[var(--brand)]" : "bg-[var(--warm-soft)] text-[var(--warm)]"}`}
     >
-      {order.paymentStatus === "paid" ? "مدفوع" : "قيد الانتظار"}
+      {order.paymentStatus === "paid"
+        ? t("digital.payment.paid")
+        : t("digital.payment.pending")}
     </span>
   );
 }
@@ -66,6 +76,7 @@ function DigitalOrderActions({
   onRegenerate: () => void;
   card?: boolean;
 }) {
+  const { t, locale } = useLanguage();
   const buttonHeight = card ? "min-h-11" : "h-8";
   if (order.paymentStatus === "paid") {
     if (links?.length) {
@@ -80,7 +91,7 @@ function DigitalOrderActions({
               className={`inline-flex items-center justify-center gap-1 rounded-lg bg-[var(--brand-soft)] px-2 py-1.5 text-[10px] font-extrabold text-[var(--brand)] transition-colors duration-200 hover:bg-[#DDEBE1] ${card ? "min-h-11" : ""}`}
             >
               <Download className="size-3" />
-              رابط {index + 1}
+              {t("digital.link", { n: formatNumber(locale, index + 1) })}
             </a>
           ))}
           <Button
@@ -93,7 +104,7 @@ function DigitalOrderActions({
             {regenerating ? (
               <Loader2 className="size-3 animate-spin" />
             ) : (
-              "رابط جديد"
+              t("digital.newLink")
             )}
           </Button>
         </div>
@@ -110,7 +121,7 @@ function DigitalOrderActions({
         {regenerating ? (
           <Loader2 className="size-3 animate-spin" />
         ) : (
-          "استعادة رابط التنزيل"
+          t("digital.restoreLink")
         )}
       </Button>
     );
@@ -125,7 +136,7 @@ function DigitalOrderActions({
       {confirming ? (
         <Loader2 className="size-3 animate-spin" />
       ) : (
-        "تأكيد الدفع وإنشاء الرابط"
+        t("digital.confirmPayment")
       )}
     </Button>
   );
@@ -148,6 +159,7 @@ function DigitalOrdersTable({
   onConfirm: (order: DigitalOrder) => void;
   onRegenerate: (order: DigitalOrder) => void;
 }) {
+  const { t, locale } = useLanguage();
   const compact = mode === "tablet";
   const cell = compact ? "px-2 py-3 align-top" : "px-3 py-4";
   const head = compact
@@ -155,7 +167,7 @@ function DigitalOrdersTable({
     : "bg-[#F5F6F2] text-[11px] font-extrabold text-[#79837D]";
   return (
     <div className="mt-5" data-testid="digital-orders-table">
-      <table className="w-full table-fixed text-right">
+      <table className="w-full table-fixed text-start">
         {compact && (
           <colgroup>
             <col className="w-[20%]" />
@@ -167,16 +179,22 @@ function DigitalOrdersTable({
         )}
         <thead className={head}>
           <tr>
-            <th className={`${compact ? "rounded-r-xl px-2 py-3" : "rounded-r-xl px-3 py-3"}`}>
-              الطلب
+            <th className={`${compact ? "rounded-s-xl px-2 py-3" : "rounded-s-xl px-3 py-3"}`}>
+              {t("digital.col.order")}
             </th>
-            <th className={compact ? "px-2 py-3" : "px-3 py-3"}>العميل</th>
-            <th className={compact ? "px-2 py-3" : "px-3 py-3"}>الإجمالي</th>
-            <th className={compact ? "px-2 py-3" : "px-3 py-3"}>الدفع</th>
+            <th className={compact ? "px-2 py-3" : "px-3 py-3"}>
+              {t("digital.col.customer")}
+            </th>
+            <th className={compact ? "px-2 py-3" : "px-3 py-3"}>
+              {t("digital.col.total")}
+            </th>
+            <th className={compact ? "px-2 py-3" : "px-3 py-3"}>
+              {t("digital.col.payment")}
+            </th>
             <th
-              className={`${compact ? "rounded-l-xl px-2 py-3" : "rounded-l-xl px-3 py-3"}`}
+              className={`${compact ? "rounded-e-xl px-2 py-3" : "rounded-e-xl px-3 py-3"}`}
             >
-              الإجراء
+              {t("digital.col.action")}
             </th>
           </tr>
         </thead>
@@ -188,12 +206,12 @@ function DigitalOrdersTable({
             >
               <td className={cell}>
                 <p className="font-extrabold text-[#1F2A25]">
-                  {order.orderNumber}
+                  <bdi dir="ltr">{order.orderNumber}</bdi>
                 </p>
                 <p
                   className={`mt-1 text-[#8A938D] ${compact ? "text-[9px]" : "text-[10px]"}`}
                 >
-                  {formatDate(order.createdAt)}
+                  {formatDate(order.createdAt, localeToTag(locale))}
                 </p>
               </td>
               <td className={cell}>
@@ -205,13 +223,15 @@ function DigitalOrdersTable({
                 <p
                   className={`mt-1 break-all text-[#8A938D] ${compact ? "text-[9px]" : "text-[10px]"}`}
                 >
-                  {order.customerEmail ?? "بدون بريد"}
+                  {order.customerEmail ?? t("digital.noEmail")}
                 </p>
               </td>
               <td
                 className={`${cell} font-extrabold text-[var(--brand)] ${compact ? "text-[11px]" : ""}`}
               >
-                {formatPrice(order.total, order.currency)}
+                <bdi dir="ltr">
+                  {formatPrice(order.total, order.currency, localeToTag(locale))}
+                </bdi>
               </td>
               <td className={cell}>
                 <DigitalPaymentBadge order={order} />
@@ -249,13 +269,16 @@ function DigitalOrderCard({
   onConfirm: () => void;
   onRegenerate: () => void;
 }) {
+  const { t, locale } = useLanguage();
   return (
     <EntityCard testId="digital-order-card" className="space-y-3">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div>
-          <p className="font-extrabold text-[#1F2A25]">{order.orderNumber}</p>
+          <p className="font-extrabold text-[#1F2A25]">
+            <bdi dir="ltr">{order.orderNumber}</bdi>
+          </p>
           <p className="mt-1 text-[10px] text-[#8A938D]">
-            {formatDate(order.createdAt)}
+            {formatDate(order.createdAt, localeToTag(locale))}
           </p>
         </div>
         <DigitalPaymentBadge order={order} />
@@ -263,12 +286,16 @@ function DigitalOrderCard({
       <div className="rounded-xl bg-[#FAFBF7] p-3">
         <p className="font-bold text-[#4A554F]">{order.customerName}</p>
         <p className="mt-1 break-all text-[11px] text-[#8A938D]">
-          {order.customerEmail ?? "بدون بريد"}
+          {order.customerEmail ?? t("digital.noEmail")}
         </p>
         <p className="mt-2 flex items-center justify-between border-t border-[#EDEFE8] pt-2 text-xs">
-          <span className="font-extrabold text-[#79837D]">الإجمالي</span>
+          <span className="font-extrabold text-[#79837D]">
+            {t("digital.col.total")}
+          </span>
           <b className="font-extrabold text-[var(--brand)]">
-            {formatPrice(order.total, order.currency)}
+            <bdi dir="ltr">
+                  {formatPrice(order.total, order.currency, localeToTag(locale))}
+                </bdi>
           </b>
         </p>
       </div>
@@ -288,6 +315,7 @@ function DigitalOrderCard({
 }
 
 export default function DigitalProducts() {
+  const { t, locale } = useLanguage();
   const [, setLocation] = useLocation();
   const productsQuery = trpc.digital.products.useQuery();
   const ordersQuery = trpc.digital.orders.useQuery();
@@ -306,26 +334,26 @@ export default function DigitalProducts() {
       void ordersQuery.refetch();
       void statsQuery.refetch();
       result.emailStatus === "sent"
-        ? toast.success("تم تأكيد الدفع وإرسال روابط التنزيل إلى بريد العميل.")
+        ? toast.success(t("digital.toast.paidEmailSent"))
         : result.emailStatus === "failed"
           ? toast.warning(
-              "تم تأكيد الدفع، لكن تعذر إرسال البريد. استخدم زر إعادة إنشاء الرابط وإعادة المحاولة."
+              t("digital.toast.paidEmailFailed")
             )
-          : toast.success("تم تأكيد الدفع وإنشاء روابط التنزيل الآمنة.");
+          : toast.success(t("digital.toast.paidLinks"));
     },
-    onError: error => toast.error(error.message || "تعذر إنشاء روابط التنزيل."),
+    onError: error => toast.error(error.message || t("digital.error.links")),
   });
   const regenerateLinks = trpc.digital.regenerateLinks.useMutation({
     onSuccess: result => {
       saveLinks(result);
       void statsQuery.refetch();
       result.emailStatus === "sent"
-        ? toast.success("تم إنشاء رابط جديد وإرساله إلى بريد العميل.")
+        ? toast.success(t("digital.toast.regenEmailSent"))
         : result.emailStatus === "failed"
-          ? toast.warning("تم إنشاء الرابط، لكن تعذر إرسال البريد.")
-          : toast.success("تم إنشاء رابط تنزيل جديد بصلاحية مستقلة.");
+          ? toast.warning(t("digital.toast.regenEmailFailed"))
+          : toast.success(t("digital.toast.regenLink"));
     },
-    onError: error => toast.error(error.message || "تعذر إعادة إنشاء الرابط."),
+    onError: error => toast.error(error.message || t("digital.error.regen")),
   });
   const [links, setLinks] = useState<Record<number, string[]>>({});
   const products = productsQuery.data ?? [];
@@ -333,7 +361,7 @@ export default function DigitalProducts() {
   const handleConfirmPayment = (order: DigitalOrder) => {
     if (
       !window.confirm(
-        `سيُعتبر الطلب ${order.orderNumber} مدفوعًا وتُنشأ روابط التنزيل الآمنة. هل تريد المتابعة؟`
+        t("digital.confirmPaymentDialog", { number: order.orderNumber })
       )
     )
       return;
@@ -348,43 +376,43 @@ export default function DigitalProducts() {
   const totalDownloads = statsQuery.data?.downloads ?? 0;
 
   return (
-    <div dir="rtl">
+    <div>
       <PageIntro
-        eyebrow="الكتالوج · التسليم الرقمي"
-        title="المنتجات الرقمية"
-        description="أدر الملفات التي تُباع عبر المتجر، راقب الطلبات الرقمية، وأنشئ روابط تنزيل محدودة بعد تأكيد الدفع."
+        eyebrow={t("digital.eyebrow")}
+        title={t("digital.title")}
+        description={t("digital.desc")}
         action={
           <Button
             onClick={() => setLocation("/products/create")}
             className="btn-press h-11 rounded-xl bg-[var(--brand)] font-extrabold shadow-cta transition-colors duration-200 hover:bg-[var(--brand-strong)]"
           >
-            <FileArchive className="ml-2 size-4" />
-            إضافة منتج رقمي
+            <FileArchive className="ms-2 size-4" />
+            {t("digital.addProduct")}
           </Button>
         }
       />
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         {[
           {
-            label: "المنتجات الرقمية",
+            label: t("digital.stat.products"),
             value: products.length,
             icon: FileArchive,
             tone: "var(--brand)",
           },
           {
-            label: "الطلبات الرقمية",
+            label: t("digital.stat.orders"),
             value: orders.length,
             icon: PackageOpen,
             tone: "#182420",
           },
           {
-            label: "طلبات مدفوعة",
+            label: t("digital.stat.paidOrders"),
             value: paidOrders,
             icon: CheckCircle2,
             tone: "#DE7C2A",
           },
           {
-            label: "التنزيلات المسجلة",
+            label: t("digital.stat.downloads"),
             value: totalDownloads,
             icon: Download,
             tone: "#4A554F",
@@ -405,7 +433,7 @@ export default function DigitalProducts() {
                 <item.icon className="size-5" />
               </div>
               <span className="text-2xl font-extrabold text-[#1F2A25]">
-                {item.value}
+                {formatNumber(locale, item.value)}
               </span>
             </div>
             <p className="mt-4 text-xs font-extrabold text-[#79837D]">
@@ -420,17 +448,17 @@ export default function DigitalProducts() {
           <div className="flex items-center justify-between">
             <div>
               <h2 className="text-base font-extrabold text-[#1F2A25]">
-                كتالوج الملفات
+                {t("digital.catalog.title")}
               </h2>
               <p className="mt-1 text-xs text-[#8A938D]">
-                الملفات الرقمية المحفوظة في متجرك.
+                {t("digital.catalog.desc")}
               </p>
             </div>
             <FileCheck2 className="size-5 text-[var(--brand)]" />
           </div>
           {products.length === 0 ? (
             <div className="mt-6 rounded-2xl border border-dashed border-[#D8DCD0] bg-[#FAFBF7] p-8 text-center text-sm leading-6 text-[#79837D]">
-              لا توجد منتجات رقمية بعد. ابدأ بإضافة منتج وارفع ملفه.
+              {t("digital.catalog.empty")}
             </div>
           ) : (
             <div className="mt-5 space-y-3">
@@ -447,18 +475,29 @@ export default function DigitalProducts() {
                       {product.title}
                     </p>
                     <p className="mt-1 text-xs text-[#8A938D]">
-                      {product.digitalFileName ?? "ملف غير محدد"} ·{" "}
+                      {product.digitalFileName ?? t("digital.fileUnset")} ·{" "}
                       {product.digitalFileSize
                         ? `${(product.digitalFileSize / 1024 / 1024).toFixed(2)} MB`
                         : "—"}
                     </p>
                   </div>
-                  <div className="text-left">
+                  <div className="text-start">
                     <p className="text-sm font-extrabold text-[var(--brand)]">
-                      {formatPrice(product.price, product.currency)}
+                      <bdi dir="ltr">
+                        {formatPrice(
+                          product.price,
+                          product.currency,
+                          localeToTag(locale)
+                        )}
+                      </bdi>
                     </p>
                     <p className="mt-1 text-[10px] font-bold text-[#8A938D]">
-                      {product.digitalMaxDownloads ?? 0} تنزيلات / رابط
+                      {t("digital.downloadsPerLink", {
+                        count: formatNumber(
+                          locale,
+                          product.digitalMaxDownloads ?? 0
+                        ),
+                      })}
                     </p>
                   </div>
                 </article>
@@ -470,17 +509,17 @@ export default function DigitalProducts() {
           <div className="flex items-center justify-between">
             <div>
               <h2 className="text-base font-extrabold text-[#1F2A25]">
-                الطلبات الرقمية
+                {t("digital.orders.title")}
               </h2>
               <p className="mt-1 text-xs text-[#8A938D]">
-                أكد الدفع يدويًا أو بعد ربط بوابة الدفع لإنشاء الرابط.
+                {t("digital.orders.desc")}
               </p>
             </div>
             <ShieldCheck className="size-5 text-[var(--brand)]" />
           </div>
           {orders.length === 0 ? (
             <div className="mt-6 rounded-2xl border border-dashed border-[#D8DCD0] bg-[#FAFBF7] p-8 text-center text-sm leading-6 text-[#79837D]">
-              ستظهر طلبات الملفات هنا بعد أول عملية شراء.
+              {t("digital.orders.empty")}
             </div>
           ) : (
             <ResponsiveView
@@ -530,8 +569,7 @@ export default function DigitalProducts() {
       <div className="mt-6 flex items-start gap-3 rounded-2xl border border-[#D9E5DD] bg-[var(--brand-soft)] p-4 text-xs leading-6 text-[#47624F]">
         <ShieldCheck className="mt-0.5 size-4 shrink-0 text-[var(--brand)]" />
         <p>
-          يُخزن الملف خارج قاعدة البيانات، ويُحفظ الرمز بصيغة hash فقط. الرابط
-          مؤقت وله حد تنزيل مستقل، ولا يُنشأ إلا بعد انتقال الطلب إلى «مدفوع».
+          {t("digital.note")}
         </p>
       </div>
     </div>

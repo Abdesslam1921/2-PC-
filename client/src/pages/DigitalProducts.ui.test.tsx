@@ -1,6 +1,7 @@
 /* @vitest-environment jsdom */
 
 import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import { LanguageProvider } from "@/i18n/LanguageContext";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import DigitalProducts from "./DigitalProducts";
 
@@ -155,6 +156,7 @@ async function runActions() {
 
 beforeEach(() => {
   vi.clearAllMocks();
+  localStorage.setItem("ordream:locale", "ar");
   mocks.dialog.mockReturnValue(true);
   vi.stubGlobal("confirm", mocks.dialog);
   setViewport(1440);
@@ -164,7 +166,7 @@ afterEach(() => cleanup());
 
 describe("DigitalProducts orders table", () => {
   it("desktop renders only the full table and runs payment/link actions", async () => {
-    render(<DigitalProducts />);
+    render(<LanguageProvider><DigitalProducts /></LanguageProvider>);
     expect(screen.getByTestId("digital-orders-table")).toBeTruthy();
     expect(screen.queryByTestId("digital-orders-cards")).toBeNull();
     expect(screen.getAllByText("قيد الانتظار").length).toBeGreaterThan(0);
@@ -175,7 +177,7 @@ describe("DigitalProducts orders table", () => {
 
   it("tablet renders only the compact table with every column and action", async () => {
     setViewport(768);
-    render(<DigitalProducts />);
+    render(<LanguageProvider><DigitalProducts /></LanguageProvider>);
     expect(screen.getByTestId("digital-orders-table")).toBeTruthy();
     expect(screen.queryByTestId("digital-orders-cards")).toBeNull();
     expect(screen.getAllByRole("columnheader").map(h => h.textContent)).toEqual([
@@ -190,7 +192,7 @@ describe("DigitalProducts orders table", () => {
 
   it("mobile renders only cards with 44px actions and runs every action", async () => {
     setViewport(390);
-    render(<DigitalProducts />);
+    render(<LanguageProvider><DigitalProducts /></LanguageProvider>);
     expect(screen.getByTestId("digital-orders-cards")).toBeTruthy();
     expect(screen.queryByRole("table")).toBeNull();
     expect(screen.getAllByTestId("digital-order-card").length).toBe(2);

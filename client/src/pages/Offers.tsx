@@ -27,6 +27,9 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
 import { trpc } from "@/lib/trpc";
+import { useLanguage } from "@/i18n/LanguageContext";
+import { localeToTag } from "@/i18n/locales";
+import { formatNumber } from "@/i18n/format";
 import {
   prepareImageForUpload,
   uploadResultMessage,
@@ -114,12 +117,14 @@ const slugPreview = (value: string) =>
     .replace(/^-|-$/g, "")
     .slice(0, 120);
 
-const money = (value: number) =>
-  `${new Intl.NumberFormat("ar-DZ", { maximumFractionDigits: 2 }).format(value)} دج`;
+const isolate = (value: string) => `\u2066${value}\u2069`;
 
 type OfferTab = "all" | "bundle" | "quantity" | "upsell";
 
 export default function Offers() {
+  const { t, locale } = useLanguage();
+  const money = (value: number) =>
+    `${new Intl.NumberFormat(localeToTag(locale), { maximumFractionDigits: 2 }).format(value)} ${t("orders.currency")}`;
   const utils = trpc.useUtils();
   /**
    * Each offer kind has its own list; Upsell edits the product's columns.
@@ -154,7 +159,7 @@ export default function Offers() {
 
   const create = trpc.offers.create.useMutation({
     onSuccess: () => {
-      toast.success("تمت إضافة العرض.");
+      toast.success(t("offers.toast.created"));
       setDraft(null);
       invalidate();
     },
@@ -162,7 +167,7 @@ export default function Offers() {
   });
   const update = trpc.offers.update.useMutation({
     onSuccess: () => {
-      toast.success("تم تحديث العرض.");
+      toast.success(t("offers.toast.updated"));
       setDraft(null);
       invalidate();
     },
@@ -170,14 +175,14 @@ export default function Offers() {
   });
   const remove = trpc.offers.remove.useMutation({
     onSuccess: () => {
-      toast.success("تم حذف العرض.");
+      toast.success(t("offers.toast.deleted"));
       invalidate();
     },
     onError: error => toast.error(error.message),
   });
   const setProducts = trpc.offers.setProducts.useMutation({
     onSuccess: () => {
-      toast.success("تم تحديث منتجات العرض.");
+      toast.success(t("offers.toast.productsUpdated"));
       setManaging(null);
       invalidate();
     },
@@ -217,7 +222,7 @@ export default function Offers() {
       if (!map.has(productId)) {
         map.set(productId, {
           productId,
-          title: row.items[0]?.title ?? "منتج",
+          title: row.items[0]?.title ?? t("offers.productFallback"),
           rows: [],
         });
       }
@@ -229,7 +234,7 @@ export default function Offers() {
   const uploadAsset = trpc.storefront.uploadAsset.useMutation();
   const setUpsell = trpc.offers.setUpsell.useMutation({
     onSuccess: () => {
-      toast.success("تم حفظ العرض التكميلي (Upsell).");
+      toast.success(t("offers.upsell.saved"));
       setUpsellDraft(null);
       void utils.products.list.invalidate();
     },
@@ -245,7 +250,7 @@ export default function Offers() {
   const saveUpsell = () => {
     if (!upsellDraft) return;
     if (!upsellDraft.productId || !upsellDraft.upsellProductId) {
-      toast.error("اختر المنتج الأساسي ومنتج العرض التكميلي.");
+      toast.error(t("offers.upsell.selectBoth"));
       return;
     }
     const num = (value: string) =>
@@ -304,7 +309,7 @@ export default function Offers() {
     const name = draft.name.trim();
     // Bundles need a name; quantity tiers carry their own per-tier description.
     if (draft.kind === "bundle" && !name) {
-      toast.error("اسم العرض مطلوب.");
+      toast.error(t("offers.error.nameRequired"));
       return;
     }
     const num = (value: string) =>
@@ -318,7 +323,7 @@ export default function Offers() {
     if (draft.kind === "quantity") {
       const productId = draft.productId ? Number(draft.productId) : 0;
       if (!productId) {
-        toast.error("اختر المنتج.");
+        toast.error(t("offers.error.productRequired"));
         return;
       }
       const parsed = draft.tiers.map(tier => ({
@@ -332,7 +337,7 @@ export default function Offers() {
         freeDelivery: draft.freeDelivery,
       }));
       if (parsed.some(tier => tier.price <= 0)) {
-        toast.error("أدخل سعرًا أكبر من صفر لكل طبقة.");
+        toast.error(t("offers.error.pricePositive"));
         return;
       }
       if (draft.id) {
@@ -353,11 +358,12 @@ export default function Offers() {
       }
       create.mutate({
         kind: "quantity",
-        name: name || parsed[0]?.description || "عرض خصم كمية",
+        name: name || parsed[0]?.description || t("offers.defaultQuantityOfferName"),
         productId,
         tiers: parsed.map(tier => ({
           ...tier,
-          description: tier.description || name || "عرض خصم كمية",
+          description:
+            tier.description || name || t("offers.defaultQuantityOfferName"),
         })),
         isActive: draft.isActive,
       });
@@ -366,12 +372,12 @@ export default function Offers() {
 
     const value = num(draft.discountValue);
     if (draft.discountType && value <= 0) {
-      toast.error("أدخل قيمة خصم أكبر من صفر.");
+      toast.error(t("offers.error.discountPositive"));
       return;
     }
     // A bundle without at least two products is meaningless.
     if (!draft.id && pickedItems.length < 2) {
-      toast.error("اختر منتجين على الأقل للباقة.");
+      toast.error(t("offers.error.twoProducts"));
       return;
     }
     const payload = {
@@ -414,7 +420,9 @@ export default function Offers() {
         uploadResultMessage(prepared.originalBytes, out.optimizedBytes)
       );
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : "تعذّر رفع الصورة.");
+      toast.error(
+        error instanceof Error ? error.message : t("offers.error.upload")
+      );
     } finally {
       setUploading(false);
     }
@@ -425,16 +433,15 @@ export default function Offers() {
     .map(([productId, quantity]) => ({ productId: Number(productId), quantity }));
 
   return (
-    <div dir="rtl" className="mx-auto max-w-5xl space-y-5 pb-12">
+    <div className="mx-auto max-w-5xl space-y-5 pb-12">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h1 className="flex items-center gap-2 text-2xl font-black text-[#181a2b]">
-            <BadgePercent className="size-5 text-[var(--brand)]" /> العروض
+            <BadgePercent className="size-5 text-[var(--brand)]" />{" "}
+            {t("offers.title")}
           </h1>
           <p className="mt-1 max-w-2xl text-sm text-[#73758a]">
-            عرض = مجموعة منتجات موجودة (كل واحد بكمية) + خصم اختياري + توصيل
-            مجاني اختياري. السعر يُحسب تلقائيًا من أسعار المنتجات ناقص الخصم،
-            ويظهر في المتجر فقط العرض الصالح الذي فيه منتجون منشورون ومتوفرون.
+            {t("offers.desc")}
           </p>
         </div>
       </div>
@@ -443,10 +450,10 @@ export default function Offers() {
       <div className="flex flex-wrap gap-2 rounded-2xl border border-[#E7E9E2] bg-white p-1.5">
         {(
           [
-            { id: "all", label: "العامة" },
-            { id: "bundle", label: "باقات" },
-            { id: "quantity", label: "خصم كمية" },
-            { id: "upsell", label: "Upsell" },
+            { id: "all", label: t("offers.tab.all") },
+            { id: "bundle", label: t("offers.tab.bundle") },
+            { id: "quantity", label: t("offers.tab.quantity") },
+            { id: "upsell", label: t("offers.tab.upsell") },
           ] as const
         ).map(item => (
           <button
@@ -461,12 +468,15 @@ export default function Offers() {
           >
             {item.label}
             {item.id !== "upsell" ? (
-              <span className="mr-1.5 text-[11px] font-bold text-[#9aa39d]">
-                {item.id === "bundle"
-                  ? rows.filter(row => row.kind !== "quantity").length
-                  : item.id === "quantity"
-                    ? rows.filter(row => row.kind === "quantity").length
-                    : rows.length}
+              <span className="ms-1.5 text-[11px] font-bold text-[#9aa39d]">
+                {formatNumber(
+                  locale,
+                  item.id === "bundle"
+                    ? rows.filter(row => row.kind !== "quantity").length
+                    : item.id === "quantity"
+                      ? rows.filter(row => row.kind === "quantity").length
+                      : rows.length
+                )}
               </span>
             ) : null}
           </button>
@@ -477,12 +487,12 @@ export default function Offers() {
       <div className="flex items-center justify-between rounded-2xl border border-[#E7E9E2] bg-white px-4 py-3">
         <span className="text-[12.5px] font-black text-[#576B66]">
           {tab === "all"
-            ? "كل العروض"
+            ? t("offers.list.all")
             : tab === "bundle"
-              ? "الباقات"
+              ? t("offers.list.bundle")
               : tab === "quantity"
-                ? "عروض خصم الكمية"
-                : "Smart Checkout Upsell"}
+                ? t("offers.list.quantity")
+                : t("offers.list.upsell")}
         </span>
         <Button
           onClick={() => {
@@ -494,12 +504,12 @@ export default function Offers() {
           }}
           className="h-10 rounded-xl brand-shine cta-gradient px-4 text-[12.5px] font-extrabold"
         >
-          <Plus className="ml-1.5 size-4" />
+          <Plus className="ms-1.5 size-4" />
           {tab === "all" || tab === "bundle"
-            ? "إضافة باقة"
+            ? t("offers.add.bundle")
             : tab === "quantity"
-              ? "إضافة خصم كمية"
-              : "إضافة Upsell"}
+              ? t("offers.add.quantity")
+              : t("offers.add.upsell")}
         </Button>
       </div>
 
@@ -508,17 +518,14 @@ export default function Offers() {
         upsellRows.length === 0 ? (
           <Card className="rounded-2xl border-[#E7E9E2]">
             <CardContent className="space-y-3 py-14 text-center text-sm text-[#73758a]">
-              <p>
-                لا عروض تكميلية (Upsell) بعد. الـUpsell هو اقتراح منتج ثانٍ داخل
-                صفحة الطلب بسعر خاص.
-              </p>
+              <p>{t("offers.upsell.empty")}</p>
               <Button
                 onClick={() =>
                   setUpsellDraft(emptyUpsellDraft())
                 }
                 className="rounded-xl brand-shine cta-gradient font-extrabold"
               >
-                إضافة Upsell
+                {t("offers.add.upsell")}
               </Button>
             </CardContent>
           </Card>
@@ -545,13 +552,17 @@ export default function Offers() {
                           </span>
                         </div>
                         <p className="text-[12px] text-[#9aa39d]">
-                          يقترح: {target?.title ?? `#${product.upsellProductId}`}
+                          {t("offers.upsell.suggests", {
+                            title: target?.title ?? `#${product.upsellProductId}`,
+                          })}
                           {product.upsellPrice
-                            ? ` · بسعر ${money(Number(product.upsellPrice))}`
+                            ? ` · ${t("offers.upsell.price", {
+                                price: isolate(money(Number(product.upsellPrice))),
+                              })}`
                             : ""}
                           {product.upsellViewType === "landing"
-                            ? " · داخل اللاندينغ"
-                            : " · داخل صفحة المنتج"}
+                            ? ` · ${t("offers.upsell.inLanding")}`
+                            : ` · ${t("offers.upsell.inProduct")}`}
                         </p>
                       </div>
                       <Button
@@ -583,14 +594,16 @@ export default function Offers() {
                         }
                         className="rounded-xl text-xs font-extrabold"
                       >
-                        <Pencil className="ml-1.5 size-3.5" /> تعديل
+                        <Pencil className="ms-1.5 size-3.5" /> {t("offers.edit")}
                       </Button>
                       <button
                         type="button"
                         onClick={() => {
                           if (
                             confirm(
-                              `حذف العرض التكميلي للـ«${product.title}»؟`
+                              t("offers.upsell.deleteConfirm", {
+                                title: product.title,
+                              })
                             )
                           ) {
                             // upsellProductId = null clears every upsell column.
@@ -601,7 +614,7 @@ export default function Offers() {
                           }
                         }}
                         className="grid size-9 place-items-center rounded-lg border border-[#E7E9E2] bg-white text-[#b03a2e]"
-                        title="حذف الـUpsell"
+                        title={t("offers.deleteUpsell")}
                       >
                         <Trash2 className="size-4" />
                       </button>
@@ -620,10 +633,10 @@ export default function Offers() {
         <Card className="rounded-2xl border-[#E7E9E2]">
           <CardContent className="py-14 text-center text-sm text-[#73758a]">
             {tab === "all"
-              ? "لا عروض بعد. اضغط «إضافة باقة» أو اختر نوعًا من التبويبات."
+              ? t("offers.empty.all")
               : tab === "bundle"
-                ? "لا باقات بعد. اضغط «إضافة باقة»."
-                : "لا عروض خصم كمية بعد. اضغط «إضافة خصم كمية»."}
+                ? t("offers.empty.bundle")
+                : t("offers.empty.quantity")}
           </CardContent>
         </Card>
       ) : tab === "quantity" ? (
@@ -640,7 +653,9 @@ export default function Offers() {
                     {group.title}
                   </span>
                   <Badge className="rounded-full bg-[#EEF2FF] text-[#3730A3] hover:bg-[#EEF2FF]">
-                    {group.rows.length} طبقة
+                    {t("offers.tier.badge", {
+                      count: formatNumber(locale, group.rows.length),
+                    })}
                   </Badge>
                 </div>
                 <ul className="divide-y divide-[#F1F3F2]">
@@ -650,14 +665,21 @@ export default function Offers() {
                       className="flex flex-wrap items-center gap-3 px-4 py-2.5"
                     >
                       <span className="text-[13px] font-extrabold">
-                        {row.items[0]?.quantity ?? 1} قطعة
+                        {t("offers.tier.pieces", {
+                          count: formatNumber(locale, row.items[0]?.quantity ?? 1),
+                        })}
                       </span>
                       <span className="text-[13px] font-extrabold text-[var(--brand)]">
-                        {money(row.pricing.bundlePrice)}
+                        <bdi dir="ltr">{money(row.pricing.bundlePrice)}</bdi>
                       </span>
                       {row.pricing.savingPercent > 0 ? (
                         <span className="rounded-full bg-[#e4f3ef] px-2 py-0.5 text-[11px] font-bold text-[#0B5D57]">
-                          توفير {row.pricing.savingPercent}%
+                          {t("offers.tier.saving", {
+                            percent: formatNumber(
+                              locale,
+                              row.pricing.savingPercent
+                            ),
+                          })}
                         </span>
                       ) : null}
                       <span className="min-w-0 flex-1 truncate text-[12px] text-[#9aa39d]">
@@ -666,7 +688,8 @@ export default function Offers() {
                       </span>
                       {row.freeDelivery ? (
                         <Badge className="rounded-full bg-[#e4f3ef] text-[var(--brand)] hover:bg-[#e4f3ef]">
-                          <Truck className="ml-1 size-3" /> توصيل مجاني
+                          <Truck className="ms-1 size-3" />{" "}
+                          {t("offers.tier.freeDelivery")}
                         </Badge>
                       ) : null}
                       <Switch
@@ -705,17 +728,26 @@ export default function Offers() {
                         }
                         className="rounded-xl text-xs font-extrabold"
                       >
-                        <Pencil className="ml-1.5 size-3.5" /> تعديل
+                        <Pencil className="ms-1.5 size-3.5" /> {t("offers.edit")}
                       </Button>
                       <button
                         type="button"
                         onClick={() => {
-                          if (confirm(`حذف طبقة ${row.items[0]?.quantity ?? 1} قطعة؟`)) {
+                          if (
+                            confirm(
+                              t("offers.tier.deleteConfirm", {
+                                count: formatNumber(
+                                  locale,
+                                  row.items[0]?.quantity ?? 1
+                                ),
+                              })
+                            )
+                          ) {
                             remove.mutate({ id: row.id });
                           }
                         }}
                         className="grid size-9 place-items-center rounded-lg border border-[#E7E9E2] bg-white text-[#b03a2e]"
-                        title="حذف الطبقة"
+                        title={t("offers.tier.deleteTitle")}
                       >
                         <Trash2 className="size-4" />
                       </button>
@@ -738,7 +770,7 @@ export default function Offers() {
                       onClick={() => move(row.id, -1)}
                       disabled={index === 0}
                       className="text-[#9fb0ac] disabled:opacity-30"
-                      title="تحريك للأعلى"
+                      title={t("offers.moveUp")}
                     >
                       <ArrowUp className="size-3.5" />
                     </button>
@@ -747,7 +779,7 @@ export default function Offers() {
                       onClick={() => move(row.id, 1)}
                       disabled={index === rows.length - 1}
                       className="text-[#9fb0ac] disabled:opacity-30"
-                      title="تحريك للأسفل"
+                      title={t("offers.moveDown")}
                     >
                       <ArrowDown className="size-3.5" />
                     </button>
@@ -774,38 +806,56 @@ export default function Offers() {
                             : "bg-[#e4f3ef] text-[#0B5D57]"
                         }`}
                       >
-                        {row.kind === "quantity" ? "خصم كمية" : "باقة"}
+                        {row.kind === "quantity"
+                          ? t("offers.kind.quantity")
+                          : t("offers.kind.bundle")}
                       </span>
                       {row.freeDelivery ? (
                         <Badge className="rounded-full bg-[#e4f3ef] text-[var(--brand)] hover:bg-[#e4f3ef]">
-                          <Truck className="ml-1 size-3" /> توصيل مجاني
+                          <Truck className="ms-1 size-3" />{" "}
+                          {t("offers.tier.freeDelivery")}
                         </Badge>
                       ) : null}
                       {row.unavailableReason ? (
                         <span
                           className="rounded-full bg-[#FDF1DC] px-2.5 py-1 text-[11px] font-bold text-[#B45309]"
-                          title="لن يظهر في المتجر حتى يُصلح."
+                          title={t("offers.unavailableTitle")}
                         >
-                          لن يظهر: {row.unavailableReason}
+                          {t("offers.unavailable", {
+                            reason: row.unavailableReason ?? "",
+                          })}
                         </span>
                       ) : null}
                     </div>
                     <div className="text-[12px] text-[#9aa39d]">
                       {row.kind === "quantity"
-                        ? `${row.items[0]?.quantity ?? 1} × ${row.items[0]?.title ?? "منتج"}`
-                        : `${row.items.length} منتج`}{" "}
+                        ? `${formatNumber(locale, row.items[0]?.quantity ?? 1)} × ${
+                            row.items[0]?.title ?? t("offers.productFallback")
+                          }`
+                        : t("offers.productsCount", {
+                            count: formatNumber(locale, row.items.length),
+                          })}{" "}
                       ·{" "}
-                      <span className="line-through">{money(row.pricing.originalTotal)}</span>{" "}
+                      <bdi dir="ltr" className="line-through">
+                        {money(row.pricing.originalTotal)}
+                      </bdi>{" "}
                       <span className="font-extrabold text-[var(--brand)]">
-                        {money(row.pricing.bundlePrice)}
+                        <bdi dir="ltr">{money(row.pricing.bundlePrice)}</bdi>
                       </span>
                       {row.pricing.savingPercent > 0
-                        ? ` · توفير ${row.pricing.savingPercent}%`
+                        ? ` · ${t("offers.tier.saving", {
+                            percent: formatNumber(
+                              locale,
+                              row.pricing.savingPercent
+                            ),
+                          })}`
                         : ""}
                     </div>
                   </div>
                   <label className="flex items-center gap-2 text-[11.5px] font-bold text-[#576B66]">
-                    {row.isActive ? "مفعّل" : "معطّل"}
+                    {row.isActive
+                      ? t("offers.status.active")
+                      : t("offers.status.inactive")}
                     <Switch
                       checked={row.isActive}
                       onCheckedChange={checked => toggleActive(row.id, checked)}
@@ -819,7 +869,7 @@ export default function Offers() {
                         type="button"
                         onClick={() => openProducts(row)}
                         className="grid size-9 place-items-center rounded-lg border border-[#E7E9E2] bg-white"
-                        title="إدارة منتجات العرض"
+                        title={t("offers.productsTitle")}
                       >
                         <Settings2 className="size-4" />
                       </button>
@@ -853,19 +903,19 @@ export default function Offers() {
                         })
                       }
                       className="grid size-9 place-items-center rounded-lg border border-[#E7E9E2] bg-white"
-                      title="تعديل"
+                      title={t("offers.edit")}
                     >
                       <Pencil className="size-4" />
                     </button>
                     <button
                       type="button"
                       onClick={() => {
-                        if (confirm(`حذف العرض «${row.name}»؟`)) {
+                        if (confirm(t("offers.deleteConfirm", { name: row.name }))) {
                           remove.mutate({ id: row.id });
                         }
                       }}
                       className="grid size-9 place-items-center rounded-lg border border-[#E7E9E2] bg-white text-[#b03a2e]"
-                      title="حذف"
+                      title={t("offers.delete")}
                     >
                       <Trash2 className="size-4" />
                     </button>
@@ -885,23 +935,21 @@ export default function Offers() {
           if (!open) setUpsellDraft(null);
         }}
       >
-        <DialogContent
-          dir="rtl"
-          className="max-h-[88vh] overflow-y-auto rounded-2xl sm:max-w-lg"
-        >
+        <DialogContent className="max-h-[88vh] overflow-y-auto rounded-2xl sm:max-w-lg">
           <DialogHeader>
-            <DialogTitle className="text-right font-black">
+            <DialogTitle className="text-start font-black">
               🔥 Smart Checkout Upsell
             </DialogTitle>
-            <DialogDescription className="text-right">
-              بعد ما يضغط العميل «اطلب الآن»، أظهر له منتج إضافي بسعر مخفض قبل
-              تأكيد الطلب.
+            <DialogDescription className="text-start">
+              {t("offers.upsell.dialogDesc")}
             </DialogDescription>
           </DialogHeader>
           {upsellDraft ? (
             <div className="space-y-4">
               <div>
-                <Label className="mb-1.5 block font-bold">المنتج الأساسي</Label>
+                <Label className="mb-1.5 block font-bold">
+                  {t("offers.upsell.primaryProduct")}
+                </Label>
                 <select
                   value={upsellDraft.productId}
                   onChange={event =>
@@ -909,7 +957,7 @@ export default function Offers() {
                   }
                   className="h-11 w-full rounded-xl border border-[#E3E1D8] bg-white px-3 text-sm font-bold"
                 >
-                  <option value="">اختر منتجًا…</option>
+                  <option value="">{t("offers.chooseProduct")}</option>
                   {visibleProducts.map(product => (
                     <option key={product.id} value={String(product.id)}>
                       {product.title}
@@ -918,7 +966,9 @@ export default function Offers() {
                 </select>
               </div>
               <div>
-                <Label className="mb-1.5 block font-bold">المنتج المُقترح</Label>
+                <Label className="mb-1.5 block font-bold">
+                  {t("offers.upsell.suggestedProduct")}
+                </Label>
                 <select
                   value={upsellDraft.upsellProductId}
                   onChange={event =>
@@ -929,7 +979,9 @@ export default function Offers() {
                   }
                   className="h-11 w-full rounded-xl border border-[#E3E1D8] bg-white px-3 text-sm font-bold"
                 >
-                  <option value="">بدون (إزالة الـUpsell)</option>
+                  <option value="">
+                    {t("offers.upsell.noRemove")}
+                  </option>
                   {visibleProducts
                     .filter(product => String(product.id) !== upsellDraft.productId)
                     .map(product => (
@@ -942,7 +994,7 @@ export default function Offers() {
               <div className="grid gap-3 sm:grid-cols-2">
                 <div>
                   <Label className="mb-1.5 block font-bold">
-                    السعر الخاص (اختياري)
+                    {t("offers.upsell.specialPrice")}
                   </Label>
                   <Input
                     dir="ltr"
@@ -954,11 +1006,13 @@ export default function Offers() {
                         upsellPrice: event.target.value,
                       })
                     }
-                    placeholder="اتركه فارغًا لسعر المنتج"
+                    placeholder={t("offers.upsell.pricePlaceholder")}
                   />
                 </div>
                 <div>
-                  <Label className="mb-1.5 block font-bold">خصم إضافي</Label>
+                  <Label className="mb-1.5 block font-bold">
+                    {t("offers.upsell.extraDiscount")}
+                  </Label>
                   <div className="flex gap-2">
                     <select
                       value={upsellDraft.discountMode}
@@ -970,9 +1024,11 @@ export default function Offers() {
                       }
                       className="h-11 w-28 rounded-xl border border-[#E3E1D8] bg-white px-2 text-sm font-bold"
                     >
-                      <option value="">بدون</option>
+                      <option value="">{t("offers.upsell.discountNone")}</option>
                       <option value="percent">%</option>
-                      <option value="amount">مبلغ</option>
+                      <option value="amount">
+                        {t("offers.upsell.discountAmount")}
+                      </option>
                     </select>
                     <Input
                       dir="ltr"
@@ -991,7 +1047,7 @@ export default function Offers() {
               </div>
               <div>
                 <Label className="mb-1.5 block font-bold">
-                  ماذا يظهر للمشتري في النافذة؟
+                  {t("offers.upsell.buyerView")}
                 </Label>
                 <select
                   value={upsellDraft.viewType}
@@ -1004,13 +1060,17 @@ export default function Offers() {
                   className="h-11 w-full rounded-xl border border-[#E3E1D8] bg-white px-3 text-sm font-bold"
                 >
                   {/* The upsell product's OWN product page, or its landing page. */}
-                  <option value="product">صفحة المنتج</option>
-                  <option value="landing">صفحة الهبوط (فانل)</option>
+                  <option value="product">{t("offers.upsell.viewProduct")}</option>
+                  <option value="landing">
+                    {t("offers.upsell.viewLanding")}
+                  </option>
                 </select>
               </div>
               {upsellDraft.viewType === "landing" ? (
                 <div>
-                  <Label className="mb-1.5 block font-bold">معرّف صفحة الهبوط</Label>
+                  <Label className="mb-1.5 block font-bold">
+                    {t("offers.upsell.landingId")}
+                  </Label>
                   <Input
                     dir="ltr"
                     inputMode="numeric"
@@ -1033,14 +1093,14 @@ export default function Offers() {
               onClick={() => setUpsellDraft(null)}
               className="rounded-xl"
             >
-              إلغاء
+              {t("offers.dialog.cancel")}
             </Button>
             <Button
               onClick={saveUpsell}
               disabled={setUpsell.isPending}
               className="rounded-xl brand-shine cta-gradient font-extrabold"
             >
-              {setUpsell.isPending ? "…" : "حفظ"}
+              {setUpsell.isPending ? "…" : t("offers.dialog.save")}
             </Button>
           </DialogFooter>
         </DialogContent>
@@ -1048,22 +1108,19 @@ export default function Offers() {
 
       {/* create / edit */}
       <Dialog open={Boolean(draft)} onOpenChange={open => !open && setDraft(null)}>
-        <DialogContent
-          dir="rtl"
-          className="max-h-[88vh] overflow-y-auto rounded-2xl sm:max-w-lg"
-        >
+        <DialogContent className="max-h-[88vh] overflow-y-auto rounded-2xl sm:max-w-lg">
           <DialogHeader>
-            <DialogTitle className="text-right font-black">
+            <DialogTitle className="text-start font-black">
               {draft?.id
                 ? draft.kind === "quantity"
-                  ? "تعديل طبقة"
-                  : "تعديل باقة"
+                  ? t("offers.dialog.editTier")
+                  : t("offers.dialog.editBundle")
                 : draft?.kind === "quantity"
-                  ? "إضافة خصم كمية (طبقات)"
-                  : "إضافة باقة"}
+                  ? t("offers.dialog.addQuantity")
+                  : t("offers.dialog.addBundle")}
             </DialogTitle>
-            <DialogDescription className="text-right">
-              الخصم يُحسب على مجموع أسعار منتجات العرض. لا يوجد سعر يدوي.
+            <DialogDescription className="text-start">
+              {t("offers.dialog.desc")}
             </DialogDescription>
           </DialogHeader>
           {draft ? (
@@ -1072,7 +1129,9 @@ export default function Offers() {
               {draft.kind === "quantity" ? (
                 <>
                   <div>
-                    <Label className="mb-1.5 block font-bold">المنتج</Label>
+                    <Label className="mb-1.5 block font-bold">
+                      {t("offers.dialog.product")}
+                    </Label>
                     <select
                       value={draft.productId}
                       onChange={event =>
@@ -1080,10 +1139,10 @@ export default function Offers() {
                       }
                       className="h-11 w-full rounded-xl border border-[#E3E1D8] bg-white px-3 text-sm font-bold"
                     >
-                      <option value="">اختر منتجًا…</option>
+                      <option value="">{t("offers.chooseProduct")}</option>
                       {visibleProducts.map(product => (
                         <option key={product.id} value={String(product.id)}>
-                          {product.title} — {money(Number(product.price ?? 0))}
+                          {product.title} — {isolate(money(Number(product.price ?? 0)))}
                         </option>
                       ))}
                     </select>
@@ -1093,7 +1152,7 @@ export default function Offers() {
                   <div className="rounded-xl border border-[#E7E9E2] p-3">
                     <div className="mb-2 flex items-center justify-between">
                       <span className="text-[12px] font-black">
-                        الطبقات (قطعة بـX، قطعتان بـY…)
+                        {t("offers.dialog.tiers")}
                       </span>
                       {!draft.id && draft.tiers.length < 20 ? (
                         <button
@@ -1103,7 +1162,7 @@ export default function Offers() {
                           }
                           className="rounded-md px-2 py-1 text-[11px] font-extrabold text-[#0B5D57] hover:bg-[#f7faf9]"
                         >
-                          + إضافة طبقة
+                          {t("offers.dialog.addTier")}
                         </button>
                       ) : null}
                     </div>
@@ -1117,7 +1176,7 @@ export default function Offers() {
                             dir="ltr"
                             inputMode="numeric"
                             value={tier.quantity}
-                            placeholder="الكمية"
+                            placeholder={t("offers.dialog.quantityPlaceholder")}
                             onChange={event => {
                               const tiers = [...draft.tiers];
                               tiers[index] = { ...tier, quantity: event.target.value };
@@ -1128,7 +1187,7 @@ export default function Offers() {
                             dir="ltr"
                             inputMode="decimal"
                             value={tier.price}
-                            placeholder="السعر"
+                            placeholder={t("offers.dialog.pricePlaceholder")}
                             onChange={event => {
                               const tiers = [...draft.tiers];
                               tiers[index] = { ...tier, price: event.target.value };
@@ -1137,7 +1196,7 @@ export default function Offers() {
                           />
                           <Input
                             value={tier.description}
-                            placeholder="الوصف (يظهر للعميل)"
+                            placeholder={t("offers.dialog.tierDescPlaceholder")}
                             onChange={event => {
                               const tiers = [...draft.tiers];
                               tiers[index] = {
@@ -1152,8 +1211,8 @@ export default function Offers() {
                             dir="ltr"
                             inputMode="numeric"
                             value={tier.maxUses}
-                            placeholder="مرات"
-                            title="عدد مرات الاستعمال (0 = بلا حد)"
+                            placeholder={t("offers.dialog.timesPlaceholder")}
+                            title={t("offers.dialog.timesTitle")}
                             onChange={event => {
                               const tiers = [...draft.tiers];
                               tiers[index] = { ...tier, maxUses: event.target.value };
@@ -1171,16 +1230,14 @@ export default function Offers() {
                               }
                               className="rounded-lg px-2 text-xs font-bold text-[#b03a2e]"
                             >
-                              حذف
+                              {t("offers.dialog.remove")}
                             </button>
                           ) : null}
                         </div>
                       ))}
                     </div>
                     <p className="mt-2 text-[11px] leading-5 text-[#9aa39d]">
-                      الكمية · السعر · الوصف · عدد المرات (0 = بلا حد). نفس
-                      السعر مسموح؛ كيُرفض فقط سعر أعلى من السعر العادي (الكمية ×
-                      سعر الوحدة).
+                      {t("offers.dialog.tiersNote")}
                     </p>
                   </div>
                 </>
@@ -1188,15 +1245,19 @@ export default function Offers() {
 
               <div className={draft.kind === "quantity" ? "hidden" : ""}>
               <div>
-                <Label className="mb-1.5 block font-bold">اسم العرض</Label>
+                <Label className="mb-1.5 block font-bold">
+                  {t("offers.dialog.offerName")}
+                </Label>
                 <Input
                   value={draft.name}
                   onChange={event => setDraft({ ...draft, name: event.target.value })}
-                  placeholder="مثال: باقة الصيف"
+                  placeholder={t("offers.dialog.namePlaceholder")}
                 />
               </div>
               <div>
-                <Label className="mb-1.5 block font-bold">المعرّف (اختياري)</Label>
+                <Label className="mb-1.5 block font-bold">
+                  {t("offers.dialog.slug")}
+                </Label>
                 <Input
                   dir="ltr"
                   value={draft.slug}
@@ -1205,7 +1266,9 @@ export default function Offers() {
                 />
               </div>
               <div>
-                <Label className="mb-1.5 block font-bold">صورة العرض (اختيارية)</Label>
+                <Label className="mb-1.5 block font-bold">
+                  {t("offers.dialog.image")}
+                </Label>
                 <div className="flex items-center gap-3">
                   <span
                     className="size-14 rounded-xl border border-[#E7E9E2] bg-[#F7F7F3] bg-cover bg-center"
@@ -1216,7 +1279,9 @@ export default function Offers() {
                     }
                   />
                   <label className="cursor-pointer rounded-lg border border-[#E7E9E2] px-3 py-2 text-xs font-bold">
-                    {uploading ? "جارٍ الرفع…" : "اختيار صورة"}
+                    {uploading
+                      ? t("offers.dialog.uploading")
+                      : t("offers.dialog.chooseImage")}
                     <input
                       type="file"
                       accept="image/*"
@@ -1234,17 +1299,19 @@ export default function Offers() {
                       onClick={() => setDraft({ ...draft, imageUrl: "" })}
                       className="text-xs font-bold text-[#b03a2e]"
                     >
-                      إزالة
+                      {t("offers.dialog.remove")}
                     </button>
                   ) : null}
                 </div>
                 <p className="mt-1.5 text-xs text-[#9aa39d]">
-                  إذا ما رفعتيش صورة، تُستعمل صورة أول منتج في العرض.
+                  {t("offers.dialog.imageNote")}
                 </p>
               </div>
               <div className="grid gap-3 sm:grid-cols-2">
                 <div>
-                  <Label className="mb-1.5 block font-bold">نوع الخصم</Label>
+                  <Label className="mb-1.5 block font-bold">
+                    {t("offers.dialog.discountType")}
+                  </Label>
                   <select
                     value={draft.discountType}
                     onChange={event =>
@@ -1255,14 +1322,20 @@ export default function Offers() {
                     }
                     className="h-11 w-full rounded-xl border border-[#E3E1D8] bg-white px-3 text-sm font-bold"
                   >
-                    <option value="">بدون خصم</option>
-                    <option value="percent">نسبة %</option>
-                    <option value="amount">مبلغ ثابت</option>
+                    <option value="">{t("offers.dialog.noDiscount")}</option>
+                    <option value="percent">
+                      {t("offers.dialog.percentOption")}
+                    </option>
+                    <option value="amount">
+                      {t("offers.dialog.amountOption")}
+                    </option>
                   </select>
                 </div>
                 <div>
                   <Label className="mb-1.5 block font-bold">
-                    {draft.discountType === "percent" ? "النسبة (1–95)" : "المبلغ (دج)"}
+                    {draft.discountType === "percent"
+                      ? t("offers.dialog.percentLabel")
+                      : t("offers.dialog.amountLabel")}
                   </Label>
                   <Input
                     dir="ltr"
@@ -1282,18 +1355,22 @@ export default function Offers() {
               {!draft.id ? (
                 <div className="rounded-xl border border-[#E7E9E2] p-3">
                   <div className="mb-2 flex items-center justify-between">
-                    <span className="text-[12px] font-black">منتجات الباقة</span>
+                    <span className="text-[12px] font-black">
+                      {t("offers.dialog.bundleProducts")}
+                    </span>
                     <span className="text-[11px] text-[#9aa39d]">
-                      {pickedItems.length} مختار
+                      {t("offers.dialog.pickedCount", {
+                        count: formatNumber(locale, pickedItems.length),
+                      })}
                     </span>
                   </div>
                   <div className="relative mb-2">
-                    <Search className="pointer-events-none absolute right-3 top-1/2 size-4 -translate-y-1/2 text-[#9aa39d]" />
+                    <Search className="pointer-events-none absolute end-3 top-1/2 size-4 -translate-y-1/2 text-[#9aa39d]" />
                     <Input
                       value={filter}
                       onChange={event => setFilter(event.target.value)}
-                      placeholder="ابحث في المنتجات…"
-                      className="pr-9"
+                      placeholder={t("offers.searchPlaceholder")}
+                      className="pe-9"
                     />
                   </div>
                   {products.isLoading ? (
@@ -1302,7 +1379,7 @@ export default function Offers() {
                     </div>
                   ) : visibleProducts.length === 0 ? (
                     <p className="py-4 text-center text-xs text-[#73758a]">
-                      لا منتجات. أضف منتجًا أولًا من صفحة المنتجات.
+                      {t("offers.dialog.noProducts")}
                     </p>
                   ) : (
                     <ul className="max-h-52 space-y-1 overflow-y-auto">
@@ -1353,7 +1430,7 @@ export default function Offers() {
                   )}
                   {pickedItems.length > 0 && pickedItems.length < 2 ? (
                     <p className="mt-2 text-[11px] font-bold text-[#B45309]">
-                      الباقة تحتاج منتجين على الأقل.
+                      {t("offers.dialog.needTwo")}
                     </p>
                   ) : null}
                 </div>
@@ -1361,7 +1438,7 @@ export default function Offers() {
               </div>
 
               <label className="flex items-center justify-between rounded-xl border border-[#E7E9E2] p-3 text-sm font-bold">
-                توصيل مجاني على الطلبية كاملة
+                {t("offers.dialog.freeDeliveryAll")}
                 <Switch
                   checked={draft.freeDelivery}
                   onCheckedChange={checked =>
@@ -1370,7 +1447,7 @@ export default function Offers() {
                 />
               </label>
               <label className="flex items-center justify-between rounded-xl border border-[#E7E9E2] p-3 text-sm font-bold">
-                العرض مفعّل
+                {t("offers.dialog.active")}
                 <Switch
                   checked={draft.isActive}
                   onCheckedChange={checked => setDraft({ ...draft, isActive: checked })}
@@ -1380,14 +1457,16 @@ export default function Offers() {
           ) : null}
           <DialogFooter className="gap-2">
             <Button variant="outline" onClick={() => setDraft(null)} className="rounded-xl">
-              إلغاء
+              {t("offers.dialog.cancel")}
             </Button>
             <Button
               onClick={save}
               disabled={create.isPending || update.isPending}
               className="rounded-xl brand-shine cta-gradient font-extrabold"
             >
-              {create.isPending || update.isPending ? "…" : "حفظ"}
+              {create.isPending || update.isPending
+                ? "…"
+                : t("offers.dialog.save")}
             </Button>
           </DialogFooter>
         </DialogContent>
@@ -1400,28 +1479,24 @@ export default function Offers() {
           if (!open) setManaging(null);
         }}
       >
-        <DialogContent
-          dir="rtl"
-          className="max-h-[88vh] overflow-y-auto rounded-2xl sm:max-w-2xl"
-        >
+        <DialogContent className="max-h-[88vh] overflow-y-auto rounded-2xl sm:max-w-2xl">
           <DialogHeader>
-            <DialogTitle className="text-right font-black">
-              منتجات «{managing?.name}»
+            <DialogTitle className="text-start font-black">
+              {t("offers.manage.title", { name: managing?.name ?? "" })}
             </DialogTitle>
-            <DialogDescription className="text-right">
-              اختر المنتجات وحدّد كمية كل واحد. المنتج الواحد يقدر يكون في عدة
-              عروض في نفس الوقت.
+            <DialogDescription className="text-start">
+              {t("offers.manage.desc")}
             </DialogDescription>
           </DialogHeader>
 
           <div className="space-y-3">
             <div className="relative">
-              <Search className="pointer-events-none absolute right-3 top-1/2 size-4 -translate-y-1/2 text-[#9aa39d]" />
+              <Search className="pointer-events-none absolute end-3 top-1/2 size-4 -translate-y-1/2 text-[#9aa39d]" />
               <Input
                 value={filter}
                 onChange={event => setFilter(event.target.value)}
-                placeholder="ابحث في المنتجات…"
-                className="pr-9"
+                placeholder={t("offers.searchPlaceholder")}
+                className="pe-9"
               />
             </div>
 
@@ -1431,7 +1506,7 @@ export default function Offers() {
               </div>
             ) : visibleProducts.length === 0 ? (
               <p className="py-8 text-center text-sm text-[#73758a]">
-                لا منتجات مطابقة.
+                {t("offers.manage.noMatch")}
               </p>
             ) : (
               <ul className="max-h-[46vh] space-y-1 overflow-y-auto rounded-xl border border-[#E7E9E2] p-2">
@@ -1458,12 +1533,14 @@ export default function Offers() {
                             {product.title}
                           </span>
                           <span className="text-[11px] text-[#9aa39d]">
-                            {money(Number(product.price ?? 0))}
+                            <bdi dir="ltr">
+                              {money(Number(product.price ?? 0))}
+                            </bdi>
                           </span>
                         </span>
                         {quantity > 0 ? (
                           <label className="flex items-center gap-1.5 text-[11.5px] font-bold text-[#576B66]">
-                            الكمية
+                            {t("offers.manage.quantity")}
                             <input
                               type="number"
                               min={1}
@@ -1483,7 +1560,9 @@ export default function Offers() {
                           </label>
                         ) : null}
                         <Badge variant="secondary" className="rounded-full">
-                          {product.status === "active" ? "منشور" : "مسودة"}
+                          {product.status === "active"
+                            ? t("offers.manage.statusPublished")
+                            : t("offers.manage.statusDraft")}
                         </Badge>
                       </div>
                     </li>
@@ -1493,7 +1572,11 @@ export default function Offers() {
             )}
 
             <div className="flex items-center justify-between text-xs text-[#73758a]">
-              <span>{pickedItems.length} منتج مختار</span>
+              <span>
+                {t("offers.manage.selected", {
+                  count: formatNumber(locale, pickedItems.length),
+                })}
+              </span>
               <button
                 type="button"
                 onClick={() => {
@@ -1502,14 +1585,14 @@ export default function Offers() {
                 }}
                 className="font-extrabold text-[var(--brand)]"
               >
-                + إضافة منتج جديد
+                {t("offers.manage.addNew")}
               </button>
             </div>
           </div>
 
           <DialogFooter className="gap-2">
             <Button variant="outline" onClick={() => setManaging(null)} className="rounded-xl">
-              إلغاء
+              {t("offers.dialog.cancel")}
             </Button>
             <Button
               onClick={() =>
@@ -1519,7 +1602,9 @@ export default function Offers() {
               disabled={setProducts.isPending}
               className="rounded-xl brand-shine cta-gradient font-extrabold"
             >
-              {setProducts.isPending ? "…" : "حفظ المنتجات"}
+              {setProducts.isPending
+                ? "…"
+                : t("offers.manage.save")}
             </Button>
           </DialogFooter>
         </DialogContent>
