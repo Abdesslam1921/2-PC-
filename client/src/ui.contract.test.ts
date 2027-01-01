@@ -48,7 +48,7 @@ describe("dashboard route contracts", () => {
       "products.form.imagesTitle",
       "products.form.pricingTitle",
       "products.form.variantsSectionTitle",
-      "products.form.stockTitle",
+      "products.variant.col.stock",
       "products.form.priceBefore",
       "products.form.priceAfter",
       "products.form.lowStockAlert",
