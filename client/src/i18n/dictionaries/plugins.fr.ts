@@ -426,4 +426,77 @@ export const plugins = {
   "pl.track.statusPlaceholder":
     "Bonjour {customerName}… votre commande {orderNumber} est maintenant : {status}",
   "pl.track.variables": "Variables :",
+  "pl.rt.heading": "Retargeting · Message de remise après livraison",
+  "pl.rt.enable": "Activer la campagne",
+  "pl.rt.desc":
+    "Envoyé au client après confirmation de la livraison dans ProShip + la durée que vous définissez, avec un lien produit et une remise appliquée automatiquement à l'ouverture du lien.",
+  "pl.rt.product": "Produit promu",
+  "pl.rt.chooseProduct": "Choisissez le produit…",
+  "pl.rt.delay": "Durée après livraison (jours)",
+  "pl.rt.destination": "Destination du lien de remise",
+  "pl.rt.destProduct": "Page produit",
+  "pl.rt.destLanding": "Page de destination (tunnel)",
+  "pl.rt.landing": "Tunnel du produit",
+  "pl.rt.chooseLanding": "Choisissez le tunnel…",
+  "pl.rt.landingUrl": "Lien personnalisé de la page de destination (facultatif)",
+  "pl.rt.welcomeLabel": "Texte du message de bienvenue",
+  "pl.rt.welcomePlaceholder": "Bonjour {customerName}…",
+  "pl.rt.linkTitle": "Lien de remise qui sera envoyé au client",
+  "pl.rt.linkEmpty":
+    "Choisissez le produit et définissez le pourcentage de remise pour afficher le lien.",
+  "pl.rt.statsHeading": "Statistiques Tracking & Retargeting",
+  "pl.rt.statsDesc":
+    "Messages de statut, alertes et utilisation de la remise de récupération.",
+  "pl.rt.statStatusSent": "Messages de statut",
+  "pl.rt.statRetargetSent": "Messages Retarget",
+  "pl.rt.statRedeemed": "Commandes remisées",
+  "pl.rt.statPending": "En attente d'envoi",
+  "pl.rt.runPending": "Envoi des messages dus…",
+  "pl.rt.runNow": "Envoyer maintenant les messages de récupération dus",
+  "pl.msg.titleLabel": "Titre du formulaire",
+  "pl.msg.titlePlaceholder": "Commande par message",
+  "pl.msg.buttonPlaceholder": "Envoyez votre commande maintenant",
+  "pl.msg.welcomeLabel": "Message de bienvenue",
+  "pl.msg.welcomePlaceholder":
+    "Bonjour ! Vous pouvez envoyer votre commande maintenant via cette fenêtre...",
+  "pl.msg.instructionsLabel": "Instructions pour le client",
+  "pl.msg.instructionsPlaceholder":
+    "Saisissez votre nom, numéro de téléphone et adresse, puis écrivez un message contenant les produits demandés...",
+  "pl.msg.previewHeading": "Aperçu du formulaire",
+  "pl.msg.previewDesc":
+    "Cet outil apparaîtra au client dans la boutique lorsque l'application est activée.",
+  "pl.neg.desc":
+    "Le chatbot que l'acheteur voit sur la page produit négocie avec lui le prix et la livraison sans révéler vos coûts ni vos limites.",
+  "pl.neg.autoTitle": "Négociation intelligente (Costs & Profitability)",
+  "pl.neg.autoDesc":
+    "Récupère les statistiques finales des coûts du produit depuis la section Profitability Engine (coût de l'article, livraison, call center, coût de campagne, taux de retour) et décide seul de la meilleure offre sans révéler ces chiffres au client.",
+  "pl.neg.rulesHeading": "Autorisations de négociation par produit",
+  "pl.neg.rulesDesc":
+    "Fixez les limites que l'IA ne peut dépasser lors de la négociation. 0 signifie sans limite.",
+  "pl.neg.addLabel": "Ajoutez un produit pour définir ses autorisations",
+  "pl.neg.addPlaceholder": "Choisissez un produit à ajouter…",
+  "pl.neg.addHint":
+    "Ajoutez un produit, ajustez ses autorisations, puis ajoutez un autre produit. Les produits non ajoutés n'apparaissent pas sur la page.",
+  "pl.neg.empty":
+    "Aucun produit n'a été ajouté pour le moment. Choisissez un produit dans la liste ci-dessus pour commencer.",
+  "pl.neg.maxDiscountAmount": "Remise maximale (DZD)",
+  "pl.neg.maxDiscountPercent": "Remise maximale (%)",
+  "pl.neg.minPrice": "Prix minimum (DZD)",
+  "pl.neg.minPricePlaceholder": "Laissez vide",
+  "pl.neg.minMargin": "Marge bénéficiaire minimale (%)",
+  "pl.neg.freeMinQty": "Quantité minimale pour la livraison gratuite",
+  "pl.neg.freeMaxFee": "Plafond des frais de livraison gratuite (DZD)",
+  "pl.neg.freeAllow": "Autoriser l'offre de livraison gratuite",
+  "pl.neg.customRules":
+    "Autorisations personnalisées pour ce produit (rédigées par vous)",
+  "pl.neg.customPlaceholder":
+    "Ex. : L'offre se termine ce soir, et ne proposez pas de remise si le client choisit la livraison au bureau.",
+  "pl.neg.exampleHeading": "Exemple de négociation",
+  "pl.neg.exampleDesc":
+    "Voilà comment le négociateur se comporte dans les limites que vous avez fixées.",
+  "pl.footer.codNote":
+    "Le texte est enregistré sur le produit choisi sans modifier la logique de confiance.",
+  "pl.footer.enable": "Activer l'application",
+  "pl.footer.disconnect": "Déconnecter",
+  "pl.footer.save": "Enregistrer la connexion",
 } as const;
