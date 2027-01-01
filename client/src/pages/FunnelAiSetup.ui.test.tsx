@@ -3,6 +3,7 @@
 import { cleanup, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import React from "react";
+import { LanguageProvider } from "@/i18n/LanguageContext";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import FunnelAiSetup from "./FunnelAiSetup";
 
@@ -53,7 +54,7 @@ vi.mock("@/lib/trpc", () => ({
 
 async function reachSettings() {
   const user = userEvent.setup();
-  render(<FunnelAiSetup />);
+  render(<LanguageProvider><FunnelAiSetup /></LanguageProvider>);
   await user.selectOptions(screen.getByLabelText("اختر المنتج"), "5");
   return user;
 }
@@ -70,6 +71,10 @@ async function submitDraft(user: ReturnType<typeof userEvent.setup>) {
 describe("FunnelAiSetup", () => {
   beforeEach(() => vi.clearAllMocks());
   afterEach(() => cleanup());
+
+beforeEach(() => {
+  localStorage.setItem("ordream:locale", "ar");
+});
 
   it("creates an AIDA draft from a real product after landing settings", async () => {
     const user = await reachSettings();

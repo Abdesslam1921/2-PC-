@@ -3,6 +3,9 @@ import { EmptyState } from "@/components/EmptyState";
 import { PageIntro } from "@/components/PageIntro";
 import { Button } from "@/components/ui/button";
 import { trpc } from "@/lib/trpc";
+import { useLanguage } from "@/i18n/LanguageContext";
+import { localeToTag } from "@/i18n/locales";
+import { formatNumber } from "@/i18n/format";
 import {
   ArrowRight,
   BadgeCheck,
@@ -58,6 +61,7 @@ function runSimulation(variants: Variant[], run: number): VariantResult[] {
 }
 
 export default function FunnelAbTesting() {
+  const { t, locale } = useLanguage();
   const [, setLocation] = useLocation();
   const { isAuthenticated } = useAuth();
   const productsQuery = trpc.products.list.useQuery(undefined, {
@@ -92,7 +96,9 @@ export default function FunnelAbTesting() {
       setChosenWinner(null);
       setNotice(null);
       toast.success(
-        `أنشأ الذكاء الاصطناعي ${data.variants.length} متغيرات جاهزة للاختبار.`
+        t("funnelAb.generateToast", {
+          count: formatNumber(locale, data.variants.length),
+        })
       );
     },
     onError: error => {
@@ -139,17 +145,19 @@ export default function FunnelAbTesting() {
   return (
     <div className="mx-auto w-full max-w-4xl pb-10">
       <PageIntro
-        eyebrow="الفانل · اختبار A/B"
-        title="اختبار A/B بالذكاء الاصطناعي"
-        description="ينشئ الذكاء الاصطناعي متغيرات مختلفة لصفحة الهبوط، تختبرها المنصة، ثم توجّه الزيارات تلقائيًا للفائز أو تختار الفائز بنفسك."
+        eyebrow={t("funnelAb.eyebrow")}
+        title={t("funnelAb.title")}
+        description={t("funnelAb.desc")}
         action={
           <Button
             variant="outline"
             onClick={() => setLocation("/funnels")}
             className="btn-press rounded-xl border-[#D8DCD0] bg-white text-[#1F2A25] hover:bg-[var(--paper)]"
           >
-            <ArrowRight className="ml-2 size-4" />
-            رجوع للفانل
+            <ArrowRight
+              className={`ms-2 size-4 ${locale === "ar" ? "" : "rotate-180"}`}
+            />
+            {t("funnelAb.back")}
           </Button>
         }
       />
@@ -160,18 +168,17 @@ export default function FunnelAbTesting() {
             AI A/B TESTING
           </p>
           <h2 className="mt-2 text-2xl font-extrabold">
-            جرّب زوايا بيع مختلفة واترك البيانات تختار
+            {t("funnelAb.heroTitle")}
           </h2>
           <p className="mt-2 max-w-xl text-sm leading-6 text-white/75">
-            مثل: «اطلب الآن» مقابل «احصل عليه غدًا» مقابل «الدفع عند الاستلام
-            🇩🇿» — ثم نعرض نسب التحويل لكل متغير.
+            {t("funnelAb.heroDesc")}
           </p>
         </div>
 
         <div className="space-y-7 p-5 sm:p-7">
           <section>
             <label className="mb-3 block text-sm font-extrabold text-[#1F2A25]">
-              اختر المنتج
+              {t("funnelAi.chooseProduct")}
             </label>
             {productsQuery.isLoading ? (
               <div className="grid h-16 place-items-center rounded-xl border border-[#E7E9E2] bg-white">
@@ -180,7 +187,7 @@ export default function FunnelAbTesting() {
             ) : products.length ? (
               <div className="relative">
                 <select
-                  aria-label="اختر المنتج"
+                  aria-label={t("funnelAi.chooseProduct")}
                   value={productId}
                   onChange={event => {
                     setProductId(event.target.value);
@@ -188,32 +195,48 @@ export default function FunnelAbTesting() {
                     setResults(null);
                     setChosenWinner(null);
                   }}
-                  className={`h-12 appearance-none pl-12 pr-4 font-bold ${fieldClass}`}
+                  className={`h-12 appearance-none pe-12 ps-4 font-bold ${fieldClass}`}
                 >
-                  <option value="">اختر منتجًا من الكتالوج</option>
+                  <option value="">{t("funnelAi.productPlaceholder")}</option>
                   {products.map(product => (
                     <option key={product.id} value={product.id}>
-                      {product.title} —{" "}
-                      {product.price ?? product.variants[0]?.price ?? "0.00"} دج
+                      {t("funnelAi.productPrice", {
+                        title: product.title,
+                        price: `\u2066${new Intl.NumberFormat(
+                          localeToTag(locale),
+                          { maximumFractionDigits: 2 }
+                        ).format(
+                          Number(
+                            product.price ?? product.variants[0]?.price ?? "0"
+                          )
+                        )} ${t("orders.currency")}\u2069`,
+                      })}
                     </option>
                   ))}
                 </select>
-                <ChevronDown className="pointer-events-none absolute left-4 top-3.5 size-5 text-[#8A938D]" />
+                <ChevronDown className="pointer-events-none absolute end-4 top-3.5 size-5 text-[#8A938D]" />
               </div>
             ) : (
               <EmptyState
                 icon={Package}
-                title="لا توجد منتجات جاهزة بعد"
-                description="أضف منتجًا من الكتالوج قبل إنشاء متغيرات الاختبار."
+                title={t("funnelAi.noProductsTitle")}
+                description={t("funnelAb.noProductsDesc")}
               />
             )}
             {selectedProduct && (
               <p className="mt-3 rounded-xl border border-[#D8E4DC] bg-[var(--brand-soft)] p-3 text-xs font-bold text-[#1F2A25]">
-                {selectedProduct.title} ·{" "}
-                {selectedProduct.price ??
-                  selectedProduct.variants[0]?.price ??
-                  "0.00"}{" "}
-                دج
+                {t("funnelAi.productPrice", {
+                  title: selectedProduct.title,
+                  price: `\u2066${new Intl.NumberFormat(localeToTag(locale), {
+                    maximumFractionDigits: 2,
+                  }).format(
+                    Number(
+                      selectedProduct.price ??
+                        selectedProduct.variants[0]?.price ??
+                        "0"
+                    )
+                  )} ${t("orders.currency")}\u2069`,
+                })}
               </p>
             )}
           </section>
@@ -226,13 +249,13 @@ export default function FunnelAbTesting() {
             >
               {generateMutation.isPending ? (
                 <>
-                  <Loader2 className="ml-2 size-4 animate-spin" />
-                  جارٍ إنشاء المتغيرات…
+                  <Loader2 className="ms-2 size-4 animate-spin" />
+                  {t("funnelAb.generating")}
                 </>
               ) : (
                 <>
-                  <Wand2 className="ml-2 size-4" />
-                  إنشاء المتغيرات بالذكاء الاصطناعي
+                  <Wand2 className="ms-2 size-4" />
+                  {t("funnelAb.generate")}
                 </>
               )}
             </Button>
@@ -243,7 +266,7 @@ export default function FunnelAbTesting() {
               <Sparkles className="mt-0.5 size-5 shrink-0 text-[#A63D28]" />
               <div>
                 <p className="text-sm font-extrabold text-[#A63D28]">
-                  لا يمكن توليد المتغيرات الآن
+                  {t("funnelAb.noticeTitle")}
                 </p>
                 <p className="mt-1 text-xs leading-6 text-[#A63D28]">
                   {notice}
@@ -256,7 +279,7 @@ export default function FunnelAbTesting() {
             <section className="space-y-4">
               <div className="flex items-center gap-2 text-sm font-extrabold text-[#1F2A25]">
                 <Sparkles className="size-4 text-[var(--brand)]" />
-                المتغيرات المولّدة
+                {t("funnelAb.variantsTitle")}
               </div>
               <div className="grid gap-4 sm:grid-cols-3">
                 {variants.map(variant => (
@@ -296,13 +319,13 @@ export default function FunnelAbTesting() {
                 >
                   {testing ? (
                     <>
-                      <Loader2 className="ml-2 size-4 animate-spin" />
-                      جارٍ الاختبار…
+                      <Loader2 className="ms-2 size-4 animate-spin" />
+                      {t("funnelAb.testing")}
                     </>
                   ) : (
                     <>
-                      <TrendingUp className="ml-2 size-4" />
-                      بدء الاختبار
+                      <TrendingUp className="ms-2 size-4" />
+                      {t("funnelAb.startTest")}
                     </>
                   )}
                 </Button>
@@ -315,7 +338,7 @@ export default function FunnelAbTesting() {
                   }}
                   className="btn-press rounded-xl border-[#D8DCD0] bg-white text-[#1F2A25] hover:bg-[var(--paper)]"
                 >
-                  إعادة توليد المتغيرات
+                  {t("funnelAb.regenerate")}
                 </Button>
               </div>
             </section>
@@ -324,7 +347,7 @@ export default function FunnelAbTesting() {
           {testing && (
             <section className="rounded-2xl border border-[#D8E4DC] bg-[var(--brand-soft)] p-6">
               <div className="flex items-center justify-between text-sm font-extrabold text-[#1F2A25]">
-                <span>تجري المنصة الاختبار بين المتغيرات…</span>
+<span>{t("funnelAb.platformTesting")}</span>
                 <span className="tabular-nums">{progress}%</span>
               </div>
               <div className="mt-3 h-2.5 overflow-hidden rounded-full bg-white">
@@ -343,11 +366,16 @@ export default function FunnelAbTesting() {
                   <Trophy className="size-6" />
                 </span>
                 <p className="text-lg font-extrabold text-[#1F2A25]">
-                  الفائز: {winner.label}
+                  {t("funnelAb.winner", { label: winner.label })}
                 </p>
                 <p className="text-xs font-bold text-[#41564B]">
-                  نسبة تحويل {winner.rate}% مقابل{" "}
-                  {results[results.length - 1]?.rate}% لأقل متغير
+                  {t("funnelAb.winnerRate", {
+                    rate: formatNumber(locale, winner.rate),
+                    lowest: formatNumber(
+                      locale,
+                      results[results.length - 1]?.rate ?? 0
+                    ),
+                  })}
                 </p>
               </div>
 
@@ -379,7 +407,7 @@ export default function FunnelAbTesting() {
                             {isWinner && (
                               <span className="inline-flex items-center gap-1 rounded-full bg-[var(--brand)] px-2 py-0.5 text-[10px] font-extrabold text-white">
                                 <BadgeCheck className="size-3" />
-                                فائز
+                                {t("funnelAb.badgeWinner")}
                               </span>
                             )}
                           </div>
@@ -392,18 +420,23 @@ export default function FunnelAbTesting() {
                             />
                           </div>
                           <p className="mt-1.5 text-[11px] text-[#8A938D]">
-                            {result.visitors.toLocaleString("en-US")} زيارة ·{" "}
-                            {result.conversions} تحويل
+                            {t("funnelAb.visits", {
+                              visits: formatNumber(locale, result.visitors),
+                              conversions: formatNumber(
+                                locale,
+                                result.conversions
+                              ),
+                            })}
                           </p>
                         </div>
-                        <div className="shrink-0 text-left">
+                        <div className="shrink-0 text-end">
                           <span
                             className={`text-lg font-extrabold tabular-nums ${isWinner ? "text-[var(--brand)]" : "text-[#1F2A25]"}`}
                           >
                             {result.rate}%
                           </span>
                           <span className="block text-[10px] font-bold text-[#8A938D]">
-                            نسبة التحويل
+                            {t("funnelAb.conversionRate")}
                           </span>
                         </div>
                       </article>
@@ -414,7 +447,7 @@ export default function FunnelAbTesting() {
 
               <div className="rounded-2xl border border-[#F0E3CF] bg-[var(--warm-soft)] p-5">
                 <p className="mb-3 text-sm font-extrabold text-[#1F2A25]">
-                  كيف توجّه الزيارات؟
+                  {t("funnelAb.routingTitle")}
                 </p>
                 <div className="grid gap-3 sm:grid-cols-2">
                   <button
@@ -423,36 +456,36 @@ export default function FunnelAbTesting() {
                       setRouteMode("auto");
                       setChosenWinner(null);
                     }}
-                    className={`btn-press rounded-2xl border p-4 text-right transition ${routeMode === "auto" ? "border-[var(--brand)] bg-white shadow-soft" : "border-[#E7E9E2] bg-white hover:border-[#BFD3C8]"}`}
+                    className={`btn-press rounded-2xl border p-4 text-start transition ${routeMode === "auto" ? "border-[var(--brand)] bg-white shadow-soft" : "border-[#E7E9E2] bg-white hover:border-[#BFD3C8]"}`}
                   >
                     <p className="text-sm font-extrabold text-[#1F2A25]">
-                      توجيه تلقائي للفائز
+                      {t("funnelAb.routeAutoTitle")}
                     </p>
                     <p className="mt-1 text-xs text-[#79837D]">
-                      تُرسل 100% من الزيارات تلقائيًا إلى {winner.label}.
+                      {t("funnelAb.routeAutoDesc", { label: winner.label })}
                     </p>
                     {routeMode === "auto" && (
                       <span className="mt-2 inline-flex items-center gap-1 text-[11px] font-extrabold text-[var(--brand)]">
                         <Check className="size-3.5" />
-                        مفعّل
+                        {t("funnelAb.enabled")}
                       </span>
                     )}
                   </button>
                   <button
                     aria-pressed={routeMode === "manual"}
                     onClick={() => setRouteMode("manual")}
-                    className={`btn-press rounded-2xl border p-4 text-right transition ${routeMode === "manual" ? "border-[var(--brand)] bg-white shadow-soft" : "border-[#E7E9E2] bg-white hover:border-[#BFD3C8]"}`}
+                    className={`btn-press rounded-2xl border p-4 text-start transition ${routeMode === "manual" ? "border-[var(--brand)] bg-white shadow-soft" : "border-[#E7E9E2] bg-white hover:border-[#BFD3C8]"}`}
                   >
                     <p className="text-sm font-extrabold text-[#1F2A25]">
-                      اختيار الفائز يدويًا
+                      {t("funnelAb.routeManualTitle")}
                     </p>
                     <p className="mt-1 text-xs text-[#79837D]">
-                      راجع النتائج ثم اختر المتغير الذي تريد اعتماده.
+                      {t("funnelAb.routeManualDesc")}
                     </p>
                     {routeMode === "manual" && (
                       <span className="mt-2 inline-flex items-center gap-1 text-[11px] font-extrabold text-[var(--brand)]">
                         <Check className="size-3.5" />
-                        مفعّل
+                        {t("funnelAb.enabled")}
                       </span>
                     )}
                   </button>
@@ -480,12 +513,12 @@ export default function FunnelAbTesting() {
                   </span>
                   <div>
                     <p className="text-sm font-extrabold text-[#1F2A25]">
-                      تم اعتماد {winnerLabel} كفائز
+                      {t("funnelAb.adopted", { label: winnerLabel })}
                     </p>
                     <p className="mt-1 text-xs text-[#41564B]">
                       {routeMode === "auto"
-                        ? "ستوجّه المنصة الزيارات تلقائيًا إلى الفائز."
-                        : "اخترت هذا المتغير يدويًا بعد مراجعة النتائج."}
+                        ? t("funnelAb.adoptedAuto")
+                        : t("funnelAb.adoptedManual")}
                     </p>
                   </div>
                 </div>
