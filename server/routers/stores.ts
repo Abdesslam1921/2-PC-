@@ -11,6 +11,7 @@ import { STOREFRONT_TEMPLATE_KEYS } from "../../shared/storefront/storefrontConf
 import { getDb } from "../db";
 import { createStoreWithDefaultStorefront } from "../storeCreation";
 import { isStoreSlugAvailable, storeSlugSchema } from "../storeSlug";
+import { isDuplicateKeyError } from "../storefrontConcurrency";
 import { selfHealStorefrontForOwner } from "../storefrontDb";
 import { verifyPassword } from "../_core/auth";
 import { getSessionCookieOptions } from "../_core/cookies";
@@ -104,13 +105,19 @@ export const storesRouter = router({
           isActive: false,
           bootstrap: "draft",
         });
-      } catch (error) {
-        console.error("[stores.create] failed:", error);
-        throw new TRPCError({
-          code: "INTERNAL_SERVER_ERROR",
-          message: "تعذر إنشاء المتجر.",
-        });
-      }
+        } catch (error) {
+          if (isDuplicateKeyError(error)) {
+            throw new TRPCError({
+              code: "CONFLICT",
+              message: "هذا الرابط مستخدم بالفعل.",
+            });
+          }
+          console.error("[stores.create] failed:", error);
+          throw new TRPCError({
+            code: "INTERNAL_SERVER_ERROR",
+            message: "تعذر إنشاء المتجر.",
+          });
+        }
     }),
 
   updateName: protectedProcedure

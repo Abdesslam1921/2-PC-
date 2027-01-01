@@ -1,15 +1,36 @@
 import { describe, expect, it, vi } from "vitest";
 import type { TrpcContext } from "../_core/context";
 
+const mocks = vi.hoisted(() => ({
+  createStore: vi.fn(),
+  getDb: vi.fn(),
+}));
+
 vi.mock("../db", async importOriginal => {
   const actual = await importOriginal<typeof import("../db")>();
   return {
     ...actual,
-    getDb: vi.fn(async () => null),
+    getDb: mocks.getDb,
   };
 });
 
+vi.mock("../storeCreation", () => ({
+  createStoreWithDefaultStorefront: mocks.createStore,
+}));
+
 import { appRouter } from "../routers";
+
+function dbWithNoExistingStore() {
+  return {
+    select: () => ({
+      from: () => ({
+        where: () => ({
+          limit: async () => [],
+        }),
+      }),
+    }),
+  };
+}
 
 function makeContext(): TrpcContext {
   return {
@@ -70,6 +91,12 @@ describe("stores.create template catalog validation", () => {
   });
 
   it("accepts a known storefront template id and reaches the handler", async () => {
+    mocks.getDb.mockResolvedValue(dbWithNoExistingStore());
+    mocks.createStore.mockResolvedValueOnce({
+      id: 5,
+      name: "Test Store",
+      slug: "test-store",
+    });
     const caller = appRouter.createCaller(makeContext());
     await expect(
       caller.stores.create({
@@ -78,6 +105,28 @@ describe("stores.create template catalog validation", () => {
         language: "dz-ar",
         templateId: "modern",
       })
-    ).rejects.toMatchObject({ code: "INTERNAL_SERVER_ERROR" });
+    ).resolves.toMatchObject({ id: 5, slug: "test-store" });
+  });
+
+  it("maps a slug unique-constraint race to a clear CONFLICT without an alternative slug", async () => {
+    mocks.getDb.mockResolvedValue(dbWithNoExistingStore());
+    mocks.createStore.mockRejectedValueOnce(
+      Object.assign(new Error("Duplicate entry"), {
+        code: "ER_DUP_ENTRY",
+        errno: 1062,
+      })
+    );
+    const caller = appRouter.createCaller(makeContext());
+    await expect(
+      caller.stores.create({
+        name: "Test Store",
+        slug: "taken-race",
+        language: "dz-ar",
+        templateId: "modern",
+      })
+    ).rejects.toMatchObject({
+      code: "CONFLICT",
+      message: "هذا الرابط مستخدم بالفعل.",
+    });
   });
 });
