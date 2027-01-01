@@ -13,7 +13,8 @@ import {
   Save,
   UserRound,
 } from "lucide-react";
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
+import { buildOrderConfirmationTexts } from "@/lib/orderConfirmationText";
 import { toast } from "sonner";
 import { useLocation, useRoute } from "wouter";
 
@@ -48,6 +49,10 @@ export default function OrderEdit() {
   const [, params] = useRoute("/orders/:id/edit");
   const [, setLocation] = useLocation();
   const { isAuthenticated } = useAuth();
+  const activeStoreQuery = trpc.stores.active.useQuery(undefined, {
+    enabled: isAuthenticated,
+  });
+  const storeName = activeStoreQuery.data?.name ?? "";
   const id = Number(params?.id);
   const orderQuery = trpc.orders.getById.useQuery(
     { orderId: id },
@@ -126,6 +131,21 @@ export default function OrderEdit() {
   }
 
   const order = orderQuery.data;
+
+  const confirmationTexts = useMemo(() => {
+    if (!order) return null;
+    return buildOrderConfirmationTexts({
+      storeName,
+      deliveryMethod: form.deliveryMethod,
+      deliveryFee: order.deliveryFee,
+      total: order.total,
+      wilaya: form.wilaya,
+      municipality: form.municipality,
+      address: form.address,
+      customerName: form.customerName,
+      items: order.items as any,
+    });
+  }, [order, form, storeName]);
 
   return (
     <div dir="rtl">
@@ -342,6 +362,71 @@ export default function OrderEdit() {
               );
             }}
           />
+        </div>
+        <div className="rounded-[16px] border border-[#E7E9E2] bg-[#FAFAF7] p-4">
+          <h3 className="mb-3 text-xs font-extrabold text-[#4A5A52]">
+            تأكيد الطلب
+          </h3>
+          {confirmationTexts?.missingFields?.length ? (
+            <p className="mb-3 text-xs font-bold text-amber-700">
+              حقول ناقصة: {confirmationTexts.missingFields.join("، ")}
+            </p>
+          ) : null}
+          <div className="mb-3">
+            <label className="mb-1 block text-xs font-extrabold text-[#4A5A52]">
+              نص الرسالة
+            </label>
+            <textarea
+              readOnly
+              value={confirmationTexts?.message ?? ""}
+              className="w-full rounded-xl border border-[#E3E1D8] bg-white px-3 py-2 text-sm text-[#1F2A25]"
+              rows={6}
+            />
+            <Button
+              type="button"
+              variant="outline"
+              className="mt-2"
+              onClick={() => {
+                if (confirmationTexts?.message)
+                  navigator.clipboard.writeText(confirmationTexts.message);
+                toast.success("تم النسخ");
+              }}
+            >
+              نسخ الرسالة
+            </Button>
+          </div>
+          <div>
+            <label className="mb-1 block text-xs font-extrabold text-[#4A5A52]">
+              نص المكالمة
+            </label>
+            <textarea
+              readOnly
+              value={confirmationTexts?.callScript ?? ""}
+              className="w-full rounded-xl border border-[#E3E1D8] bg-white px-3 py-2 text-sm text-[#1F2A25]"
+              rows={6}
+            />
+            <Button
+              type="button"
+              variant="outline"
+              className="mt-2"
+              onClick={() => {
+                if (confirmationTexts?.callScript)
+                  navigator.clipboard.writeText(confirmationTexts.callScript);
+                toast.success("تم النسخ");
+              }}
+            >
+              نسخ المكالمة
+            </Button>
+          </div>
+          <div className="mt-3 rounded-xl border border-[#E7E9E2] bg-white p-3 text-xs text-[#4A5A52]">
+            <p className="font-extrabold">علامات الطلب الضعيف (تذكير):</p>
+            <ul className="mt-1 list-disc pr-4">
+              <li>رقم ما يردش</li>
+              <li>عنوان ناقص</li>
+              <li>ما يعرفش واش طلب</li>
+              <li>تأجيل طويل</li>
+            </ul>
+          </div>
         </div>
         <div className="flex items-center justify-end gap-2">
           <Button

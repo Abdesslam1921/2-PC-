@@ -51,14 +51,28 @@ vi.mock("@/lib/trpc", () => ({
   },
 }));
 
+async function reachSettings() {
+  const user = userEvent.setup();
+  render(<FunnelAiSetup />);
+  await user.selectOptions(screen.getByLabelText("اختر المنتج"), "5");
+  return user;
+}
+
+async function submitDraft(user: ReturnType<typeof userEvent.setup>) {
+  await user.click(
+    screen.getByRole("button", { name: "متابعة إعداد التصميم" })
+  );
+  await user.click(
+    screen.getByRole("button", { name: "إنشاء المسودة بالذكاء الاصطناعي" })
+  );
+}
+
 describe("FunnelAiSetup", () => {
   beforeEach(() => vi.clearAllMocks());
   afterEach(() => cleanup());
 
   it("creates an AIDA draft from a real product after landing settings", async () => {
-    const user = userEvent.setup();
-    render(<FunnelAiSetup />);
-    await user.selectOptions(screen.getByLabelText("اختر المنتج"), "5");
+    const user = await reachSettings();
     await user.click(screen.getByRole("button", { name: /متوسط/ }));
     await user.type(
       screen.getByLabelText("مواصفات الكتابة المخصصة"),
@@ -81,8 +95,65 @@ describe("FunnelAiSetup", () => {
         settings: expect.objectContaining({
           slug: "sac-pratique",
           payment: "cod",
+          framework: "AIDA",
         }),
       })
     );
+    expect(mocks.mutate.mock.calls[0][0].settings).not.toHaveProperty("angle");
+  });
+
+  it("shows the three framework cards with their names and descriptions", async () => {
+    await reachSettings();
+    const aida = screen.getByRole("button", { name: /السبيكة AIDA/ });
+    const pas = screen.getByRole("button", { name: /المنجم PAS/ });
+    const bab = screen.getByRole("button", { name: /الصياغة BAB/ });
+    expect(aida.textContent).toContain("قيمة واضحة وعرض مباشر");
+    expect(pas.textContent).toContain("من الألم للحل");
+    expect(bab.textContent).toContain("قبل خام وبعد واجد");
+    expect(aida.getAttribute("aria-pressed")).toBe("true");
+    expect(pas.getAttribute("aria-pressed")).toBe("false");
+    expect(bab.getAttribute("aria-pressed")).toBe("false");
+    expect(screen.getByText(/ابنِ قصة المنتج وفق السبيكة AIDA/)).toBeTruthy();
+  });
+
+  it("sends the PAS and BAB frameworks correctly and updates the heading", async () => {
+    const user = await reachSettings();
+    await user.click(screen.getByRole("button", { name: /المنجم PAS/ }));
+    expect(
+      screen.getByRole("button", { name: /المنجم PAS/ }).getAttribute("aria-pressed")
+    ).toBe("true");
+    expect(screen.getByText(/ابنِ قصة المنتج وفق المنجم PAS/)).toBeTruthy();
+    await submitDraft(user);
+    expect(mocks.mutate.mock.calls[0][0].settings.framework).toBe("PAS");
+
+    cleanup();
+    vi.clearAllMocks();
+    const secondUser = await reachSettings();
+    await secondUser.click(screen.getByRole("button", { name: /الصياغة BAB/ }));
+    expect(screen.getByText(/ابنِ قصة المنتج وفق الصياغة BAB/)).toBeTruthy();
+    await submitDraft(secondUser);
+    expect(mocks.mutate.mock.calls[0][0].settings.framework).toBe("BAB");
+  });
+
+  it("sends no angle when automatic and sends the chosen angle when manual", async () => {
+    const autoUser = await reachSettings();
+    await submitDraft(autoUser);
+    expect(mocks.mutate.mock.calls[0][0].settings).not.toHaveProperty("angle");
+
+    cleanup();
+    vi.clearAllMocks();
+    const manualUser = await reachSettings();
+    await manualUser.selectOptions(
+      screen.getByLabelText("اختر الزاوية"),
+      "price_math"
+    );
+    expect(
+      screen.getByText(/الزاوية: حساب السعر — تفكيك من مهارة السعر/)
+    ).toBeTruthy();
+    await manualUser.click(
+      screen.getByRole("button", { name: /السبيكة AIDA/ })
+    );
+    await submitDraft(manualUser);
+    expect(mocks.mutate.mock.calls[0][0].settings.angle).toBe("price_math");
   });
 });

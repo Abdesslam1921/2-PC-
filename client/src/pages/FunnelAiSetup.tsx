@@ -2,6 +2,12 @@ import { useAuth } from "@/_core/hooks/useAuth";
 import { EmptyState } from "@/components/EmptyState";
 import { PageIntro } from "@/components/PageIntro";
 import { Button } from "@/components/ui/button";
+import {
+  LANDING_ANGLE_OPTIONS,
+  LANDING_FRAMEWORK_OPTIONS,
+  type LandingAngleValue,
+  type LandingFrameworkValue,
+} from "@/lib/landingLabels";
 import { trpc } from "@/lib/trpc";
 import {
   ArrowRight,
@@ -35,11 +41,17 @@ const lengths: Array<{
   {
     value: "medium",
     label: "متوسط",
-    copy: "6 أقسام AIDA متوازنة",
+    copy: "6 أقسام متوازنة",
     icon: Palette,
   },
   { value: "long", label: "طويل", copy: "8 أقسام لقصة المنتج", icon: FileText },
 ];
+
+const frameworkIcons: Record<LandingFrameworkValue, typeof Flame> = {
+  AIDA: Sparkles,
+  PAS: Flame,
+  BAB: Palette,
+};
 
 const fieldClass =
   "w-full rounded-xl border border-[#E3E1D8] bg-white px-3 text-sm text-[#1F2A25] outline-none transition focus:border-[var(--brand)] focus:ring-4 focus:ring-[var(--brand)]/10";
@@ -58,6 +70,8 @@ export default function FunnelAiSetup() {
     [productsQuery.data]
   );
   const [stage, setStage] = useState<SetupStage>("brief");
+  const [framework, setFramework] = useState<LandingFrameworkValue>("AIDA");
+  const [angle, setAngle] = useState<LandingAngleValue | "">("");
   const [productId, setProductId] = useState("");
   const [length, setLength] = useState<PageLength>("short");
   const [locale, setLocale] = useState("dz-ar");
@@ -72,6 +86,12 @@ export default function FunnelAiSetup() {
   });
   const selectedProduct = products.find(
     product => String(product.id) === productId
+  );
+  const selectedFramework =
+    LANDING_FRAMEWORK_OPTIONS.find(option => option.value === framework) ??
+    LANDING_FRAMEWORK_OPTIONS[0];
+  const selectedAngle = LANDING_ANGLE_OPTIONS.find(
+    option => option.value === angle
   );
   const createDraft = trpc.landings.createAiDraft.useMutation({
     onSuccess: page => {
@@ -92,7 +112,12 @@ export default function FunnelAiSetup() {
       pageLength: length,
       locale: locale as "dz-ar" | "ar" | "fr-dz",
       notes: notes || undefined,
-      settings: { ...settings, payment: "cod" },
+      settings: {
+        ...settings,
+        payment: "cod",
+        framework,
+        ...(angle ? { angle } : {}),
+      },
     });
   };
 
@@ -102,20 +127,87 @@ export default function FunnelAiSetup() {
         <p className="mb-3 text-sm font-extrabold text-[#1F2A25]">
           اختر إطار العمل
         </p>
-        <div className="flex items-center gap-3 rounded-2xl border border-[#D8E4DC] bg-[var(--brand-soft)] p-4">
-          <span className="grid size-10 place-items-center rounded-xl bg-white text-[var(--brand)] shadow-soft">
-            <Sparkles className="size-5" />
-          </span>
-          <div>
-            <p className="font-extrabold text-[#1F2A25]">AIDA</p>
-            <p className="mt-1 text-xs text-[#79837D]">
-              Attention → Interest → Desire → Action
-            </p>
-          </div>
-          <span className="mr-auto grid size-5 place-items-center rounded-full bg-[var(--brand)] text-white animate-check-pop">
-            <Check className="size-3" />
-          </span>
+        <div
+          role="group"
+          aria-label="اختر إطار العمل"
+          className="grid gap-3 sm:grid-cols-3"
+        >
+          {LANDING_FRAMEWORK_OPTIONS.map(option => {
+            const Icon = frameworkIcons[option.value];
+            const active = framework === option.value;
+            return (
+              <button
+                key={option.value}
+                type="button"
+                aria-pressed={active}
+                onClick={() => setFramework(option.value)}
+                className={`btn-press rounded-2xl border p-4 text-right transition duration-200 ${
+                  active
+                    ? "border-[var(--brand)] bg-[var(--brand-soft)] shadow-soft"
+                    : "border-[#E7E9E2] bg-white hover:border-[#BFD3C8] hover:shadow-soft"
+                }`}
+              >
+                <div className="flex items-start justify-between gap-2">
+                  <span
+                    className={`grid size-10 place-items-center rounded-xl shadow-soft ${
+                      active
+                        ? "bg-[var(--brand)] text-white"
+                        : "bg-white text-[var(--brand)]"
+                    }`}
+                  >
+                    <Icon className="size-5" />
+                  </span>
+                  <span
+                    aria-hidden={!active}
+                    className={`grid size-5 place-items-center rounded-full border transition ${
+                      active
+                        ? "border-[var(--brand)] bg-[var(--brand)] text-white animate-check-pop"
+                        : "border-[#D8DCD0] bg-white text-transparent"
+                    }`}
+                  >
+                    <Check className="size-3" />
+                  </span>
+                </div>
+                <p className="mt-3 text-sm font-extrabold text-[#1F2A25]">
+                  {option.name}
+                </p>
+                <p className="mt-1 text-xs leading-5 text-[#79837D]">
+                  {option.tagline}
+                </p>
+              </button>
+            );
+          })}
         </div>
+      </section>
+      <section>
+        <label
+          htmlFor="landing-angle"
+          className="mb-3 block text-sm font-extrabold text-[#1F2A25]"
+        >
+          اختر الزاوية{" "}
+          <span className="font-normal text-[#8A938D]">(اختياري)</span>
+        </label>
+        <select
+          id="landing-angle"
+          aria-label="اختر الزاوية"
+          value={angle}
+          onChange={event =>
+            setAngle(event.target.value as LandingAngleValue | "")
+          }
+          className={`h-12 font-bold ${fieldClass}`}
+        >
+          <option value="">تلقائية: تختار الأنسب للمنتج</option>
+          {LANDING_ANGLE_OPTIONS.map(option => (
+            <option key={option.value} value={option.value}>
+              {option.label} — {option.description}
+            </option>
+          ))}
+        </select>
+        <p className="mt-2 text-xs leading-6 text-[#79837D]">
+          {selectedAngle
+            ? `الزاوية: ${selectedAngle.label} — ${selectedAngle.description}`
+            : "اتركها تلقائية ليختار النظام الزاوية الأنسب من الزوايا الاثنتي عشرة."}
+        </p>
       </section>
       <section>
         <label className="mb-3 block text-sm font-extrabold text-[#1F2A25]">
@@ -248,8 +340,8 @@ export default function FunnelAiSetup() {
           <Sparkles className="size-4" />
         </span>
         {selectedProduct?.title} ·{" "}
-        {length === "short" ? "4" : length === "medium" ? "6" : "8"} أقسام AIDA
-        · الدفع عند الاستلام
+        {length === "short" ? "4" : length === "medium" ? "6" : "8"} أقسام{" "}
+        {selectedFramework.name} · الدفع عند الاستلام
       </div>
       <section className="grid gap-5 sm:grid-cols-2">
         <label className="text-sm font-extrabold text-[#1F2A25]">
@@ -369,7 +461,7 @@ export default function FunnelAiSetup() {
         title={stage === "brief" ? "إعداد صفحة الهبوط" : "إعدادات التصميم"}
         description={
           stage === "brief"
-            ? "ابدأ بإطار AIDA، ثم اختر المنتج وطول السرد قبل ضبط الإعدادات الاختيارية."
+            ? `ابدأ بـ${selectedFramework.name}: ${selectedFramework.tagline}، ثم اختر المنتج وطول السرد قبل ضبط الإعدادات الاختيارية.`
             : "الرابط والتوصيل وPixels وصفحة الشكر اختيارية؛ يمكنك ضبطها الآن أو لاحقًا."
         }
         action={
@@ -392,7 +484,7 @@ export default function FunnelAiSetup() {
           </p>
           <h2 className="mt-2 text-2xl font-extrabold">
             {stage === "brief"
-              ? "ابنِ قصة المنتج وفق AIDA"
+              ? `ابنِ قصة المنتج وفق ${selectedFramework.name}`
               : "حوّل المخطط إلى مسودة جاهزة للمعاينة"}
           </h2>
           <p className="mt-2 max-w-xl text-sm leading-6 text-white/75">
