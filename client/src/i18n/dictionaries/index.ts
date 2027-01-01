@@ -43,9 +43,12 @@ import { funnelImport as funnelImportFr } from './funnelimport.fr';
 import { appearance as appearanceAr } from './appearance.ar';
 import { appearance as appearanceEn } from './appearance.en';
 import { appearance as appearanceFr } from './appearance.fr';
+import { editor as editorAr } from './editor.ar';
+import { editor as editorEn } from './editor.en';
+import { editor as editorFr } from './editor.fr';
 
 export const dictionaries = {
-  ar: { ...authAr, ...shellAr, ...ordersAr, ...homeAr, ...productsAr, ...categoriesAr, ...customersAr, ...callcenterAr, ...deliveryAr, ...settingsAr, ...reportsAr, ...offersAr, ...funnelsAr, ...funnelImportAr, ...appearanceAr },
-  en: { ...authEn, ...shellEn, ...ordersEn, ...homeEn, ...productsEn, ...categoriesEn, ...customersEn, ...callcenterEn, ...deliveryEn, ...settingsEn, ...reportsEn, ...offersEn, ...funnelsEn, ...funnelImportEn, ...appearanceEn },
-  fr: { ...authFr, ...shellFr, ...ordersFr, ...homeFr, ...productsFr, ...categoriesFr, ...customersFr, ...callcenterFr, ...deliveryFr, ...settingsFr, ...reportsFr, ...offersFr, ...funnelsFr, ...funnelImportFr, ...appearanceFr },
+  ar: { ...authAr, ...shellAr, ...ordersAr, ...homeAr, ...productsAr, ...categoriesAr, ...customersAr, ...callcenterAr, ...deliveryAr, ...settingsAr, ...reportsAr, ...offersAr, ...funnelsAr, ...funnelImportAr, ...appearanceAr, ...editorAr },
+  en: { ...authEn, ...shellEn, ...ordersEn, ...homeEn, ...productsEn, ...categoriesEn, ...customersEn, ...callcenterEn, ...deliveryEn, ...settingsEn, ...reportsEn, ...offersEn, ...funnelsEn, ...funnelImportEn, ...appearanceEn, ...editorEn },
+  fr: { ...authFr, ...shellFr, ...ordersFr, ...homeFr, ...productsFr, ...categoriesFr, ...customersFr, ...callcenterFr, ...deliveryFr, ...settingsFr, ...reportsFr, ...offersFr, ...funnelsFr, ...funnelImportFr, ...appearanceFr, ...editorFr },
 };

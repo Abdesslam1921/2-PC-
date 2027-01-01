@@ -1,6 +1,7 @@
 /* @vitest-environment jsdom */
 
 import { readFileSync } from "node:fs";
+import { LanguageProvider } from "@/i18n/LanguageContext";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { ColorField } from "./ColorField";
@@ -13,12 +14,17 @@ const EDITOR_FILES = [
   "client/src/storefront/builder/BuilderPage.tsx",
 ];
 
+function renderWithLanguage(ui: React.ReactElement) {
+  localStorage.setItem("ordream:locale", "ar");
+  return render(<LanguageProvider>{ui}</LanguageProvider>);
+}
+
 describe("editor accessibility regressions", () => {
   afterEach(() => cleanup());
 
   it("uses 44px touch targets for the color swatch, text field, and reset button", () => {
     const onChange = vi.fn();
-    const { container } = render(
+    const { container } = renderWithLanguage(
       <ColorField value="#0F766E" onChange={onChange} ariaLabel="اللون" />
     );
     const swatch = container.querySelector(

@@ -1,14 +1,20 @@
 /* @vitest-environment jsdom */
 
 import { cleanup, render, screen } from "@testing-library/react";
+import { LanguageProvider } from "@/i18n/LanguageContext";
 import { afterEach, describe, expect, it } from "vitest";
 import { PublishedHealthBanner } from "./PublishedHealthBanner";
 
 afterEach(cleanup);
 
+function renderWithLanguage(ui: React.ReactElement) {
+  localStorage.setItem("ordream:locale", "ar");
+  return render(<LanguageProvider>{ui}</LanguageProvider>);
+}
+
 describe("PublishedHealthBanner", () => {
   it("warns the merchant and names the served fallback version", () => {
-    render(
+    renderWithLanguage(
       <PublishedHealthBanner
         health={{ ok: false, latestVersionNumber: 7, servedVersionNumber: 5 }}
       />
@@ -19,7 +25,7 @@ describe("PublishedHealthBanner", () => {
   });
 
   it("mentions the Modern fallback when no earlier version is valid", () => {
-    render(
+    renderWithLanguage(
       <PublishedHealthBanner
         health={{ ok: false, latestVersionNumber: 7, servedVersionNumber: null }}
       />
@@ -28,7 +34,7 @@ describe("PublishedHealthBanner", () => {
   });
 
   it("shows nothing when the published version is healthy", () => {
-    render(
+    renderWithLanguage(
       <PublishedHealthBanner
         health={{ ok: true, latestVersionNumber: 7, servedVersionNumber: 7 }}
       />
@@ -37,7 +43,7 @@ describe("PublishedHealthBanner", () => {
   });
 
   it("shows nothing when there is no published history", () => {
-    render(<PublishedHealthBanner health={undefined} />);
+    renderWithLanguage(<PublishedHealthBanner health={undefined} />);
     expect(screen.queryByRole("alert")).toBeNull();
   });
 });

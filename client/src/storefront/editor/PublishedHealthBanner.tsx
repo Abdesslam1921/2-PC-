@@ -1,4 +1,5 @@
 import { AlertTriangle } from "lucide-react";
+import { useLanguage } from "@/i18n/LanguageContext";
 
 export interface PublishedHealthView {
   ok: boolean;
@@ -17,10 +18,11 @@ export function PublishedHealthBanner({
 }: {
   health?: PublishedHealthView | null;
 }) {
+  const { t } = useLanguage();
   if (!health || health.ok) return null;
   const served = health.servedVersionNumber
-    ? `الإصدار v${health.servedVersionNumber}`
-    : "نسخة بديلة (Modern)";
+    ? t("ed.health.version", { n: health.servedVersionNumber })
+    : t("ed.health.fallback");
   return (
     <div
       role="alert"
@@ -28,8 +30,7 @@ export function PublishedHealthBanner({
     >
       <AlertTriangle className="mt-0.5 size-4 shrink-0" />
       <span>
-        النسخة المنشورة فاسدة — المتجر يعرض نسخة بديلة ({served}). افتح المحرر وأعِد
-        النشر لتصحيح ذلك.
+        {t("ed.health.text", { served })}
       </span>
     </div>
   );

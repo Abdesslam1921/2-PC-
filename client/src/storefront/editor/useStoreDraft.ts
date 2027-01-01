@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import { trpc } from "@/lib/trpc";
+import { useLanguage } from "@/i18n/LanguageContext";
 import { validateStorefrontConfig } from "@shared/storefront/storefrontConfig";
 import { stripLegacyDefaultCategoriesFromConfig } from "@/storefront/sectionData";
 import type { StorefrontConfig } from "@shared/storefront/storefrontConfig";
@@ -35,6 +36,7 @@ export function normalizeConfig(next: StorefrontConfig): StorefrontConfig {
  *   silently publish a newer draft the merchant did not see.
  */
 export function useStoreDraft() {
+  const { t } = useLanguage();
   const managed = trpc.storefront.managed.useQuery();
   const saveDraft = trpc.storefront.saveDraft.useMutation();
   const publishMutation = trpc.storefront.publish.useMutation();
@@ -175,7 +177,7 @@ export function useStoreDraft() {
            */
           setConflict(res.currentVersion ?? 0);
           toast.error(
-            "المسودة تغيّرت من جلسة أخرى — لم نكتب فوق النسخة الأحدث. اختر «تحميل الأحدث» أو «فرض حفظ تعديلاتي»."
+            t("ed.draft.conflictSave")
           );
           return;
         }
@@ -201,7 +203,7 @@ export function useStoreDraft() {
     if (!config) return { ok: false };
     const valid = validateStorefrontConfig(config);
     if (!valid.ok) {
-      toast.error(valid.message ?? "الإعداد غير صالح.");
+      toast.error(valid.message ?? t("ed.draft.invalid"));
       return { ok: false };
     }
     // Nothing pending and a real draft version already exists: no write needed.
@@ -213,7 +215,7 @@ export function useStoreDraft() {
     });
     if (res.conflict) {
       setConflict(res.currentVersion ?? 0);
-      toast.error("المسودة تغيّرت من مكان آخر — لم يُحفظ/يُنشر.");
+      toast.error(t("ed.draft.conflictPublish"));
       return { ok: false };
     }
     if (res.version) setBaseVersion(res.version);
@@ -226,7 +228,7 @@ export function useStoreDraft() {
     if (!config || conflict === null) return false;
     const valid = validateStorefrontConfig(config);
     if (!valid.ok) {
-      toast.error(valid.message ?? "الإعداد غير صالح.");
+      toast.error(valid.message ?? t("ed.draft.invalid"));
       return false;
     }
     const res = await saveDraft.mutateAsync({
@@ -236,13 +238,13 @@ export function useStoreDraft() {
     });
     if (res.conflict) {
       setConflict(res.currentVersion ?? conflict);
-      toast.error("تعذّر الحفظ: تغيّرت المسودة مرة أخرى. أعد المحاولة.");
+      toast.error(t("ed.draft.conflictRetry"));
       return false;
     }
     setBaseVersion(res.version ?? conflict);
     setDirty(false);
     setConflict(null);
-    toast.success("تم حفظ تعديلاتك فوق النسخة الأحدث بناءً على طلبك.");
+    toast.success(t("ed.draft.forcedSaved"));
     return true;
   }, [config, conflict, saveDraft]);
 
@@ -254,10 +256,10 @@ export function useStoreDraft() {
         // Publish exactly the draft version the merchant just saw/saved.
         expectedDraftVersion: flushed.version,
       });
-      toast.success(`تم النشر — الإصدار ${res.versionNumber}`);
+      toast.success(t("ed.draft.published", { version: res.versionNumber }));
       await utils.storefront.managed.invalidate();
     } catch (e) {
-      toast.error(e instanceof Error ? e.message : "تعذّر النشر.");
+      toast.error(e instanceof Error ? e.message : t("ed.draft.publishError"));
     }
   }, [flushSave, publishMutation, utils]);
 
@@ -273,10 +275,10 @@ export function useStoreDraft() {
     async (versionNumber: number) => {
       try {
         const res = await rollbackMutation.mutateAsync({ versionNumber });
-        toast.success(`تم التراجع — أُنشئ الإصدار ${res.versionNumber}`);
+        toast.success(t("ed.draft.rollbackDone", { version: res.versionNumber }));
         if (res.draftConflict) {
           toast.message(
-            "المسودة تغيّرت من تبويب آخر، فلم نكتب فوقها. حُمّلت أحدث مسودة من الخادم."
+            t("ed.draft.rollbackConflict")
           );
           await reloadLatest();
         } else {
@@ -285,7 +287,7 @@ export function useStoreDraft() {
         }
         await utils.storefront.managed.invalidate();
       } catch (e) {
-        toast.error(e instanceof Error ? e.message : "تعذّر التراجع.");
+        toast.error(e instanceof Error ? e.message : t("ed.draft.rollbackError"));
       }
     },
     [rollbackMutation, replaceConfig, reloadLatest, utils, baseVersion]

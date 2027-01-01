@@ -1,8 +1,10 @@
 ﻿/* @vitest-environment jsdom */
 
 import { act, cleanup, renderHook, waitFor } from "@testing-library/react";
+import { createElement } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { DEFAULT_MODERN_CONFIG } from "@shared/storefront/storefrontConfig";
+import { LanguageProvider } from "@/i18n/LanguageContext";
 
 const mocks = vi.hoisted(() => ({
   managed: {
@@ -64,7 +66,11 @@ const emptyConfig = () => ({
   sections: [],
 });
 
+const wrapper = ({ children }: { children: React.ReactNode }) =>
+  createElement(LanguageProvider, null, children);
+
 beforeEach(() => {
+  localStorage.setItem("ordream:locale", "ar");
   sessionStorage.clear();
   vi.clearAllMocks();
   mocks.managed.refetch.mockResolvedValue({ data: mocks.managed.data });
@@ -85,7 +91,7 @@ afterEach(() => {
 describe("useStoreDraft â€” autosave concurrency", () => {
   it("batches rapid edits into one draft save and never publishes", async () => {
     seedManagedDraft(2);
-    const { result } = renderHook(() => useStoreDraft());
+    const { result } = renderHook(() => useStoreDraft(), { wrapper });
     await waitFor(() => expect(result.current.config).not.toBeNull());
 
     act(() => result.current.update(emptyConfig()));
@@ -112,7 +118,7 @@ describe("useStoreDraft â€” autosave concurrency", () => {
       conflict: true,
       currentVersion: 9,
     });
-    const { result } = renderHook(() => useStoreDraft());
+    const { result } = renderHook(() => useStoreDraft(), { wrapper });
     await waitFor(() => expect(result.current.config).not.toBeNull());
 
     act(() => result.current.update(emptyConfig()));
@@ -130,7 +136,7 @@ describe("useStoreDraft â€” autosave concurrency", () => {
     mocks.saveDraft.mutateAsync
       .mockResolvedValueOnce({ conflict: true, currentVersion: 9 })
       .mockResolvedValueOnce({ conflict: false, version: 10 });
-    const { result } = renderHook(() => useStoreDraft());
+    const { result } = renderHook(() => useStoreDraft(), { wrapper });
     await waitFor(() => expect(result.current.config).not.toBeNull());
 
     act(() => result.current.update(emptyConfig()));
@@ -150,7 +156,7 @@ describe("useStoreDraft â€” autosave concurrency", () => {
 
   it("publishes exactly the draft version it just flushed", async () => {
     seedManagedDraft(2);
-    const { result } = renderHook(() => useStoreDraft());
+    const { result } = renderHook(() => useStoreDraft(), { wrapper });
     await waitFor(() => expect(result.current.config).not.toBeNull());
 
     act(() => result.current.update(emptyConfig()));
@@ -171,7 +177,7 @@ describe("useStoreDraft â€” autosave concurrency", () => {
       conflict: true,
       currentVersion: 4,
     });
-    const { result } = renderHook(() => useStoreDraft());
+    const { result } = renderHook(() => useStoreDraft(), { wrapper });
     await waitFor(() => expect(result.current.config).not.toBeNull());
 
     act(() => result.current.update(emptyConfig()));
@@ -192,7 +198,7 @@ describe("useStoreDraft â€” autosave concurrency", () => {
           resolveSave = resolve;
         })
     );
-    const { result } = renderHook(() => useStoreDraft());
+    const { result } = renderHook(() => useStoreDraft(), { wrapper });
     await waitFor(() => expect(result.current.config).not.toBeNull());
 
     act(() => result.current.update(emptyConfig()));
