@@ -60,6 +60,7 @@ describe("dashboard route contracts", () => {
   it("registers the AI funnel setup route and its required configuration sections", () => {
     expect(source("./App.tsx")).toContain('path="/funnels/ai"');
     const setup = source("./pages/FunnelAiSetup.tsx");
+    const dict = source("./i18n/dictionaries/funnels.ar.ts");
     [
       "اختر المنتج",
       "اختر إطار العمل",
@@ -67,7 +68,16 @@ describe("dashboard route contracts", () => {
       "اختر اللغة واللهجة",
       "مواصفات الكتابة المخصصة",
     ].forEach(label => {
-      expect(setup).toContain(label);
+      expect(dict).toContain(label);
+    });
+    [
+      "funnelAi.chooseProduct",
+      "funnelAi.chooseFramework",
+      "funnelAi.chooseLength",
+      "funnelAi.chooseLocale",
+      "funnelAi.notesLabel",
+    ].forEach(key => {
+      expect(setup).toContain(key);
     });
   });
 
