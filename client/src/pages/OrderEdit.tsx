@@ -4,7 +4,10 @@ import { Button } from "@/components/ui/button";
 import { EntityCard } from "@/components/dashboard/EntityCard";
 import { ResponsiveView } from "@/components/dashboard/ResponsiveView";
 import { trpc } from "@/lib/trpc";
+import { useLanguage } from "@/i18n/LanguageContext";
+import { localeToTag } from "@/i18n/locales";
 import {
+  ArrowLeft,
   ArrowRight,
   Loader2,
   MapPin,
@@ -49,6 +52,28 @@ export default function OrderEdit() {
   const [, params] = useRoute("/orders/:id/edit");
   const [, setLocation] = useLocation();
   const { isAuthenticated } = useAuth();
+  const { t, locale } = useLanguage();
+  const numberLocale = localeToTag(locale);
+  const formatQuantity = (value: number) =>
+    new Intl.NumberFormat(numberLocale).format(value);
+  const formatPriceNumber = (value: string | number) => {
+    const formatted = new Intl.NumberFormat(numberLocale, {
+      maximumFractionDigits: 2,
+    }).format(Number(value));
+    return locale === "fr"
+      ? formatted.replace(/[\u202f\u00a0]/g, "\u00a0")
+      : formatted;
+  };
+  // buildOrderConfirmationTexts (shared lib) returns Arabic field names; map known keys to localized labels.
+  const missingFieldLabels: Record<string, string> = {
+    "\u0627\u0644\u0627\u0633\u0645": t("orders.edit.fullName"),
+    "\u0627\u0644\u0648\u0644\u0627\u064a\u0629": t("orders.manual.wilaya"),
+    "\u0627\u0644\u0628\u0644\u062f\u064a\u0629": t(
+      "orders.manual.municipality"
+    ),
+    "\u0627\u0644\u0639\u0646\u0648\u0627\u0646": t("orders.edit.address"),
+    "\u0627\u0644\u0645\u0646\u062a\u062c\u0627\u062a": t("orders.edit.items"),
+  };
   const activeStoreQuery = trpc.stores.active.useQuery(undefined, {
     enabled: isAuthenticated,
   });
@@ -60,10 +85,10 @@ export default function OrderEdit() {
   );
   const updateOrder = trpc.orders.update.useMutation({
     onSuccess: () => {
-      toast.success("تم تعديل الطلب.");
+      toast.success(t("orders.edit.saveSuccess"));
       setLocation("/orders");
     },
-    onError: error => toast.error(error.message || "تعذر حفظ التعديل."),
+    onError: error => toast.error(error.message || t("orders.edit.saveError")),
   });
 
   const [form, setForm] = useState<OrderForm>({
@@ -141,7 +166,7 @@ export default function OrderEdit() {
   if (!orderQuery.data) {
     return (
       <div className="flex min-h-72 items-center justify-center text-sm font-bold text-[#8A938D]">
-        الطلب غير موجود.
+        {t("orders.edit.notFound")}
       </div>
     );
   }
@@ -149,28 +174,35 @@ export default function OrderEdit() {
   const order = orderQuery.data;
 
   return (
-    <div dir="rtl">
+    <div>
       <PageIntro
-        eyebrow="الطلبات"
-        title={`تعديل الطلب #${order.orderNumber}`}
-        description="عدّل بيانات العميل ومعلومات التوصيل والبنود."
+        eyebrow={t("orders.page.title")}
+        title={t("orders.edit.title", { orderNumber: order.orderNumber })}
+        description={t("orders.edit.description")}
         action={
           <Button
             variant="outline"
             onClick={() => setLocation("/orders")}
             className="rounded-xl border border-[#E3E1D8] bg-white px-5 font-bold text-[#4A5A52]"
           >
-            <ArrowRight className="ml-2 size-4" />
-            العودة للطلبات
+            {locale === "ar" ? (
+              <ArrowRight className="me-2 size-4" />
+            ) : (
+              <ArrowLeft className="me-2 size-4" />
+            )}
+            {t("orders.edit.back")}
           </Button>
         }
       />
-      <form onSubmit={handleSubmit} className="mt-5 space-y-4 rounded-[20px] border border-[#E7E9E2] bg-white p-5 shadow-soft">
+      <form
+        onSubmit={handleSubmit}
+        className="mt-5 space-y-4 rounded-[20px] border border-[#E7E9E2] bg-white p-5 shadow-soft"
+      >
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <div>
             <label className="mb-1 flex items-center gap-1.5 text-xs font-extrabold text-[#4A5A52]">
               <UserRound className="size-3.5 text-[var(--brand)]" />
-              الاسم الكامل
+              {t("orders.edit.fullName")}
             </label>
             <input
               value={form.customerName}
@@ -181,9 +213,10 @@ export default function OrderEdit() {
           <div>
             <label className="mb-1 flex items-center gap-1.5 text-xs font-extrabold text-[#4A5A52]">
               <Phone className="size-3.5 text-[var(--brand)]" />
-              رقم الهاتف
+              {t("orders.manual.customerPhone")}
             </label>
             <input
+              dir="ltr"
               value={form.customerPhone}
               onChange={e => handleChange("customerPhone", e.target.value)}
               className="h-10 w-full rounded-xl border border-[#E3E1D8] bg-white px-3 text-sm text-[#1F2A25] outline-none transition focus:border-[var(--brand)] focus:ring-4 focus:ring-[var(--brand)]/10"
@@ -191,9 +224,10 @@ export default function OrderEdit() {
           </div>
           <div>
             <label className="mb-1 block text-xs font-extrabold text-[#4A5A52]">
-              البريد الإلكتروني
+              {t("orders.edit.email")}
             </label>
             <input
+              dir="ltr"
               value={form.customerEmail}
               onChange={e => handleChange("customerEmail", e.target.value)}
               className="h-10 w-full rounded-xl border border-[#E3E1D8] bg-white px-3 text-sm text-[#1F2A25] outline-none transition focus:border-[var(--brand)] focus:ring-4 focus:ring-[var(--brand)]/10"
@@ -202,7 +236,7 @@ export default function OrderEdit() {
           <div>
             <label className="mb-1 flex items-center gap-1.5 text-xs font-extrabold text-[#4A5A52]">
               <MapPin className="size-3.5 text-[var(--brand)]" />
-              الولاية
+              {t("orders.manual.wilaya")}
             </label>
             <input
               value={form.wilaya}
@@ -212,7 +246,7 @@ export default function OrderEdit() {
           </div>
           <div>
             <label className="mb-1 block text-xs font-extrabold text-[#4A5A52]">
-              البلدية
+              {t("orders.manual.municipality")}
             </label>
             <input
               value={form.municipality}
@@ -222,7 +256,7 @@ export default function OrderEdit() {
           </div>
           <div>
             <label className="mb-1 block text-xs font-extrabold text-[#4A5A52]">
-              عنوان التوصيل
+              {t("orders.edit.address")}
             </label>
             <input
               value={form.address}
@@ -232,22 +266,25 @@ export default function OrderEdit() {
           </div>
           <div>
             <label className="mb-1 block text-xs font-extrabold text-[#4A5A52]">
-              طريقة التوصيل
+              {t("orders.edit.deliveryMethod")}
             </label>
             <select
               value={form.deliveryMethod}
               onChange={e =>
-                handleChange("deliveryMethod", e.target.value as "office" | "home")
+                handleChange(
+                  "deliveryMethod",
+                  e.target.value as "office" | "home"
+                )
               }
               className="h-10 w-full rounded-xl border border-[#E3E1D8] bg-white px-3 text-sm text-[#1F2A25] outline-none transition focus:border-[var(--brand)] focus:ring-4 focus:ring-[var(--brand)]/10"
             >
-              <option value="home">توصيل للمنزل</option>
-              <option value="office">استلام من المكتب</option>
+              <option value="home">{t("orders.edit.deliveryHome")}</option>
+              <option value="office">{t("orders.edit.deliveryOffice")}</option>
             </select>
           </div>
           <div>
             <label className="mb-1 block text-xs font-extrabold text-[#4A5A52]">
-              حالة الطلب
+              {t("orders.edit.status")}
             </label>
             <select
               value={form.fulfillmentStatus}
@@ -259,20 +296,28 @@ export default function OrderEdit() {
               }
               className="h-10 w-full rounded-xl border border-[#E3E1D8] bg-white px-3 text-sm text-[#1F2A25] outline-none transition focus:border-[var(--brand)] focus:ring-4 focus:ring-[var(--brand)]/10"
             >
-              <option value="new">جديد</option>
-              <option value="confirmed">مؤكد</option>
-              <option value="processing">قيد التحضير</option>
-              <option value="at_carrier">عند شركة التوصيل</option>
-              <option value="shipped">تم الشحن</option>
-              <option value="delivered">تم التسليم</option>
-              <option value="returned">تم الإرجاع</option>
-              <option value="cancelled">ملغى</option>
+              <option value="new">{t("orders.status.newOption")}</option>
+              <option value="confirmed">{t("orders.status.confirmed")}</option>
+              <option value="processing">
+                {t("orders.status.processing")}
+              </option>
+              <option value="at_carrier">
+                {t("orders.status.at_carrier")}
+              </option>
+              <option value="shipped">{t("orders.status.shipped")}</option>
+              <option value="delivered">
+                {t("orders.edit.statusDelivered")}
+              </option>
+              <option value="returned">
+                {t("orders.edit.statusReturned")}
+              </option>
+              <option value="cancelled">{t("orders.status.cancelled")}</option>
             </select>
           </div>
         </div>
         <div>
           <label className="mb-1 block text-xs font-extrabold text-[#4A5A52]">
-            ملاحظات
+            {t("orders.edit.notes")}
           </label>
           <textarea
             value={form.notes}
@@ -284,7 +329,7 @@ export default function OrderEdit() {
         <div className="rounded-[16px] border border-[#E7E9E2] bg-[#FAFAF7] p-4">
           <h3 className="mb-3 flex items-center gap-2 text-xs font-extrabold text-[#4A5A52]">
             <Package className="size-4 text-[var(--brand)]" />
-            بنود الطلب
+            {t("orders.edit.items")}
           </h3>
           <ResponsiveView
             cards={() => (
@@ -297,18 +342,21 @@ export default function OrderEdit() {
                     <dl className="mt-2 grid grid-cols-2 gap-2 text-xs">
                       <div>
                         <dt className="text-[10px] font-bold text-[#79837D]">
-                          الكمية
+                          {t("orders.manual.quantity")}
                         </dt>
                         <dd className="mt-0.5 font-bold text-[#1F2A25]">
-                          {item.quantity}
+                          {formatQuantity(item.quantity)}
                         </dd>
                       </div>
                       <div>
                         <dt className="text-[10px] font-bold text-[#79837D]">
-                          السعر
+                          {t("orders.edit.price")}
                         </dt>
                         <dd className="mt-0.5 font-bold text-[#1F2A25]">
-                          {item.unitPrice} دج
+                          <bdi dir="ltr">
+                            {formatPriceNumber(item.unitPrice)}
+                          </bdi>{" "}
+                          {t("orders.currency")}
                         </dd>
                       </div>
                     </dl>
@@ -320,17 +368,17 @@ export default function OrderEdit() {
               const compact = mode === "tablet";
               return (
                 <div data-testid="order-items-table">
-                  <table className="w-full table-fixed border-collapse text-right">
+                  <table className="w-full table-fixed border-collapse text-start">
                     <thead>
                       <tr className="border-b border-[#E7E9E2] text-[11px] font-extrabold text-[#8A938D]">
                         <th className={compact ? "px-2 py-2" : "px-3 py-2"}>
-                          المنتج
+                          {t("orders.table.product")}
                         </th>
                         <th className={compact ? "px-2 py-2" : "px-3 py-2"}>
-                          الكمية
+                          {t("orders.manual.quantity")}
                         </th>
                         <th className={compact ? "px-2 py-2" : "px-3 py-2"}>
-                          السعر
+                          {t("orders.edit.price")}
                         </th>
                       </tr>
                     </thead>
@@ -348,12 +396,15 @@ export default function OrderEdit() {
                           <td
                             className={`${compact ? "px-2 py-2 text-[11px]" : "px-3 py-2 text-xs"} font-bold text-[#1F2A25]`}
                           >
-                            {item.quantity}
+                            {formatQuantity(item.quantity)}
                           </td>
                           <td
                             className={`${compact ? "px-2 py-2 text-[11px]" : "px-3 py-2 text-xs"} font-bold text-[#1F2A25]`}
                           >
-                            {item.unitPrice} دج
+                            <bdi dir="ltr">
+                              {formatPriceNumber(item.unitPrice)}
+                            </bdi>{" "}
+                            {t("orders.currency")}
                           </td>
                         </tr>
                       ))}
@@ -366,19 +417,24 @@ export default function OrderEdit() {
         </div>
         <div className="rounded-[16px] border border-[#E7E9E2] bg-[#FAFAF7] p-4">
           <h3 className="mb-3 text-xs font-extrabold text-[#4A5A52]">
-            تأكيد الطلب
+            {t("orders.edit.confirmation")}
           </h3>
           {confirmationTexts?.missingFields?.length ? (
             <p className="mb-3 text-xs font-bold text-amber-700">
-              حقول ناقصة: {confirmationTexts.missingFields.join("، ")}
+              {t("orders.edit.missingFields", {
+                fields: confirmationTexts.missingFields
+                  .map(f => missingFieldLabels[f] ?? f)
+                  .join(locale === "ar" ? "\u060c " : ", "),
+              })}
             </p>
           ) : null}
           <div className="mb-3">
             <label className="mb-1 block text-xs font-extrabold text-[#4A5A52]">
-              نص الرسالة
+              {t("orders.edit.messageLabel")}
             </label>
             <textarea
               readOnly
+              dir="auto"
               value={confirmationTexts?.message ?? ""}
               className="w-full rounded-xl border border-[#E3E1D8] bg-white px-3 py-2 text-sm text-[#1F2A25]"
               rows={6}
@@ -390,18 +446,19 @@ export default function OrderEdit() {
               onClick={() => {
                 if (confirmationTexts?.message)
                   navigator.clipboard.writeText(confirmationTexts.message);
-                toast.success("تم النسخ");
+                toast.success(t("orders.bulk.copied"));
               }}
             >
-              نسخ الرسالة
+              {t("orders.edit.copyMessage")}
             </Button>
           </div>
           <div>
             <label className="mb-1 block text-xs font-extrabold text-[#4A5A52]">
-              نص المكالمة
+              {t("orders.edit.callLabel")}
             </label>
             <textarea
               readOnly
+              dir="auto"
               value={confirmationTexts?.callScript ?? ""}
               className="w-full rounded-xl border border-[#E3E1D8] bg-white px-3 py-2 text-sm text-[#1F2A25]"
               rows={6}
@@ -413,19 +470,19 @@ export default function OrderEdit() {
               onClick={() => {
                 if (confirmationTexts?.callScript)
                   navigator.clipboard.writeText(confirmationTexts.callScript);
-                toast.success("تم النسخ");
+                toast.success(t("orders.bulk.copied"));
               }}
             >
-              نسخ المكالمة
+              {t("orders.edit.copyCall")}
             </Button>
           </div>
           <div className="mt-3 rounded-xl border border-[#E7E9E2] bg-white p-3 text-xs text-[#4A5A52]">
-            <p className="font-extrabold">علامات الطلب الضعيف (تذكير):</p>
-            <ul className="mt-1 list-disc pr-4">
-              <li>رقم ما يردش</li>
-              <li>عنوان ناقص</li>
-              <li>ما يعرفش واش طلب</li>
-              <li>تأجيل طويل</li>
+            <p className="font-extrabold">{t("orders.edit.weakOrderTitle")}</p>
+            <ul className="mt-1 list-disc ps-4">
+              <li>{t("orders.edit.weakReason.noAnswer")}</li>
+              <li>{t("orders.edit.weakReason.missingAddress")}</li>
+              <li>{t("orders.edit.weakReason.unknownOrder")}</li>
+              <li>{t("orders.edit.weakReason.longDelay")}</li>
             </ul>
           </div>
         </div>
@@ -436,11 +493,11 @@ export default function OrderEdit() {
             className="btn-press h-11 rounded-xl bg-[var(--brand)] px-5 text-xs font-extrabold text-white shadow-cta hover:bg-[var(--brand-strong)]"
           >
             {updateOrder.isPending ? (
-              <Loader2 className="ml-2 size-4 animate-spin" />
+              <Loader2 className="me-2 size-4 animate-spin" />
             ) : (
-              <Save className="ml-2 size-4" />
+              <Save className="me-2 size-4" />
             )}
-            حفظ التعديلات
+            {t("orders.edit.save")}
           </Button>
           <Button
             type="button"
@@ -448,7 +505,7 @@ export default function OrderEdit() {
             onClick={() => setLocation("/orders")}
             className="rounded-xl border-[#E3E1D8] bg-white px-5 font-bold text-[#4A5A52]"
           >
-            إلغاء
+            {t("orders.edit.cancel")}
           </Button>
         </div>
       </form>
