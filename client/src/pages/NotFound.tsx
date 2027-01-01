@@ -1,8 +1,10 @@
 import { Button } from "@/components/ui/button";
 import { AlertCircle, Home } from "lucide-react";
 import { useLocation } from "wouter";
+import { useLanguage } from "@/i18n/LanguageContext";
 
 export default function NotFound() {
+  const { t } = useLanguage();
   const [, setLocation] = useLocation();
 
   const handleGoHome = () => {
@@ -10,9 +12,7 @@ export default function NotFound() {
   };
 
   return (
-    <div
-      dir="rtl"
-      className="relative grid min-h-screen w-full place-items-center overflow-hidden bg-[var(--paper)] px-4"
+    <div className="relative grid min-h-screen w-full place-items-center overflow-hidden bg-[var(--paper)] px-4"
     >
       <div
         aria-hidden="true"
@@ -26,14 +26,14 @@ export default function NotFound() {
         </div>
 
         <p className="text-xs font-extrabold tracking-[0.08em] text-[var(--warm)]">
-          خطأ 404
+          {t("common.notFound.code")}
         </p>
         <h1 className="mt-3 text-2xl font-extrabold tracking-tight text-[#1F2A25] sm:text-3xl">
-          الصفحة غير موجودة
+          {t("common.notFound.title")}
         </h1>
 
         <p className="mx-auto mt-3 max-w-sm text-sm leading-6 text-[#79837D]">
-          عذرًا، الصفحة التي تبحث عنها غير متوفرة. ربما تم نقلها أو حذفها.
+          {t("common.notFound.desc")}
         </p>
 
         <div
@@ -44,8 +44,8 @@ export default function NotFound() {
             onClick={handleGoHome}
             className="btn-press h-11 rounded-2xl bg-[var(--brand)] px-6 font-extrabold text-white shadow-cta transition duration-200 hover:bg-[var(--brand-strong)]"
           >
-            <Home className="ml-2 size-4" />
-            العودة إلى الرئيسية
+            <Home className="ms-2 size-4" />
+            {t("common.notFound.home")}
           </Button>
         </div>
       </div>

@@ -282,7 +282,8 @@ function UserAccount({ mobile = false }: { mobile?: boolean }) {
     );
   }
 
-  const initial = user.name?.trim().charAt(0) || "ع";
+  const initial =
+    user.name?.trim().charAt(0) || t("common.avatarFallback");
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>

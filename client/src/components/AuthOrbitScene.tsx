@@ -8,14 +8,15 @@ import {
   Truck,
 } from "lucide-react";
 import { useEffect, useRef, type CSSProperties } from "react";
+import { useLanguage } from "@/i18n/LanguageContext";
 
 export type AuthSceneField = "name" | "email" | "password" | null;
 
 type StationDef = {
   id: string;
-  title: string;
-  subtitle: string;
-  subtitleLines?: string[];
+  titleKey: string;
+  subtitleKey: string;
+  subtitleLineKeys?: string[];
   field?: Exclude<AuthSceneField, null>;
   side: "left" | "right";
   top: string;
@@ -29,8 +30,8 @@ type StationDef = {
 const STATIONS: StationDef[] = [
   {
     id: "identity",
-    title: "هوية محمية",
-    subtitle: "ختمك وتوقيعك",
+    titleKey: "common.authScene.identity.title",
+    subtitleKey: "common.authScene.identity.subtitle",
     field: "password",
     side: "left",
     top: "9%",
@@ -41,8 +42,8 @@ const STATIONS: StationDef[] = [
   },
   {
     id: "store",
-    title: "متجر جاهز",
-    subtitle: "دار سلمى · منشور",
+    titleKey: "common.authScene.store.title",
+    subtitleKey: "common.authScene.store.subtitle",
     field: "name",
     side: "right",
     top: "13%",
@@ -53,9 +54,12 @@ const STATIONS: StationDef[] = [
   },
   {
     id: "order",
-    title: "طلب جديد COD",
-    subtitle: "عباية حرير — وهران · 8 900 دج",
-    subtitleLines: ["عباية حرير — وهران", "8 900 دج"],
+    titleKey: "common.authScene.order.title",
+    subtitleKey: "common.authScene.order.subtitle",
+    subtitleLineKeys: [
+      "common.authScene.order.line1",
+      "common.authScene.order.line2",
+    ],
     side: "left",
     top: "35%",
     w: 204,
@@ -65,8 +69,8 @@ const STATIONS: StationDef[] = [
   },
   {
     id: "confirmed",
-    title: "تم التأكيد",
-    subtitle: "تأكيد الطلب · COD",
+    titleKey: "common.authScene.confirmed.title",
+    subtitleKey: "common.authScene.confirmed.subtitle",
     field: "email",
     side: "right",
     top: "46%",
@@ -77,8 +81,8 @@ const STATIONS: StationDef[] = [
   },
   {
     id: "shipped",
-    title: "خرج للتوصيل",
-    subtitle: "توصيل 48س",
+    titleKey: "common.authScene.shipped.title",
+    subtitleKey: "common.authScene.shipped.subtitle",
     side: "left",
     top: "63%",
     w: 190,
@@ -88,8 +92,8 @@ const STATIONS: StationDef[] = [
   },
   {
     id: "profit",
-    title: "إحصائيات الربح",
-    subtitle: "مبيعات الأسبوع",
+    titleKey: "common.authScene.profit.title",
+    subtitleKey: "common.authScene.profit.subtitle",
     side: "right",
     top: "74%",
     w: 218,
@@ -143,6 +147,7 @@ export function AuthOrbitScene({
   activeField: AuthSceneField;
   motion: boolean;
 }) {
+  const { t } = useLanguage();
   const sceneRef = useRef<HTMLDivElement | null>(null);
   const rafRef = useRef(0);
 
@@ -235,13 +240,13 @@ export function AuthOrbitScene({
                 <Icon />
               </span>
               <span className="auth-station__text">
-                <b>{station.title}</b>
+                <b>{t(station.titleKey)}</b>
                 <small>
-                  {station.subtitleLines
-                    ? station.subtitleLines.map(line => (
-                        <span key={line}>{line}</span>
+                  {station.subtitleLineKeys
+                    ? station.subtitleLineKeys.map(lineKey => (
+                        <span key={lineKey}>{t(lineKey)}</span>
                       ))
-                    : station.subtitle}
+                    : t(station.subtitleKey)}
                 </small>
               </span>
               {station.bars && (
@@ -273,8 +278,8 @@ export function AuthOrbitScene({
             <LayoutTemplate />
           </span>
           <span className="auth-station__text">
-            <b>قالب متجر</b>
-            <small>Modern · ألوانك</small>
+            <b>{t("common.authScene.template.title")}</b>
+            <small>{t("common.authScene.template.subtitle")}</small>
           </span>
         </div>
       </div>
@@ -283,10 +288,10 @@ export function AuthOrbitScene({
 }
 
 const MOBILE_NODES = [
-  { id: "seal", label: "هوية محمية", field: "password" as const },
-  { id: "store", label: "متجر جاهز", field: "name" as const },
-  { id: "confirmed", label: "تم التأكيد", field: "email" as const },
-  { id: "shipped", label: "خرج للتوصيل", field: null },
+  { id: "seal", labelKey: "common.authScene.identity.title", field: "password" as const },
+  { id: "store", labelKey: "common.authScene.store.title", field: "name" as const },
+  { id: "confirmed", labelKey: "common.authScene.confirmed.title", field: "email" as const },
+  { id: "shipped", labelKey: "common.authScene.shipped.title", field: null },
 ];
 
 export function AuthMobileJourney({
@@ -294,6 +299,7 @@ export function AuthMobileJourney({
 }: {
   activeField: AuthSceneField;
 }) {
+  const { t } = useLanguage();
   return (
     <div className="auth-mobile-journey" aria-hidden="true">
       <svg
@@ -324,7 +330,9 @@ export function AuthMobileJourney({
             className={`auth-mj-node${linked ? " is-linked" : ""}${node.id === "seal" ? " auth-mj-node--seal" : ""}`}
           >
             {node.id === "seal" ? (
-              <span className="auth-seal auth-seal--small">ع</span>
+              <span className="auth-seal auth-seal--small">
+                {t("common.avatarFallback")}
+              </span>
             ) : (
               <span className="auth-mj-node__icon">
                 {node.id === "store" && <Store />}
@@ -332,7 +340,7 @@ export function AuthMobileJourney({
                 {node.id === "shipped" && <Truck />}
               </span>
             )}
-            <small>{node.label}</small>
+            <small>{t(node.labelKey)}</small>
           </div>
         );
       })}

@@ -1,5 +1,6 @@
 import { useState, useRef, ChangeEvent, DragEvent } from 'react';
 import { Button } from '@/components/ui/button';
+import { useLanguage } from "@/i18n/LanguageContext";
 
 interface FileUploadProps {
   onFileSelect: (file: File) => void;
@@ -14,8 +15,10 @@ export function FileUpload({
   accept = "image/jpeg,image/png,image/webp,video/mp4,video/webm", 
   multiple = false, 
   disabled = false, 
-  label = "اختر ملفًا أو اسحبه هنا" 
+  label,
 }: FileUploadProps) {
+  const { t } = useLanguage();
+  const displayLabel = label ?? t("common.fileUpload.defaultLabel");
   const [dragActive, setDragActive] = useState(false);
   const [fileName, setFileName] = useState<string | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -88,11 +91,13 @@ export function FileUpload({
         </div>
         
         <p className="text-sm font-medium text-[#1F2A25] mb-1">
-          {fileName ? fileName : label}
+          {fileName ? fileName : displayLabel}
         </p>
         
         <p className="text-xs text-[#8A938D] mb-3">
-          {fileName ? 'انقر لتغيير الملف' : 'PNG, JPG, WebP, MP4 مدعومة'}
+          {fileName
+            ? t("common.fileUpload.changeHint")
+            : t("common.fileUpload.formats")}
         </p>
         
         <Button 
@@ -101,7 +106,7 @@ export function FileUpload({
           className="h-8 rounded-full text-xs font-extrabold"
           disabled={disabled}
         >
-          استعراض الملفات
+          {t("common.fileUpload.browse")}
         </Button>
       </div>
     </div>

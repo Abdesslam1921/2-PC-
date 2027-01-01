@@ -198,7 +198,7 @@ describe("Settings", () => {
       screen.getByText(/لا توجد مفاتيح إشعارات محلية غير محفوظة/)
     ).toBeTruthy();
     fireEvent.click(
-      screen.getByRole("button", { name: /فتح Connecteurs لإدارة الإشعارات/ })
+      screen.getByRole("button", { name: /فتح التطبيقات لإدارة الإشعارات/ })
     );
     expect(setLocation).toHaveBeenCalledWith("/connecteurs");
   });

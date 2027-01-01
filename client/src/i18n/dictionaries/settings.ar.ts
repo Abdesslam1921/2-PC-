@@ -137,14 +137,14 @@ export const settings = {
   'settings.notif.eyebrow': 'التنبيهات',
   'settings.notif.title': 'الإشعارات',
   'settings.notif.desc':
-    'قنوات الإشعارات الفعلية (WhatsApp وTelegram وبريد الطلبات وغيرها) تُدار وتُحفظ من مركز Connecteurs.',
+    'قنوات الإشعارات الفعلية (WhatsApp وTelegram وبريد الطلبات وغيرها) تُدار وتُحفظ من مركز التطبيقات.',
   'settings.notif.channelsTitle': 'قنوات الإشعارات',
   'settings.notif.channelsDesc':
-    'لا توجد مفاتيح إشعارات محلية غير محفوظة في هذه الصفحة؛ كل قناة تُفعّل من Connecteurs.',
+    'لا توجد مفاتيح إشعارات محلية غير محفوظة في هذه الصفحة؛ كل قناة تُفعّل من التطبيقات.',
   'settings.notif.enabledChannels': '{count} قناة مفعّلة',
   'settings.notif.note':
-    'لتفعيل إشعارات الطلبات أو WhatsApp أو Telegram أو بريد Call Center، افتح Connecteurs واضبط القناة المطلوبة هناك.',
-  'settings.notif.open': 'فتح Connecteurs لإدارة الإشعارات',
+    'لتفعيل إشعارات الطلبات أو WhatsApp أو Telegram أو بريد Call Center، افتح التطبيقات واضبط القناة المطلوبة هناك.',
+  'settings.notif.open': 'فتح التطبيقات لإدارة الإشعارات',
   'settings.sec.eyebrow': 'الأمان',
   'settings.sec.title': 'الحماية',
   'settings.sec.desc':

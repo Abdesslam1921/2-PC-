@@ -196,7 +196,7 @@ export default function Login() {
             <LanguageSwitcher />
             <div className="auth-brand">
               <span className="auth-seal" aria-hidden="true">
-                ع
+                {t("common.avatarFallback")}
               </span>
               <span>{t("auth.brand")}</span>
             </div>

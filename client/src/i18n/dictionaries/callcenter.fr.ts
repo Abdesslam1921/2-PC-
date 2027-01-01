@@ -102,12 +102,12 @@ export const callcenter = {
   "cc.session.desc":
     "Connectez-vous à nouveau pour continuer à suivre vos commandes.",
   "cc.session.relogin": "Se reconnecter",
-  "cc.admin.eyebrow": "Connecteurs · Opérations de la boutique",
+  "cc.admin.eyebrow": "Plugins · Opérations de la boutique",
   "cc.admin.title": "Call Center",
   "cc.admin.desc":
     "Créez des comptes pour l'équipe de confirmation des commandes et définissez pour chaque agent la portée de distribution : « tous les produits » (accès complet) ou « produits spécifiques ». La distribution automatique en rotation s'applique aux agents activés quel que soit leur statut de connexion et filtre les produits avant l'attribution. Le même client reste avec le même employé et les commandes précédentes ne sont pas redistribuées.",
   "cc.admin.emailNote":
-    "Les notifications de commandes et de statuts arrivent par e-mail une fois Google connecté et l'autorisation Gmail accordée depuis Connecteurs.",
+    "Les notifications de commandes et de statuts arrivent par e-mail une fois Google connecté et l'autorisation Gmail accordée depuis Plugins.",
   "cc.admin.previewLogin": "Aperçu de la page de connexion",
   "cc.admin.addAgent": "Ajouter un agent",
   "cc.admin.accounts": "Comptes agents ({count})",

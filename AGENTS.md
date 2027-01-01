@@ -1821,3 +1821,9 @@ for visual changes.
 Never claim untested functionality as working.
 
 STOP after every phase and wait for approval.
+
+==================================================
+# MERCHANT UI LOCALIZATION RULE
+==================================================
+
+Any new merchant-facing visible text in the dashboard or merchant storefront UI must use a dictionary key available in ar, en and fr in the same service (dictionary files under client/src/i18n/dictionaries). Hardcoded visible strings are forbidden for new work. Server-bound values, setting keys, status values, merchant-entered content, and customer-facing texts and previews remain literal and are not translated. Merchant-facing wording uses plugins or apps - never Connecteurs or الموصلات. Customer-facing pages and templates are excluded from this rule.

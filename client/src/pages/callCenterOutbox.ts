@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
+import { translateRuntime } from "@/i18n/runtime";
 
 export const CALL_CENTER_OUTBOX_PREFIX = "abdou_cc_outbox_v1:";
 export const CALL_CENTER_ACTION_TTL_MS = 15 * 60 * 1000;
@@ -180,7 +181,10 @@ export async function sendOutboxEntry(
   if (response.ok) return { kind: "success" };
   if (status === 409) return { kind: "conflict" };
   if (status === 401) {
-    return { kind: "session", message: "انتهت جلسة الدخول. أعد تسجيل الدخول." };
+    return {
+      kind: "session",
+      message: translateRuntime("common.outbox.sessionExpired"),
+    };
   }
   let message: string | undefined;
   try {

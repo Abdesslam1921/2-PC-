@@ -98,12 +98,12 @@ export const callcenter = {
   "cc.session.title": "Session expired",
   "cc.session.desc": "Sign in again to continue following your orders.",
   "cc.session.relogin": "Sign in again",
-  "cc.admin.eyebrow": "Connecteurs · Store operations",
+  "cc.admin.eyebrow": "Plugins · Store operations",
   "cc.admin.title": "Call Center",
   "cc.admin.desc":
     "Create accounts for the order confirmation team and set each agent's distribution scope: “all products” (full access) or “specific products”. Round-robin automatic distribution applies to enabled agents regardless of connection status and filters products before assignment. The same customer stays with the same agent, and previous orders are not redistributed.",
   "cc.admin.emailNote":
-    "Order and status notifications are emailed once Google is connected and Gmail permission is granted from Connecteurs.",
+    "Order and status notifications are emailed once Google is connected and Gmail permission is granted from Plugins.",
   "cc.admin.previewLogin": "Preview sign-in page",
   "cc.admin.addAgent": "Add agent",
   "cc.admin.accounts": "Agent accounts ({count})",
