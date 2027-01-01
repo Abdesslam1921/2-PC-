@@ -3,6 +3,7 @@
 import { cleanup, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import React from "react";
+import { LanguageProvider } from "@/i18n/LanguageContext";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import Products from "./Products";
 
@@ -130,7 +131,7 @@ function expectSharedFields() {
   expect(
     screen.getAllByRole("button", { name: "حقيبة مستقلة" }).length
   ).toBeGreaterThan(0);
-  expect(screen.getByText("4500.00 دج")).toBeTruthy();
+  expect(screen.getByText("4.500 دج")).toBeTruthy();
   expect(screen.getByText("منشور")).toBeTruthy();
   expect(screen.getByLabelText("اختيار حقيبة مستقلة")).toBeTruthy();
   expect(screen.getByLabelText("اختيار كل المنتجات")).toBeTruthy();
@@ -139,12 +140,13 @@ function expectSharedFields() {
 describe("Products independent catalog", () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    localStorage.setItem("ordream:locale", "ar");
     setViewport(1440);
   });
   afterEach(() => cleanup());
 
   it("desktop renders only the full table and runs every row action", async () => {
-    render(<Products />);
+    render(<LanguageProvider><Products /></LanguageProvider>);
 
     expect(screen.getByTestId("products-table")).toBeTruthy();
     expect(screen.queryByTestId("products-cards")).toBeNull();
@@ -157,7 +159,7 @@ describe("Products independent catalog", () => {
 
   it("tablet renders only the compact table with all fields and actions", async () => {
     setViewport(768);
-    render(<Products />);
+    render(<LanguageProvider><Products /></LanguageProvider>);
 
     expect(screen.getByTestId("products-table")).toBeTruthy();
     expect(screen.queryByTestId("products-cards")).toBeNull();
@@ -169,7 +171,7 @@ describe("Products independent catalog", () => {
 
   it("mobile renders only cards with 44px touch actions and runs them", async () => {
     setViewport(390);
-    render(<Products />);
+    render(<LanguageProvider><Products /></LanguageProvider>);
 
     expect(screen.getByTestId("products-cards")).toBeTruthy();
     expect(screen.queryByRole("table")).toBeNull();

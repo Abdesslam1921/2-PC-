@@ -14,6 +14,9 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
+import { useLanguage } from "@/i18n/LanguageContext";
+import { localeToTag } from "@/i18n/locales";
+import { formatNumber } from "@/i18n/format";
 import { trpc } from "@/lib/trpc";
 import {
   Boxes,
@@ -30,8 +33,8 @@ import { useState } from "react";
 import { toast } from "sonner";
 import { useLocation, useSearch } from "wouter";
 
-function formatCreatedAt(value: Date | string) {
-  return new Intl.DateTimeFormat("ar-DZ", {
+function formatCreatedAt(value: Date | string, locale: string) {
+  return new Intl.DateTimeFormat(locale, {
     day: "2-digit",
     month: "short",
     year: "numeric",
@@ -53,6 +56,7 @@ function productPrice(product: ProductRow) {
 }
 
 function ProductEmpty({ kind }: { kind: "all" | "physical" | "digital" }) {
+  const { t } = useLanguage();
   const [, setLocation] = useLocation();
   return (
     <div className="mx-auto max-w-sm">
@@ -61,13 +65,13 @@ function ProductEmpty({ kind }: { kind: "all" | "physical" | "digital" }) {
       </div>
       <p className="mt-4 text-sm font-extrabold text-[#1F2A25]">
         {kind === "digital"
-          ? "لا توجد منتجات رقمية بعد"
+          ? t("products.empty.title.digital")
           : kind === "physical"
-            ? "لا توجد منتجات مادية بعد"
-            : "لا توجد منتجات بعد"}
+            ? t("products.empty.title.physical")
+            : t("products.empty.title.all")}
       </p>
       <p className="mt-1 text-xs leading-5 text-[#8A938D]">
-        أضف أول منتج ليظهر هنا مع السعر والإجراءات ورابط صفحة الهبوط.
+        {t("products.empty.text")}
       </p>
       <Button
         onClick={() =>
@@ -79,8 +83,8 @@ function ProductEmpty({ kind }: { kind: "all" | "physical" | "digital" }) {
         }
         className="btn-press mt-4 rounded-xl bg-[var(--brand)] text-xs shadow-cta transition-colors duration-200 hover:bg-[var(--brand-strong)]"
       >
-        <PackagePlus className="ml-2 size-4" />
-        إضافة منتج
+        <PackagePlus className="ms-2 size-4" />
+        {t("products.action.add")}
       </Button>
     </div>
   );
@@ -103,6 +107,7 @@ function ProductActions({
   duplicatePending: boolean;
   card?: boolean;
 }) {
+  const { t } = useLanguage();
   const sizeClass = card
     ? "min-h-11 min-w-11"
     : "size-8";
@@ -110,16 +115,16 @@ function ProductActions({
     <div className={`flex items-center gap-2 ${card ? "flex-wrap" : ""}`}>
       <button
         onClick={onOpen}
-        aria-label={`فتح صفحة هبوط ${product.title}`}
-        title="فتح صفحة الهبوط في تبويب جديد"
+        aria-label={t("products.action.openLanding", { title: product.title })}
+        title={t("products.action.openLandingTitle")}
         className={`btn-press grid ${sizeClass} place-items-center rounded-lg border border-[#E3E1D8] bg-white text-[var(--brand)] transition-colors duration-200 hover:border-[var(--brand)] hover:bg-[var(--brand-soft)]`}
       >
         <ExternalLink className="size-4" />
       </button>
       <button
         onClick={onEdit}
-        aria-label={`تعديل ${product.title}`}
-        title="تعديل المنتج"
+        aria-label={t("products.action.edit", { title: product.title })}
+        title={t("products.action.editTitle")}
         className={`btn-press grid ${sizeClass} place-items-center rounded-lg border border-[#E3E1D8] bg-white text-[#4A554F] transition-colors duration-200 hover:border-[var(--brand)] hover:bg-[var(--brand-soft)] hover:text-[var(--brand)]`}
       >
         <Pencil className="size-4" />
@@ -127,16 +132,16 @@ function ProductActions({
       <button
         disabled={duplicatePending}
         onClick={onDuplicate}
-        aria-label={`تكرار ${product.title}`}
-        title="تكرار المنتج"
+        aria-label={t("products.action.duplicate", { title: product.title })}
+        title={t("products.action.duplicateTitle")}
         className={`btn-press grid ${sizeClass} place-items-center rounded-lg border border-[#E3E1D8] bg-white text-[#4A554F] transition-colors duration-200 hover:border-[var(--brand)] hover:bg-[var(--brand-soft)] hover:text-[var(--brand)] disabled:opacity-50`}
       >
         <Copy className="size-4" />
       </button>
       <button
         onClick={onDelete}
-        aria-label={`حذف ${product.title}`}
-        title="حذف المنتج"
+        aria-label={t("products.action.delete", { title: product.title })}
+        title={t("products.action.deleteTitle")}
         className={`btn-press grid ${sizeClass} place-items-center rounded-lg border border-[#E3E1D8] bg-white text-[#4A554F] transition-colors duration-200 hover:border-[#F3D2CB] hover:bg-[#FCE8E4] hover:text-[#A63D28]`}
       >
         <Trash2 className="size-4" />
@@ -160,13 +165,16 @@ function ProductCard({
   onDuplicate: () => void;
   onDelete: () => void;
 }) {
+  const { t, locale } = useLanguage();
+  const numberLocale = localeToTag(locale);
+  const price = `${new Intl.NumberFormat(numberLocale, { maximumFractionDigits: 2 }).format(Number(productPrice(product)))} ${t("orders.currency")}`;
   const image = product.images[0]?.url;
   return (
     <EntityCard testId="product-card" className="space-y-3">
       <div className="flex items-start gap-3">
         <label className="grid size-11 shrink-0 place-items-center">
           <input
-            aria-label={`اختيار ${product.title}`}
+            aria-label={t("products.selectOne", { title: product.title })}
             type="checkbox"
             className="size-4 rounded accent-[var(--brand)]"
           />
@@ -185,34 +193,42 @@ function ProductCard({
         <div className="min-w-0 flex-1">
           <button
             onClick={onEdit}
-            className="block w-full truncate text-right text-sm font-extrabold text-[var(--brand)] transition-colors duration-200 hover:text-[var(--brand-strong)]"
+            className="block w-full truncate text-start text-sm font-extrabold text-[var(--brand)] transition-colors duration-200 hover:text-[var(--brand-strong)]"
           >
             {product.title}
           </button>
           <span
             className={`mt-1 inline-flex rounded-full px-2 py-0.5 text-[10px] font-bold ${product.status === "active" ? "bg-[var(--brand-soft)] text-[var(--brand)]" : "bg-[#F0F1EC] text-[#79837D]"}`}
           >
-            {product.status === "active" ? "منشور" : "مسودة"}
+            {product.status === "active"
+              ? t("products.status.active")
+              : t("products.status.draft")}
           </span>
         </div>
       </div>
       <dl className="grid grid-cols-2 gap-2 rounded-xl bg-[#FAFAF7] p-3 text-xs">
         <div>
           <dt className="text-[10px] font-extrabold text-[#79837D]">
-            تم الإنشاء
+            {t("products.createdAt")}
           </dt>
           <dd className="mt-0.5 font-semibold text-[#5F6B64]">
-            {formatCreatedAt(product.createdAt)}
+            {formatCreatedAt(product.createdAt, numberLocale)}
           </dd>
         </div>
         <div>
-          <dt className="text-[10px] font-extrabold text-[#79837D]">الطلبات</dt>
-          <dd className="mt-0.5 font-bold text-[#5F6B64]">0</dd>
+          <dt className="text-[10px] font-extrabold text-[#79837D]">
+            {t("products.orders")}
+          </dt>
+          <dd className="mt-0.5 font-bold text-[#5F6B64]">
+            {formatNumber(locale, 0)}
+          </dd>
         </div>
         <div className="col-span-2 flex items-center justify-between border-t border-[#EEEFE8] pt-2">
-          <dt className="text-[10px] font-extrabold text-[#79837D]">السعر</dt>
+          <dt className="text-[10px] font-extrabold text-[#79837D]">
+            {t("products.price")}
+          </dt>
           <dd className="font-extrabold text-[#1F2A25]">
-            {productPrice(product)} دج
+            <bdi dir="ltr">{price}</bdi>
           </dd>
         </div>
       </dl>
@@ -250,15 +266,19 @@ function ProductsTable({
   onDuplicate: (product: ProductRow) => void;
   onDelete: (product: ProductRow) => void;
 }) {
+  const { t, locale } = useLanguage();
+  const numberLocale = localeToTag(locale);
   const compact = mode === "tablet";
   const cell = compact ? "px-2 py-3 align-top" : "px-5";
   const head = compact
     ? "bg-[#F5F6F2] text-[10px] font-extrabold text-[#1F2A25]"
     : "bg-[#F5F6F2] text-xs font-extrabold text-[#1F2A25]";
+  const priceOf = (product: ProductRow) =>
+    `${new Intl.NumberFormat(numberLocale, { maximumFractionDigits: 2 }).format(Number(productPrice(product)))} ${t("orders.currency")}`;
   return (
     <section className="overflow-hidden rounded-[20px] border border-[#E7E9E2] bg-white shadow-soft animate-fade-up">
       <div data-testid="products-table">
-        <table className="w-full table-fixed border-collapse text-right">
+        <table className="w-full table-fixed border-collapse text-start">
           <thead className={head}>
             <tr
               className={`${compact ? "h-12" : "h-15"} border-b border-[#E7E9E2]`}
@@ -266,20 +286,26 @@ function ProductsTable({
               <th className={compact ? "w-9 px-2" : "w-14 px-4"}>
                 <label className="grid min-h-11 place-items-center">
                   <input
-                    aria-label="اختيار كل المنتجات"
+                    aria-label={t("products.selectAll")}
                     type="checkbox"
                     className="size-4 rounded accent-[var(--brand)]"
                   />
                 </label>
               </th>
-              <th className={compact ? "px-2" : "px-2"}>المنتج</th>
-              {!compact && <th className="w-[18%] px-2">تم الإنشاء</th>}
-              {!compact && <th className="w-[10%] px-2">الطلبات</th>}
+              <th className={compact ? "px-2" : "px-2"}>
+                {t("products.column.product")}
+              </th>
+              {!compact && (
+                <th className="w-[18%] px-2">{t("products.createdAt")}</th>
+              )}
+              {!compact && (
+                <th className="w-[10%] px-2">{t("products.orders")}</th>
+              )}
               <th className={compact ? "w-[18%] px-2" : "w-[12%] px-2"}>
-                السعر
+                {t("products.price")}
               </th>
               <th className={compact ? "w-[30%] px-2" : "w-[22%] px-2"}>
-                الإجراءات
+                {t("products.column.actions")}
               </th>
             </tr>
           </thead>
@@ -301,7 +327,9 @@ function ProductsTable({
                     <td className={compact ? "px-2" : "px-4"}>
                       <label className="grid min-h-11 place-items-center">
                         <input
-                          aria-label={`اختيار ${product.title}`}
+                          aria-label={t("products.selectOne", {
+                            title: product.title,
+                          })}
                           type="checkbox"
                           className="size-4 rounded accent-[var(--brand)]"
                         />
@@ -325,18 +353,24 @@ function ProductsTable({
                         <div className="min-w-0">
                           <button
                             onClick={() => onEdit(product)}
-                            className={`block truncate text-right font-extrabold text-[var(--brand)] transition-colors duration-200 hover:text-[var(--brand-strong)] ${compact ? "max-w-full text-xs" : "max-w-65 text-sm"}`}
+                            className={`block truncate text-start font-extrabold text-[var(--brand)] transition-colors duration-200 hover:text-[var(--brand-strong)] ${compact ? "max-w-full text-xs" : "max-w-65 text-sm"}`}
                           >
                             {product.title}
                           </button>
                           <span
                             className={`mt-1 inline-flex rounded-full px-2 py-0.5 text-[10px] font-bold ${product.status === "active" ? "bg-[var(--brand-soft)] text-[var(--brand)]" : "bg-[#F0F1EC] text-[#79837D]"}`}
                           >
-                            {product.status === "active" ? "منشور" : "مسودة"}
+                            {product.status === "active"
+                              ? t("products.status.active")
+                              : t("products.status.draft")}
                           </span>
                           {compact && (
                             <p className="mt-1 text-[10px] font-semibold leading-4 text-[#79837D]">
-                              {formatCreatedAt(product.createdAt)} · 0 طلبات
+                              {formatCreatedAt(product.createdAt, numberLocale)}{" "}
+                              ·{" "}
+                              {t("products.ordersCount", {
+                                count: formatNumber(locale, 0),
+                              })}
                             </p>
                           )}
                         </div>
@@ -344,18 +378,18 @@ function ProductsTable({
                     </td>
                     {!compact && (
                       <td className="px-5 text-sm font-semibold text-[#8A938D]">
-                        {formatCreatedAt(product.createdAt)}
+                        {formatCreatedAt(product.createdAt, numberLocale)}
                       </td>
                     )}
                     {!compact && (
                       <td className="px-5 text-sm font-bold text-[#8A938D]">
-                        0
+                        {formatNumber(locale, 0)}
                       </td>
                     )}
                     <td
                       className={`${cell} ${compact ? "text-xs" : "text-sm"} font-extrabold text-[#1F2A25]`}
                     >
-                      {productPrice(product)} دج
+                      <bdi dir="ltr">{priceOf(product)}</bdi>
                     </td>
                     <td className={cell}>
                       <ProductActions
@@ -375,7 +409,11 @@ function ProductsTable({
         </table>
       </div>
       <div className="flex items-center justify-between border-t border-[#EDEFE8] px-5 py-4 text-xs text-[#79837D]">
-        <span>1 من 1 صفحة · {products.length} منتجات</span>
+        <span>
+          {t("products.pagination.range", {
+            count: formatNumber(locale, products.length),
+          })}
+        </span>
         <div className="flex gap-2">
           <button
             disabled
@@ -396,6 +434,7 @@ function ProductsTable({
 }
 
 export default function Products() {
+  const { t } = useLanguage();
   const [, setLocation] = useLocation();
   const { isAuthenticated, loading: authLoading } = useAuth();
   const utils = trpc.useUtils();
@@ -424,31 +463,33 @@ export default function Products() {
   const duplicateProduct = trpc.products.duplicate.useMutation({
     onSuccess: product => {
       utils.products.list.invalidate();
-      toast.success(`تم تكرار «${product.title}» كمسودة جديدة.`);
+      toast.success(t("products.toast.duplicated", { title: product.title }));
     },
-    onError: error => toast.error(error.message || "تعذر تكرار المنتج."),
+    onError: error =>
+      toast.error(error.message || t("products.toast.duplicateError")),
   });
   const deleteProduct = trpc.products.delete.useMutation({
     onSuccess: () => {
       utils.products.list.invalidate();
-      toast.success("تم حذف المنتج من الكتالوج.");
+      toast.success(t("products.toast.deleted"));
       setDeleting(null);
     },
-    onError: error => toast.error(error.message || "تعذر حذف المنتج."),
+    onError: error =>
+      toast.error(error.message || t("products.toast.deleteError")),
   });
 
   return (
     <div className="w-full min-w-0 max-w-full overflow-x-hidden">
       <PageIntro
-        eyebrow="الكتالوج"
+        eyebrow={t("products.eyebrow")}
         title={
           kind === "digital"
-            ? "المنتجات الرقمية"
+            ? t("products.title.digital")
             : kind === "physical"
-              ? "المنتجات المادية"
-              : "المنتجات"
+              ? t("products.title.physical")
+              : t("products.title.all")
         }
-        description="أدر منتجاتك وأسعارها ومخزونها من جدول واحد واضح وسريع."
+        description={t("products.description")}
         action={
           <div className="flex flex-wrap items-center gap-2">
             {kind === "digital" ? (
@@ -457,8 +498,8 @@ export default function Products() {
                 onClick={() => setLocation("/digital-products")}
                 className="btn-press h-11 rounded-xl border-[#D8E4DC] bg-white px-5 font-bold text-[var(--brand-strong)]"
               >
-                <FileArchive className="ml-2 size-4" />
-                التسليم الرقمي
+                <FileArchive className="ms-2 size-4" />
+                {t("products.action.digitalDelivery")}
               </Button>
             ) : null}
             <Button
@@ -471,25 +512,27 @@ export default function Products() {
               }
               className="btn-press h-11 rounded-xl bg-[var(--brand)] px-5 font-bold shadow-cta transition-colors duration-200 hover:bg-[var(--brand-strong)]"
             >
-              <PackagePlus className="ml-2 size-4" />
-              {kind === "digital" ? "إضافة منتج رقمي" : "إضافة منتج"}
+              <PackagePlus className="ms-2 size-4" />
+              {kind === "digital"
+                ? t("products.action.addDigital")
+                : t("products.action.add")}
             </Button>
           </div>
         }
       />
 
-      <nav aria-label="تصفية المنتجات" className="dash-tabs">
+      <nav aria-label={t("products.tabs.aria")} className="dash-tabs">
         {(
           [
-            { id: "all", label: "المنتجات العامة", to: "/products" },
+            { id: "all", label: t("products.tabs.all"), to: "/products" },
             {
               id: "physical",
-              label: "المنتجات المادية",
+              label: t("products.tabs.physical"),
               to: "/products?kind=physical",
             },
             {
               id: "digital",
-              label: "المنتجات الرقمية",
+              label: t("products.tabs.digital"),
               to: "/products?kind=digital",
             },
           ] as const
@@ -512,8 +555,8 @@ export default function Products() {
       ) : !isAuthenticated ? (
         <EmptyState
           icon={Boxes}
-          title="سجّل الدخول لإدارة كتالوجك"
-          description="ستظهر منتجاتك الخاصة بعد تسجيل الدخول إلى حساب الإدارة."
+          title={t("products.auth.title")}
+          description={t("products.auth.description")}
         />
       ) : (
         <ResponsiveView
@@ -526,11 +569,11 @@ export default function Products() {
               <div className="space-y-3" data-testid="products-cards">
                 <label className="flex min-h-11 items-center gap-2 rounded-xl border border-[#E7E9E2] bg-white px-3 text-xs font-extrabold text-[#4A5A52]">
                   <input
-                    aria-label="اختيار كل المنتجات"
+                    aria-label={t("products.selectAll")}
                     type="checkbox"
                     className="size-4 rounded accent-[var(--brand)]"
                   />
-                  اختيار الكل
+                  {t("products.selectAllLabel")}
                 </label>
                 {products.map(product => (
                   <ProductCard
@@ -587,22 +630,20 @@ export default function Products() {
         open={Boolean(deleting)}
         onOpenChange={open => !open && setDeleting(null)}
       >
-        <AlertDialogContent
-          dir="rtl"
-          className="rounded-[24px] border-[#E7E9E2]"
-        >
+        <AlertDialogContent className="rounded-[24px] border-[#E7E9E2]">
           <AlertDialogHeader>
-            <AlertDialogTitle className="text-right text-[#1F2A25]">
-              حذف المنتج؟
+            <AlertDialogTitle className="text-start text-[#1F2A25]">
+              {t("products.delete.title")}
             </AlertDialogTitle>
-            <AlertDialogDescription className="text-right leading-6">
-              سيُحذف «{deleting?.title}» مع متغيراته من كتالوجك. لا يمكن التراجع
-              عن هذا الإجراء.
+            <AlertDialogDescription className="text-start leading-6">
+              {t("products.delete.description", {
+                title: deleting?.title ?? "",
+              })}
             </AlertDialogDescription>
           </AlertDialogHeader>
-          <AlertDialogFooter className="flex-row-reverse gap-2 sm:justify-start">
+          <AlertDialogFooter className="gap-2 sm:justify-end">
             <AlertDialogCancel className="btn-press m-0 rounded-xl">
-              إلغاء
+              {t("products.delete.cancel")}
             </AlertDialogCancel>
             <AlertDialogAction
               onClick={() =>
@@ -610,7 +651,7 @@ export default function Products() {
               }
               className="btn-press m-0 rounded-xl bg-[#A63D28] hover:bg-[#8E3320]"
             >
-              حذف المنتج
+              {t("products.delete.confirm")}
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>

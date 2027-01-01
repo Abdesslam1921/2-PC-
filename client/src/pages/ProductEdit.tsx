@@ -4,6 +4,9 @@ import { PageIntro } from "@/components/PageIntro";
 import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
 import { trpc } from "@/lib/trpc";
+import { useLanguage } from "@/i18n/LanguageContext";
+import { localeToTag } from "@/i18n/locales";
+import { formatNumber } from "@/i18n/format";
 import {
   ArrowRight,
   Banknote,
@@ -39,6 +42,8 @@ type CostBatchDraft = {
 };
 
 export default function ProductEdit() {
+  const { t, locale } = useLanguage();
+  const numberLocale = localeToTag(locale);
   const [, params] = useRoute("/products/:id/edit");
   const [, setLocation] = useLocation();
   const { isAuthenticated } = useAuth();
@@ -49,10 +54,10 @@ export default function ProductEdit() {
   );
   const updateProduct = trpc.products.update.useMutation({
     onSuccess: product => {
-      toast.success(`تم تعديل «${product.title}».`);
+      toast.success(t("products.edit.toastSaved", { title: product.title }));
       setLocation("/products");
     },
-    onError: error => toast.error(error.message || "تعذر حفظ التعديل."),
+    onError: error => toast.error(error.message || t("products.edit.toastError")),
   });
   const [form, setForm] = useState({
     title: "",
@@ -107,7 +112,7 @@ export default function ProductEdit() {
   const createCategoryInline = () => {
     const name = newCategoryName.trim();
     if (!name) {
-      toast.error("اكتب اسم الفئة.");
+      toast.error(t("products.form.category.emptyName"));
       return;
     }
     createCategory.mutate(
@@ -118,7 +123,7 @@ export default function ProductEdit() {
           field("categoryId", String(data.id));
           setNewCategoryName("");
           setCreatingCategory(false);
-          toast.success("تم إنشاء الفئة.");
+          toast.success(t("products.form.category.created"));
         },
         onError: error => toast.error(error.message),
       }
@@ -232,16 +237,18 @@ export default function ProductEdit() {
     return (
       <EmptyState
         icon={PackageSearch}
-        title="تعذر العثور على المنتج."
-        description="ربما حُذف المنتج أو تغيّر رابطه. عُد إلى قائمة المنتجات واختر منتجًا آخر للتعديل."
+        title={t("products.edit.notFoundTitle")}
+        description={t("products.edit.notFoundDesc")}
         action={
           <Button
             variant="outline"
             onClick={() => setLocation("/products")}
             className="btn-press rounded-xl border-[#E3E1D8]"
           >
-            <ArrowRight className="ml-2 size-4" />
-            العودة إلى المنتجات
+            <ArrowRight
+              className={`ms-2 size-4 ${locale === "ar" ? "" : "rotate-180"}`}
+            />
+            {t("products.edit.backToProducts")}
           </Button>
         }
       />
@@ -373,9 +380,9 @@ export default function ProductEdit() {
   return (
     <div className="max-w-5xl">
       <PageIntro
-        eyebrow="الكتالوج · تعديل"
-        title={`تعديل ${productQuery.data.title}`}
-        description="عدّل معلومات المنتج الأساسية وسعره ومخزونه وعروضه أو إعدادات تسليمه الرقمي."
+        eyebrow={t("products.edit.eyebrow")}
+        title={t("products.edit.title", { title: productQuery.data.title })}
+        description={t("products.edit.desc")}
         action={
           <div className="flex gap-2">
             <Button
@@ -383,16 +390,18 @@ export default function ProductEdit() {
               onClick={() => setLocation("/products")}
               className="btn-press rounded-xl border-[#E3E1D8]"
             >
-              <ArrowRight className="ml-2 size-4" />
-              رجوع
+              <ArrowRight
+                className={`ms-2 size-4 ${locale === "ar" ? "" : "rotate-180"}`}
+              />
+              {t("products.edit.back")}
             </Button>
             <Button
               disabled={updateProduct.isPending}
               onClick={save}
               className="btn-press rounded-xl bg-[var(--brand)] shadow-cta hover:bg-[var(--brand-strong)]"
             >
-              <Save className="ml-2 size-4" />
-              حفظ التعديلات
+              <Save className="ms-2 size-4" />
+              {t("products.edit.save")}
             </Button>
           </div>
         }
@@ -401,7 +410,7 @@ export default function ProductEdit() {
         <section className="space-y-5 rounded-[24px] border border-[#E7E9E2] bg-white p-5 shadow-soft sm:p-7">
           <div className="grid gap-5">
             <label className="grid gap-2 text-sm font-extrabold text-[#3D4A43]">
-              عنوان المنتج
+              {t("products.form.title.label")}
               <input
                 className={inputClass}
                 value={form.title}
@@ -409,7 +418,7 @@ export default function ProductEdit() {
               />
             </label>
             <label className="grid gap-2 text-sm font-extrabold text-[#3D4A43]">
-              الوصف
+              {t("products.edit.description")}
               <textarea
                 className="min-h-36 w-full rounded-xl border border-[#E3E1D8] bg-white px-3 py-3 text-sm text-[#1F2A25] outline-none transition placeholder:text-[#9AA39D] focus:border-[var(--brand)] focus:ring-4 focus:ring-[var(--brand)]/10"
                 value={form.description}
@@ -417,14 +426,14 @@ export default function ProductEdit() {
               />
             </label>
             <label className="grid gap-2 text-sm font-extrabold text-[#3D4A43]">
-              الفئة الأساسية
+              {t("products.form.category.label")}
               {creatingCategory ? (
                 <div className="flex items-center gap-2">
                   <input
                     className={inputClass}
                     value={newCategoryName}
                     onChange={event => setNewCategoryName(event.target.value)}
-                    placeholder="اسم الفئة الجديدة"
+                    placeholder={t("products.form.category.newPlaceholder")}
                   />
                   <button
                     type="button"
@@ -432,14 +441,14 @@ export default function ProductEdit() {
                     disabled={createCategory.isPending}
                     className="h-11 shrink-0 rounded-xl bg-[var(--brand)] px-3 text-xs font-extrabold text-white disabled:opacity-50"
                   >
-                    {createCategory.isPending ? "…" : "إنشاء"}
+                    {createCategory.isPending ? "…" : t("products.form.category.create")}
                   </button>
                   <button
                     type="button"
                     onClick={() => setCreatingCategory(false)}
                     className="h-11 shrink-0 rounded-xl border border-[#E3E1D8] px-3 text-xs font-bold"
                   >
-                    إلغاء
+                    {t("products.form.category.cancel")}
                   </button>
                 </div>
               ) : (
@@ -454,19 +463,19 @@ export default function ProductEdit() {
                     field("categoryId", event.target.value);
                   }}
                 >
-                  <option value="">بدون فئة</option>
+                  <option value="">{t("products.form.category.none")}</option>
                   {categories.data?.map(category => (
                     <option key={category.id} value={String(category.id)}>
                       {category.name}
                     </option>
                   ))}
-                  <option value="__new__">+ إنشاء فئة جديدة</option>
+                  <option value="__new__">{t("products.form.category.newOption")}</option>
                 </select>
               )}
             </label>
             <div className="grid gap-4 sm:grid-cols-3">
               <label className="grid gap-2 text-sm font-extrabold text-[#3D4A43]">
-                السعر
+                {t("products.form.priceAfter")}
                 <input
                   className={inputClass}
                   inputMode="decimal"
@@ -475,7 +484,7 @@ export default function ProductEdit() {
                 />
               </label>
               <label className="grid gap-2 text-sm font-extrabold text-[#3D4A43]">
-                قبل التخفيض
+                {t("products.form.priceBefore")}
                 <input
                   className={inputClass}
                   inputMode="decimal"
@@ -486,7 +495,7 @@ export default function ProductEdit() {
                 />
               </label>
               <label className="grid gap-2 text-sm font-extrabold text-[#3D4A43]">
-                تكلفة القطعة
+                {t("products.form.unitCost")}
                 <input
                   className={inputClass}
                   inputMode="decimal"
@@ -498,35 +507,35 @@ export default function ProductEdit() {
             {form.productKind === "physical" && (
               <div className="mt-5 rounded-2xl border border-[#DCE7DF] bg-[var(--brand-soft)] p-4">
                 <p className="text-sm font-extrabold text-[#1F2A25]">
-                  Costs & Profitability{" "}
+                  {t("products.costs.title")}{" "}
                   <span className="text-[10px] font-medium text-[#6E7B73]">
-                    خاص بالمالك
+                    {t("products.costs.ownerOnly")}
                   </span>
                 </p>
                 <p className="mt-1 text-xs leading-5 text-[#5A6660]">
-                  هذه التكاليف لا تظهر للزبون وتُحفظ كأساس لمحرك الربحية.
+                  {t("products.costs.note")}
                 </p>
                 <div className="mt-3 grid gap-2 sm:grid-cols-2">
                   <button
                     type="button"
                     onClick={() => field("costAccountingMode", "per_item")}
-                    className={`btn-press rounded-xl border p-3 text-right text-xs font-bold transition ${form.costAccountingMode === "per_item" ? "border-[var(--brand)] bg-white text-[var(--brand)] shadow-soft" : "border-[#DDE3DA] bg-white/60 text-[#79837D] hover:border-[#C9CFC2]"}`}
+                    className={`btn-press rounded-xl border p-3 text-start text-xs font-bold transition ${form.costAccountingMode === "per_item" ? "border-[var(--brand)] bg-white text-[var(--brand)] shadow-soft" : "border-[#DDE3DA] bg-white/60 text-[#79837D] hover:border-[#C9CFC2]"}`}
                   >
-                    تكلفة لكل قطعة
+                    {t("products.costs.perItem")}
                   </button>
                   <button
                     type="button"
                     onClick={() => field("costAccountingMode", "stock_total")}
-                    className={`btn-press rounded-xl border p-3 text-right text-xs font-bold transition ${form.costAccountingMode === "stock_total" ? "border-[var(--brand)] bg-white text-[var(--brand)] shadow-soft" : "border-[#DDE3DA] bg-white/60 text-[#79837D] hover:border-[#C9CFC2]"}`}
+                    className={`btn-press rounded-xl border p-3 text-start text-xs font-bold transition ${form.costAccountingMode === "stock_total" ? "border-[var(--brand)] bg-white text-[var(--brand)] shadow-soft" : "border-[#DDE3DA] bg-white/60 text-[#79837D] hover:border-[#C9CFC2]"}`}
                   >
-                    تكلفة إجمالية للمخزون
+                    {t("products.costs.stockTotal")}
                   </button>
                 </div>
                 <div className="mt-3 grid gap-3 sm:grid-cols-3">
                   <label className="grid gap-2 text-xs font-bold text-[#5A6660]">
                     {form.costAccountingMode === "per_item"
-                      ? "تكلفة الشراء/قطعة"
-                      : "إجمالي الشراء"}
+                      ? t("products.costs.purchasePerItem")
+                      : t("products.costs.totalPurchase")}
                     <input
                       className={inputClass}
                       inputMode="decimal"
@@ -546,7 +555,7 @@ export default function ProductEdit() {
                     />
                   </label>
                   <label className="grid gap-2 text-xs font-bold text-[#5A6660]">
-                    عدد القطع
+                    {t("products.costs.itemsCount")}
                     <input
                       className={inputClass}
                       inputMode="numeric"
@@ -557,7 +566,7 @@ export default function ProductEdit() {
                     />
                   </label>
                   <label className="grid gap-2 text-xs font-bold text-[#5A6660]">
-                    روتور لكل طلب
+                    {t("products.costs.returnPerOrderShort")}
                     <input
                       className={inputClass}
                       inputMode="decimal"
@@ -570,7 +579,7 @@ export default function ProductEdit() {
                 </div>
                 <div className="mt-3 grid gap-3 sm:grid-cols-2">
                   <label className="grid gap-2 text-xs font-bold text-[#5A6660]">
-                    التغليف/قطعة
+                    {t("products.costs.packagingPerItemShort")}
                     <input
                       className={inputClass}
                       inputMode="decimal"
@@ -581,7 +590,7 @@ export default function ProductEdit() {
                     />
                   </label>
                   <label className="grid gap-2 text-xs font-bold text-[#5A6660]">
-                    توصيل التوريد/قطعة
+                    {t("products.costs.supplyPerItemShort")}
                     <input
                       className={inputClass}
                       inputMode="decimal"
@@ -604,16 +613,16 @@ export default function ProductEdit() {
                     }
                     className="accent-[var(--brand)]"
                   />
-                  الروتور مجاني
+                  {t("products.costs.returnFree")}
                 </label>
                 <div className="mt-4 rounded-xl border border-[#E3E1D8] bg-white p-3">
                   <div className="flex items-center justify-between gap-2">
                     <div>
                       <p className="text-xs font-extrabold text-[#1F2A25]">
-                        دفعات شراء إضافية
+                        {t("products.costs.batchesTitle")}
                       </p>
                       <p className="mt-1 text-[11px] text-[#79837D]">
-                        سجّل كل عملية تزويد بتكلفتها المستقلة.
+                        {t("products.costs.batchesDesc")}
                       </p>
                     </div>
                     <Button
@@ -622,8 +631,8 @@ export default function ProductEdit() {
                       onClick={addCostBatch}
                       className="btn-press h-9 rounded-lg px-3 text-xs font-bold"
                     >
-                      <Plus className="ml-1 size-3.5" />
-                      دفعة
+                      <Plus className="ms-1 size-3.5" />
+                      {t("products.costs.addBatch")}
                     </Button>
                   </div>
                   {costBatches.map((batch, index) => (
@@ -633,7 +642,9 @@ export default function ProductEdit() {
                     >
                       <div className="mb-2 flex items-center justify-between">
                         <span className="text-[11px] font-extrabold text-[var(--brand)]">
-                          دفعة {index + 1}
+                          {t("products.costs.batchN", {
+                            n: formatNumber(locale, index + 1),
+                          })}
                         </span>
                         <button
                           type="button"
@@ -644,13 +655,15 @@ export default function ProductEdit() {
                           }
                           className="btn-press text-[11px] font-bold text-[#A63D28] transition hover:text-[#8C3221]"
                         >
-                          حذف
+                          {t("products.costs.delete")}
                         </button>
                       </div>
                       <div className="grid gap-2 sm:grid-cols-4">
                         <input
                           className={inputClass}
-                          aria-label={`كمية دفعة ${index + 1}`}
+                          aria-label={t("products.costs.batchQtyAria", {
+                            n: formatNumber(locale, index + 1),
+                          })}
                           inputMode="numeric"
                           value={batch.quantity}
                           onChange={event =>
@@ -662,11 +675,13 @@ export default function ProductEdit() {
                               )
                             )
                           }
-                          placeholder="القطع"
+                          placeholder={t("products.costs.placeholderQty")}
                         />
                         <input
                           className={inputClass}
-                          aria-label={`إجمالي شراء دفعة ${index + 1}`}
+                          aria-label={t("products.costs.batchPurchaseAria", {
+                            n: formatNumber(locale, index + 1),
+                          })}
                           inputMode="decimal"
                           value={batch.productCostTotal}
                           onChange={event =>
@@ -681,11 +696,13 @@ export default function ProductEdit() {
                               )
                             )
                           }
-                          placeholder="إجمالي الشراء"
+                          placeholder={t("products.costs.placeholderPurchase")}
                         />
                         <input
                           className={inputClass}
-                          aria-label={`إجمالي تغليف دفعة ${index + 1}`}
+                          aria-label={t("products.costs.batchPackagingAria", {
+                            n: formatNumber(locale, index + 1),
+                          })}
                           inputMode="decimal"
                           value={batch.packagingCostTotal}
                           onChange={event =>
@@ -700,11 +717,13 @@ export default function ProductEdit() {
                               )
                             )
                           }
-                          placeholder="إجمالي التغليف"
+                          placeholder={t("products.costs.placeholderPackaging")}
                         />
                         <input
                           className={inputClass}
-                          aria-label={`إجمالي توريد دفعة ${index + 1}`}
+                          aria-label={t("products.costs.batchSupplyAria", {
+                            n: formatNumber(locale, index + 1),
+                          })}
                           inputMode="decimal"
                           value={batch.procurementDeliveryCostTotal}
                           onChange={event =>
@@ -720,12 +739,14 @@ export default function ProductEdit() {
                               )
                             )
                           }
-                          placeholder="توصيل التوريد"
+                          placeholder={t("products.costs.placeholderSupply")}
                         />
                       </div>
                       <input
                         className={`${inputClass} mt-2`}
-                        aria-label={`تاريخ دفعة ${index + 1}`}
+                        aria-label={t("products.costs.batchDateAria", {
+                            n: formatNumber(locale, index + 1),
+                          })}
                         type="date"
                         value={batch.receivedAt}
                         onChange={event =>
@@ -742,8 +763,7 @@ export default function ProductEdit() {
                   ))}
                 </div>
                 <p className="mt-2 text-[11px] text-[#79837D]">
-                  هذه البيانات داخلية للمالك فقط، ولا تظهر في صفحة المنتج أو
-                  نموذج الطلب.
+                  {t("products.costs.internalNote")}
                 </p>
               </div>
             )}
@@ -757,7 +777,7 @@ export default function ProductEdit() {
                 />
               </label>
               <label className="grid gap-2 text-sm font-extrabold text-[#3D4A43]">
-                المخزون
+                {t("products.form.stockTitle")}
                 <input
                   className={inputClass}
                   inputMode="numeric"
@@ -766,7 +786,7 @@ export default function ProductEdit() {
                 />
               </label>
               <label className="grid gap-2 text-sm font-extrabold text-[#3D4A43]">
-                حد التنبيه
+                {t("products.variant.col.lowStock")}
                 <input
                   className={inputClass}
                   inputMode="numeric"
@@ -777,7 +797,7 @@ export default function ProductEdit() {
                 />
               </label>
               <label className="grid gap-2 text-sm font-extrabold text-[#3D4A43]">
-                إظهار المخزون للعملاء عند
+                {t("products.edit.showStockThreshold")}
                 <input
                   className={inputClass}
                   inputMode="numeric"
@@ -790,26 +810,26 @@ export default function ProductEdit() {
             </div>
           </div>
           <div className="rounded-2xl border border-[#E7E9E2] bg-[#FAF9F5] p-4">
-            <p className="text-sm font-extrabold text-[#1F2A25]">نوع التسليم</p>
+            <p className="text-sm font-extrabold text-[#1F2A25]">{t("products.edit.deliveryKind")}</p>
             <div className="mt-3 grid gap-2 sm:grid-cols-2">
               <button
                 type="button"
                 onClick={() => field("productKind", "physical")}
-                className={`btn-press rounded-xl border p-3 text-right text-xs font-extrabold transition ${form.productKind === "physical" ? "border-[var(--brand)] bg-white text-[var(--brand)] shadow-soft" : "border-transparent text-[#79837D] hover:bg-white"}`}
+                className={`btn-press rounded-xl border p-3 text-start text-xs font-extrabold transition ${form.productKind === "physical" ? "border-[var(--brand)] bg-white text-[var(--brand)] shadow-soft" : "border-transparent text-[#79837D] hover:bg-white"}`}
               >
-                منتج مادي
+                {t("products.create.kindPhysical")}
                 <p className="mt-1 text-[10px] font-medium">
-                  يتطلب التوصيل ومعلومات الاستلام
+                  {t("products.edit.physicalHint")}
                 </p>
               </button>
               <button
                 type="button"
                 onClick={() => field("productKind", "digital")}
-                className={`btn-press rounded-xl border p-3 text-right text-xs font-extrabold transition ${form.productKind === "digital" ? "border-[var(--brand)] bg-white text-[var(--brand)] shadow-soft" : "border-transparent text-[#79837D] hover:bg-white"}`}
+                className={`btn-press rounded-xl border p-3 text-start text-xs font-extrabold transition ${form.productKind === "digital" ? "border-[var(--brand)] bg-white text-[var(--brand)] shadow-soft" : "border-transparent text-[#79837D] hover:bg-white"}`}
               >
-                منتج رقمي
+                {t("products.create.kindDigital")}
                 <p className="mt-1 text-[10px] font-medium">
-                  الرابط ينشأ بعد تأكيد الدفع
+                  {t("products.edit.digitalHint")}
                 </p>
               </button>
             </div>
@@ -819,29 +839,31 @@ export default function ProductEdit() {
               <div className="flex items-center gap-2">
                 <FileArchive className="size-4 text-[var(--brand)]" />
                 <p className="text-sm font-extrabold text-[#1F2A25]">
-                  إعدادات الملف الرقمي
+                  {t("products.digital.settingsTitle")}
                 </p>
               </div>
               <p className="mt-2 text-xs leading-6 text-[#79837D]">
-                الملف الحالي: {productQuery.data.digitalFileName ?? "غير محدد"}.
-                تغيير الملف يتم من خلال إنشاء نسخة جديدة من المنتج حفاظًا على
-                الروابط السابقة.
+                {t("products.digital.currentFile", {
+                  name:
+                    productQuery.data.digitalFileName ??
+                    t("products.digital.defaultFile"),
+                })}
               </p>
               <div className="mt-4 grid gap-3 sm:grid-cols-3">
                 <label className="grid gap-2 text-xs font-extrabold text-[#3D4A43]">
-                  العملة
+                  {t("products.form.currencyLabel")}
                   <select
                     className={inputClass}
                     value={form.currency}
                     onChange={event => field("currency", event.target.value)}
                   >
-                    <option value="DZD">DZD · دج</option>
+                    <option value="DZD">{t("products.form.currencyDzd")}</option>
                     <option value="EUR">EUR · €</option>
                     <option value="USD">USD · $</option>
                   </select>
                 </label>
                 <label className="grid gap-2 text-xs font-extrabold text-[#3D4A43]">
-                  مرات التحميل (اختياري)
+                  {t("products.digital.downloadsOptional")}
                   <input
                     className={inputClass}
                     inputMode="numeric"
@@ -852,7 +874,7 @@ export default function ProductEdit() {
                   />
                 </label>
                 <label className="grid gap-2 text-xs font-extrabold text-[#3D4A43]">
-                  صلاحية الرابط بالساعات (اختياري)
+                  {t("products.digital.linkValidityOptional")}
                   <input
                     className={inputClass}
                     inputMode="numeric"
@@ -871,28 +893,28 @@ export default function ProductEdit() {
             <div className="flex items-center gap-2">
               <Truck className="size-4 text-[var(--brand)]" />
               <p className="text-sm font-extrabold text-[#1F2A25]">
-                مصدر سعر التوصيل
+                {t("products.delivery.sourceTitle")}
               </p>
             </div>
             {form.productKind === "digital" ? (
               <p className="mt-3 rounded-xl bg-[var(--brand-soft)] p-3 text-xs leading-6 text-[#5A6660]">
-                لا ينطبق التوصيل على المنتج الرقمي.
+                {t("products.delivery.notApplicableDigital")}
               </p>
             ) : (
               <>
                 <div className="mt-3 grid gap-2">
                   {(
                     [
-                      { value: "fixed", label: "السعر الثابت" },
-                      { value: "carrier", label: "أسعار شركة التوصيل" },
-                      { value: "manual", label: "الأسعار اليدوية / الملف" },
+                      { value: "fixed", label: t("products.delivery.fixed") },
+                      { value: "carrier", label: t("products.delivery.carrier") },
+                      { value: "manual", label: t("products.delivery.manual") },
                     ] as const
                   ).map(option => (
                     <button
                       type="button"
                       key={option.value}
                       onClick={() => field("deliveryPricingMode", option.value)}
-                      className={`btn-press rounded-xl border p-2.5 text-right text-xs font-extrabold transition ${form.deliveryPricingMode === option.value ? "border-[var(--brand)] bg-[var(--brand-soft)] text-[var(--brand)]" : "border-[#E3E1D8] text-[#79837D] hover:border-[#C9CFC2] hover:text-[#3D4A43]"}`}
+                      className={`btn-press rounded-xl border p-2.5 text-start text-xs font-extrabold transition ${form.deliveryPricingMode === option.value ? "border-[var(--brand)] bg-[var(--brand-soft)] text-[var(--brand)]" : "border-[#E3E1D8] text-[#79837D] hover:border-[#C9CFC2] hover:text-[#3D4A43]"}`}
                     >
                       {option.label}
                     </button>
@@ -900,7 +922,7 @@ export default function ProductEdit() {
                 </div>
                 {form.deliveryPricingMode === "carrier" && (
                   <select
-                    aria-label="شركة التوصيل للمنتج"
+                    aria-label={t("products.delivery.carrierForProduct")}
                     value={form.deliveryCarrierConnectionId ?? ""}
                     onChange={event =>
                       setForm(current => ({
@@ -912,8 +934,8 @@ export default function ProductEdit() {
                   >
                     <option value="" disabled>
                       {carrierConnections.data?.length
-                        ? "اختر الشركة المرتبطة"
-                        : "لا توجد شركة مرتبطة"}
+                        ? t("products.delivery.chooseCarrier")
+                        : t("products.delivery.noCarrier")}
                     </option>
                     {carrierConnections.data
                       ?.filter(item => item.status === "connected")
@@ -926,9 +948,9 @@ export default function ProductEdit() {
                 )}
                 <label className="mt-3 flex items-center justify-between gap-3 rounded-xl border border-[#E3E1D8] p-3 text-xs font-extrabold text-[#1F2A25]">
                   <span>
-                    توصيل مجاني لهذا المنتج
+                    {t("products.delivery.freeDelivery")}
                     <span className="mt-0.5 block text-[10px] font-medium text-[#79837D]">
-                      يُعفى التوصيل تلقائيًا في استمارة الطلب.
+                      {t("products.delivery.freeDeliveryHint")}
                     </span>
                   </span>
                   <Switch
@@ -940,27 +962,28 @@ export default function ProductEdit() {
             )}
           </section>
           <section className="rounded-[24px] border border-[#E7E9E2] bg-white p-5 shadow-soft">
-            <p className="text-sm font-extrabold text-[#1F2A25]">حالة المنتج</p>
+            <p className="text-sm font-extrabold text-[#1F2A25]">{t("products.status.sectionTitle")}</p>
             <div className="mt-4 space-y-2">
               {(["draft", "active"] as const).map(status => (
                 <button
                   key={status}
                   onClick={() => field("status", status)}
-                  className={`btn-press w-full rounded-xl border p-3 text-right text-sm font-bold transition ${form.status === status ? "border-[var(--brand)] bg-[var(--brand-soft)] text-[var(--brand)]" : "border-[#E3E1D8] text-[#79837D] hover:border-[#C9CFC2] hover:text-[#3D4A43]"}`}
+                  className={`btn-press w-full rounded-xl border p-3 text-start text-sm font-bold transition ${form.status === status ? "border-[var(--brand)] bg-[var(--brand-soft)] text-[var(--brand)]" : "border-[#E3E1D8] text-[#79837D] hover:border-[#C9CFC2] hover:text-[#3D4A43]"}`}
                 >
-                  {status === "active" ? "منشور في واجهة المتجر" : "مسودة"}
+                  {status === "active" ? t("products.status.active") : t("products.status.draft")}
                 </button>
               ))}
             </div>
           </section>
           <section className="rounded-[24px] border border-[#E7E9E2] bg-white p-5 shadow-soft">
             <p className="text-sm font-extrabold text-[#1F2A25]">
-              الصور والمتغيرات
+              {t("products.edit.imagesVariantsTitle")}
             </p>
             <p className="mt-2 text-xs leading-6 text-[#79837D]">
-              الصور والمتغيرات الحالية محفوظة كما هي:{" "}
-              {productQuery.data.images.length} صور و
-              {productQuery.data.variants.length} متغيرات.
+              {t("products.edit.imagesVariantsText", {
+                images: formatNumber(locale, productQuery.data.images.length),
+                variants: formatNumber(locale, productQuery.data.variants.length),
+              })}
             </p>
           </section>
         </aside>
