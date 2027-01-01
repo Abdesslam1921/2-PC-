@@ -72,7 +72,8 @@ export function resolveAthleticPrice(product: AthleticProduct) {
 
 export function scrollToAthleticTarget(targetId: string) {
   if (typeof document === "undefined") return;
-  document
-    .getElementById(targetId)
-    ?.scrollIntoView({ behavior: "smooth", block: "start" });
+  const el = document.getElementById(targetId);
+  if (el && typeof el.scrollIntoView === "function") {
+    el.scrollIntoView({ behavior: "smooth", block: "start" });
+  }
 }

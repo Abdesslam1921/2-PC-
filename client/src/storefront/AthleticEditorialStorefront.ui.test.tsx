@@ -170,19 +170,107 @@ describe("AthleticEditorialStorefront", () => {
     cleanup();
   });
 
-  it("uses ONLY dedicated /demo/athletic-editorial/ assets and never showcase assets", () => {
+  it("uses ONLY 6 unique demo products and 4 unique demo categories under /demo/athletic-editorial/", () => {
+    expect(ATHLETIC_DEMO_PRODUCTS).toHaveLength(6);
+    expect(ATHLETIC_DEMO_CATEGORIES).toHaveLength(4);
+
+    const productUrls = new Set<string>();
     for (const p of ATHLETIC_DEMO_PRODUCTS) {
-      expect(p.images[0].url).toMatch(/^\/demo\/athletic-editorial\//);
-      expect(p.images[0].url).not.toContain("/demo/showcase/");
+      const url = p.images[0].url;
+      expect(url).toMatch(/^\/demo\/athletic-editorial\//);
+      expect(url).not.toContain("/demo/showcase/");
+      expect(productUrls.has(url)).toBe(false);
+      productUrls.add(url);
     }
+
+    const catUrls = new Set<string>();
     for (const c of ATHLETIC_DEMO_CATEGORIES) {
       expect(c.imageUrl).toMatch(/^\/demo\/athletic-editorial\//);
       expect(c.imageUrl).not.toContain("/demo/showcase/");
+      expect(catUrls.has(c.imageUrl)).toBe(false);
+      catUrls.add(c.imageUrl);
     }
+
     expect(stripDemoAssetUrl("/demo/athletic-editorial/prod-1.webp", false)).toBe("");
     expect(stripDemoAssetUrl("/demo/athletic-editorial/prod-1.webp", true)).toBe(
       "/demo/athletic-editorial/prod-1.webp"
     );
+  });
+
+  it("renders featured slider and balanced grid without duplicating cards in preview, and filters via unified real+demo category chips in-place", () => {
+    mocks.products = [REAL_PRODUCT];
+    mocks.categories = [
+      { id: 77, name: "إكسسوارات يومية", slug: "daily-acc", productCount: 1, imageUrl: null },
+    ];
+
+    const { container } = render(
+      <AthleticEditorialStorefront
+        config={DEFAULT_ATHLETIC_EDITORIAL_CONFIG}
+        storeName="متجر الأداء"
+        allowDemo
+      />
+    );
+
+    const featured = container.querySelector("#athletic-featured");
+    const grid = container.querySelector("#athletic-grid");
+    expect(featured).not.toBeNull();
+    expect(grid).not.toBeNull();
+    expect(featured!.querySelectorAll("article")).toHaveLength(3);
+    // 1 real + 6 demo = 7 total -> 3 in featured, 4 in grid (zero duplication)
+    expect(grid!.querySelectorAll("article")).toHaveLength(4);
+
+    // Unified category chips include real + all 4 demo categories
+    for (const name of ["إكسسوارات يومية", "أحذية", "ملابس رياضية", "إكسسوارات", "تدريب"]) {
+      expect(screen.getAllByRole("button", { name }).length).toBeGreaterThan(0);
+    }
+
+    // Clicking a real category chip inside preview filters in-place (never navigates away)
+    fireEvent.click(screen.getByRole("button", { name: "إكسسوارات يومية" }));
+    expect(mocks.setLocation).not.toHaveBeenCalled();
+    expect(container.querySelector("#athletic-featured")).toBeNull();
+    // Clicking a chip whose name matches demo/real products filters cleanly
+    fireEvent.click(screen.getAllByRole("button", { name: "تدريب" })[0]);
+    expect(container.querySelector("#athletic-grid")!.querySelectorAll("article").length).toBeGreaterThan(0);
+    expect(screen.getByText("طقم حبل قفز وقفازات تدريب")).toBeTruthy();
+  });
+
+  it("renders compact text hero, compact promo, category placeholder, balanced 1-product grid, and broken-image fallback when public demo is OFF", () => {
+    mocks.products = [REAL_PRODUCT];
+    mocks.categories = [
+      { id: 77, name: "إكسسوارات يومية", slug: "daily-acc", productCount: 1, imageUrl: null },
+    ];
+
+    const { container } = render(
+      <AthleticEditorialStorefront
+        config={DEFAULT_ATHLETIC_EDITORIAL_CONFIG}
+        storeName="متجر الأداء"
+      />
+    );
+
+    // Compact text hero with NO slider arrows/counter/demo URLs
+    const hero = container.querySelector("[data-hero-mode]");
+    expect(hero?.getAttribute("data-hero-mode")).toBe("compact-text");
+    expect(screen.queryByRole("button", { name: "الشريحة التالية" })).toBeNull();
+    expect(container.innerHTML).not.toContain("/demo/athletic-editorial/");
+
+    // Compact promo with no broken image
+    const promo = container.querySelector("[data-promo-mode]");
+    expect(promo?.getAttribute("data-promo-mode")).toBe("compact");
+    expect(promo?.querySelector("img")).toBeNull();
+
+    // Category without image renders themed monogram placeholder (not blank card)
+    expect(container.querySelector('[data-category-placeholder="true"]')).not.toBeNull();
+
+    // Single product renders balanced 1-column centered grid
+    const gridEl = container.querySelector("[data-grid-count]");
+    expect(gridEl?.getAttribute("data-grid-count")).toBe("1");
+    expect(gridEl?.className).toContain("grid-cols-1");
+
+    // Broken product image swaps cleanly to placeholder (no lingering broken <img>)
+    const prodImg = container.querySelector("#athletic-grid article img");
+    expect(prodImg).not.toBeNull();
+    fireEvent.error(prodImg!);
+    expect(container.querySelector("#athletic-grid article img")).toBeNull();
   });
 
   it("hides all demo products, categories, and /demo/ URLs on public storefront (allowDemo=false)", () => {
