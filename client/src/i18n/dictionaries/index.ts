@@ -31,9 +31,12 @@ import { settings as settingsFr } from './settings.fr';
 import { reports as reportsAr } from './reports.ar';
 import { reports as reportsEn } from './reports.en';
 import { reports as reportsFr } from './reports.fr';
+import { offers as offersAr } from './offers.ar';
+import { offers as offersEn } from './offers.en';
+import { offers as offersFr } from './offers.fr';
 
 export const dictionaries = {
-  ar: { ...authAr, ...shellAr, ...ordersAr, ...homeAr, ...productsAr, ...categoriesAr, ...customersAr, ...callcenterAr, ...deliveryAr, ...settingsAr, ...reportsAr },
-  en: { ...authEn, ...shellEn, ...ordersEn, ...homeEn, ...productsEn, ...categoriesEn, ...customersEn, ...callcenterEn, ...deliveryEn, ...settingsEn, ...reportsEn },
-  fr: { ...authFr, ...shellFr, ...ordersFr, ...homeFr, ...productsFr, ...categoriesFr, ...customersFr, ...callcenterFr, ...deliveryFr, ...settingsFr, ...reportsFr },
+  ar: { ...authAr, ...shellAr, ...ordersAr, ...homeAr, ...productsAr, ...categoriesAr, ...customersAr, ...callcenterAr, ...deliveryAr, ...settingsAr, ...reportsAr, ...offersAr },
+  en: { ...authEn, ...shellEn, ...ordersEn, ...homeEn, ...productsEn, ...categoriesEn, ...customersEn, ...callcenterEn, ...deliveryEn, ...settingsEn, ...reportsEn, ...offersEn },
+  fr: { ...authFr, ...shellFr, ...ordersFr, ...homeFr, ...productsFr, ...categoriesFr, ...customersFr, ...callcenterFr, ...deliveryFr, ...settingsFr, ...reportsFr, ...offersFr },
 };
