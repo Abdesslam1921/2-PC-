@@ -56,6 +56,26 @@ export function pageLengthLabel(
   return t(`funnels.length.${value}.label`);
 }
 
+export function stageLabel(
+  t: Translate,
+  section: { frameworkStage?: string | null; aidaStage?: string | null }
+) {
+  const stage = section.frameworkStage ?? section.aidaStage ?? "";
+  const known = [
+    "attention",
+    "interest",
+    "desire",
+    "action",
+    "problem",
+    "agitate",
+    "solution",
+    "before",
+    "after",
+    "bridge",
+  ];
+  return known.includes(stage) ? t(`lp.stage.${stage}`) : stage.toUpperCase();
+}
+
 export function pageLengthCopy(
   t: Translate,
   value: "short" | "medium" | "long"

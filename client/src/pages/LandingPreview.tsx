@@ -21,7 +21,12 @@ import {
 } from "@/components/DirectCodOrderForm";
 import { SharkCodExitPopup } from "@/components/SharkCodExitPopup";
 import type { SharkCodExitPopupHandle } from "@/components/SharkCodExitPopup";
-import { angleLabel, frameworkName, stageLabel } from "@/lib/landingLabels";
+import { useLanguage } from "@/i18n/LanguageContext";
+import {
+  angleLabel,
+  frameworkName,
+  stageLabel,
+} from "@/i18n/funnelLabels";
 import { isAiUiEnabled } from "@/lib/runtimeFlags";
 import { trpc } from "@/lib/trpc";
 import { loadConfiguredPixels, PixelIds } from "@/lib/pixels";
@@ -40,7 +45,11 @@ type LandingAsset = {
   sourceUrl: string;
 };
 
-function parseDesignSystem(raw: string | null): DesignSystem {
+function parseDesignSystem(
+  raw: string | null,
+  fallbackTone: string,
+  fallbackMood: string
+): DesignSystem {
   try {
     return JSON.parse(raw ?? "{}") as DesignSystem;
   } catch {
@@ -48,8 +57,8 @@ function parseDesignSystem(raw: string | null): DesignSystem {
       primaryColor: "#7A5C2E",
       secondaryColor: "#20150D",
       accentColor: "#E7C671",
-      backgroundTone: "دافئ",
-      visualMood: "فاخر",
+      backgroundTone: fallbackTone,
+      visualMood: fallbackMood,
     };
   }
 }
@@ -126,6 +135,7 @@ function parseMicroCommitment(raw: string | null): MicroCommitment | null {
 }
 
 export default function LandingPreview() {
+  const { t, locale } = useLanguage();
   const [, params] = useRoute("/funnels/ai/preview/:id");
   const [, setLocation] = useLocation();
   const id = Number(params?.id);
@@ -149,7 +159,7 @@ export default function LandingPreview() {
   const regenerate = trpc.landings.regenerateScenes.useMutation({
     onSuccess: async () => {
       await utils.landings.get.invalidate({ id });
-      toast.success("تم إنشاء مشاهد إعلانية جديدة للمسودة.");
+      toast.success(t("lp.toast.regenerated"));
     },
     onError: error => toast.error(error.message),
   });
@@ -159,7 +169,7 @@ export default function LandingPreview() {
         utils.landings.get.invalidate({ id }),
         utils.landings.list.invalidate(),
       ]);
-      toast.success("تم اعتماد الفانل وحفظه في السجل.");
+      toast.success(t("lp.toast.approved"));
       setLocation("/funnels");
     },
     onError: error => toast.error(error.message),
@@ -186,15 +196,15 @@ export default function LandingPreview() {
       <div className="mx-auto max-w-xl">
         <EmptyState
           icon={FileWarning}
-          title="المسودة غير متاحة"
-          description="ربما حُذفت المسودة أو أن الرابط غير صحيح. يمكنك إنشاء صفحة جديدة في أي وقت."
+          title={t("lp.emptyTitle")}
+          description={t("lp.emptyDesc")}
           action={
             isAiUiEnabled() ? (
               <Button
                 onClick={() => setLocation("/funnels/ai")}
                 className="btn-press rounded-xl bg-[var(--brand)] shadow-cta hover:bg-[var(--brand-strong)]"
               >
-                العودة لإعداد AI
+                {t("lp.backToSetup")}
               </Button>
             ) : undefined
           }
@@ -203,7 +213,11 @@ export default function LandingPreview() {
     );
 
   const page = pageQuery.data;
-  const design = parseDesignSystem(page.designSystemJson);
+  const design = parseDesignSystem(
+    page.designSystemJson,
+    t("lp.design.warm"),
+    t("lp.design.luxury")
+  );
   const quality = qualityQuery.data;
   const qaBlocked = Boolean(quality && quality.decision !== "publish");
   const qaNotes = quality
@@ -264,8 +278,8 @@ export default function LandingPreview() {
             <p className="flex items-center gap-2 text-xs font-extrabold text-[var(--brand)]">
               <Eye className="size-4" />
               {page.approvedAt
-                ? "فانل محفوظ ومعتمد"
-                : "معاينة خاصة · غير محفوظة"}
+                ? t("lp.status.saved")
+                : t("lp.status.preview")}
             </p>
             <h1 className="mt-1 text-2xl font-extrabold text-[#1F2A25]">
               {page.title}
@@ -278,8 +292,8 @@ export default function LandingPreview() {
                 onClick={() => setLocation("/funnels")}
                 className="btn-press rounded-xl border-[#CBE0D5] bg-[var(--brand-soft)] text-[var(--brand-strong)] hover:bg-[#DDEAE2]"
               >
-                <CheckCircle2 className="ml-2 size-4" />
-                محفوظ في السجل
+                <CheckCircle2 className="ms-2 size-4" />
+                {t("lp.savedInHistory")}
               </Button>
             ) : (
               <Button
@@ -289,11 +303,11 @@ export default function LandingPreview() {
                 className="btn-press rounded-xl bg-[var(--brand)] shadow-cta hover:bg-[var(--brand-strong)] disabled:cursor-not-allowed disabled:opacity-60"
               >
                 {approve.isPending ? (
-                  <Loader2 className="ml-2 size-4 animate-spin" />
+                  <Loader2 className="ms-2 size-4 animate-spin" />
                 ) : (
-                  <CheckCircle2 className="ml-2 size-4" />
+                  <CheckCircle2 className="ms-2 size-4" />
                 )}
-                {approve.isPending ? "جارٍ الحفظ…" : "اعتماد وحفظ الفانل"}
+                {approve.isPending ? t("lp.saving") : t("lp.approveSave")}
               </Button>
             )}
             {isAiUiEnabled() && (
@@ -305,21 +319,23 @@ export default function LandingPreview() {
                   className="btn-press rounded-xl border-[#D8DCD0] bg-white text-[#1F2A25] hover:bg-[var(--paper)]"
                 >
                   {regenerate.isPending ? (
-                    <Loader2 className="ml-2 size-4 animate-spin" />
+                    <Loader2 className="ms-2 size-4 animate-spin" />
                   ) : (
-                    <RefreshCw className="ml-2 size-4 text-[var(--brand)]" />
+                    <RefreshCw className="ms-2 size-4 text-[var(--brand)]" />
                   )}
                   {regenerate.isPending
-                    ? "جارٍ بناء المشاهد…"
-                    : "إعادة توليد المشاهد"}
+                    ? t("lp.buildingScenes")
+                    : t("lp.regenerateScenes")}
                 </Button>
                 <Button
                   variant="outline"
                   onClick={() => setLocation("/funnels/ai")}
                   className="btn-press rounded-xl border-[#D8DCD0] bg-white text-[#1F2A25] hover:bg-[var(--paper)]"
                 >
-                  <ArrowRight className="ml-2 size-4" />
-                  إعداد صفحة جديدة
+                  <ArrowRight
+                    className={`ms-2 size-4 ${locale === "ar" ? "" : "rotate-180"}`}
+                  />
+                  {t("lp.newPageSetup")}
                 </Button>
               </>
             )}
@@ -327,7 +343,7 @@ export default function LandingPreview() {
         </div>
         {qualityQuery.isError ? (
           <div className="mt-4 rounded-2xl border border-[#E7E9E2] bg-white px-4 py-3 text-xs font-bold text-[#79837D] shadow-soft">
-            الحكم غير متاح حاليًا. المعاينة تعمل عادي بلا حكم مخترع.
+            {t("lp.qaUnavailable")}
           </div>
         ) : null}
         {quality ? (
@@ -351,12 +367,12 @@ export default function LandingPreview() {
               )}
               <div className="min-w-0 flex-1">
                 <p className="text-sm font-extrabold">
-                  حكم العيار:{" "}
+                  {t("lp.qaVerdict")}{" "}
                   {quality.decision === "publish"
-                    ? "تنشر"
+                    ? t("lp.qa.publish")
                     : quality.decision === "fix"
-                      ? "تتصلح"
-                      : "تتوقف"}
+                      ? t("lp.qa.fix")
+                      : t("lp.qa.stop")}
                 </p>
                 <p className="mt-1 text-xs leading-6">{quality.summary}</p>
                 {qaNotes.length > 0 ? (
@@ -367,7 +383,9 @@ export default function LandingPreview() {
                         data-testid="qa-note"
                         data-section-id={note.sectionId ?? "none"}
                       >
-                        <b>قسم {note.sectionId ?? "—"}</b> ·{" "}
+                        <b>
+                          {t("lp.qa.section", { id: note.sectionId ?? "—" })}
+                        </b> ·{" "}
                         {note.field}: {note.reason}
                       </li>
                     ))}
@@ -377,8 +395,7 @@ export default function LandingPreview() {
             </div>
             {qaBlocked ? (
               <p className="mt-3 text-xs font-extrabold">
-                هذا الحكم يمنع الاعتماد والنشر. أصلح الملاحظات أو أعد الفحص قبل
-                الحفظ.
+                {t("lp.qa.blocked")}
               </p>
             ) : null}
           </div>
@@ -389,26 +406,30 @@ export default function LandingPreview() {
             className="flex flex-wrap items-center justify-center gap-x-4 gap-y-1 border-b border-[#ECEAE0] bg-[var(--paper)] px-5 py-3 text-center text-xs font-bold text-[#79837D]"
           >
             <span>
-              الإطار:{" "}
+              {t("lp.meta.framework")}{" "}
               <b className="text-[#41564B]">
-                {frameworkName(page.framework ?? "AIDA")}
+                {frameworkName(t, page.framework ?? "AIDA")}
               </b>
             </span>
             {page.angle && (
               <span>
-                الزاوية:{" "}
-                <b className="text-[#41564B]">{angleLabel(page.angle)}</b>
+                {t("lp.meta.angle")}{" "}
+                <b className="text-[#41564B]">
+                  {angleLabel(t, page.angle)}
+                </b>
               </span>
             )}
             {page.awarenessLevel ? (
               <span>
-                مستوى الوعي:{" "}
+                {t("lp.meta.awareness")}{" "}
                 <b className="text-[#41564B]">{page.awarenessLevel}</b>
               </span>
             ) : null}
             <span>
-              نظام التصميم المستخرج: {design.visualMood} ·{" "}
-              {design.backgroundTone}
+              {t("lp.meta.designSystem", {
+                mood: design.visualMood,
+                tone: design.backgroundTone,
+              })}
             </span>
           </div>
           <main
@@ -441,14 +462,14 @@ export default function LandingPreview() {
                     />
                   ) : null}
                   <div className="absolute inset-x-0 top-0 -z-10 h-[48%] bg-gradient-to-b from-black/80 via-black/48 to-transparent" />
-                  <div className="absolute inset-x-4 top-4 z-10 max-w-[85%] rounded-2xl border border-white/15 bg-black/24 p-4 text-right shadow-[0_12px_30px_rgba(0,0,0,.18)] backdrop-blur-[2px]">
+                  <div className="absolute inset-x-4 top-4 z-10 max-w-[85%] rounded-2xl border border-white/15 bg-black/24 p-4 text-end shadow-[0_12px_30px_rgba(0,0,0,.18)] backdrop-blur-[2px]">
                     <p
                       className="text-[10px] font-extrabold tracking-[.13em]"
                       style={{ color: design.accentColor }}
                     >
                       {section.eyebrow
-                        ? `${section.eyebrow} · ${stageLabel(section)}`
-                        : stageLabel(section)}
+                        ? `${section.eyebrow} · ${stageLabel(t, section)}`
+                        : stageLabel(t, section)}
                     </p>
                     <h2 className="mt-2 text-2xl font-extrabold leading-[1.3] text-white">
                       {section.headline}
@@ -457,7 +478,7 @@ export default function LandingPreview() {
                       {section.body}
                     </p>
                     {bullets.length > 0 && (
-                      <ul className="mt-3 space-y-1.5 text-right text-xs font-bold text-white/95">
+                      <ul className="mt-3 space-y-1.5 text-end text-xs font-bold text-white/95">
                         {bullets.slice(0, 3).map((bullet, bulletIndex) => (
                           <li
                             key={bulletIndex}
@@ -614,8 +635,7 @@ export default function LandingPreview() {
           </main>
         </div>
         <p className="mt-4 text-center text-xs text-[#8A938D]">
-          الصور متلاصقة لتشكل صفحة واحدة مستمرة، والنسخ تظهر داخل منطقة آمنة
-          أعلى المشهد بعيدًا عن المنتج.
+          {t("lp.footerNote")}
         </p>
       </div>
       <ContentGuard productId={page.productId} />

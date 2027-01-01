@@ -3,6 +3,7 @@
 import { cleanup, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import React from "react";
+import { LanguageProvider } from "@/i18n/LanguageContext";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import FunnelImportSetup from "./FunnelImportSetup";
 
@@ -54,6 +55,7 @@ vi.mock("@/lib/trpc", () => ({
 
 describe("FunnelImportSetup", () => {
   beforeEach(() => {
+  localStorage.setItem("ordream:locale", "ar");
     vi.clearAllMocks();
     vi.stubGlobal("URL", {
       createObjectURL: vi.fn(() => "blob:layout-preview"),
@@ -64,7 +66,7 @@ describe("FunnelImportSetup", () => {
 
   it("prevents advancing without imported media or a selected product", async () => {
     const user = userEvent.setup();
-    const { container } = render(<FunnelImportSetup />);
+    const { container } = render(<LanguageProvider><FunnelImportSetup /></LanguageProvider>);
 
     await user.click(screen.getByRole("button", { name: /التالي/ }));
     expect(mocks.error).toHaveBeenCalledWith(
@@ -87,7 +89,7 @@ describe("FunnelImportSetup", () => {
 
   it("moves from imported media through product, defaults, payment, and landing details", async () => {
     const user = userEvent.setup();
-    const { container } = render(<FunnelImportSetup />);
+    const { container } = render(<LanguageProvider><FunnelImportSetup /></LanguageProvider>);
     const fileInput = container.querySelector(
       'input[type="file"]'
     ) as HTMLInputElement;
