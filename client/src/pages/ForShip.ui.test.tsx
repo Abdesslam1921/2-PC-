@@ -9,6 +9,7 @@ import {
 } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import ForShip from "./ForShip";
+import { LanguageProvider } from "@/i18n/LanguageContext";
 
 const mocks = vi.hoisted(() => ({
   sync: vi.fn(),
@@ -241,6 +242,7 @@ async function runLayoutActions() {
 
 beforeEach(() => {
   vi.clearAllMocks();
+  localStorage.setItem("ordream:locale", "ar");
   mocks.pendingOrderId = null;
   mocks.confirm.mockReturnValue(true);
   mocks.fetch.mockResolvedValue({
@@ -261,7 +263,7 @@ afterEach(() => {
 
 describe("ForShip", () => {
   it("desktop renders only the full table and runs every action", async () => {
-    render(<ForShip />);
+    render(<LanguageProvider><ForShip /></LanguageProvider>);
     expect(screen.getByTestId("forship-table")).toBeTruthy();
     expect(screen.queryByTestId("forship-cards")).toBeNull();
     expect(screen.getByText("2 قطعة")).toBeTruthy();
@@ -272,7 +274,7 @@ describe("ForShip", () => {
 
   it("tablet renders only the compact table with equivalent fields and actions", async () => {
     setViewport(768);
-    render(<ForShip />);
+    render(<LanguageProvider><ForShip /></LanguageProvider>);
     expect(screen.getByTestId("forship-table")).toBeTruthy();
     expect(screen.queryByTestId("forship-cards")).toBeNull();
     expect(screen.getAllByRole("columnheader").map(h => h.textContent)).toEqual([
@@ -288,7 +290,7 @@ describe("ForShip", () => {
 
   it("mobile renders only cards with 44px touch targets and runs every action", async () => {
     setViewport(390);
-    render(<ForShip />);
+    render(<LanguageProvider><ForShip /></LanguageProvider>);
     expect(screen.getByTestId("forship-cards")).toBeTruthy();
     expect(screen.queryByRole("table")).toBeNull();
     expect(screen.queryByTestId("forship-table")).toBeNull();
@@ -314,8 +316,8 @@ describe("ForShip", () => {
 
   it("spins only the sync button of the order being synced", () => {
     mocks.pendingOrderId = 12;
-    const { rerender } = render(<ForShip />);
-    rerender(<ForShip />);
+    const { rerender } = render(<LanguageProvider><ForShip /></LanguageProvider>);
+    rerender(<LanguageProvider><ForShip /></LanguageProvider>);
     const row12 = containerFor("ABD-000012");
     const row14 = containerFor("ABD-000014");
     expect(

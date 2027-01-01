@@ -8,6 +8,7 @@ import {
   waitFor,
 } from "@testing-library/react";
 import React from "react";
+import { LanguageProvider } from "@/i18n/LanguageContext";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import Delivery from "./Delivery";
 
@@ -66,6 +67,7 @@ describe("Delivery", () => {
   beforeEach(() => {
     mocks.carrierData = [];
     vi.clearAllMocks();
+    localStorage.setItem("ordream:locale", "ar");
     vi.stubGlobal(
       "fetch",
       vi.fn(() =>
@@ -88,7 +90,7 @@ describe("Delivery", () => {
         status: "connected",
       },
     ];
-    render(<Delivery />);
+    render(<LanguageProvider><Delivery /></LanguageProvider>);
     await waitFor(() =>
       expect(
         screen.getByRole("button", { name: /ربط شركات التوصيل/ })
@@ -103,7 +105,7 @@ describe("Delivery", () => {
   });
 
   it("loads wilayas automatically and saves their pricing from configuration", async () => {
-    render(<Delivery />);
+    render(<LanguageProvider><Delivery /></LanguageProvider>);
     await waitFor(() =>
       expect(
         screen.getByRole("button", { name: /كونفيڤيراسيون التوصيل/ })

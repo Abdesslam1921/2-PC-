@@ -18,6 +18,8 @@ import { Button } from "@/components/ui/button";
 import { PageIntro } from "@/components/PageIntro";
 import { EmptyState } from "@/components/EmptyState";
 import { trpc } from "@/lib/trpc";
+import { useLanguage } from "@/i18n/LanguageContext";
+import { formatNumber } from "@/i18n/format";
 import { toast } from "sonner";
 
 type Location = { wilaya_code: string; wilaya_name: string };
@@ -46,22 +48,22 @@ const carriers = [
   {
     id: "yalidine",
     name: "Yalidine",
-    requirement: "User GUID وAPI Token من بوابة Yalidine",
+    requirementKey: "delivery.carrier.requirement.yalidine",
   },
   {
     id: "zr_express",
     name: "ZR Express",
-    requirement: "User GUID وAPI Token من حساب ZR Express",
+    requirementKey: "delivery.carrier.requirement.zr_express",
   },
   {
     id: "noest",
     name: "Noest",
-    requirement: "User GUID وAPI Token من حساب Noest",
+    requirementKey: "delivery.carrier.requirement.noest",
   },
   {
     id: "ecotrack",
     name: "Ecotrack",
-    requirement: "اسم الحساب وUser GUID وAPI Token ورابط منصة شركة التوصيل",
+    requirementKey: "delivery.carrier.requirement.ecotrack",
   },
 ];
 const asString = (value: string | null | undefined) => value ?? "00.00";
@@ -77,6 +79,7 @@ const parseBoolean = (value: string) =>
   ["true", "1", "yes", "نعم"].includes(value.trim().toLowerCase());
 
 export default function Delivery() {
+  const { t, locale } = useLanguage();
   const [view, setView] = useState<View>("chooser");
   const utils = trpc.useUtils();
   const settingsQuery = trpc.delivery.getSettings.useQuery();
@@ -86,14 +89,14 @@ export default function Delivery() {
   const saveCarrierRates = trpc.delivery?.saveCarrierRates?.useMutation?.({
     onSuccess: () => {
       carrierRatesQuery.refetch();
-      toast.success("تم حفظ تعريفة شركة التوصيل.");
+      toast.success(t("delivery.toast.carrierRatesSaved"));
     },
     onError: error => toast.error(error.message),
   }) ?? { mutate: () => undefined, isPending: false };
   const save = trpc.delivery.saveSettings.useMutation({
     onSuccess: async () => {
       await utils.delivery.getSettings.invalidate();
-      toast.success("تم حفظ أسعار التوصيل.");
+      toast.success(t("delivery.toast.saved"));
     },
     onError: error => toast.error(error.message),
   });
@@ -143,7 +146,7 @@ export default function Delivery() {
             .sort((a, b) => a.code.localeCompare(b.code))
         );
       })
-      .catch(() => toast.error("تعذر تحميل قائمة الولايات."));
+      .catch(() => toast.error(t("delivery.toast.wilayasLoadError")));
     return () => {
       active = false;
     };
@@ -324,7 +327,7 @@ export default function Delivery() {
             "pricestopdesk",
           ].every(name => index(name) >= 0)
         )
-          throw new Error("أعمدة الملف لا تطابق النموذج.");
+          throw new Error(t("delivery.error.csvColumns"));
         const imported = rows
           .filter(row => row[index("wilaya_code")])
           .map(row => ({
@@ -354,11 +357,15 @@ export default function Delivery() {
                 : rate
             ),
           });
-        toast.success(`تم استيراد ${imported.length} ولاية من الملف.`);
+        toast.success(
+          t("delivery.toast.imported", {
+            count: formatNumber(locale, imported.length),
+          })
+        );
       })
       .catch(error =>
         toast.error(
-          error instanceof Error ? error.message : "تعذر قراءة ملف الأسعار."
+          error instanceof Error ? error.message : t("delivery.error.csvRead")
         )
       );
     event.target.value = "";
@@ -374,14 +381,11 @@ export default function Delivery() {
   if (view === "carriers")
     return <CarrierConnections onBack={() => setView("chooser")} />;
   return (
-    <div
-      className="mx-auto w-full min-w-0 max-w-6xl overflow-x-hidden"
-      dir="rtl"
-    >
+    <div className="mx-auto w-full min-w-0 max-w-6xl overflow-x-hidden">
       <PageIntro
-        eyebrow="إدارة الشحن"
-        title="كونفيڤيراسيون التوصيل"
-        description="58 ولاية جاهزة بأسعار 00.00. عدّل الأسعار يدويًا أو استورد ملف الأسعار دفعة واحدة."
+        eyebrow={t("delivery.eyebrow")}
+        title={t("delivery.title.config")}
+        description={t("delivery.desc.config")}
         action={<SaveButton onClick={submit} pending={save.isPending} />}
       />
       <div className="mb-5 rounded-2xl border border-[#E7E9E2] bg-white p-3 shadow-soft">
@@ -389,30 +393,32 @@ export default function Delivery() {
           onClick={() => setView("chooser")}
           className="btn-press inline-flex h-10 items-center gap-2 rounded-xl px-3 text-xs font-extrabold text-[var(--brand)] transition-colors duration-200 hover:bg-[var(--brand-soft)]"
         >
-          <ChevronLeft className="size-4" />
-          أقسام التوصيل
+          <ChevronLeft
+            className={`size-4 ${locale === "ar" ? "" : "rotate-180"}`}
+          />
+          {t("delivery.sectionsBack")}
         </button>
       </div>
       <section className="rounded-[24px] border border-[#E7E9E2] bg-white p-5 shadow-soft sm:p-7">
         <h2 className="text-lg font-extrabold text-[#1F2A25]">
-          مصدر أسعار التوصيل
+          {t("delivery.sourceTitle")}
         </h2>
         <p className="mt-1 text-sm leading-6 text-[#79837D]">
-          اختر مصدرًا واحدًا فقط لرسوم التوصيل.
+          {t("delivery.sourceDesc")}
         </p>
         <div className="mt-5 grid gap-3 md:grid-cols-3">
           {(
             [
-              { value: "fixed", label: "السعر الثابت" },
-              { value: "carrier", label: "أسعار شركة التوصيل" },
-              { value: "manual", label: "الأسعار اليدوية / الملف" },
+              { value: "fixed", label: t("products.delivery.fixed") },
+              { value: "carrier", label: t("products.delivery.carrier") },
+              { value: "manual", label: t("products.delivery.manual") },
             ] as const
           ).map(option => (
             <button
               type="button"
               key={option.value}
               onClick={() => update({ pricingMode: option.value })}
-              className={`btn-press rounded-2xl border p-3.5 text-right text-sm font-extrabold transition-colors duration-200 ${draft.pricingMode === option.value ? "border-[var(--brand)] bg-[var(--brand-soft)] text-[var(--brand)] shadow-soft" : "border-[#E7E9E2] bg-white text-[#79837D] hover:border-[#C9CFC2] hover:text-[#1F2A25]"}`}
+              className={`btn-press rounded-2xl border p-3.5 text-start text-sm font-extrabold transition-colors duration-200 ${draft.pricingMode === option.value ? "border-[var(--brand)] bg-[var(--brand-soft)] text-[var(--brand)] shadow-soft" : "border-[#E7E9E2] bg-white text-[#79837D] hover:border-[#C9CFC2] hover:text-[#1F2A25]"}`}
             >
               {option.label}
             </button>
@@ -421,7 +427,7 @@ export default function Delivery() {
         {draft.pricingMode === "fixed" && (
           <div className="mt-5 grid gap-4 md:grid-cols-2">
             <FixedMethod
-              title="التوصيل إلى المكتب"
+              title={t("delivery.method.office")}
               icon={<Building2 className="size-5" />}
               enabled={draft.fixedOfficeEnabled}
               fee={draft.fixedOfficeFee}
@@ -431,7 +437,7 @@ export default function Delivery() {
               onFeeChange={fixedOfficeFee => update({ fixedOfficeFee })}
             />
             <FixedMethod
-              title="التوصيل إلى المنزل"
+              title={t("delivery.method.home")}
               icon={<Home className="size-5" />}
               enabled={draft.fixedHomeEnabled}
               fee={draft.fixedHomeFee}
@@ -457,20 +463,20 @@ export default function Delivery() {
                 onClick={() => importRef.current?.click()}
                 className="btn-press h-10 rounded-xl border-[#E3E1D8] bg-white text-xs font-extrabold text-[#1F2A25] transition-colors duration-200 hover:bg-[#F5F6F2]"
               >
-                <Upload className="ml-1.5 size-4" />
-                استيراد تعريفة الشركة
+                <Upload className="ms-1.5 size-4" />
+                {t("delivery.import.carrier")}
               </Button>
               <Button
                 variant="outline"
                 onClick={exportCsv}
                 className="btn-press h-10 rounded-xl border-[#E3E1D8] bg-white text-xs font-extrabold text-[#1F2A25] transition-colors duration-200 hover:bg-[#F5F6F2]"
               >
-                <Download className="ml-1.5 size-4" />
-                تصدير تعريفة الشركة
+                <Download className="ms-1.5 size-4" />
+                {t("delivery.export.carrier")}
               </Button>
             </div>
             <label className="block text-xs font-extrabold text-[#1F2A25]">
-              شركة التوصيل التي ستستعمل تعريفتها
+              {t("delivery.carrierSelectLabel")}
               <select
                 value={selectedRateCarrierId ?? ""}
                 onChange={event =>
@@ -479,7 +485,7 @@ export default function Delivery() {
                 className="mt-2 h-11 w-full rounded-xl border border-[#E3E1D8] bg-white px-3 text-sm font-bold outline-none transition-colors duration-200 focus:border-[var(--brand)] focus:ring-4 focus:ring-[var(--brand)]/10"
               >
                 <option value="" disabled>
-                  اختر شركة مرتبطة
+                  {t("delivery.carrierSelectPlaceholder")}
                 </option>
                 {(carrierConnectionsQuery.data ?? [])
                   .filter(item => item.status === "connected")
@@ -501,7 +507,7 @@ export default function Delivery() {
                       {rate.wilayaCode} · {rate.wilayaName}
                     </span>
                     <input
-                      aria-label={`سعر منزل ${rate.wilayaName}`}
+                      aria-label={t("delivery.carrierRate.homeAria", { name: rate.wilayaName })}
                       value={rate.homeFee}
                       onChange={event =>
                         setCarrierRatesDraft(current =>
@@ -515,7 +521,7 @@ export default function Delivery() {
                       className="h-9 rounded-lg border border-[#E3E1D8] px-2 text-xs outline-none transition-colors duration-200 focus:border-[var(--brand)] focus:ring-4 focus:ring-[var(--brand)]/10"
                     />
                     <input
-                      aria-label={`سعر مكتب ${rate.wilayaName}`}
+                      aria-label={t("delivery.carrierRate.officeAria", { name: rate.wilayaName })}
                       value={rate.officeFee}
                       onChange={event =>
                         setCarrierRatesDraft(current =>
@@ -546,7 +552,7 @@ export default function Delivery() {
                   }
                   className="btn-press mt-3 h-10 rounded-xl bg-[var(--brand)] px-5 font-extrabold shadow-cta transition-colors duration-200 hover:bg-[var(--brand-strong)]"
                 >
-                  حفظ تعريفة الشركة
+                  {t("delivery.carrierRate.save")}
                 </Button>
               </div>
             )}
@@ -555,7 +561,7 @@ export default function Delivery() {
         {draft.pricingMode === "manual" && (
           <div className="mt-5 rounded-2xl border border-[#E7E9E2] bg-[#F7F8F4] p-4">
             <p className="text-sm leading-6 text-[#79837D]">
-              الأسعار اليدوية / الملف
+              {t("products.delivery.manual")}
             </p>
             <div className="mt-3 flex flex-wrap gap-2">
               <input
@@ -570,16 +576,16 @@ export default function Delivery() {
                 onClick={() => importRef.current?.click()}
                 className="btn-press h-10 rounded-xl border-[#E3E1D8] bg-white text-xs font-extrabold text-[#1F2A25] transition-colors duration-200 hover:bg-[#F5F6F2]"
               >
-                <Upload className="ml-1.5 size-4" />
-                استيراد الأسعار اليدوية
+                <Upload className="ms-1.5 size-4" />
+                {t("delivery.import.manual")}
               </Button>
               <Button
                 variant="outline"
                 onClick={exportCsv}
                 className="btn-press h-10 rounded-xl border-[#E3E1D8] bg-white text-xs font-extrabold text-[#1F2A25] transition-colors duration-200 hover:bg-[#F5F6F2]"
               >
-                <Download className="ml-1.5 size-4" />
-                تصدير الأسعار اليدوية
+                <Download className="ms-1.5 size-4" />
+                {t("delivery.export.manual")}
               </Button>
             </div>
           </div>
@@ -613,16 +619,16 @@ export default function Delivery() {
       </section>
       {draft.pricingMode === "manual" && hiddenWilayas.length > 0 && (
         <div className="mt-5 flex flex-wrap items-center gap-2 rounded-2xl border border-[#F0E3CF] bg-[var(--warm-soft)] p-3">
-          <p className="mr-1 text-xs font-extrabold text-[#7A5B34]">
-            ولايات محذوفة:
+          <p className="ms-1 text-xs font-extrabold text-[#7A5B34]">
+            {t("delivery.hidden.title")}
           </p>
           <select
-            aria-label="إرجاع ولاية محذوفة"
+            aria-label={t("delivery.hidden.selectAria")}
             value={restoreCode}
             onChange={event => setRestoreCode(event.target.value)}
             className="h-10 min-w-45 rounded-xl border border-[#EAD9BC] bg-white px-3 text-xs font-bold outline-none transition-colors duration-200 focus:border-[var(--warm)] focus:ring-4 focus:ring-[#DE7C2A]/10"
           >
-            <option value="">اختر ولاية لإرجاعها</option>
+            <option value="">{t("delivery.hidden.placeholder")}</option>
             {hiddenWilayas.map(wilaya => (
               <option key={wilaya.code} value={wilaya.code}>
                 {wilaya.code} · {wilaya.name}
@@ -634,7 +640,7 @@ export default function Delivery() {
             disabled={!restoreCode}
             className="btn-press h-10 rounded-xl bg-[#F5E3C8] px-4 text-xs font-extrabold text-[#7A5B34] transition-colors duration-200 hover:bg-[#EFD6AE]"
           >
-            إرجاع الولاية
+            {t("delivery.hidden.restore")}
           </Button>
         </div>
       )}
@@ -643,10 +649,12 @@ export default function Delivery() {
           <div className="mb-5 flex items-center justify-between gap-4">
             <div>
               <h2 className="text-lg font-extrabold text-[#1F2A25]">
-                أسعار الولايات
+                {t("delivery.wilaya.heading")}
               </h2>
               <p className="mt-1 text-sm text-[#79837D]">
-                {draft.wilayaRates.length} ولاية مفعّلة.
+                {t("delivery.wilaya.enabledCount", {
+                  count: formatNumber(locale, draft.wilayaRates.length),
+                })}
               </p>
             </div>
             <span className="rounded-full bg-[var(--brand-soft)] px-3 py-1.5 text-xs font-extrabold text-[var(--brand)]">
@@ -656,8 +664,8 @@ export default function Delivery() {
           {draft.wilayaRates.length === 0 ? (
             <EmptyState
               icon={Truck}
-              title="لا توجد ولايات مفعّلة بعد"
-              description="أرجِع ولاية من قائمة الولايات المحذوفة أعلاه لضبط أسعارها، أو استورد ملف الأسعار لاستعادتها دفعة واحدة."
+              title={t("delivery.wilaya.emptyTitle")}
+              description={t("delivery.wilaya.emptyDesc")}
             />
           ) : (
             <div className="space-y-3">
@@ -681,52 +689,61 @@ export default function Delivery() {
 }
 
 function DeliveryChooser({ onSelect }: { onSelect: (view: View) => void }) {
+  const { t, locale } = useLanguage();
   return (
-    <div
-      className="mx-auto w-full min-w-0 max-w-4xl overflow-x-hidden"
-      dir="rtl"
-    >
+    <div className="mx-auto w-full min-w-0 max-w-4xl overflow-x-hidden">
       <PageIntro
-        eyebrow="إدارة الشحن"
-        title="التوصيل"
-        description="اختر ما تريد إدارته: أسعار التوصيل أو ربط شركة الشحن."
+        eyebrow={t("delivery.eyebrow")}
+        title={t("delivery.title.chooser")}
+        description={t("delivery.desc.chooser")}
       />
       <div className="grid w-full min-w-0 gap-5 md:grid-cols-2">
         <button
           onClick={() => onSelect("configuration")}
-          className="btn-press group min-w-0 rounded-[24px] border border-[#E7E9E2] bg-white p-7 text-right shadow-soft transition-all duration-200 hover:-translate-y-1 hover:border-[var(--brand)]/30 hover:shadow-lift"
+          className="btn-press group min-w-0 rounded-[24px] border border-[#E7E9E2] bg-white p-7 text-start shadow-soft transition-all duration-200 hover:-translate-y-1 hover:border-[var(--brand)]/30 hover:shadow-lift"
         >
           <div className="grid size-13 place-items-center rounded-2xl bg-[var(--brand-soft)] text-[var(--brand)]">
             <Settings2 className="size-6" />
           </div>
           <h2 className="mt-6 text-xl font-extrabold text-[#1F2A25]">
-            كونفيڤيراسيون التوصيل
+            {t("delivery.chooser.configTitle")}
           </h2>
           <p className="mt-2 text-sm leading-7 text-[#79837D]">
-            عدّل أسعار المكتب والمنزل لكل الولايات، أو استورد ملف الأسعار
-            الجاهز.
+            {t("delivery.chooser.configDesc")}
           </p>
           <span className="mt-6 inline-flex items-center text-sm font-extrabold text-[var(--brand)]">
-            فتح الإعدادات
-            <ChevronLeft className="mr-1 size-4 transition-transform duration-200 group-hover:-translate-x-1" />
+            {t("delivery.chooser.openSettings")}
+            <ChevronLeft
+              className={`ms-1 size-4 transition-transform duration-200 ${
+                locale === "ar"
+                  ? "group-hover:-translate-x-1"
+                  : "rotate-180 group-hover:translate-x-1"
+              }`}
+            />
           </span>
         </button>
         <button
           onClick={() => onSelect("carriers")}
-          className="btn-press group min-w-0 rounded-[24px] border border-[#E7E9E2] bg-white p-7 text-right shadow-soft transition-all duration-200 hover:-translate-y-1 hover:border-[#DE7C2A]/30 hover:shadow-lift"
+          className="btn-press group min-w-0 rounded-[24px] border border-[#E7E9E2] bg-white p-7 text-start shadow-soft transition-all duration-200 hover:-translate-y-1 hover:border-[#DE7C2A]/30 hover:shadow-lift"
         >
           <div className="grid size-13 place-items-center rounded-2xl bg-[var(--warm-soft)] text-[var(--warm)]">
             <Truck className="size-6" />
           </div>
           <h2 className="mt-6 text-xl font-extrabold text-[#1F2A25]">
-            ربط شركات التوصيل
+            {t("delivery.chooser.carriersTitle")}
           </h2>
           <p className="mt-2 text-sm leading-7 text-[#79837D]">
-            جهّز بيانات حسابك لربط Yalidine وZR Express وNoest أو Ecotrack.
+            {t("delivery.chooser.carriersDesc")}
           </p>
           <span className="mt-6 inline-flex items-center text-sm font-extrabold text-[var(--warm)]">
-            فتح الربط
-            <ChevronLeft className="mr-1 size-4 transition-transform duration-200 group-hover:-translate-x-1" />
+            {t("delivery.chooser.openLink")}
+            <ChevronLeft
+              className={`ms-1 size-4 transition-transform duration-200 ${
+                locale === "ar"
+                  ? "group-hover:-translate-x-1"
+                  : "rotate-180 group-hover:translate-x-1"
+              }`}
+            />
           </span>
         </button>
       </div>
@@ -735,6 +752,7 @@ function DeliveryChooser({ onSelect }: { onSelect: (view: View) => void }) {
 }
 
 function CarrierConnections({ onBack }: { onBack: () => void }) {
+  const { t, locale } = useLanguage();
   const [open, setOpen] = useState<string | null>(null);
   const [accountName, setAccountName] = useState("");
   const [userGuid, setUserGuid] = useState("");
@@ -753,7 +771,7 @@ function CarrierConnections({ onBack }: { onBack: () => void }) {
       setUserGuid("");
       setApiBaseUrl("");
       setToken("");
-      toast.success("تم حفظ بيانات الربط مشفرة وتفعيل الشركة.");
+      toast.success(t("delivery.toast.connectSaved"));
     },
     onError: error => toast.error(error.message),
   });
@@ -762,14 +780,14 @@ function CarrierConnections({ onBack }: { onBack: () => void }) {
       await connectionsQuery.refetch();
       setEditingId(null);
       setEditToken("");
-      toast.success("تم حفظ تعديلات حساب Ecotrack.");
+      toast.success(t("delivery.toast.ecotrackUpdated"));
     },
     onError: error => toast.error(error.message),
   });
   const deleteAccount = trpc.delivery.deleteEcotrackAccount.useMutation({
     onSuccess: async () => {
       await connectionsQuery.refetch();
-      toast.success("تم حذف حساب Ecotrack.");
+      toast.success(t("delivery.toast.ecotrackDeleted"));
     },
     onError: error => toast.error(error.message),
   });
@@ -782,12 +800,12 @@ function CarrierConnections({ onBack }: { onBack: () => void }) {
     )
       return toast.error(
         carrier.id === "ecotrack"
-          ? "أدخل اسم الحساب ورابط منصة Ecotrack والتوكن أولًا."
-          : "أدخل User GUID وAPI Token أولًا."
+          ? t("delivery.error.ecotrackFields")
+          : t("delivery.error.carrierFields")
       );
     connect.mutate({
       provider: carrier.id as "yalidine" | "zr_express" | "noest" | "ecotrack",
-      accountName: accountName.trim() || "الحساب الرئيسي",
+      accountName: accountName.trim() || t("delivery.defaultAccountName"),
       userGuid: carrier.id === "ecotrack" ? undefined : userGuid,
       apiBaseUrl: carrier.id === "ecotrack" ? apiBaseUrl : undefined,
       apiToken: token,
@@ -805,18 +823,20 @@ function CarrierConnections({ onBack }: { onBack: () => void }) {
     setToken("");
   };
   return (
-    <div className="mx-auto max-w-5xl" dir="rtl">
+    <div className="mx-auto max-w-5xl">
       <PageIntro
-        eyebrow="إدارة الشحن"
-        title="ربط شركات التوصيل"
-        description="أدخل بيانات الشركة فقط عبر التخزين الآمن عند طلب التفعيل. لا تحفظ رموز API في متصفحك."
+        eyebrow={t("delivery.eyebrow")}
+        title={t("delivery.title.carriers")}
+        description={t("delivery.desc.carriers")}
         action={
           <button
             onClick={onBack}
             className="btn-press inline-flex h-10 items-center gap-2 rounded-xl px-3 text-xs font-extrabold text-[var(--brand)] transition-colors duration-200 hover:bg-[var(--brand-soft)]"
           >
-            <ChevronLeft className="size-4" />
-            أقسام التوصيل
+            <ChevronLeft
+              className={`size-4 ${locale === "ar" ? "" : "rotate-180"}`}
+            />
+            {t("delivery.sectionsBack")}
           </button>
         }
       />
@@ -838,20 +858,22 @@ function CarrierConnections({ onBack }: { onBack: () => void }) {
                   </h2>
                   <p className="mt-2 text-sm leading-6 text-[#79837D]">
                     {carrier.id === "ecotrack"
-                      ? "أضف اسم الحساب ورابط منصة API Standard وAPI Token من زر Voir Token"
-                      : carrier.requirement}
+                      ? t("delivery.carrier.ecotrackDesc")
+                      : t(carrier.requirementKey)}
                   </p>
                 </div>
                 <span
                   className={`rounded-full px-2.5 py-1 text-[10px] font-extrabold ${linked ? "bg-[var(--brand-soft)] text-[var(--brand)]" : "bg-[#F1F3EE] text-[#8A938D]"}`}
                 >
-                  {linked ? "مربوط" : "غير مربوط"}
+                  {linked ? t("delivery.carrier.linked") : t("delivery.carrier.unlinked")}
                 </span>
               </div>
               {carrier.id === "ecotrack" && ecotrackConnections.length > 0 && (
                 <div className="mt-4 space-y-2 rounded-2xl bg-[#F7F8F4] p-3">
                   <p className="text-xs font-extrabold text-[#1F2A25]">
-                    حسابات Ecotrack المضافة ({ecotrackConnections.length}/10)
+                    {t("delivery.ecotrack.accounts", {
+                      count: formatNumber(locale, ecotrackConnections.length),
+                    })}
                   </p>
                   {ecotrackConnections.map(item =>
                     editingId === item.id ? (
@@ -860,23 +882,23 @@ function CarrierConnections({ onBack }: { onBack: () => void }) {
                         className="space-y-2 rounded-xl border border-[#EDEFE7] bg-white p-3"
                       >
                         <input
-                          aria-label="تعديل اسم حساب Ecotrack"
+                          aria-label={t("delivery.ecotrack.editNameAria")}
                           value={editName}
                           onChange={event => setEditName(event.target.value)}
                           className="h-9 w-full rounded-lg border border-[#E3E1D8] px-2 text-xs outline-none transition-colors duration-200 focus:border-[var(--brand)] focus:ring-4 focus:ring-[var(--brand)]/10"
                         />
                         <input
-                          aria-label="تعديل رابط منصة Ecotrack"
+                          aria-label={t("delivery.ecotrack.editUrlAria")}
                           value={editUrl}
                           onChange={event => setEditUrl(event.target.value)}
                           className="h-9 w-full rounded-lg border border-[#E3E1D8] px-2 text-xs outline-none transition-colors duration-200 focus:border-[var(--brand)] focus:ring-4 focus:ring-[var(--brand)]/10"
                         />
                         <input
-                          aria-label="تغيير API Token"
+                          aria-label={t("delivery.ecotrack.tokenAria")}
                           type="password"
                           value={editToken}
                           onChange={event => setEditToken(event.target.value)}
-                          placeholder="اتركه فارغًا للإبقاء على التوكن الحالي"
+                          placeholder={t("delivery.ecotrack.tokenPlaceholder")}
                           className="h-9 w-full rounded-lg border border-[#E3E1D8] px-2 text-xs outline-none transition-colors duration-200 focus:border-[var(--brand)] focus:ring-4 focus:ring-[var(--brand)]/10"
                         />
                         <div className="flex gap-2">
@@ -895,7 +917,7 @@ function CarrierConnections({ onBack }: { onBack: () => void }) {
                             }
                             className="btn-press rounded-lg bg-[var(--brand)] font-extrabold hover:bg-[var(--brand-strong)]"
                           >
-                            حفظ التعديلات
+                            {t("delivery.saveChanges")}
                           </Button>
                           <Button
                             size="sm"
@@ -903,7 +925,7 @@ function CarrierConnections({ onBack }: { onBack: () => void }) {
                             onClick={() => setEditingId(null)}
                             className="btn-press rounded-lg border-[#E3E1D8] font-extrabold"
                           >
-                            إلغاء
+                            {t("delivery.cancel")}
                           </Button>
                         </div>
                       </div>
@@ -916,9 +938,11 @@ function CarrierConnections({ onBack }: { onBack: () => void }) {
                           {item.accountName}
                         </span>
                         <span
-                          className={`mr-auto font-extrabold ${item.status === "connected" ? "text-[var(--brand)]" : "text-[#8A938D]"}`}
+                          className={`ms-auto font-extrabold ${item.status === "connected" ? "text-[var(--brand)]" : "text-[#8A938D]"}`}
                         >
-                          {item.status === "connected" ? "مفعّل" : "غير مفعّل"}
+                          {item.status === "connected"
+                            ? t("delivery.active")
+                            : t("delivery.inactive")}
                         </span>
                         <button
                           type="button"
@@ -930,17 +954,23 @@ function CarrierConnections({ onBack }: { onBack: () => void }) {
                           }}
                           className="btn-press font-extrabold text-[var(--brand)] underline underline-offset-2"
                         >
-                          تعديل
+                          {t("delivery.edit")}
                         </button>
                         <button
                           type="button"
                           onClick={() => {
-                            if (window.confirm(`حذف حساب ${item.accountName}؟`))
+                            if (
+                              window.confirm(
+                                t("delivery.deleteAccountConfirm", {
+                                  name: item.accountName,
+                                })
+                              )
+                            )
                               deleteAccount.mutate({ connectionId: item.id });
                           }}
                           className="btn-press font-extrabold text-[#A63D28] underline underline-offset-2"
                         >
-                          حذف
+                          {t("delivery.delete")}
                         </button>
                       </div>
                     )
@@ -951,18 +981,18 @@ function CarrierConnections({ onBack }: { onBack: () => void }) {
                 <div className="mt-5 space-y-3 rounded-2xl bg-[#F7F8F4] p-4">
                   {carrier.id === "ecotrack" && (
                     <label className="block text-xs font-extrabold text-[#1F2A25]">
-                      اسم الحساب (إجباري)
+                      {t("delivery.form.accountName")}
                       <input
                         value={accountName}
                         onChange={event => setAccountName(event.target.value)}
-                        placeholder="مثال: HHD EXPRESS"
+                        placeholder={t("delivery.form.accountNamePlaceholder")}
                         className="mt-2 h-11 w-full rounded-xl border border-[#E3E1D8] bg-white px-3 text-sm font-semibold outline-none transition-colors duration-200 focus:border-[var(--brand)] focus:ring-4 focus:ring-[var(--brand)]/10"
                       />
                     </label>
                   )}
                   {carrier.id === "ecotrack" && (
                     <label className="block text-xs font-extrabold text-[#1F2A25]">
-                      رابط منصة Ecotrack
+                      {t("delivery.form.ecotrackUrl")}
                       <input
                         type="url"
                         value={apiBaseUrl}
@@ -978,19 +1008,23 @@ function CarrierConnections({ onBack }: { onBack: () => void }) {
                       <input
                         value={userGuid}
                         onChange={event => setUserGuid(event.target.value)}
-                        placeholder="من حساب شركة التوصيل"
+                        placeholder={t("delivery.form.userGuidPlaceholder")}
                         className="mt-2 h-11 w-full rounded-xl border border-[#E3E1D8] bg-white px-3 text-sm font-semibold outline-none transition-colors duration-200 focus:border-[var(--brand)] focus:ring-4 focus:ring-[var(--brand)]/10"
                       />
                     </label>
                   )}
                   <label className="block text-xs font-extrabold text-[#1F2A25]">
-                    API Token من{" "}
-                    {carrier.id === "ecotrack" ? "Voir Token" : "حساب الشركة"}
+                    {t("delivery.form.apiToken", {
+                      source:
+                        carrier.id === "ecotrack"
+                          ? t("delivery.form.apiTokenSourceEcotrack")
+                          : t("delivery.form.apiTokenSourceCompany"),
+                    })}
                     <input
                       type="password"
                       value={token}
                       onChange={event => setToken(event.target.value)}
-                      placeholder="لا يظهر بعد الحفظ"
+                      placeholder={t("delivery.form.tokenPlaceholder")}
                       className="mt-2 h-11 w-full rounded-xl border border-[#E3E1D8] bg-white px-3 text-sm font-semibold outline-none transition-colors duration-200 focus:border-[var(--brand)] focus:ring-4 focus:ring-[var(--brand)]/10"
                     />
                   </label>
@@ -1001,17 +1035,17 @@ function CarrierConnections({ onBack }: { onBack: () => void }) {
                       className="btn-press h-10 flex-1 rounded-xl bg-[var(--brand)] text-xs font-extrabold shadow-cta transition-colors duration-200 hover:bg-[var(--brand-strong)]"
                     >
                       {connect.isPending
-                        ? "جارٍ الحفظ…"
+                        ? t("delivery.form.saving")
                         : carrier.id === "ecotrack"
-                          ? "حفظ الحساب"
-                          : "تفعيل الربط"}
+                          ? t("delivery.form.saveAccount")
+                          : t("delivery.form.activateLink")}
                     </Button>
                     <Button
                       variant="outline"
                       onClick={reset}
                       className="btn-press h-10 rounded-xl border-[#E3E1D8] text-xs font-extrabold transition-colors duration-200 hover:bg-white"
                     >
-                      إلغاء
+                      {t("delivery.cancel")}
                     </Button>
                   </div>
                 </div>
@@ -1027,14 +1061,14 @@ function CarrierConnections({ onBack }: { onBack: () => void }) {
                   }}
                   className="btn-press mt-5 h-11 w-full rounded-xl bg-[var(--brand-soft)] text-sm font-extrabold text-[var(--brand)] transition-colors duration-200 hover:bg-[#DFEDE4]"
                 >
-                  <FileUp className="ml-2 size-4" />
+                  <FileUp className="ms-2 size-4" />
                   {carrier.id === "ecotrack"
                     ? ecotrackConnections.length
-                      ? "إضافة حساب آخر"
-                      : "ربط مع شركة التوصيل"
+                      ? t("delivery.form.addAnotherAccount")
+                      : t("delivery.form.linkCarrier")
                     : linked
-                      ? "تعديل بيانات الربط"
-                      : "ربط الشركة"}
+                      ? t("delivery.form.editLink")
+                      : t("delivery.form.linkCompany")}
                 </Button>
               )}
             </div>
@@ -1042,9 +1076,8 @@ function CarrierConnections({ onBack }: { onBack: () => void }) {
         })}
       </div>
       <div className="mt-6 rounded-2xl border border-[#F0E3CF] bg-[var(--warm-soft)] p-4 text-sm leading-7 text-[#7A5B34]">
-        <CircleDollarSign className="ml-2 inline size-4 text-[var(--warm)]" />
-        بعد حفظ الربط، لن تُعرض قيمة التوكن. الرفع الجماعي والبوليصة يُفعّلان
-        فقط بعد اختبار API الرسمي للشركة.
+        <CircleDollarSign className="ms-2 inline size-4 text-[var(--warm)]" />
+        {t("delivery.carriers.note")}
       </div>
     </div>
   );
@@ -1059,6 +1092,7 @@ function CarrierChoiceSetting({
   accountCount: number;
   onToggle: () => void;
 }) {
+  const { t } = useLanguage();
   const available = accountCount > 1;
   return (
     <div
@@ -1067,24 +1101,24 @@ function CarrierChoiceSetting({
       <div className="flex items-start justify-between gap-3">
         <div>
           <p className="text-sm font-extrabold text-[#1F2A25]">
-            السماح للزبون باختيار شركة التوصيل
+            {t("delivery.carrierChoice.title")}
           </p>
           <p className="mt-1 text-xs leading-5 text-[#79837D]">
             {available
-              ? "عند التفعيل يختار الزبون شركة التوصيل، ثم المكتب عند اختيار Stop Desk."
-              : "يتفعّل هذا الخيار تلقائيًا بعد ربط حسابي Ecotrack أو أكثر."}
+              ? t("delivery.carrierChoice.availableDesc")
+              : t("delivery.carrierChoice.unavailableDesc")}
           </p>
         </div>
         <button
           type="button"
           disabled={!available}
           onClick={onToggle}
-          aria-label="السماح للزبون باختيار شركة التوصيل"
+          aria-label={t("delivery.carrierChoice.title")}
           aria-pressed={enabled}
           className={`btn-press relative h-6 w-11 shrink-0 rounded-full transition-colors duration-200 disabled:cursor-not-allowed disabled:opacity-50 ${enabled && available ? "bg-[var(--brand)]" : "bg-[#D9DDD6]"}`}
         >
           <span
-            className={`absolute top-1 size-4 rounded-full bg-white shadow transition-all duration-200 ${enabled && available ? "right-6" : "right-1"}`}
+            className={`absolute top-1 size-4 rounded-full bg-white shadow transition-all duration-200 ${enabled && available ? "end-1" : "start-1"}`}
           />
         </button>
       </div>
@@ -1099,6 +1133,7 @@ function SaveButton({
   onClick: () => void;
   pending: boolean;
 }) {
+  const { t } = useLanguage();
   return (
     <Button
       onClick={onClick}
@@ -1106,11 +1141,11 @@ function SaveButton({
       className="btn-press h-11 rounded-xl bg-[var(--brand)] px-5 font-extrabold text-white shadow-cta transition-colors duration-200 hover:bg-[var(--brand-strong)]"
     >
       {pending ? (
-        <Loader2 className="ml-2 size-4 animate-spin" />
+        <Loader2 className="ms-2 size-4 animate-spin" />
       ) : (
-        <Save className="ml-2 size-4" />
+        <Save className="ms-2 size-4" />
       )}
-      {pending ? "جارٍ الحفظ…" : "حفظ الأسعار"}
+      {pending ? t("delivery.saving") : t("delivery.savePrices")}
     </Button>
   );
 }
@@ -1129,6 +1164,7 @@ function FixedMethod({
   onToggle: () => void;
   onFeeChange: (value: string) => void;
 }) {
+  const { t } = useLanguage();
   return (
     <div
       className={`rounded-2xl border p-4 transition-colors duration-200 ${enabled ? "border-[var(--brand)]/20 bg-[var(--brand-soft)]" : "border-[#E7E9E2] bg-[#F7F8F4]"}`}
@@ -1145,13 +1181,13 @@ function FixedMethod({
           className={`btn-press relative h-6 w-11 rounded-full transition-colors duration-200 ${enabled ? "bg-[var(--brand)]" : "bg-[#D9DDD6]"}`}
         >
           <span
-            className={`absolute top-1 size-4 rounded-full bg-white shadow transition-all duration-200 ${enabled ? "right-6" : "right-1"}`}
+            className={`absolute top-1 size-4 rounded-full bg-white shadow transition-all duration-200 ${enabled ? "end-1" : "start-1"}`}
           />
         </button>
       </div>
       {enabled && (
         <label className="mt-4 block text-xs font-bold text-[#79837D]">
-          السعر بالدينار
+          {t("delivery.rate.pricePerDinar")}
           <input
             inputMode="decimal"
             value={fee}
@@ -1173,6 +1209,7 @@ function WilayaRateRow({
   onUpdate: (patch: Partial<RateDraft>) => void;
   onDelete: () => void;
 }) {
+  const { t } = useLanguage();
   return (
     <article className="rounded-2xl border border-[#E7E9E2] bg-[#FBFBF8] p-4 transition-shadow duration-200 hover:shadow-soft">
       <div className="flex items-center justify-between gap-3">
@@ -1180,10 +1217,10 @@ function WilayaRateRow({
           <h3 className="text-sm font-extrabold text-[#1F2A25]">
             {rate.wilayaCode} · {rate.wilayaName}
           </h3>
-          <p className="mt-1 text-xs text-[#8A938D]">أسعار خاصة بهذه الولاية</p>
+          <p className="mt-1 text-xs text-[#8A938D]">{t("delivery.wilaya.rateNote")}</p>
         </div>
         <button
-          aria-label={`حذف ${rate.wilayaName}`}
+          aria-label={t("delivery.wilaya.deleteAria", { name: rate.wilayaName })}
           onClick={onDelete}
           className="btn-press grid size-9 place-items-center rounded-xl text-[#A63D28] transition-colors duration-200 hover:bg-[#FCE8E4]"
         >
@@ -1192,14 +1229,14 @@ function WilayaRateRow({
       </div>
       <div className="mt-4 grid gap-3 md:grid-cols-2">
         <RateInput
-          title="التوصيل إلى المكتب"
+          title={t("delivery.method.office")}
           enabled={rate.officeEnabled}
           fee={rate.officeFee}
           onToggle={() => onUpdate({ officeEnabled: !rate.officeEnabled })}
           onFeeChange={officeFee => onUpdate({ officeFee })}
         />
         <RateInput
-          title="التوصيل إلى المنزل"
+          title={t("delivery.method.home")}
           enabled={rate.homeEnabled}
           fee={rate.homeFee}
           onToggle={() => onUpdate({ homeEnabled: !rate.homeEnabled })}
@@ -1222,6 +1259,7 @@ function RateInput({
   onToggle: () => void;
   onFeeChange: (value: string) => void;
 }) {
+  const { t } = useLanguage();
   return (
     <div className="rounded-xl border border-[#E7E9E2] bg-white p-3">
       <div className="flex items-center justify-between">
@@ -1231,12 +1269,12 @@ function RateInput({
           onClick={onToggle}
           className={`btn-press rounded-lg px-2.5 py-1 text-[11px] font-extrabold transition-colors duration-200 ${enabled ? "bg-[var(--brand-soft)] text-[var(--brand)]" : "bg-[#F1F3EE] text-[#8A938D]"}`}
         >
-          {enabled ? "مفعّل" : "غير مفعّل"}
+          {enabled ? t("delivery.rate.enabled") : t("delivery.rate.disabled")}
         </button>
       </div>
       {enabled && (
         <label className="mt-3 block text-[11px] font-bold text-[#8A938D]">
-          السعر
+          {t("delivery.rate.price")}
           <input
             inputMode="decimal"
             value={fee}
