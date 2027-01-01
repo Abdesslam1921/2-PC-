@@ -70,6 +70,13 @@ export function quickStatusLabel(t: Translate, status: string) {
   return orderStatusLabel(t, status);
 }
 
+export function orderStatusOptions(t: Translate) {
+  return Object.entries(ORDER_STATUS_KEYS).map(([value, key]) => ({
+    value,
+    label: t(key),
+  }));
+}
+
 export function editableAgentStatuses(t: Translate) {
   return [
     { value: "review", label: t("cc.orderStatus.review") },
