@@ -154,7 +154,7 @@ describe("login direct text scan", () => {
     lines.forEach((line, i) => {
       if (/[\u0600-\u06FF]/.test(line)) {
         expect(line.trim()).toBe("ع");
-        expect(i + 1).toBe(199);
+        expect(i + 1).toBe(202);
       }
     });
   });
