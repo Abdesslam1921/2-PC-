@@ -24,6 +24,8 @@ import { useLocation, useRoute } from "wouter";
 import { isAiUiEnabled } from "@/lib/runtimeFlags";
 import { trpc } from "@/lib/trpc";
 import { PageIntro } from "@/components/PageIntro";
+import { useLanguage } from "@/i18n/LanguageContext";
+import { formatNumber } from "@/i18n/format";
 
 type Kind =
   | "meta_capi"
@@ -582,6 +584,7 @@ type NegotiatorRuleForm = {
 };
 
 export default function Connecteurs() {
+  const { t, locale } = useLanguage();
   const aiEnabled = isAiUiEnabled();
   const [, params] = useRoute("/connecteurs/:kind");
   const [, setLocation] = useLocation();
@@ -590,27 +593,32 @@ export default function Connecteurs() {
   const utils = trpc.useUtils();
   const save = trpc.connecteurs.save.useMutation({
     onSuccess: async () => {
-      toast.success("تم حفظ إعداد التطبيق");
+      toast.success(t("pl.toast.savedConfig"));
       await utils.connecteurs.list.invalidate();
     },
     onError: error => toast.error(error.message),
   });
   const savePixels = trpc.connecteurs.savePixels.useMutation({
     onSuccess: async () => {
-      toast.success("تم حفظ البكسلات");
+      toast.success(t("pl.toast.savedPixels"));
       await utils.connecteurs.list.invalidate();
     },
     onError: error => toast.error(error.message),
   });
   const remove = trpc.connecteurs.remove.useMutation({
     onSuccess: async () => {
-      toast.success("تم فصل التطبيق");
+      toast.success(t("pl.toast.disconnected"));
       await utils.connecteurs.list.invalidate();
     },
     onError: error => toast.error(error.message),
   });
   const syncSheets = trpc.connecteurs.syncGoogleSheets.useMutation({
-    onSuccess: result => toast.success(`تمت مزامنة ${result.synced} طلبًا`),
+    onSuccess: result =>
+      toast.success(
+        t("pl.toast.sheetsSynced", {
+          count: formatNumber(locale, result.synced),
+        })
+      ),
     onError: error => toast.error(error.message),
   });
   const sharkSettings = trpc.sharkCod.settings.useQuery();
@@ -625,7 +633,7 @@ export default function Connecteurs() {
     trpc.sharkCod.generateRecommendations.useMutation();
   const saveShark = trpc.sharkCod.save.useMutation({
     onSuccess: async () => {
-      toast.success("تم حفظ إعدادات SHARK COD");
+      toast.success(t("pl.toast.sharkSaved"));
       await Promise.all([
         utils.sharkCod.settings.invalidate(),
         utils.sharkCod.analytics.invalidate(),
@@ -635,7 +643,7 @@ export default function Connecteurs() {
   });
   const saveOrderClean = trpc.orderClean.saveSettings.useMutation({
     onSuccess: async () => {
-      toast.success("تم حفظ إعدادات OrderClean");
+      toast.success(t("pl.toast.orderCleanSaved"));
       await Promise.all([
         utils.orderClean.settings.invalidate(),
         utils.orderClean.analytics.invalidate(),
@@ -645,21 +653,21 @@ export default function Connecteurs() {
   });
   const saveThankYou = trpc.thankYou.saveSettings.useMutation({
     onSuccess: async () => {
-      toast.success("تم حفظ إعدادات Thank You Popup");
+      toast.success(t("pl.toast.thankYouSaved"));
       await utils.thankYou.settings.invalidate();
     },
     onError: error => toast.error(error.message),
   });
   const saveContactBar = trpc.contactBar.saveSettings.useMutation({
     onSuccess: async () => {
-      toast.success("تم حفظ إعدادات Contact Bar");
+      toast.success(t("pl.toast.contactBarSaved"));
       await utils.contactBar.settings.invalidate();
     },
     onError: error => toast.error(error.message),
   });
   const saveContentGuard = trpc.contentGuard.saveSettings.useMutation({
     onSuccess: async () => {
-      toast.success("تم حفظ إعدادات الحماية");
+      toast.success(t("pl.toast.guardSaved"));
       await utils.contentGuard.settings.invalidate();
     },
     onError: error => toast.error(error.message),
@@ -670,10 +678,12 @@ export default function Connecteurs() {
   const landingsQuery = trpc.landings.list.useQuery();
   const saveCodTrust = trpc.products.patchCodTrust.useMutation({
     onSuccess: async product => {
-      toast.success(`تم حفظ COD Trust لـ «${product.title}».`);
+      toast.success(
+        t("pl.toast.codTrustSaved", { title: product.title })
+      );
       await utils.products.list.invalidate();
     },
-    onError: error => toast.error(error.message || "تعذر حفظ COD Trust."),
+    onError: error => toast.error(error.message || t("pl.error.codTrustSave")),
   });
   const [appsTab, setAppsTab] = useState<"discover" | "installed">("discover");
   const [trustProductId, setTrustProductId] = useState("");
@@ -681,7 +691,7 @@ export default function Connecteurs() {
   const [trustText, setTrustText] = useState("");
   const saveTracking = trpc.trackingRetarget.saveSettings.useMutation({
     onSuccess: async () => {
-      toast.success("تم حفظ إعدادات Tracking & Retargeting");
+      toast.success(t("pl.toast.trackingSaved"));
       await Promise.all([
         utils.trackingRetarget.settings.invalidate(),
         utils.trackingRetarget.analytics.invalidate(),
@@ -692,7 +702,10 @@ export default function Connecteurs() {
   const runDue = trpc.trackingRetarget.runDueNow.useMutation({
     onSuccess: async result => {
       toast.success(
-        `تمت معالجة رسائل الاسترجاع: ${result.sent} مُرسلة · ${result.skipped} متخطاة`
+        t("pl.toast.retargetRun", {
+          sent: formatNumber(locale, result.sent),
+          skipped: formatNumber(locale, result.skipped),
+        })
       );
       await Promise.all([
         utils.trackingRetarget.analytics.invalidate(),
@@ -704,7 +717,7 @@ export default function Connecteurs() {
   const messageOrderSettingsQuery = trpc.messageOrder.settings.useQuery();
   const saveMessageOrder = trpc.messageOrder.saveSettings.useMutation({
     onSuccess: async () => {
-      toast.success("تم حفظ إعدادات الطلب عبر الرسالة");
+      toast.success(t("pl.toast.messageOrderSaved"));
       await utils.messageOrder.settings.invalidate();
     },
     onError: error => toast.error(error.message),
@@ -713,7 +726,7 @@ export default function Connecteurs() {
   const negotiatorRulesQuery = trpc.negotiator.productRules.useQuery();
   const saveNegotiator = trpc.negotiator.save.useMutation({
     onSuccess: async () => {
-      toast.success("تم حفظ إعدادات Negotiator AI");
+      toast.success(t("pl.toast.negotiatorSaved"));
       await Promise.all([
         utils.negotiator.settings.invalidate(),
         utils.negotiator.productRules.invalidate(),
@@ -1046,11 +1059,11 @@ export default function Connecteurs() {
       item => item && String(item.id) === trustProductId
     );
     if (!product) {
-      toast.error("اختر منتجًا أولًا.");
+      toast.error(t("pl.error.chooseProduct"));
       return;
     }
     if (trustEnabled && !trustText.trim()) {
-      toast.error("اكتب نص ثقة COD أو أوقف التفعيل.");
+      toast.error(t("pl.error.trustText"));
       return;
     }
     saveCodTrust.mutate({
@@ -1247,7 +1260,7 @@ export default function Connecteurs() {
   const addPixel = (kind: Kind) => {
     const form = forms[kind];
     if (form.pixels.length >= 7)
-      return toast.info("الحد الأقصى هو 7 بكسلات لكل تطبيق.");
+      return toast.info(t("pl.error.maxPixels"));
     update(kind, {
       pixels: [
         ...form.pixels,
@@ -1267,7 +1280,7 @@ export default function Connecteurs() {
     });
   const addTrackNumber = (kind: Kind) => {
     const rows = forms[kind].trackNumbers;
-    if (rows.length >= 12) return toast.info("الحد الأقصى هو 12 رقم دعم.");
+    if (rows.length >= 12) return toast.info(t("pl.error.maxNumbers"));
     update(kind, {
       trackNumbers: [
         ...rows,
@@ -1354,23 +1367,25 @@ export default function Connecteurs() {
 
   if (!selectedCard) {
     return (
-      <main className="mx-auto max-w-5xl px-4 py-7 sm:px-6 lg:px-9" dir="rtl">
+      <main className="mx-auto max-w-5xl px-4 py-7 sm:px-6 lg:px-9">
         <div className="mb-6 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-          <h1 className="text-2xl font-black text-[#1F2A25]">اكتشف التطبيقات</h1>
+          <h1 className="text-2xl font-black text-[#1F2A25]">
+            {t("pl.discover.title")}
+          </h1>
           <div className="dash-apps-tabs">
             <button
               type="button"
               className={appsTab === "discover" ? "is-active" : ""}
               onClick={() => setAppsTab("discover")}
             >
-              اكتشف التطبيقات
+              {t("pl.discover.title")}
             </button>
             <button
               type="button"
               className={appsTab === "installed" ? "is-active" : ""}
               onClick={() => setAppsTab("installed")}
             >
-              التطبيقات المثبتة
+              {t("pl.tab.installed")}
             </button>
           </div>
         </div>
@@ -1391,11 +1406,15 @@ export default function Connecteurs() {
               >
                 <div className="flex items-start justify-between gap-3">
                   <span className="rounded-full border border-[var(--brand)]/25 px-3 py-1 text-[11px] font-extrabold text-[var(--brand)]">
-                    ترقية
+                    {t("pl.upgrade")}
                   </span>
                   <div className="flex min-w-0 items-center gap-3">
-                    <h2 className="truncate" dir="auto" title={card.title}>
-                      {card.title}
+                    <h2
+                      className="truncate"
+                      dir="auto"
+                      title={t(`pl.card.${card.kind}.title`)}
+                    >
+                      {t(`pl.card.${card.kind}.title`)}
                     </h2>
                     <span
                       className="grid size-10 shrink-0 place-items-center rounded-xl"
@@ -1408,7 +1427,7 @@ export default function Connecteurs() {
                     </span>
                   </div>
                 </div>
-                <p>{card.short}</p>
+                <p>{t(`pl.card.${card.kind}.short`)}</p>
                 {locked && (
                   <span className="dash-app-lock">
                     <Lock className="size-5" />
@@ -1420,12 +1439,13 @@ export default function Connecteurs() {
         </div>
         {listedCards.length === 0 && (
           <p className="mt-8 text-center text-sm text-[#79837D]">
-            لا توجد تطبيقات مثبتة بعد.
+            {t("pl.empty.installed")}
           </p>
         )}
         {isLoading && (
           <div className="mt-6 flex items-center justify-center gap-2 text-sm text-[#79837D]">
-            <Loader2 className="size-4 animate-spin" /> جارٍ تحميل التطبيقات…
+            <Loader2 className="size-4 animate-spin" />{" "}
+            {t("pl.loadingApps")}
           </div>
         )}
       </main>
@@ -1433,19 +1453,21 @@ export default function Connecteurs() {
   }
 
   return (
-    <main className="mx-auto max-w-5xl px-4 py-7 sm:px-6 lg:px-9" dir="rtl">
+    <main className="mx-auto max-w-5xl px-4 py-7 sm:px-6 lg:px-9">
       <PageIntro
-        eyebrow="APPS & CONNECTEURS"
-        title={selectedCard.title}
-        description={selectedCard.short}
+        eyebrow={t("pl.eyebrow")}
+        title={t(`pl.card.${selectedCard.kind}.title`)}
+        description={t(`pl.card.${selectedCard.kind}.short`)}
         action={
           <button
             type="button"
             onClick={() => setLocation("/connecteurs")}
             className="btn-press flex items-center gap-2 rounded-xl border border-[#E3E1D8] bg-white px-4 py-2.5 text-xs font-extrabold text-[#4A554F]"
           >
-            <ArrowRight className="size-4" />
-            كل التطبيقات
+            <ArrowRight
+              className={`size-4 ${locale === "ar" ? "" : "rotate-180"}`}
+            />
+            {t("pl.allApps")}
           </button>
         }
       />
@@ -1453,8 +1475,7 @@ export default function Connecteurs() {
       <div className="mb-6 flex gap-3 rounded-[20px] border border-[#F0E3CF] bg-[var(--warm-soft)] p-4 text-sm leading-7 text-[#7A5B34] shadow-soft">
         <Info className="mt-1 size-5 shrink-0 text-[var(--warm)]" />
         <p>
-          معلومات الربط لا تظهر إلا بعد فتح التطبيق، والتوكنات السرية لا تُعاد
-          عرضها.
+          {t("pl.info")}
         </p>
       </div>
 
@@ -1483,19 +1504,19 @@ export default function Connecteurs() {
                   <div className="min-w-0 flex-1">
                     <div className="flex flex-wrap items-center gap-2">
                       <h2 className="font-extrabold text-[#1F2A25]">
-                        {card.title}
+                        {t(`pl.card.${card.kind}.title`)}
                       </h2>
                       <span
                         className={`rounded-full px-2.5 py-1 text-[10px] font-extrabold ${connected && (card.kind === "cod_trust" ? trustEnabled : form.enabled) ? "bg-[var(--brand-soft)] text-[var(--brand)]" : "bg-[#F1F3EE] text-[#79837D]"}`}
                       >
                         {connected &&
                         (card.kind === "cod_trust" ? trustEnabled : form.enabled)
-                          ? "متصل"
-                          : "غير متصل"}
+                          ? t("pl.status.connected")
+                          : t("pl.status.disconnected")}
                       </span>
                     </div>
                     <p className="mt-1 text-xs leading-5 text-[#8A938D]">
-                      {card.short}
+                      {t(`pl.card.${card.kind}.short`)}
                     </p>
                   </div>
                 </div>
@@ -1505,24 +1526,27 @@ export default function Connecteurs() {
                   <div className="mb-6 grid gap-4 lg:grid-cols-[1fr_1.1fr]">
                     <div className="rounded-2xl border border-[#E7E9E2] bg-white p-4 shadow-soft">
                       <h3 className="flex items-center gap-2 text-sm font-extrabold text-[#1F2A25]">
-                        <Info className="size-4 text-[var(--brand)]" /> لماذا
-                        هذا التطبيق؟
+                        <Info className="size-4 text-[var(--brand)]" />{" "}
+                        {t("pl.why")}
                       </h3>
                       <p className="mt-3 text-sm leading-7 text-[#79837D]">
-                        {card.importance}
+                        {t(`pl.card.${card.kind}.importance`)}
                       </p>
                     </div>
                     <div className="rounded-2xl border border-[#E7E9E2] bg-white p-4 shadow-soft">
                       <h3 className="text-sm font-extrabold text-[#1F2A25]">
-                        طريقة الربط
+                        {t("pl.how")}
                       </h3>
                       <ol className="mt-3 space-y-2 text-sm leading-6 text-[#79837D]">
-                        {card.steps.map((step, index) => (
-                          <li key={step} className="flex gap-2">
+                        {card.steps.map((_, index) => (
+                          <li
+                            key={index}
+                            className="flex gap-2"
+                          >
                             <span className="grid size-5 shrink-0 place-items-center rounded-full bg-[var(--brand-soft)] text-[10px] font-extrabold text-[var(--brand)]">
                               {index + 1}
                             </span>
-                            {step}
+                            {t(`pl.card.${card.kind}.step${index + 1}`)}
                           </li>
                         ))}
                       </ol>
@@ -1531,7 +1555,7 @@ export default function Connecteurs() {
 
                   {card.mode !== "cod_trust" && (
                   <Field
-                    label="اسم الإعداد"
+                    label={t("pl.field.label")}
                     value={form.label}
                     onChange={value => update(card.kind, { label: value })}
                     placeholder={card.title}
@@ -1542,14 +1566,14 @@ export default function Connecteurs() {
                     <div className="space-y-4">
                       <label className="mb-4 block">
                         <span className="mb-2 block text-xs font-extrabold text-[#4A554F]">
-                          المنتج
+                          {t("pl.cod.trustProduct")}
                         </span>
                         <select
                           value={trustProductId}
                           onChange={event => setTrustProductId(event.target.value)}
                           className="h-11 w-full rounded-xl border border-[#E3E1D8] bg-white px-3 text-sm text-[#1F2A25] outline-none transition focus:border-[var(--brand)] focus:ring-4 focus:ring-[var(--brand)]/10"
                         >
-                          <option value="">اختر منتجًا</option>
+                          <option value="">{t("pl.cod.chooseProduct")}</option>
                           {(productsQuery.data ?? [])
                             .filter(
                               (item): item is NonNullable<typeof item> =>
@@ -1565,12 +1589,10 @@ export default function Connecteurs() {
                       <div className="flex flex-col gap-4 rounded-2xl border border-[#E7E9E2] bg-[#F5F6F2] p-4 sm:flex-row sm:items-center sm:justify-between">
                         <div>
                           <p className="text-sm font-extrabold text-[#1F2A25]">
-                            تفعيل رسالة ثقة COD؟
+                            {t("pl.cod.trustEnable")}
                           </p>
                           <p className="mt-1 text-xs text-[#79837D]">
-                            عندما تفعّل هذه الميزة، تظهر للعملاء في صفحة الطلب
-                            رسالة تعرض عدد الأشخاص من ولايتهم الذين طلبوا هذا
-                            المنتج اليوم.
+                            {t("pl.cod.trustEnableDesc")}
                           </p>
                         </div>
                         <button
@@ -1581,16 +1603,16 @@ export default function Connecteurs() {
                           className={`relative h-7 w-12 shrink-0 rounded-full transition duration-200 ${trustEnabled ? "bg-[var(--brand)]" : "bg-[#D4D8D0]"}`}
                         >
                           <span
-                            className={`absolute top-1 size-5 rounded-full bg-white shadow-sm transition duration-200 ${trustEnabled ? "right-6" : "right-1"}`}
+                            className={`absolute top-1 size-5 rounded-full bg-white shadow-sm transition duration-200 ${trustEnabled ? "end-1" : "start-1"}`}
                           />
                         </button>
                       </div>
                       {trustEnabled && (
                         <Field
-                          label="نص ثقة COD"
+                          label={t("pl.cod.trustText")}
                           value={trustText}
                           onChange={setTrustText}
-                          placeholder="مثال: 7 أشخاص من ولايتك طلبوا هذا المنتج اليوم"
+                          placeholder={t("pl.cod.trustTextPlaceholder")}
                         />
                       )}
                     </div>
@@ -1599,19 +1621,19 @@ export default function Connecteurs() {
                   {card.mode === "domain" && (
                     <>
                       <Field
-                        label="النطاق"
+                        label={t("pl.domain.label")}
                         value={form.domain}
                         onChange={value => update(card.kind, { domain: value })}
                         placeholder="example.com"
                         dir="ltr"
                       />
                       <Field
-                        label="رمز التحقق أو Meta tag"
+                        label={t("pl.domain.verifyLabel")}
                         value={form.verificationCode}
                         onChange={value =>
                           update(card.kind, { verificationCode: value })
                         }
-                        placeholder="الصق القيمة من Facebook Business"
+                        placeholder={t("pl.domain.verifyPlaceholder")}
                         dir="ltr"
                       />
                     </>
@@ -1625,25 +1647,34 @@ export default function Connecteurs() {
                         onChange={value =>
                           update(card.kind, { identifier: value })
                         }
-                        placeholder={`أدخل ${card.identifier}`}
+                        placeholder={t("pl.field.enter", { name: card.identifier })}
                         dir="ltr"
                       />
                       {card.kind !== "google_sheets" && (
                         <Field
-                          label={card.secret}
+                          label={
+                            card.kind === "cloudflare_turnstile"
+                              ? t("pl.settings.cloudflareSecret")
+                              : card.secret
+                          }
                           value={form.secret}
                           onChange={value =>
                             update(card.kind, { secret: value })
                           }
                           placeholder={
                             connected
-                              ? "اتركه فارغًا للإبقاء على القيمة الحالية"
-                              : `أدخل ${card.secret}`
+                              ? t("pl.secret.placeholderKeep")
+                              : t("pl.field.enter", {
+                                  name:
+                                    card.kind === "cloudflare_turnstile"
+                                      ? t("pl.settings.cloudflareSecret")
+                                      : card.secret,
+                                })
                           }
                           hint={
                             card.kind === "cloudflare_turnstile"
-                              ? "Secret Key يبقى في الخادم للتحقق من رمز Turnstile قبل إنشاء الطلب."
-                              : "يُستخدم هذا الحقل لإعداد الربط الآمن."
+                              ? t("pl.turnstile.hint")
+                              : t("pl.secret.hint")
                           }
                           type="password"
                           dir="ltr"
@@ -1656,14 +1687,16 @@ export default function Connecteurs() {
                             onClick={() => {
                               if (!form.identifier)
                                 return toast.error(
-                                  "أدخل Spreadsheet ID أولًا حتى نفتح لك ربط Google."
+                                  t("pl.sheets.needId")
                                 );
                               window.location.href = `/api/google/oauth/start?spreadsheetId=${encodeURIComponent(form.identifier)}`;
                             }}
                             className="btn-press flex items-center gap-2 rounded-xl bg-[#34A853] px-4 py-2.5 text-xs font-extrabold text-white hover:bg-[#2D9348]"
                           >
                             <Globe2 className="size-4" />
-                            {connected ? "إعادة ربط Google" : "ربط Google"}
+                            {connected
+                              ? t("pl.sheets.reconnect")
+                              : t("pl.sheets.connect")}
                           </button>
                           <button
                             type="button"
@@ -1681,12 +1714,11 @@ export default function Connecteurs() {
                           >
                             <Zap className="size-4" />
                             {syncSheets.isPending
-                              ? "جارٍ المزامنة..."
-                              : "مزامنة الطلبات الآن"}
+                              ? t("pl.sheets.syncing")
+                              : t("pl.sheets.syncNow")}
                           </button>
                           <p className="basis-full text-xs leading-6 text-[#79837D]">
-                            سيتم فتح Google للموافقة، ثم يُستخدم التفويض للوصول
-                            إلى ملف Sheets المحدد.
+                            {t("pl.sheets.note")}
                           </p>
                         </div>
                       )}
@@ -1695,9 +1727,7 @@ export default function Connecteurs() {
 
                   {card.mode === "toggle" && (
                     <div className="rounded-2xl border border-[#E7E9E2] bg-white p-4 text-sm leading-7 text-[#79837D] shadow-soft">
-                      عند تفعيل هذا التطبيق ستبدأ الطلبات المتروكة الجديدة
-                      بالظهور في قسم «الطلبات المتروكة». عند إطفائه يتوقف
-                      الاستقبال فقط، وتبقى البيانات السابقة محفوظة.
+                      {t("pl.abandoned.note")}
                     </div>
                   )}
 
@@ -1717,7 +1747,7 @@ export default function Connecteurs() {
                             dir="ltr"
                           />
                           <SmallField
-                            label="رقم WhatsApp المستلم"
+                            label={t("pl.notif.whatsappRecipient")}
                             value={form.whatsappRecipient}
                             onChange={value =>
                               update(card.kind, { whatsappRecipient: value })
@@ -1762,19 +1792,19 @@ export default function Connecteurs() {
                       </div>
                       <div className="rounded-2xl border border-[#E7E9E2] bg-white p-4 shadow-soft">
                         <h3 className="mb-3 text-sm font-extrabold text-[#1F2A25]">
-                          SMS الجزائري
+                          {t("pl.notif.smsHeading")}
                         </h3>
                         <div className="grid gap-3 sm:grid-cols-2">
                           <SmallField
-                            label="اسم المزود"
+                            label={t("pl.notif.provider")}
                             value={form.smsProvider}
                             onChange={value =>
                               update(card.kind, { smsProvider: value })
                             }
-                            placeholder="مزود SMS"
+                            placeholder={t("pl.notif.providerPlaceholder")}
                           />
                           <SmallField
-                            label="رابط API"
+                            label={t("pl.notif.apiUrl")}
                             value={form.smsApiUrl}
                             onChange={value =>
                               update(card.kind, { smsApiUrl: value })
@@ -1791,7 +1821,7 @@ export default function Connecteurs() {
                             dir="ltr"
                           />
                           <SmallField
-                            label="رقم SMS المستلم"
+                            label={t("pl.notif.smsRecipient")}
                             value={form.smsRecipient}
                             onChange={value =>
                               update(card.kind, { smsRecipient: value })
@@ -1801,8 +1831,7 @@ export default function Connecteurs() {
                           />
                         </div>
                         <p className="mt-3 text-xs leading-6 text-[#8A938D]">
-                          أدخل بوابة SMS التي تملك API موثقًا؛ اسم جيزي أو
-                          موبيليس أو أوريدو وحده لا يكفي للربط البرمجي.
+                          {t("pl.notif.smsNote")}
                         </p>
                       </div>
                     </div>
@@ -1813,15 +1842,15 @@ export default function Connecteurs() {
                       <div className="rounded-2xl border border-[#F0E3CF] bg-[var(--warm-soft)] p-4">
                         <div className="grid gap-4 sm:grid-cols-2">
                           <Field
-                            label="عنوان نافذة الخروج"
+                            label={t("pl.shark.exitTitle")}
                             value={form.sharkTitle}
                             onChange={value =>
                               update(card.kind, { sharkTitle: value })
                             }
-                            placeholder="قبل خروجك"
+                            placeholder={t("pl.shark.exitTitle")}
                           />
                           <SmallField
-                            label="نسبة التخفيض %"
+                            label={t("pl.shark.discountPercent")}
                             value={form.sharkDiscountPercent}
                             onChange={value =>
                               update(card.kind, {
@@ -1835,37 +1864,36 @@ export default function Connecteurs() {
                           />
                         </div>
                         <Field
-                          label="النص قبل التخفيض"
+                          label={t("pl.shark.before")}
                           value={form.sharkDescriptionBefore}
                           onChange={value =>
                             update(card.kind, { sharkDescriptionBefore: value })
                           }
-                          placeholder="يمكنك الاستفادة من تخفيض خاص"
+                          placeholder={t("pl.shark.before")}
                         />
                         <Field
-                          label="النص بعد التخفيض"
+                          label={t("pl.shark.after")}
                           value={form.sharkDescriptionAfter}
                           onChange={value =>
                             update(card.kind, { sharkDescriptionAfter: value })
                           }
-                          placeholder="هذا التخفيض لن يظهر لك مرة أخرى"
+                          placeholder={t("pl.shark.after")}
                         />
                         <Field
-                          label="نص زر الدعوة إلى الإجراء"
+                          label={t("pl.shark.cta")}
                           value={form.sharkButtonText}
                           onChange={value =>
                             update(card.kind, { sharkButtonText: value })
                           }
-                          placeholder="الاستفادة من هذا التخفيض"
+                          placeholder={t("pl.shark.cta")}
                         />
                       </div>
                       <div className="rounded-2xl border border-[#E7E9E2] bg-white p-4 shadow-soft">
                         <h3 className="text-sm font-extrabold text-[#1F2A25]">
-                          استهداف التطبيق
+                          {t("pl.shark.targetHeading")}
                         </h3>
                         <p className="mt-1 text-xs leading-6 text-[#8A938D]">
-                          حدد أين يظهر Exit Popup. في وضع «كل الصفحات» سيعمل على
-                          صفحات المنتج والفانل.
+                          {t("pl.shark.targetDesc")}
                         </p>
                         <select
                           value={form.sharkTargetMode}
@@ -1877,12 +1905,12 @@ export default function Connecteurs() {
                           }
                           className="mt-3 h-11 w-full rounded-xl border border-[#E3E1D8] bg-white px-3 text-sm font-bold text-[#1F2A25] outline-none transition focus:border-[var(--brand)] focus:ring-4 focus:ring-[var(--brand)]/10"
                         >
-                          <option value="all">كل صفحات المنتج والفانل</option>
+                          <option value="all">{t("pl.shark.modeAll")}</option>
                           <option value="product">
-                            منتج محدد — أدخل Product ID
+                            {t("pl.shark.modeProduct")}
                           </option>
                           <option value="landing">
-                            فانل محدد — أدخل Landing Page ID
+                            {t("pl.shark.modeLanding")}
                           </option>
                         </select>
                         {form.sharkTargetMode === "product" && (
@@ -2649,7 +2677,11 @@ export default function Connecteurs() {
                           </div>
                         </div>
                         <Field
-                          label={card.secret}
+                          label={
+                            card.kind === "cloudflare_turnstile"
+                              ? t("pl.settings.cloudflareSecret")
+                              : card.secret
+                          }
                           value={form.secret}
                           onChange={value =>
                             update(card.kind, { secret: value })
@@ -3041,7 +3073,7 @@ export default function Connecteurs() {
                           </label>
                           <div className="grid grid-cols-2 gap-3">
                             <SmallField
-                              label="نسبة التخفيض %"
+                              label={t("pl.shark.discountPercent")}
                               value={form.retargetDiscount}
                               onChange={value =>
                                 update(card.kind, {
@@ -3716,7 +3748,8 @@ export default function Connecteurs() {
 
       {isLoading && (
         <div className="mt-6 flex items-center justify-center gap-2 text-sm text-[#79837D]">
-          <Loader2 className="size-4 animate-spin" /> جارٍ تحميل التطبيقات…
+          <Loader2 className="size-4 animate-spin" />{" "}
+            {t("pl.loadingApps")}
         </div>
       )}
     </main>
