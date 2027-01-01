@@ -1,5 +1,5 @@
-import { useState, type CSSProperties } from "react";
-import { ArrowLeft } from "lucide-react";
+import { useEffect, useRef, useState, type CSSProperties } from "react";
+import { ArrowLeft, LayoutGrid } from "lucide-react";
 import { ResponsiveImage } from "@/components/ResponsiveImage";
 import {
   stripLegacyDefaultCategoryItems,
@@ -89,6 +89,54 @@ function buildTiles(
   return [];
 }
 
+function AthleticCategoryCover({
+  src,
+  alt,
+  onFail,
+}: {
+  src: string;
+  alt: string;
+  onFail: () => void;
+}) {
+  const imgRef = useRef<HTMLImageElement | null>(null);
+
+  useEffect(() => {
+    const img = imgRef.current;
+    if (!img) return;
+    if (img.complete && img.naturalWidth === 0) {
+      onFail();
+      return;
+    }
+    const handleError = () => onFail();
+    img.addEventListener("error", handleError);
+    return () => img.removeEventListener("error", handleError);
+  }, [src, onFail]);
+
+  return (
+    <ResponsiveImage
+      ref={imgRef}
+      src={src}
+      alt={alt}
+      sizes="(max-width: 640px) 50vw, 25vw"
+      loading="lazy"
+      onError={onFail}
+      className="size-full object-cover object-center text-transparent transition-transform duration-500 ease-out group-hover:scale-[1.04]"
+    />
+  );
+}
+
+function categoryLayoutClass(count: number): string {
+  const base =
+    "flex flex-wrap items-stretch justify-center gap-[var(--grid-gap)] [--grid-gap:0.75rem] sm:[--grid-gap:1.25rem]";
+  if (count === 1) return `${base} mx-auto max-w-[280px] [--cols:1] sm:max-w-[320px]`;
+  if (count === 2) return `${base} mx-auto max-w-2xl [--cols:2]`;
+  if (count === 3) return `${base} [--cols:2] sm:[--cols:3]`;
+  if (count === 4) return `${base} [--cols:2] lg:[--cols:4]`;
+  if (count === 5) return `${base} [--cols:2] sm:[--cols:3] lg:[--cols:5]`;
+  if (count === 6) return `${base} [--cols:2] sm:[--cols:3]`;
+  return `${base} [--cols:2] lg:[--cols:4]`;
+}
+
 export function AthleticEditorialCategories({
   section,
   publicCategories,
@@ -141,7 +189,10 @@ export function AthleticEditorialCategories({
           </div>
         ) : null}
 
-        <div className="grid grid-cols-2 items-stretch gap-3 sm:gap-5 lg:grid-cols-4">
+        <div
+          data-categories-count={tiles.length}
+          className={categoryLayoutClass(tiles.length)}
+        >
           {tiles.map(tile => {
             const hasValidImage = Boolean(tile.imageUrl && !failedIds[tile.id]);
             return (
@@ -155,17 +206,14 @@ export function AthleticEditorialCategories({
                     scrollToAthleticTarget("athletic-grid");
                   }
                 }}
-                className="group relative block aspect-[3/4] w-full overflow-hidden text-right"
+                className="group relative block aspect-[3/4] w-[calc((100%-(var(--cols)-1)*var(--grid-gap)-1px)/var(--cols))] shrink-0 overflow-hidden text-right"
               >
                 {hasValidImage ? (
                   <>
-                    <ResponsiveImage
+                    <AthleticCategoryCover
                       src={tile.imageUrl!}
                       alt={tile.name}
-                      sizes="(max-width: 640px) 50vw, 25vw"
-                      loading="lazy"
-                      onError={() => markFailed(tile.id)}
-                      className="size-full object-cover object-center transition-transform duration-500 ease-out group-hover:scale-[1.04]"
+                      onFail={() => markFailed(tile.id)}
                     />
                     <span
                       aria-hidden="true"
@@ -186,8 +234,12 @@ export function AthleticEditorialCategories({
                     data-category-placeholder="true"
                     className="flex size-full flex-col items-center justify-center border border-[var(--sf-color-border,#E5E5E5)] bg-gradient-to-br from-[var(--sf-color-surface-muted,#F5F5F5)] to-[var(--sf-color-accent-soft,#FDF0ED)] p-4 text-center"
                   >
-                    <span className="grid size-14 place-items-center rounded-full bg-[var(--sf-color-primary,#111111)] text-[22px] font-black text-[var(--sf-color-primary-foreground,#FFFFFF)] shadow-xs">
-                      {tile.name.trim().slice(0, 1) || "ف"}
+                    <span className="grid size-14 place-items-center rounded-full bg-[var(--sf-color-primary,#111111)] text-[var(--sf-color-primary-foreground,#FFFFFF)] shadow-xs">
+                      <LayoutGrid
+                        className="size-6"
+                        strokeWidth={1.9}
+                        aria-hidden="true"
+                      />
                     </span>
                     <span className="absolute bottom-3 right-3 inline-flex items-center gap-1.5 rounded-full bg-[var(--sf-color-surface,#FFFFFF)] px-4 py-2 text-[12.5px] font-extrabold text-[var(--sf-color-text,#111111)] shadow-xs transition group-hover:bg-[var(--sf-color-accent,#C83214)] group-hover:text-white">
                       <span className="truncate">{tile.name}</span>

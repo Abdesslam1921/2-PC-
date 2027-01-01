@@ -4,6 +4,17 @@ import type { StorefrontSection } from "@shared/storefront/storefrontConfig";
 import { AthleticEditorialProductCard } from "./AthleticEditorialProductCard";
 import { ATHLETIC_WRAP, str, type AthleticProduct } from "./types";
 
+function productGridLayoutClass(count: number): string {
+  const base =
+    "flex flex-wrap items-stretch justify-center gap-x-[var(--grid-gap)] gap-y-6 [--grid-gap:0.75rem] sm:gap-y-8 sm:[--grid-gap:1.25rem] lg:gap-y-10 lg:[--grid-gap:1.5rem]";
+  if (count === 1) return `${base} mx-auto max-w-[340px] [--cols:1] sm:max-w-[380px]`;
+  if (count === 2) return `${base} mx-auto max-w-3xl [--cols:2]`;
+  if (count === 4 || count === 7 || count === 8) {
+    return `${base} [--cols:2] lg:[--cols:4]`;
+  }
+  return `${base} [--cols:2] md:[--cols:3]`;
+}
+
 export function AthleticEditorialProductGrid({
   id,
   section,
@@ -80,20 +91,25 @@ export function AthleticEditorialProductGrid({
         {items.length > 0 ? (
           <div
             data-grid-count={items.length}
-            className={
-              items.length === 1
-                ? "mx-auto grid max-w-[340px] grid-cols-1 items-stretch sm:max-w-[380px]"
-                : "grid grid-cols-2 items-stretch gap-x-3 gap-y-6 sm:gap-x-5 sm:gap-y-8 md:grid-cols-3 lg:gap-x-6 lg:gap-y-10"
-            }
+            className={productGridLayoutClass(items.length)}
           >
             {items.map(product => (
-              <AthleticEditorialProductCard
+              <div
                 key={product.id}
-                product={product}
-                onOpen={onOpenProduct}
-                onAdd={onAddProduct}
-                showCart={showCart}
-              />
+                className="flex w-[calc((100%-(var(--cols)-1)*var(--grid-gap)-1px)/var(--cols))] shrink-0 flex-col"
+              >
+                <AthleticEditorialProductCard
+                  product={product}
+                  onOpen={onOpenProduct}
+                  onAdd={onAddProduct}
+                  showCart={showCart}
+                  sizes={`(max-width: 768px) 50vw, ${
+                    items.length === 4 || items.length === 7 || items.length === 8
+                      ? "25vw"
+                      : "33vw"
+                  }`}
+                />
+              </div>
             ))}
           </div>
         ) : (
