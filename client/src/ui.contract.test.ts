@@ -136,17 +136,26 @@ describe("dashboard route contracts", () => {
 describe("AI Media Buying contracts", () => {
   it("exposes Meta OAuth connection and guarded campaign execution", () => {
     const page = source("./pages/MediaBuying.tsx");
+    const dict = source("./i18n/dictionaries/reports.ar.ts");
     [
       "ربط حساب Meta عبر Facebook",
       "أوافق على مراجعة خطة التنفيذ",
       "Page ID",
       "Image Hash",
       "أوافق على إنشاء الحملة",
-    ].forEach(label => expect(page).toContain(label));
-    expect(page).toContain("startOAuth.mutate()");
-    expect(page).toContain("execute.mutate");
-    expect(page).toContain("enabled: auth.isAuthenticated");
-    expect(page).toContain("سجّل الدخول لربط Meta");
+      "سجّل الدخول لربط Meta",
+    ].forEach(label => expect(dict).toContain(label));
+    [
+      "media.mcp.connect",
+      "media.gate.approve",
+      "media.preview.pageId",
+      "media.preview.imageHash",
+      "media.preview.confirmPhrase",
+      "media.mcp.loginToConnect",
+      "startOAuth.mutate()",
+      "execute.mutate",
+      "enabled: auth.isAuthenticated",
+    ].forEach(key => expect(page).toContain(key));
   });
 });
 
