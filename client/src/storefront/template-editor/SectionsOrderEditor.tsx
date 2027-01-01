@@ -21,6 +21,8 @@ import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
 import { SECTION_LABELS } from "@shared/storefront/sectionFields";
 import type { StorefrontSection } from "@shared/storefront/storefrontConfig";
+import { useLanguage } from "@/i18n/LanguageContext";
+import { editorLabel } from "@/i18n/editorLabels";
 
 function sortSections(sections: StorefrontSection[]) {
   return [...sections].sort((a, b) => a.order - b.order);
@@ -43,9 +45,10 @@ function SortableSectionRow({
   onMove: (delta: -1 | 1) => void;
   onToggle: (enabled: boolean) => void;
 }) {
+  const { t } = useLanguage();
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } =
     useSortable({ id: section.id });
-  const label = SECTION_LABELS[section.type] ?? section.type;
+  const label = editorLabel(t, SECTION_LABELS[section.type] ?? section.type);
 
   return (
     <div
@@ -60,7 +63,7 @@ function SortableSectionRow({
     >
       <button
         type="button"
-        aria-label={`سحب ${label} لإعادة الترتيب`}
+        aria-label={t("te.dragSectionAria", { label })}
         className="grid size-9 shrink-0 cursor-grab touch-none place-items-center rounded-lg text-[#52525B] hover:bg-[#F2F2EE] active:cursor-grabbing"
         {...attributes}
         {...listeners}
@@ -85,7 +88,7 @@ function SortableSectionRow({
           size="icon"
           disabled={index === 0}
           onClick={() => onMove(-1)}
-          aria-label={`تحريك ${label} لأعلى`}
+          aria-label={t("te.moveSectionUp", { label })}
           className="size-8 rounded-lg border-[#E6E6E1] text-[#18181B]"
         >
           <ArrowUp className="size-3.5" />
@@ -96,16 +99,20 @@ function SortableSectionRow({
           size="icon"
           disabled={index === total - 1}
           onClick={() => onMove(1)}
-          aria-label={`تحريك ${label} لأسفل`}
+          aria-label={t("te.moveSectionDown", { label })}
           className="size-8 rounded-lg border-[#E6E6E1] text-[#18181B]"
         >
           <ArrowDown className="size-3.5" />
         </Button>
-        <div className="mr-1 flex items-center">
+        <div className="ms-1 flex items-center">
           <Switch
             checked={section.enabled}
             onCheckedChange={onToggle}
-            aria-label={section.enabled ? `إخفاء ${label}` : `إظهار ${label}`}
+            aria-label={
+              section.enabled
+                ? t("te.hideSection", { label })
+                : t("te.showSection", { label })
+            }
           />
         </div>
       </div>
@@ -120,6 +127,7 @@ export function SectionsOrderEditor({
   sections: StorefrontSection[];
   onChangeSections: (next: StorefrontSection[]) => void;
 }) {
+  const { t } = useLanguage();
   const ordered = sortSections(sections);
   const sensors = useSensors(
     useSensor(MouseSensor, { activationConstraint: { distance: 6 } }),
@@ -151,8 +159,7 @@ export function SectionsOrderEditor({
   return (
     <div className="space-y-2">
       <p className="text-[12px] font-medium text-[#52525B]">
-        اسحب الأقسام أو استخدم الأسهم لتغيير الترتيب، واستعمل المفتاح لإظهار أو
-        إخفاء كل قسم.
+        {t("te.orderHint")}
       </p>
       <DndContext
         sensors={sensors}

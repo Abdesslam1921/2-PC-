@@ -5,6 +5,8 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { trpc } from "@/lib/trpc";
+import { useLanguage } from "@/i18n/LanguageContext";
+import { formatNumber } from "@/i18n/format";
 import { prepareImageForUpload, uploadResultMessage } from "@/lib/imageUpload";
 import type {
   StorefrontSection,
@@ -23,6 +25,7 @@ export function CategoryImagesEditor({
     updater: (current: StorefrontSection) => StorefrontSection
   ) => void;
 }) {
+  const { t, locale } = useLanguage();
   const uploadAsset = trpc.storefront.uploadAsset.useMutation();
   const [busyId, setBusyId] = useState<string | null>(null);
   const items = section.items ?? [];
@@ -32,7 +35,9 @@ export function CategoryImagesEditor({
 
   const addItem = () => {
     if (items.length >= MAX_CATEGORIES) {
-      return toast.error(`الحد الأقصى ${MAX_CATEGORIES} فئة.`);
+      return toast.error(
+        t("te.maxCategories", { count: formatNumber(locale, MAX_CATEGORIES) })
+      );
     }
     const id = `cat-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 5)}`;
     setItems([...items, { id, name: "فئة جديدة", imageUrl: "" }]);
@@ -63,7 +68,9 @@ export function CategoryImagesEditor({
         uploadResultMessage(uploaded.originalBytes, uploaded.optimizedBytes)
       );
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : "تعذر رفع الصورة.");
+      toast.error(
+        error instanceof Error ? error.message : t("te.uploadError")
+      );
     } finally {
       setBusyId(null);
     }
@@ -72,11 +79,11 @@ export function CategoryImagesEditor({
   return (
     <div className="space-y-3">
       <p className="text-[12px] font-medium text-[#52525B]">
-        تظهر هذه البطاقات وصورها في قسم «تصفح حسب الفئة» داخل قالب Showcase.
+        {t("te.categoriesHint")}
       </p>
       {!items.length ? (
         <div className="rounded-xl border border-dashed border-[#D6D6CF] bg-[#F6F6F4] p-4 text-center text-[12.5px] font-medium text-[#52525B]">
-          لا توجد صور فئات مخصصة بعد. أضف فئة لرفع صورتها.
+          {t("te.emptyCategories")}
         </div>
       ) : null}
       {items.map((item, idx) => {
@@ -88,7 +95,7 @@ export function CategoryImagesEditor({
           >
             <div className="flex items-center justify-between gap-2">
               <span className="text-[12.5px] font-black text-[#18181B]">
-                فئة {n}
+                {t("te.categoryN", { n })}
               </span>
               <div className="flex items-center gap-1">
                 <Button
@@ -97,7 +104,7 @@ export function CategoryImagesEditor({
                   size="icon"
                   disabled={idx === 0}
                   onClick={() => moveItem(idx, -1)}
-                  aria-label={`تحريك فئة ${n} لأعلى`}
+                  aria-label={t("te.moveCategoryUp", { n })}
                   className="size-8 rounded-lg border-[#E6E6E1]"
                 >
                   <ArrowUp className="size-3.5" />
@@ -108,7 +115,7 @@ export function CategoryImagesEditor({
                   size="icon"
                   disabled={idx === items.length - 1}
                   onClick={() => moveItem(idx, 1)}
-                  aria-label={`تحريك فئة ${n} لأسفل`}
+                  aria-label={t("te.moveCategoryDown", { n })}
                   className="size-8 rounded-lg border-[#E6E6E1]"
                 >
                   <ArrowDown className="size-3.5" />
@@ -120,7 +127,7 @@ export function CategoryImagesEditor({
                   onClick={() =>
                     setItems(items.filter(entry => entry.id !== item.id))
                   }
-                  aria-label={`حذف فئة ${n}`}
+                  aria-label={t("te.deleteCategory", { n })}
                   className="size-8 rounded-lg border-[#E6E6E1] text-[#b91c1c] hover:bg-red-50"
                 >
                   <Trash2 className="size-3.5" />
@@ -129,20 +136,20 @@ export function CategoryImagesEditor({
             </div>
             <div className="space-y-1">
               <Label className="text-[12px] font-bold text-[#18181B]">
-                اسم الفئة {n}
+                {t("te.categoryName", { n })}
               </Label>
               <Input
                 value={item.name}
                 maxLength={120}
-                placeholder="مثال: إكسسوارات"
-                aria-label={`اسم الفئة ${n}`}
+                placeholder={t("te.categoryNamePlaceholder")}
+                aria-label={t("te.categoryName", { n })}
                 onChange={e => updateItem(item.id, { name: e.target.value })}
                 className="min-h-10 rounded-lg border-[#E6E6E1] bg-white text-[13px]"
               />
             </div>
             <ImageUploadField
-              label={`صورة الفئة ${n}`}
-              urlAriaLabel={`رابط صورة الفئة ${n}`}
+              label={t("te.categoryImage", { n })}
+              urlAriaLabel={t("te.categoryImageAria", { n })}
               value={item.imageUrl ?? ""}
               busy={busyId === item.id}
               onUpload={file => void handleUpload(item.id, file)}
@@ -157,7 +164,7 @@ export function CategoryImagesEditor({
         onClick={addItem}
         className="min-h-10 w-full rounded-xl border-dashed border-[#0F5C54]/40 text-[13px] font-bold text-[#0F5C54] hover:bg-[#E6F2F0]"
       >
-        <Plus className="ml-1.5 size-4" /> إضافة فئة
+        <Plus className="ms-1.5 size-4" /> {t("te.addCategory")}
       </Button>
     </div>
   );

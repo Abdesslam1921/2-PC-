@@ -5,6 +5,8 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { trpc } from "@/lib/trpc";
+import { useLanguage } from "@/i18n/LanguageContext";
+import { formatNumber } from "@/i18n/format";
 import { prepareImageForUpload, uploadResultMessage } from "@/lib/imageUpload";
 import type { StorefrontSection, StorefrontSectionItem } from "@shared/storefront/storefrontConfig";
 
@@ -26,6 +28,7 @@ export function ImageUploadField({
   onUpload: (file: File) => void;
   onChangeUrl: (next: string) => void;
 }) {
+  const { t } = useLanguage();
   const inputRef = useRef<HTMLInputElement>(null);
   return (
     <div className="space-y-1">
@@ -35,10 +38,10 @@ export function ImageUploadField({
           <button
             type="button"
             onClick={() => onChangeUrl("")}
-            aria-label={`إزالة ${label}`}
+            aria-label={t("te.removeAria", { label })}
             className="inline-flex items-center gap-0.5 rounded px-1.5 py-0.5 text-[11px] font-bold text-[#b91c1c] hover:bg-red-50"
           >
-            <X className="size-3" /> إزالة
+            <X className="size-3" /> {t("ed.settings.remove")}
           </button>
         ) : null}
       </div>
@@ -56,7 +59,7 @@ export function ImageUploadField({
           value={value}
           maxLength={600}
           aria-label={urlAriaLabel ?? label}
-          placeholder="https://... أو ارفع صورة"
+          placeholder={t("te.urlPlaceholder")}
           onChange={e => onChangeUrl(e.target.value)}
           className="min-h-10 flex-1 rounded-lg border-[#E6E6E1] bg-white text-[12px]"
         />
@@ -68,7 +71,7 @@ export function ImageUploadField({
           onClick={() => inputRef.current?.click()}
           className="min-h-10 shrink-0 rounded-lg border-[#E6E6E1] px-2.5 text-[12px] font-bold text-[#18181B]"
         >
-          {busy ? <Loader2 className="size-4 animate-spin" /> : "رفع"}
+          {busy ? <Loader2 className="size-4 animate-spin" /> : t("te.upload")}
         </Button>
         <input
           ref={inputRef}
@@ -93,6 +96,7 @@ export function HeroSlidesEditor({
   section: StorefrontSection;
   onUpdateSection: (updater: (current: StorefrontSection) => StorefrontSection) => void;
 }) {
+  const { t, locale } = useLanguage();
   const uploadAsset = trpc.storefront.uploadAsset.useMutation();
   const [busyKey, setBusyKey] = useState<string | null>(null);
   const slides = section.items ?? [];
@@ -104,7 +108,10 @@ export function HeroSlidesEditor({
     setSlides(slides.map(s => (s.id === id ? { ...s, ...patch } : s)));
 
   const addSlide = () => {
-    if (slides.length >= MAX_SLIDES) return toast.error(`الحد الأقصى ${MAX_SLIDES} شريحة.`);
+    if (slides.length >= MAX_SLIDES)
+      return toast.error(
+        t("te.maxSlides", { count: formatNumber(locale, MAX_SLIDES) })
+      );
     const id = `hero-slide-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 5)}`;
     setSlides([
       ...slides,
@@ -129,7 +136,9 @@ export function HeroSlidesEditor({
       updateSlide(id, { [field]: uploaded.url });
       toast.success(uploadResultMessage(uploaded.originalBytes, uploaded.optimizedBytes));
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : "تعذر رفع الصورة.");
+      toast.error(
+        error instanceof Error ? error.message : t("te.uploadError")
+      );
     } finally {
       setBusyKey(null);
     }
@@ -139,36 +148,38 @@ export function HeroSlidesEditor({
     <div className="space-y-3">
       {!slides.length ? (
         <div className="rounded-xl border border-dashed border-[#D6D6CF] bg-[#F6F6F4] p-4 text-center text-[12.5px] font-medium text-[#52525B]">
-          لا توجد شرائح مضافة بعد. أضف شريحة للتحكم في صور الحاسوب والهاتف.
+          {t("te.emptySlides")}
         </div>
       ) : null}
       {slides.map((slide, idx) => {
         const n = idx + 1;
         const fields: Array<{ key: "badge" | "name" | "text" | "ctaLabel" | "ctaHref"; label: string; aria: string; ph: string; max: number; ltr?: boolean; wide?: boolean }> = [
-          { key: "badge", label: "وسم اختياري", aria: `وسم شريحة ${n}`, ph: "جديد", max: 60 },
-          { key: "name", label: "العنوان الرئيسي", aria: `عنوان شريحة ${n}`, ph: "تشكيلة مختارة بعناية", max: 120 },
-          { key: "text", label: "النص الفرعي", aria: `نص فرعي شريحة ${n}`, ph: "وصف مختصر للشريحة", max: 300, wide: true },
-          { key: "ctaLabel", label: "نص الزر", aria: `نص زر شريحة ${n}`, ph: "تسوّق الآن", max: 80 },
-          { key: "ctaHref", label: "رابط الزر", aria: `رابط زر شريحة ${n}`, ph: "#showcase-featured", max: 300, ltr: true },
+          { key: "badge", label: t("te.badgeLabel"), aria: t("te.badgeAria", { n }), ph: t("te.badgePlaceholder"), max: 60 },
+          { key: "name", label: t("ed.lbl.mainTitle"), aria: t("te.slideNameAria", { n }), ph: t("te.slideNamePlaceholder"), max: 120 },
+          { key: "text", label: t("te.slideTextLabel"), aria: t("te.slideTextAria", { n }), ph: t("te.slideTextPlaceholder"), max: 300, wide: true },
+          { key: "ctaLabel", label: t("ed.lbl.buttonText"), aria: t("te.slideCtaAria", { n }), ph: t("te.slideCtaPlaceholder"), max: 80 },
+          { key: "ctaHref", label: t("te.slideHrefLabel"), aria: t("te.slideHrefAria", { n }), ph: "#showcase-featured", max: 300, ltr: true },
         ];
         return (
           <div key={slide.id} className="space-y-2.5 rounded-xl border border-[#E6E6E1] bg-[#FAF9F7] p-3">
             <div className="flex items-center justify-between gap-2">
-              <span className="text-[12.5px] font-black text-[#18181B]">شريحة {n}</span>
+              <span className="text-[12.5px] font-black text-[#18181B]">
+                {t("te.slideN", { n })}
+              </span>
               <div className="flex items-center gap-1">
-                <Button type="button" variant="outline" size="icon" disabled={idx === 0} onClick={() => moveSlide(idx, -1)} aria-label={`تحريك شريحة ${n} لأعلى`} className="size-8 rounded-lg border-[#E6E6E1]">
+                <Button type="button" variant="outline" size="icon" disabled={idx === 0} onClick={() => moveSlide(idx, -1)} aria-label={t("te.moveSlideUp", { n })} className="size-8 rounded-lg border-[#E6E6E1]">
                   <ArrowUp className="size-3.5" />
                 </Button>
-                <Button type="button" variant="outline" size="icon" disabled={idx === slides.length - 1} onClick={() => moveSlide(idx, 1)} aria-label={`تحريك شريحة ${n} لأسفل`} className="size-8 rounded-lg border-[#E6E6E1]">
+                <Button type="button" variant="outline" size="icon" disabled={idx === slides.length - 1} onClick={() => moveSlide(idx, 1)} aria-label={t("te.moveSlideDown", { n })} className="size-8 rounded-lg border-[#E6E6E1]">
                   <ArrowDown className="size-3.5" />
                 </Button>
-                <Button type="button" variant="outline" size="icon" onClick={() => setSlides(slides.filter(s => s.id !== slide.id))} aria-label={`حذف شريحة ${n}`} className="size-8 rounded-lg border-[#E6E6E1] text-[#b91c1c] hover:bg-red-50">
+                <Button type="button" variant="outline" size="icon" onClick={() => setSlides(slides.filter(s => s.id !== slide.id))} aria-label={t("te.deleteSlide", { n })} className="size-8 rounded-lg border-[#E6E6E1] text-[#b91c1c] hover:bg-red-50">
                   <Trash2 className="size-3.5" />
                 </Button>
               </div>
             </div>
-            <ImageUploadField label={`صورة الحاسوب (شريحة ${n})`} value={slide.imageUrl ?? ""} busy={busyKey === `${slide.id}:imageUrl`} onUpload={f => void handleUpload(slide.id, "imageUrl", f)} onChangeUrl={v => updateSlide(slide.id, { imageUrl: v })} />
-            <ImageUploadField label={`صورة الهاتف (شريحة ${n})`} value={slide.mobileImageUrl ?? ""} busy={busyKey === `${slide.id}:mobileImageUrl`} onUpload={f => void handleUpload(slide.id, "mobileImageUrl", f)} onChangeUrl={v => updateSlide(slide.id, { mobileImageUrl: v })} />
+            <ImageUploadField label={t("te.desktopImage", { n })} value={slide.imageUrl ?? ""} busy={busyKey === `${slide.id}:imageUrl`} onUpload={f => void handleUpload(slide.id, "imageUrl", f)} onChangeUrl={v => updateSlide(slide.id, { imageUrl: v })} />
+            <ImageUploadField label={t("te.mobileImage", { n })} value={slide.mobileImageUrl ?? ""} busy={busyKey === `${slide.id}:mobileImageUrl`} onUpload={f => void handleUpload(slide.id, "mobileImageUrl", f)} onChangeUrl={v => updateSlide(slide.id, { mobileImageUrl: v })} />
             <div className="grid gap-2 sm:grid-cols-2">
               {fields.map(f => (
                 <div key={f.key} className={f.wide ? "space-y-1 sm:col-span-2" : "space-y-1"}>
@@ -181,7 +192,7 @@ export function HeroSlidesEditor({
         );
       })}
       <Button type="button" variant="outline" onClick={addSlide} className="min-h-10 w-full rounded-xl border-dashed border-[#0F5C54]/40 text-[13px] font-bold text-[#0F5C54] hover:bg-[#E6F2F0]">
-        <Plus className="ml-1.5 size-4" /> إضافة شريحة
+        <Plus className="ms-1.5 size-4" /> {t("te.addSlide")}
       </Button>
     </div>
   );
