@@ -45,9 +45,11 @@ export default function Home() {
     retry: false,
     refetchOnWindowFocus: false,
   });
-  const storeLabel =
-    (activeStoreQuery.data as { name?: string } | undefined)?.name?.trim() ||
-    storeConfig.name;
+  const activeStore = activeStoreQuery.data as
+    | { name?: string; storeStatus?: string }
+    | undefined;
+  const storeLabel = activeStore?.name?.trim() || storeConfig.name;
+  const isDraftStore = activeStore?.storeStatus === "draft";
 
   const summaryCards = [
     {
@@ -130,6 +132,31 @@ export default function Home() {
           </button>
         </div>
       </section>
+
+      {isDraftStore && (
+        <section
+          className="mt-6 rounded-2xl border border-[rgba(245,177,61,0.45)] bg-[#fffaf0] p-5 text-start shadow-soft"
+          role="status"
+          aria-live="polite"
+        >
+          <p className="text-base font-black text-[#0C2A26]">
+            {t("home.draftNotice.title")}
+          </p>
+          <p className="mt-2 text-sm leading-7 text-[#576B66]">
+            {t("home.draftNotice.body")}
+          </p>
+          <p className="mt-2 text-xs font-bold text-[#7a5312]">
+            {t("home.draftNotice.next")} {t("home.draftNotice.noAuto")}
+          </p>
+          <Button
+            onClick={() => setLocation("/products/create")}
+            className="brand-shine cta-gradient mt-4 h-11 rounded-full px-6 font-bold text-white shadow-cta"
+          >
+            <Plus className="ms-2 size-4" />
+            {t("home.draftNotice.cta")}
+          </Button>
+        </section>
+      )}
 
       <div className="mt-7">
         <PresentationNotice />

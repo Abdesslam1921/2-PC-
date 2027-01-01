@@ -1,5 +1,11 @@
-import { and, asc, eq } from "drizzle-orm";
-import { stores, users, type Store, type User } from "../drizzle/schema";
+import { and, asc, eq, inArray } from "drizzle-orm";
+import {
+  storefrontVersions,
+  stores,
+  users,
+  type Store,
+  type User,
+} from "../drizzle/schema";
 import { getDb } from "./db";
 
 export type OnboardingUserPatch = Partial<
@@ -37,6 +43,46 @@ export async function getOnboardingUser(userId: number): Promise<User | null> {
     .where(eq(users.id, userId))
     .limit(1);
   return user ?? null;
+}
+
+export async function ownerHasWorkingStore(ownerId: number): Promise<boolean> {
+  try {
+    const db = await getDb();
+    if (!db) return false;
+    const mine = await db
+      .select({
+        id: stores.id,
+        isActive: stores.isActive,
+        storeStatus: stores.storeStatus,
+      })
+      .from(stores)
+      .where(eq(stores.ownerId, ownerId));
+    if (!mine?.length) return false;
+    if (mine.some(store => store.isActive || store.storeStatus !== "draft")) {
+      return true;
+    }
+    const [published] = await db
+      .select({ id: storefrontVersions.id })
+      .from(storefrontVersions)
+      .where(
+        inArray(
+          storefrontVersions.storeId,
+          mine.map(store => store.id)
+        )
+      )
+      .limit(1);
+    return Boolean(published);
+  } catch {
+    return false;
+  }
+}
+
+export async function resolveEffectiveOnboardingStatus(
+  user: Pick<User, "id" | "onboardingStatus">
+): Promise<User["onboardingStatus"]> {
+  if (user.onboardingStatus === "completed") return "completed";
+  if (await ownerHasWorkingStore(user.id)) return "completed";
+  return user.onboardingStatus;
 }
 
 export async function getOnboardingDraftStore(

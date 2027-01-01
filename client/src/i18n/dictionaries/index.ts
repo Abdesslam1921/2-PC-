@@ -10,6 +10,9 @@ import { orders as ordersFr } from './orders.fr';
 import { home as homeAr } from './home.ar';
 import { home as homeEn } from './home.en';
 import { home as homeFr } from './home.fr';
+import { onboarding as onboardingAr } from './onboarding.ar';
+import { onboarding as onboardingEn } from './onboarding.en';
+import { onboarding as onboardingFr } from './onboarding.fr';
 import { products as productsAr } from './products.ar';
 import { products as productsEn } from './products.en';
 import { products as productsFr } from './products.fr';
@@ -54,7 +57,7 @@ import { plugins as pluginsEn } from './plugins.en';
 import { plugins as pluginsFr } from './plugins.fr';
 
 export const dictionaries = {
-  ar: { ...authAr, ...shellAr, ...ordersAr, ...homeAr, ...productsAr, ...categoriesAr, ...customersAr, ...callcenterAr, ...deliveryAr, ...settingsAr, ...reportsAr, ...offersAr, ...funnelsAr, ...funnelImportAr, ...appearanceAr, ...editorAr, ...templateEditorAr, ...pluginsAr },
-  en: { ...authEn, ...shellEn, ...ordersEn, ...homeEn, ...productsEn, ...categoriesEn, ...customersEn, ...callcenterEn, ...deliveryEn, ...settingsEn, ...reportsEn, ...offersEn, ...funnelsEn, ...funnelImportEn, ...appearanceEn, ...editorEn, ...templateEditorEn, ...pluginsEn },
-  fr: { ...authFr, ...shellFr, ...ordersFr, ...homeFr, ...productsFr, ...categoriesFr, ...customersFr, ...callcenterFr, ...deliveryFr, ...settingsFr, ...reportsFr, ...offersFr, ...funnelsFr, ...funnelImportFr, ...appearanceFr, ...editorFr, ...templateEditorFr, ...pluginsFr },
+  ar: { ...authAr, ...shellAr, ...ordersAr, ...homeAr, ...onboardingAr, ...productsAr, ...categoriesAr, ...customersAr, ...callcenterAr, ...deliveryAr, ...settingsAr, ...reportsAr, ...offersAr, ...funnelsAr, ...funnelImportAr, ...appearanceAr, ...editorAr, ...templateEditorAr, ...pluginsAr },
+  en: { ...authEn, ...shellEn, ...ordersEn, ...homeEn, ...onboardingEn, ...productsEn, ...categoriesEn, ...customersEn, ...callcenterEn, ...deliveryEn, ...settingsEn, ...reportsEn, ...offersEn, ...funnelsEn, ...funnelImportEn, ...appearanceEn, ...editorEn, ...templateEditorEn, ...pluginsEn },
+  fr: { ...authFr, ...shellFr, ...ordersFr, ...homeFr, ...onboardingFr, ...productsFr, ...categoriesFr, ...customersFr, ...callcenterFr, ...deliveryFr, ...settingsFr, ...reportsFr, ...offersFr, ...funnelsFr, ...funnelImportFr, ...appearanceFr, ...editorFr, ...templateEditorFr, ...pluginsFr },
 };

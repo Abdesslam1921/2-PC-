@@ -47,4 +47,10 @@ export const home = {
   "home.footer.caption": "Tableau de bord de la boutique",
   "home.notice":
     "Les produits Abdou Store sont gérés depuis le catalogue du site et apparaissent sur la vitrine une fois publiés.",
+  "home.draftNotice.title": "Votre boutique est en brouillon",
+  "home.draftNotice.body":
+    "La boutique n'est pas publiée automatiquement. La publication exige : un téléphone, un modèle valide et au moins un produit actif.",
+  "home.draftNotice.next": "Étape suivante : ajoutez votre premier produit.",
+  "home.draftNotice.cta": "Ajouter le premier produit",
+  "home.draftNotice.noAuto": "Aucune publication automatique.",
 } as const;

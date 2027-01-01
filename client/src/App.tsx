@@ -45,7 +45,7 @@ const MediaBuying = lazy(() => import("@/pages/MediaBuying"));
 const ForShip = lazy(() => import("@/pages/ForShip"));
 const Settings = lazy(() => import("@/pages/Settings"));
 const AiAnalytics = lazy(() => import("@/pages/AiAnalytics"));
-const StoreCreate = lazy(() => import("@/pages/StoreCreate"));
+const Onboarding = lazy(() => import("@/pages/Onboarding"));
 const Templates = lazy(() => import("@/pages/Templates"));
 const TemplateAi = lazy(() => import("@/pages/TemplateAi"));
 const StoreCart = lazy(() => import("@/pages/StoreCart"));
@@ -321,14 +321,7 @@ function Router() {
             </DashboardPage>
           )}
         />
-        <Route
-          path="/stores/new"
-          component={() => (
-            <DashboardPage>
-              <StoreCreate />
-            </DashboardPage>
-          )}
-        />
+        <Route path="/stores/new" component={Onboarding} />
         <Route
           path="/templates"
           component={() => (

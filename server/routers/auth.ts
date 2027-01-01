@@ -22,6 +22,7 @@ import {
   resetLoginRateLimit,
 } from "../_core/loginRateLimit";
 import { getDb } from "../db";
+import { resolveEffectiveOnboardingStatus } from "../onboardingDb";
 import { protectedProcedure, publicProcedure, router } from "../_core/trpc";
 
 const emailSchema = z
@@ -31,11 +32,13 @@ const emailSchema = z
   .email("بريد إلكتروني غير صالح.")
   .max(320, "البريد الإلكتروني طويل جدًا.");
 
-function toPublicUser(user: User) {
+async function toPublicUser(user: User) {
   const { passwordHash: _passwordHash, ...safeUser } = user;
+  const onboardingStatus = await resolveEffectiveOnboardingStatus(user);
   return {
     ...safeUser,
-    onboarding_status: user.onboardingStatus,
+    onboardingStatus,
+    onboarding_status: onboardingStatus,
     preferred_locale: user.preferredLocale,
   };
 }

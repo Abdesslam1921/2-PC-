@@ -12,6 +12,7 @@ import {
 } from "./_core/auth";
 import { getSessionCookieOptions } from "./_core/cookies";
 import { isGoogleLoginAvailable } from "./_core/authPolicy";
+import { resolveEffectiveOnboardingStatus } from "./onboardingDb";
 import { ENV } from "./_core/env";
 
 const STATE_COOKIE = "google_auth_state";
@@ -157,7 +158,13 @@ export function registerGoogleAuthRoutes(app: Express) {
         maxAge: SESSION_MAX_AGE_MS,
       });
       const role = existing?.role ?? "merchant";
-      const onboardingStatus = existing?.onboardingStatus ?? "not_started";
+      let onboardingStatus = existing?.onboardingStatus ?? "not_started";
+      if (existing && onboardingStatus !== "completed") {
+        onboardingStatus = await resolveEffectiveOnboardingStatus({
+          id: existing.id,
+          onboardingStatus: existing.onboardingStatus,
+        });
+      }
       const target =
         (role === "merchant" || role === "user") &&
         onboardingStatus !== "completed"

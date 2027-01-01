@@ -45,4 +45,10 @@ export const home = {
   'home.footer.caption': 'لوحة تحكم المتجر',
   'home.notice':
     'تُدار منتجات عبدو ستور من الكتالوج الخاص بالموقع وتظهر في واجهة المتجر عند نشرها.',
+  'home.draftNotice.title': 'متجرك مسودة',
+  'home.draftNotice.body':
+    'المتجر لن يُنشر تلقائيًا. يكتمل النشر فقط عندما يتوفر: رقم الهاتف، قالب صالح، ومنتج نشط واحد على الأقل.',
+  'home.draftNotice.next': 'الخطوة التالية: أضف أول منتج.',
+  'home.draftNotice.cta': 'أضف أول منتج',
+  'home.draftNotice.noAuto': 'لا يوجد نشر تلقائي.',
 } as const;

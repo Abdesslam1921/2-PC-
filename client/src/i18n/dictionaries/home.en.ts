@@ -46,4 +46,10 @@ export const home = {
   "home.footer.caption": "Store dashboard",
   "home.notice":
     "Abdou Store products are managed from the site catalog and appear on the storefront once published.",
+  "home.draftNotice.title": "Your store is a draft",
+  "home.draftNotice.body":
+    "The store is not published automatically. Publishing needs: a phone number, a valid template and at least one active product.",
+  "home.draftNotice.next": "Next step: add your first product.",
+  "home.draftNotice.cta": "Add first product",
+  "home.draftNotice.noAuto": "No automatic publishing.",
 } as const;

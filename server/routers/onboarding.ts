@@ -11,6 +11,7 @@ import { protectedProcedure, router } from "../_core/trpc";
 import {
   getOnboardingDraftStore,
   getOnboardingUser,
+  resolveEffectiveOnboardingStatus,
   updateOnboardingStore,
   updateOnboardingUser,
 } from "../onboardingDb";
@@ -84,9 +85,10 @@ async function requireUser(userId: number): Promise<User> {
 
 async function buildState(userId: number) {
   const user = await requireUser(userId);
+  const onboardingStatus = await resolveEffectiveOnboardingStatus(user);
   const draft = await getOnboardingDraftStore(userId);
   return {
-    onboardingStatus: user.onboardingStatus,
+    onboardingStatus,
     currentStep: user.currentStep,
     phone: user.phone,
     activityCode: user.activityCode,
@@ -160,6 +162,9 @@ export const onboardingRouter = router({
     .input(stepInput)
     .mutation(async ({ ctx, input }) => {
       const user = await requireUser(ctx.user.id);
+      if ((await resolveEffectiveOnboardingStatus(user)) === "completed") {
+        badRequest("تم إكمال إعداد المتجر مسبقًا.");
+      }
 
       if (input.step === 1) {
         if (!input.name || input.name.trim().length < 2) {
@@ -254,7 +259,7 @@ export const onboardingRouter = router({
 
   complete: protectedProcedure.mutation(async ({ ctx }) => {
     const user = await requireUser(ctx.user.id);
-    if (user.onboardingStatus === "completed") {
+    if ((await resolveEffectiveOnboardingStatus(user)) === "completed") {
       return buildState(user.id);
     }
 
