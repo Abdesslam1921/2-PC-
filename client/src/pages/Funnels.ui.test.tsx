@@ -3,6 +3,7 @@
 import { cleanup, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import React from "react";
+import { LanguageProvider } from "@/i18n/LanguageContext";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import Funnels from "./Funnels";
 
@@ -72,6 +73,7 @@ const legacyAidaPage: PageRow = {
 
 describe("Funnels", () => {
   beforeEach(() => {
+  localStorage.setItem("ordream:locale", "ar");
     vi.clearAllMocks();
     mocks.path = "/funnels";
     mocks.pages = [pasPage];
@@ -80,7 +82,7 @@ describe("Funnels", () => {
 
   it("shows the saved funnel history and opens the preview", async () => {
     const user = userEvent.setup();
-    render(<Funnels />);
+    render(<LanguageProvider><Funnels /></LanguageProvider>);
     expect(screen.getByText("سجل الفانلات")).toBeTruthy();
     expect(screen.getByText("حقيبة عملية")).toBeTruthy();
     expect(screen.getByText(/المنجم PAS/)).toBeTruthy();
@@ -97,7 +99,7 @@ describe("Funnels", () => {
 
   it("shows an old AIDA page without an angle without breaking", () => {
     mocks.pages = [legacyAidaPage];
-    render(<Funnels />);
+    render(<LanguageProvider><Funnels /></LanguageProvider>);
     expect(screen.getByText("عطر أصلي")).toBeTruthy();
     expect(screen.getByText(/السبيكة AIDA/)).toBeTruthy();
     expect(screen.queryByText(/الزاوية:/)).toBeNull();
@@ -106,7 +108,7 @@ describe("Funnels", () => {
   it("opens the appropriate setup path from the create funnel screen", async () => {
     mocks.path = "/funnels/create";
     const user = userEvent.setup();
-    render(<Funnels />);
+    render(<LanguageProvider><Funnels /></LanguageProvider>);
     const startButtons = screen.getAllByRole("button", { name: "ابدأ الآن" });
     await user.click(startButtons[0]);
     expect(mocks.setLocation).toHaveBeenCalledWith("/funnels/ai");
@@ -122,7 +124,7 @@ describe("Funnels", () => {
     try {
       mocks.path = "/funnels/create";
       const user = userEvent.setup();
-      render(<Funnels />);
+      render(<LanguageProvider><Funnels /></LanguageProvider>);
       expect(screen.queryByText("فانل بالذكاء الاصطناعي")).toBeNull();
       expect(
         screen.queryByText("اختبار A/B بالذكاء الاصطناعي")
