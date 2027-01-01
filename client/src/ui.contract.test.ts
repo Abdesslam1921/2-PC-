@@ -105,7 +105,7 @@ describe("dashboard route contracts", () => {
       "<Sheet open={mobileOpen} onOpenChange={setMobileOpen}>"
     );
     expect(layout).toContain("<SheetTrigger asChild>");
-    expect(layout).toContain('side="right"');
+    expect(layout).toContain('side={locale === "ar" ? "right" : "left"}');
     expect(layout).toContain("<SheetClose asChild>");
     expect(layout).toContain("onNavigate={() => setMobileOpen(false)}");
     expect(layout).toContain('aria-label={t("shell.dash.header.openMenu")}');

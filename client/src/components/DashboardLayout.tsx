@@ -497,7 +497,7 @@ export default function DashboardLayout({
 }: {
   children: React.ReactNode;
 }) {
-  const { t } = useLanguage();
+  const { t, locale } = useLanguage();
   const auth = useAuth({
     redirectOnUnauthenticated: true,
     redirectPath: "/login",
@@ -521,11 +521,11 @@ export default function DashboardLayout({
         <span className="home-orb home-orb-2" />
         <span className="home-orb home-orb-3" />
       </div>
-      <aside className="fixed inset-y-0 right-0 z-40 hidden w-[232px] border-l border-[#E7E9E2] bg-white lg:block">
+      <aside className="fixed inset-y-0 start-0 z-40 hidden w-[232px] border-e border-[#E7E9E2] bg-white lg:block">
         <SidebarContent />
       </aside>
 
-      <div className="relative z-10 min-h-screen lg:mr-[232px]">
+      <div className="relative z-10 min-h-screen lg:ms-[232px]">
         <header className="sticky top-0 z-30 flex h-14 items-center justify-between border-b border-[rgba(15,118,110,0.14)] bg-[rgba(243,245,244,0.92)] px-4 backdrop-blur-xl sm:px-5">
           <div className="flex items-center gap-3">
             <Sheet open={mobileOpen} onOpenChange={setMobileOpen}>
@@ -538,8 +538,8 @@ export default function DashboardLayout({
                 </button>
               </SheetTrigger>
               <SheetContent
-                side="right"
-                className="w-[min(88vw,340px)] max-w-none gap-0 border-l-0 p-0 pt-14 [&>button.right-4]:hidden"
+                side={locale === "ar" ? "right" : "left"}
+                className="w-[min(88vw,340px)] max-w-none gap-0 border-e-0 p-0 pt-14 [&>button.right-4]:hidden [&>button.left-4]:hidden"
               >
                 <SheetTitle className="sr-only">
                   {t("shell.dash.header.sheetTitle")}
@@ -549,7 +549,7 @@ export default function DashboardLayout({
                 </SheetDescription>
                 <SheetClose asChild>
                   <button
-                    className="absolute left-3 top-3 z-10 grid size-11 place-items-center rounded-xl bg-[#F2F4EF] text-[#5D6862] transition hover:bg-[#E8EAE2]"
+                    className="absolute end-3 top-3 z-10 grid size-11 place-items-center rounded-xl bg-[#F2F4EF] text-[#5D6862] transition hover:bg-[#E8EAE2]"
                     aria-label={t("shell.dash.header.closeMenu")}
                   >
                     <X className="size-4" />
@@ -604,7 +604,7 @@ export default function DashboardLayout({
               aria-label={t("shell.dash.header.notifications")}
             >
               <Bell className="size-[18px]" />
-              <span className="notif-ping absolute left-2 top-2 size-1.5 rounded-full bg-[var(--warm)]" />
+              <span className="notif-ping absolute end-2 top-2 size-1.5 rounded-full bg-[var(--warm)]" />
             </button>
             <div className="hidden w-48 sm:block">
               <UserAccount />

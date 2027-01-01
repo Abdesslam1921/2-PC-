@@ -43,6 +43,24 @@ describe("DashboardLayout direct-text scan", () => {
     expect(layout).toContain("end-0");
   });
 
+  it("flips the sidebar and sheet with the active language", () => {
+    // No physical right-fix of the sidebar or its content compensation.
+    expect(layout).not.toContain("right-0");
+    expect(layout).not.toContain("mr-[232px]");
+    expect(layout).not.toContain("left-3");
+    expect(layout).not.toContain("left-2");
+    expect(layout).not.toContain("border-l");
+    // Logical equivalents are present instead.
+    expect(layout).toContain("start-0");
+    expect(layout).toContain("ms-[232px]");
+    expect(layout).toContain("border-e");
+    expect(layout).toContain("end-3");
+    expect(layout).toContain("end-2");
+    // The mobile sheet opens from the start side per locale, not a fixed side.
+    expect(layout).toContain('side={locale === "ar" ? "right" : "left"}');
+    expect(layout).toContain("const { t, locale } = useLanguage();");
+  });
+
   it("mounts the LanguageSwitcher in the header", () => {
     expect(layout).toContain("LanguageSwitcher");
     expect(layout).toContain("shell.dash.header.openMenu");
