@@ -19,9 +19,12 @@ import { categories as categoriesFr } from './categories.fr';
 import { customers as customersAr } from './customers.ar';
 import { customers as customersEn } from './customers.en';
 import { customers as customersFr } from './customers.fr';
+import { callcenter as callcenterAr } from './callcenter.ar';
+import { callcenter as callcenterEn } from './callcenter.en';
+import { callcenter as callcenterFr } from './callcenter.fr';
 
 export const dictionaries = {
-  ar: { ...authAr, ...shellAr, ...ordersAr, ...homeAr, ...productsAr, ...categoriesAr, ...customersAr },
-  en: { ...authEn, ...shellEn, ...ordersEn, ...homeEn, ...productsEn, ...categoriesEn, ...customersEn },
-  fr: { ...authFr, ...shellFr, ...ordersFr, ...homeFr, ...productsFr, ...categoriesFr, ...customersFr },
+  ar: { ...authAr, ...shellAr, ...ordersAr, ...homeAr, ...productsAr, ...categoriesAr, ...customersAr, ...callcenterAr },
+  en: { ...authEn, ...shellEn, ...ordersEn, ...homeEn, ...productsEn, ...categoriesEn, ...customersEn, ...callcenterEn },
+  fr: { ...authFr, ...shellFr, ...ordersFr, ...homeFr, ...productsFr, ...categoriesFr, ...customersFr, ...callcenterFr },
 };
