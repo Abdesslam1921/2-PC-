@@ -237,4 +237,48 @@ export const editor = {
   'ed.lbl.groupPadding': 'الحشوة',
   'ed.lbl.customCategories': 'الفئات المخصّصة',
   'ed.lbl.benefitItems': 'عناصر المزايا',
+  'ed.builder.title': 'محرّر المتجر',
+  'ed.builder.templateBadge': 'قالب: {key}',
+  'ed.builder.unsaved': 'تغييرات غير محفوظة',
+  'ed.builder.lastSaved': 'آخر حفظ: {time}',
+  'ed.builder.history': 'السجل ({count})',
+  'ed.builder.preview': 'معاينة',
+  'ed.builder.conflict':
+    'المسودة تغيّرت من مكان آخر (نسخة {version}). لن نكتب فوقها صامتين.',
+  'ed.builder.historyTitle': 'سجل الإصدارات',
+  'ed.builder.currentPublished': 'المنشور الحالي: الإصدار {version}',
+  'ed.builder.versionN': 'الإصدار {version}',
+  'ed.builder.rollbackTo': 'التراجع إلى هذا الإصدار',
+  'ed.builder.noVersions': 'لا توجد إصدارات منشورة بعد.',
+  'ed.builder.sections': 'الأقسام',
+  'ed.builder.settings': 'الإعدادات',
+  'ed.builder.enableAria': 'تفعيل',
+  'ed.builder.noTextSettings':
+    'لا توجد إعدادات نصية لهذا القسم — يظهر تلقائيًا من بيانات المتجر.',
+  'ed.builder.uploading': 'جارٍ الرفع…',
+  'ed.builder.imageUrlPlaceholder': 'أو الصق رابط صورة (https://…)',
+  'ed.builder.selectSectionHint': 'اختر قسمًا لتعديل إعداداته.',
+  'ed.builder.noDraft':
+    'لا توجد مسودة قالب. فعّل قالبًا أولًا من صفحة القوالب.',
+  'ed.builder.forcedSaved': 'تم فرض حفظ تعديلاتك.',
+  'ed.builder.conflictRetry': 'تعذّر الحفظ: تغيّرت المسودة مرة أخرى.',
+  'ed.builder.publishConflict': 'المسودة تغيّرت من مكان آخر — لم يُنشر.',
+  'ed.builder.publishVersionError':
+    'تعذّر تحديد نسخة المسودة للنشر. أعد المحاولة.',
+  'ed.builder.rollbackConflict':
+    'المسودة تغيّرت من تبويب آخر، فلم نكتب فوقها. حُمّلت أحدث مسودة.',
+  'ed.builder.dragReorderAria': 'اسحب لإعادة الترتيب',
+  'ed.themeEditor.title': 'محرّر ثيم المتجر',
+  'ed.themeEditor.unimplemented':
+    'واجهة تحرير هذه الفئة لم تُبنَ بعد. المتاح الآن: الألوان، الطباعة (خط العناوين)، والحواف.',
+  'ed.themeEditor.reset': 'إعادة تعيين',
+  'ed.themeEditor.categoriesTitle': 'فئات الثيم',
+  'ed.themeEditor.livePreview': 'معاينة حيّة (المسودة)',
+  'ed.themeEditor.boldNote':
+    'ملاحظة: خلفيات Bold الداكنة (الهيرو/الترويسة/التذييل) جزء ثابت من هوية القالب ولا تتغيّر مع توكن «الخلفية».',
+  'ed.themeEditor.published': 'تم نشر الثيم — الإصدار {version}',
+  'ed.themeEditor.rollbackDone': 'تم التراجع — الإصدار {version}',
+  'ed.themeEditor.conflict':
+    'المسودة تغيّرت من مكان آخر (نسخة {version}). أوقفنا الحفظ التلقائي ولم نكتب فوق النسخة الأحدث.',
+  'ed.themeEditor.colorText': 'النص',
 } as const;

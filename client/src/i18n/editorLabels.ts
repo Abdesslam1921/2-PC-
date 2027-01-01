@@ -67,6 +67,18 @@ const LABEL_KEYS: Record<string, string> = {
   "الحشوة": "ed.lbl.groupPadding",
   "الفئات المخصّصة": "ed.lbl.customCategories",
   "عناصر المزايا": "ed.lbl.benefitItems",
+  "الإعلان": "ed.section.announcement",
+  "الترويسة": "ed.section.header",
+  "الفئات": "ed.section.categories",
+  "منتجات مميزة": "ed.section.featured_products",
+  "شبكة المنتجات": "ed.section.product_grid",
+  "بانر عرض": "ed.section.promo",
+  "المزايا": "ed.section.benefits",
+  "الباقات": "ed.section.offers",
+  "التقييمات": "ed.section.testimonials",
+  "النشرة": "ed.section.newsletter",
+  "التوقيع": "ed.section.signature",
+  "التذييل": "ed.section.footer",
 };
 
 export function editorLabel(t: Translate, arabic: string) {

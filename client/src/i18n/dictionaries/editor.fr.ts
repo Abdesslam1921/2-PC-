@@ -243,4 +243,51 @@ export const editor = {
   "ed.lbl.groupPadding": "Marge interne",
   "ed.lbl.customCategories": "Catégories personnalisées",
   "ed.lbl.benefitItems": "Éléments d'avantages",
+  "ed.builder.title": "Éditeur de la boutique",
+  "ed.builder.templateBadge": "Modèle : {key}",
+  "ed.builder.unsaved": "Modifications non enregistrées",
+  "ed.builder.lastSaved": "Dernier enregistrement : {time}",
+  "ed.builder.history": "Historique ({count})",
+  "ed.builder.preview": "Aperçu",
+  "ed.builder.conflict":
+    "Le brouillon a changé ailleurs (version {version}). Nous ne l'écraserons pas en silence.",
+  "ed.builder.historyTitle": "Historique des versions",
+  "ed.builder.currentPublished": "Publié actuellement : version {version}",
+  "ed.builder.versionN": "Version {version}",
+  "ed.builder.rollbackTo": "Revenir à cette version",
+  "ed.builder.noVersions": "Aucune version publiée pour le moment.",
+  "ed.builder.sections": "Sections",
+  "ed.builder.settings": "Paramètres",
+  "ed.builder.enableAria": "Activer",
+  "ed.builder.noTextSettings":
+    "Aucun paramètre textuel pour cette section — elle apparaît automatiquement à partir des données de la boutique.",
+  "ed.builder.uploading": "Téléversement…",
+  "ed.builder.imageUrlPlaceholder": "Ou collez le lien d'une image (https://…)",
+  "ed.builder.selectSectionHint":
+    "Choisissez une section pour modifier ses paramètres.",
+  "ed.builder.noDraft":
+    "Aucun brouillon de modèle. Activez d'abord un modèle depuis la page des modèles.",
+  "ed.builder.forcedSaved": "Vos modifications ont été enregistrées de force.",
+  "ed.builder.conflictRetry":
+    "Impossible d'enregistrer : le brouillon a changé à nouveau.",
+  "ed.builder.publishConflict":
+    "Le brouillon a changé ailleurs — rien n'a été publié.",
+  "ed.builder.publishVersionError":
+    "Impossible de déterminer la version du brouillon à publier. Réessayez.",
+  "ed.builder.rollbackConflict":
+    "Le brouillon a changé depuis un autre onglet, rien n'a été écrit par-dessus. Le dernier brouillon a été chargé.",
+  "ed.builder.dragReorderAria": "Glisser pour réordonner",
+  "ed.themeEditor.title": "Éditeur du thème de la boutique",
+  "ed.themeEditor.unimplemented":
+    "L'interface d'édition de cette catégorie n'est pas encore construite. Disponible pour le moment : couleurs, typographie (police des titres) et arrondis.",
+  "ed.themeEditor.reset": "Réinitialiser",
+  "ed.themeEditor.categoriesTitle": "Catégories du thème",
+  "ed.themeEditor.livePreview": "Aperçu en direct (brouillon)",
+  "ed.themeEditor.boldNote":
+    "Remarque : les arrière-plans sombres de Bold (héro/en-tête/pied de page) font partie fixe de l'identité du modèle et ne changent pas avec le jeton « Arrière-plan ».",
+  "ed.themeEditor.published": "Thème publié — version {version}",
+  "ed.themeEditor.rollbackDone": "Retour arrière effectué — version {version}",
+  "ed.themeEditor.conflict":
+    "Le brouillon a changé ailleurs (version {version}). L'enregistrement automatique est arrêté et rien n'a été écrit par-dessus la version plus récente.",
+  "ed.themeEditor.colorText": "Texte",
 } as const;
