@@ -438,7 +438,7 @@ export function NavigationLinks({ onNavigate }: { onNavigate?: () => void }) {
             <span className="absolute inset-y-2 end-0 w-[3px] rounded-full bg-[var(--brand)]" />
           )}
           <span className="min-w-0 flex-1 truncate">
-            {t("shell.dash.nav.settings")}
+            {t("shell.dash.page.settings")}
           </span>
           <Settings
             className={`size-3.5 shrink-0 transition ${location === "/settings" ? "text-[var(--brand)]" : "text-[#9AA49E] group-hover:text-[var(--brand)]"}`}
