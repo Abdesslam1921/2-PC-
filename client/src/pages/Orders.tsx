@@ -174,6 +174,8 @@ const shortDate = (value: string | Date, locale: string) =>
     }
   ).format(new Date(value));
 
+const listSeparator = (locale: string) => (locale === "ar" ? "، " : ", ");
+
 const STATUS_ORDER: Array<keyof typeof STATUS_META> = [
   "review",
   "confirmed",
@@ -434,7 +436,7 @@ function OrderCard({
               {(warning.lines ?? [])
                 .map(line => line.title)
                 .filter(Boolean)
-                .join("، ") || t("orders.stockDiffFallback")}
+                .join(listSeparator(locale)) || t("orders.stockDiffFallback")}
             </p>
           )}
         </div>
@@ -621,7 +623,8 @@ function OrdersTable({
                       {(warning.lines ?? [])
                         .map(line => line.title)
                         .filter(Boolean)
-                        .join("، ") || t("orders.stockDiffFallback")}
+                        .join(listSeparator(locale)) ||
+                        t("orders.stockDiffFallback")}
                     </p>
                   )}
                   <p className="mt-1 text-[11px] text-[#8A938D]">
