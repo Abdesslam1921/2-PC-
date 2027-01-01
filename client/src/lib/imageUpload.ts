@@ -1,6 +1,8 @@
 // Browser-side image preparation: downscale phone photos to a 2400px bound and
 // encode WebP before upload. Server-side validation stays authoritative.
 
+import { translateRuntime } from "@/i18n/runtime";
+
 export const MAX_CLIENT_IMAGE_EDGE = 2400;
 export const MAX_CLIENT_INPUT_BYTES = 40 * 1024 * 1024;
 export const MAX_CLIENT_OUTPUT_BYTES = 3.5 * 1024 * 1024;
@@ -12,16 +14,14 @@ export class ImageUploadError extends Error {
   }
 }
 
-const GIF_MESSAGE =
-  "صور GIF غير مدعومة. استعمل JPG أو PNG أو WebP أو AVIF.";
-const SVG_MESSAGE =
-  "صور SVG غير مدعومة. استعمل JPG أو PNG أو WebP أو AVIF.";
-const UNSUPPORTED_MESSAGE =
-  "نوع الصورة غير مدعوم. الصيغ المدعومة: JPG وPNG وWebP وAVIF.";
-const TOO_LARGE_MESSAGE =
-  "حجم الصورة كبير جداً. الحد الأقصى 40MB قبل الضغط.";
-const COMPRESS_FAILED_MESSAGE =
-  "تعذر ضغط الصورة تحت الحد المسموح. جرّب صورة أصغر.";
+const GIF_MESSAGE = () => translateRuntime("common.imageUpload.gif");
+const SVG_MESSAGE = () => translateRuntime("common.imageUpload.svg");
+const UNSUPPORTED_MESSAGE = () =>
+  translateRuntime("common.imageUpload.unsupported");
+const TOO_LARGE_MESSAGE = () =>
+  translateRuntime("common.imageUpload.tooLarge");
+const COMPRESS_FAILED_MESSAGE = () =>
+  translateRuntime("common.imageUpload.compressFailed");
 
 export function formatBytes(bytes: number): string {
   if (!Number.isFinite(bytes) || bytes <= 0) return "0KB";
@@ -52,10 +52,10 @@ export function assertSupportedImageFile(file: {
   const type = (file.type || "").toLowerCase();
   const name = (file.name || "").toLowerCase();
   if (type === "image/gif" || name.endsWith(".gif")) {
-    throw new ImageUploadError(GIF_MESSAGE);
+    throw new ImageUploadError(GIF_MESSAGE());
   }
   if (type === "image/svg+xml" || name.endsWith(".svg")) {
-    throw new ImageUploadError(SVG_MESSAGE);
+    throw new ImageUploadError(SVG_MESSAGE());
   }
   const supported =
     type === "image/jpeg" ||
@@ -63,9 +63,9 @@ export function assertSupportedImageFile(file: {
     type === "image/png" ||
     type === "image/webp" ||
     type === "image/avif";
-  if (!supported) throw new ImageUploadError(UNSUPPORTED_MESSAGE);
+  if (!supported) throw new ImageUploadError(UNSUPPORTED_MESSAGE());
   if (file.size > MAX_CLIENT_INPUT_BYTES) {
-    throw new ImageUploadError(TOO_LARGE_MESSAGE);
+    throw new ImageUploadError(TOO_LARGE_MESSAGE());
   }
 }
 
@@ -85,7 +85,7 @@ function blobToDataUrl(blob: Blob): Promise<string> {
   return new Promise((resolve, reject) => {
     const reader = new FileReader();
     reader.onload = () => resolve(String(reader.result));
-    reader.onerror = () => reject(new ImageUploadError("تعذر قراءة الصورة."));
+    reader.onerror = () => reject(new ImageUploadError(translateRuntime("common.imageUpload.readFailed")));
     reader.readAsDataURL(blob);
   });
 }
@@ -126,7 +126,7 @@ async function decodeImageFile(file: File): Promise<{
   try {
     await new Promise<void>((resolve, reject) => {
       image.onload = () => resolve();
-      image.onerror = () => reject(new ImageUploadError("تعذر قراءة الصورة."));
+      image.onerror = () => reject(new ImageUploadError(translateRuntime("common.imageUpload.readFailed")));
       image.src = objectUrl;
     });
     return {
@@ -151,7 +151,7 @@ function drawToCanvas(
   canvas.width = width;
   canvas.height = height;
   const ctx = canvas.getContext("2d");
-  if (!ctx) throw new ImageUploadError(COMPRESS_FAILED_MESSAGE);
+  if (!ctx) throw new ImageUploadError(COMPRESS_FAILED_MESSAGE());
   ctx.clearRect(0, 0, width, height);
   if (whiteBackground) {
     ctx.fillStyle = "#ffffff";
@@ -190,7 +190,7 @@ async function encodeWithinLimit(
     workingWidth = Math.max(1, Math.round(workingWidth * 0.8));
     workingHeight = Math.max(1, Math.round(workingHeight * 0.8));
   }
-  throw new ImageUploadError(COMPRESS_FAILED_MESSAGE);
+  throw new ImageUploadError(COMPRESS_FAILED_MESSAGE());
 }
 
 export type PreparedUploadImage = {
@@ -210,7 +210,9 @@ export async function prepareImageForUpload(
   try {
     const target = fitImageDimensions(decoded.width, decoded.height);
     if (target.width <= 0 || target.height <= 0) {
-      throw new ImageUploadError("تعذر قراءة الصورة.");
+      throw new ImageUploadError(
+        translateRuntime("common.imageUpload.readFailed")
+      );
     }
     const canvas = document.createElement("canvas");
     const encoded = await encodeWithinLimit(
@@ -237,7 +239,8 @@ export function uploadResultMessage(
   originalBytes: number,
   optimizedBytes: number
 ): string {
-  return `تم ضغط الصورة: من ${formatBytes(originalBytes)} إلى ${formatBytes(
-    optimizedBytes
-  )}`;
+  return translateRuntime("common.imageUpload.result", {
+    original: formatBytes(originalBytes),
+    optimized: formatBytes(optimizedBytes),
+  });
 }

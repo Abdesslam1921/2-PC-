@@ -52,9 +52,12 @@ import { templateEditor as templateEditorFr } from './templateeditor.fr';
 import { plugins as pluginsAr } from './plugins.ar';
 import { plugins as pluginsEn } from './plugins.en';
 import { plugins as pluginsFr } from './plugins.fr';
+import { common as commonAr } from './common.ar';
+import { common as commonEn } from './common.en';
+import { common as commonFr } from './common.fr';
 
 export const dictionaries = {
-  ar: { ...authAr, ...shellAr, ...ordersAr, ...homeAr, ...productsAr, ...categoriesAr, ...customersAr, ...callcenterAr, ...deliveryAr, ...settingsAr, ...reportsAr, ...offersAr, ...funnelsAr, ...funnelImportAr, ...appearanceAr, ...editorAr, ...templateEditorAr, ...pluginsAr },
-  en: { ...authEn, ...shellEn, ...ordersEn, ...homeEn, ...productsEn, ...categoriesEn, ...customersEn, ...callcenterEn, ...deliveryEn, ...settingsEn, ...reportsEn, ...offersEn, ...funnelsEn, ...funnelImportEn, ...appearanceEn, ...editorEn, ...templateEditorEn, ...pluginsEn },
-  fr: { ...authFr, ...shellFr, ...ordersFr, ...homeFr, ...productsFr, ...categoriesFr, ...customersFr, ...callcenterFr, ...deliveryFr, ...settingsFr, ...reportsFr, ...offersFr, ...funnelsFr, ...funnelImportFr, ...appearanceFr, ...editorFr, ...templateEditorFr, ...pluginsFr },
+  ar: { ...commonAr, ...authAr, ...shellAr, ...ordersAr, ...homeAr, ...productsAr, ...categoriesAr, ...customersAr, ...callcenterAr, ...deliveryAr, ...settingsAr, ...reportsAr, ...offersAr, ...funnelsAr, ...funnelImportAr, ...appearanceAr, ...editorAr, ...templateEditorAr, ...pluginsAr },
+  en: { ...commonEn, ...authEn, ...shellEn, ...ordersEn, ...homeEn, ...productsEn, ...categoriesEn, ...customersEn, ...callcenterEn, ...deliveryEn, ...settingsEn, ...reportsEn, ...offersEn, ...funnelsEn, ...funnelImportEn, ...appearanceEn, ...editorEn, ...templateEditorEn, ...pluginsEn },
+  fr: { ...commonFr, ...authFr, ...shellFr, ...ordersFr, ...homeFr, ...productsFr, ...categoriesFr, ...customersFr, ...callcenterFr, ...deliveryFr, ...settingsFr, ...reportsFr, ...offersFr, ...funnelsFr, ...funnelImportFr, ...appearanceFr, ...editorFr, ...templateEditorFr, ...pluginsFr },
 };

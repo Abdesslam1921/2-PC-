@@ -2,6 +2,7 @@ import { cn } from "@/lib/utils";
 import { isChunkLoadError, tryChunkReload } from "@/lib/chunkLoadRecovery";
 import { AlertTriangle, RefreshCw, RotateCcw } from "lucide-react";
 import { Component, ReactNode } from "react";
+import { translateRuntime } from "@/i18n/runtime";
 
 interface Props {
   children: ReactNode;
@@ -62,12 +63,11 @@ class ErrorBoundary extends Component<Props, State> {
               />
               <h2 className="text-lg font-bold">
                 {this.state.reloadAttempted
-                  ? "جارٍ تحميل النسخة الجديدة من الصفحة..."
-                  : "تعذّر تحميل جزء من الصفحة."}
+                  ? translateRuntime("common.errorBoundary.loading")
+                  : translateRuntime("common.errorBoundary.loadFailed")}
               </h2>
               <p className="text-sm text-muted-foreground">
-                نُزّلت نسخة جديدة من المتجر. أعد تحميل الصفحة للمتابعة بأحدث
-                نسخة.
+                {translateRuntime("common.errorBoundary.newVersion")}
               </p>
               {!this.state.reloadAttempted ? (
                 <button
@@ -79,7 +79,7 @@ class ErrorBoundary extends Component<Props, State> {
                   )}
                 >
                   <RotateCcw size={16} />
-                  إعادة تحميل الصفحة
+                  {translateRuntime("common.errorBoundary.reload")}
                 </button>
               ) : null}
             </div>

@@ -1,8 +1,9 @@
 // @vitest-environment jsdom
 
 import { cleanup, render, screen } from "@testing-library/react";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { AiFeatureGate } from "./AiFeatureGate";
+import { LanguageProvider } from "@/i18n/LanguageContext";
 
 function setAiMeta(content: "enabled" | "disabled") {
   let meta = document.querySelector<HTMLMetaElement>(
@@ -24,19 +25,22 @@ afterEach(() => {
 });
 
 describe("AiFeatureGate", () => {
+  beforeEach(() => {
+    localStorage.setItem("ordream:locale", "ar");
+  });
   it("renders children when AI is enabled or no flag is injected", () => {
     const { rerender } = render(
-      <AiFeatureGate>
+      <LanguageProvider><AiFeatureGate>
         <div>محتوى AI</div>
-      </AiFeatureGate>
+      </AiFeatureGate></LanguageProvider>
     );
     expect(screen.getByText("محتوى AI")).toBeTruthy();
 
     setAiMeta("enabled");
     rerender(
-      <AiFeatureGate>
+      <LanguageProvider><AiFeatureGate>
         <div>محتوى AI</div>
-      </AiFeatureGate>
+      </AiFeatureGate></LanguageProvider>
     );
     expect(screen.getByText("محتوى AI")).toBeTruthy();
   });
@@ -44,9 +48,9 @@ describe("AiFeatureGate", () => {
   it("blocks children and shows an Arabic disabled state when AI is off", () => {
     setAiMeta("disabled");
     render(
-      <AiFeatureGate>
+      <LanguageProvider><AiFeatureGate>
         <div>محتوى AI</div>
-      </AiFeatureGate>
+      </AiFeatureGate></LanguageProvider>
     );
     expect(screen.queryByText("محتوى AI")).toBeNull();
     expect(screen.getByTestId("ai-features-disabled").textContent).toContain(
