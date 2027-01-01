@@ -39,9 +39,7 @@ describe("Connecteurs part 1 integrity", () => {
   const ARABIC = /[\u0600-\u06FF]/;
 
   function part1Lines() {
-    const end = lines.findIndex(line =>
-      line.includes("إحصائيات حقيقية من زيارات ونقرات")
-    );
+    const end = lines.findIndex(line => line.includes('t("pl.shark.statsDesc")'));
     expect(end).toBeGreaterThan(0);
     const cardsStart = lines.findIndex(l => l.includes("const cards: Card[] = ["));
     const cardsEnd = lines.findIndex(l => l.includes("const emptyPixel"));

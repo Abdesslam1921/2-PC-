@@ -26,6 +26,7 @@ import { trpc } from "@/lib/trpc";
 import { PageIntro } from "@/components/PageIntro";
 import { useLanguage } from "@/i18n/LanguageContext";
 import { formatNumber } from "@/i18n/format";
+import { localeToTag } from "@/i18n/locales";
 
 type Kind =
   | "meta_capi"
@@ -1950,8 +1951,7 @@ export default function Connecteurs() {
                               Tracking Analytics
                             </h3>
                             <p className="mt-1 text-xs text-[#8A938D]">
-                              إحصائيات حقيقية من زيارات ونقرات Exit Popup
-                              والطلبات المخفضة.
+                              {t("pl.shark.statsDesc")}
                             </p>
                           </div>
                           <span className="rounded-full bg-[var(--warm-soft)] px-3 py-1 text-[10px] font-extrabold text-[var(--warm)]">
@@ -1982,7 +1982,7 @@ export default function Connecteurs() {
                         </div>
                         <div className="mt-4 border-t border-[#ECEDE6] pt-4">
                           <p className="text-xs font-extrabold text-[#1F2A25]">
-                            أسباب رفض العرض
+                            {t("pl.shark.rejections")}
                           </p>
                           {sharkAnalytics.data &&
                           Object.keys(sharkAnalytics.data.rejections ?? {})
@@ -1992,26 +1992,26 @@ export default function Connecteurs() {
                                 sharkAnalytics.data.rejections
                               ).map(([key, count]) => {
                                 const labels: Record<string, string> = {
-                                  price: "السعر غالي",
-                                  delivery: "التوصيل غالي",
-                                  compare: "حبيت نقارن",
-                                  hesitate: "مازلت متردد",
-                                  payment: "ما لقيتش طريقة الدفع المناسبة",
-                                  changed_mind: "غيرت رأيي",
+                                  price: "ai.rejection.price",
+                                  delivery: "ai.rejection.delivery",
+                                  compare: "ai.rejection.compare",
+                                  hesitate: "ai.rejection.hesitate",
+                                  payment: "ai.rejection.payment",
+                                  changed_mind: "ai.rejection.changed_mind",
                                 };
                                 return (
                                   <span
                                     key={key}
                                     className="rounded-full bg-[#F1F3EE] px-2.5 py-1 text-[10px] font-extrabold text-[#4A554F]"
                                   >
-                                    {labels[key] ?? key}: {count}
+                                    {labels[key] ? t(labels[key]) : key}: {count}
                                   </span>
                                 );
                               })}
                             </div>
                           ) : (
                             <p className="mt-2 text-xs text-[#8A938D]">
-                              ستظهر أسباب الرفض هنا بعد جمع بيانات كافية.
+                              {t("pl.shark.rejectionEmpty")}
                             </p>
                           )}
 
@@ -2028,12 +2028,12 @@ export default function Connecteurs() {
                               ) : (
                                 <Sparkles className="size-3" />
                               )}
-                              تحليل البيانات العامة
+                              {t("pl.shark.analyzeBtn")}
                             </button>
                             {generalRecMutation.isPending ? (
                               <div className="mt-3 flex items-center justify-center gap-2 py-4 text-xs text-[#79837D]">
                                 <Loader2 className="size-4 animate-spin" />
-                                جاري تحليل البيانات…
+                                {t("pl.shark.analyzing")}
                               </div>
                             ) : generalRecMutation.data?.recommendations
                                 ?.length ? (
@@ -2054,8 +2054,7 @@ export default function Connecteurs() {
                               </ul>
                             ) : (
                               <p className="mt-3 text-xs text-[#8A938D]">
-                                اضغط على زر "تحليل البيانات العامة" للحصول على
-                                توصيات مبنية على أسباب رفض الزوار.
+                                {t("pl.shark.analyzeHint")}
                               </p>
                             )}
                           </div>
@@ -2099,16 +2098,14 @@ export default function Connecteurs() {
                     <div className="space-y-4">
                       <div className="rounded-2xl border border-[#F0E3CF] bg-[var(--warm-soft)] p-4">
                         <h3 className="text-sm font-extrabold text-[#7A5B34]">
-                          قواعد الحماية
+                          {t("pl.orderClean.rulesHeading")}
                         </h3>
                         <p className="mt-1 text-xs leading-6 text-[#8A7A5F]">
-                          يتم فحص رقم الهاتف خادميًا. عند تجاوز العدد المحدد
-                          خلال النافذة الزمنية، إمّا يُسجل الطلب للمراجعة أو
-                          يُحجب حسب اختيارك.
+                          {t("pl.orderClean.rulesDesc")}
                         </p>
                         <div className="mt-4 grid gap-3 sm:grid-cols-2">
                           <SmallField
-                            label="نافذة التكرار بالساعات"
+                            label={t("pl.orderClean.window")}
                             value={form.orderCleanWindowHours}
                             onChange={value =>
                               update(card.kind, {
@@ -2121,7 +2118,7 @@ export default function Connecteurs() {
                             placeholder="24"
                           />
                           <SmallField
-                            label="أقصى طلبات للهاتف"
+                            label={t("pl.orderClean.maxOrders")}
                             value={form.orderCleanMaxOrders}
                             onChange={value =>
                               update(card.kind, {
@@ -2135,7 +2132,7 @@ export default function Connecteurs() {
                           />
                         </div>
                         <label className="mt-4 block text-xs font-extrabold text-[#7A5B34]">
-                          إجراء الطلب المتكرر
+                          {t("pl.orderClean.action")}
                           <select
                             value={form.orderCleanAction}
                             onChange={event =>
@@ -2147,9 +2144,11 @@ export default function Connecteurs() {
                             className="mt-2 h-11 w-full rounded-xl border border-[#E3E1D8] bg-white px-3 text-sm font-bold text-[#1F2A25] outline-none transition focus:border-[var(--brand)] focus:ring-4 focus:ring-[var(--brand)]/10"
                           >
                             <option value="review">
-                              وضع للمراجعة — لا تمنع الطلب مباشرة
+                              {t("pl.orderClean.reviewOption")}
                             </option>
-                            <option value="block">حجب الطلب تلقائيًا</option>
+                            <option value="block">
+                              {t("pl.orderClean.blockOption")}
+                            </option>
                           </select>
                         </label>
                       </div>
@@ -2164,22 +2163,22 @@ export default function Connecteurs() {
                         </div>
                         <div className="grid grid-cols-3 gap-3">
                           <Metric
-                            label="مسموح"
+                            label={t("pl.orderClean.allowed")}
                             value={orderCleanAnalytics.data?.allowed ?? 0}
                           />
                           <Metric
-                            label="مراجعة"
+                            label={t("pl.orderClean.review")}
                             value={orderCleanAnalytics.data?.review ?? 0}
                           />
                           <Metric
-                            label="محجوب"
+                            label={t("pl.orderClean.blocked")}
                             value={orderCleanAnalytics.data?.blocked ?? 0}
                           />
                         </div>
                         {orderCleanEvents.data?.length ? (
                           <div className="mt-4 space-y-2 border-t border-[#ECEDE6] pt-4">
                             <p className="text-xs font-extrabold text-[#1F2A25]">
-                              آخر القرارات والأسباب
+                              {t("pl.orderClean.lastDecisions")}
                             </p>
                             {orderCleanEvents.data.slice(0, 5).map(event => (
                               <div
@@ -2190,17 +2189,17 @@ export default function Connecteurs() {
                                   className={`rounded-full px-2 py-1 font-extrabold ${event.verdict === "blocked" ? "bg-[#FCE8E4] text-[#A63D28]" : event.verdict === "review" ? "bg-[var(--warm-soft)] text-[#B16B22]" : "bg-[var(--brand-soft)] text-[var(--brand)]"}`}
                                 >
                                   {event.verdict === "blocked"
-                                    ? "محجوب"
+                                    ? t("pl.orderClean.blocked")
                                     : event.verdict === "review"
-                                      ? "مراجعة"
-                                      : "مسموح"}
+                                      ? t("pl.orderClean.review")
+                                      : t("pl.orderClean.allowed")}
                                 </span>
                                 <span className="flex-1 text-[#79837D]">
                                   {event.reason}
                                 </span>
                                 <span className="text-[10px] text-[#8A938D]">
                                   {new Date(event.createdAt).toLocaleString(
-                                    "ar-DZ"
+                                    localeToTag(locale)
                                   )}
                                 </span>
                               </div>
@@ -2208,7 +2207,7 @@ export default function Connecteurs() {
                           </div>
                         ) : (
                           <p className="mt-4 border-t border-[#ECEDE6] pt-4 text-xs text-[#8A938D]">
-                            ستظهر أسباب القرارات هنا بعد وصول طلبات جديدة.
+                            {t("pl.orderClean.emptyEvents")}
                           </p>
                         )}
                       </div>
@@ -2224,7 +2223,7 @@ export default function Connecteurs() {
                               <div className="flex items-center gap-2">
                                 <Phone className="size-4 text-[var(--brand)]" />
                                 <h3 className="text-sm font-extrabold text-[#1F2A25]">
-                                  الهاتف
+                                  {t("pl.contact.phone")}
                                 </h3>
                               </div>
                               <label className="flex items-center gap-2 text-xs font-bold text-[#79837D]">
@@ -2238,11 +2237,11 @@ export default function Connecteurs() {
                                   }
                                   className="size-4 accent-[var(--brand)]"
                                 />{" "}
-                                تفعيل
+                                {t("pl.enable")}
                               </label>
                             </div>
                             <SmallField
-                              label="رقم الهاتف"
+                              label={t("pl.contact.phoneNumber")}
                               value={form.contactPhoneNumber}
                               onChange={value =>
                                 update(card.kind, { contactPhoneNumber: value })
@@ -2261,7 +2260,7 @@ export default function Connecteurs() {
                                 }
                                 className="size-4 accent-[var(--brand)]"
                               />{" "}
-                              زر ثابت على الشاشة
+                              {t("pl.contact.sticky")}
                             </label>
                           </div>
                           <div className="rounded-2xl border border-[#E7E9E2] bg-white p-4 shadow-soft">
@@ -2284,11 +2283,11 @@ export default function Connecteurs() {
                                   }
                                   className="size-4 accent-[#16A35B]"
                                 />{" "}
-                                تفعيل
+                                {t("pl.enable")}
                               </label>
                             </div>
                             <SmallField
-                              label="رقم WhatsApp"
+                              label={t("pl.contact.whatsappNumber")}
                               value={form.contactWhatsappNumber}
                               onChange={value =>
                                 update(card.kind, {
@@ -2309,23 +2308,20 @@ export default function Connecteurs() {
                                 }
                                 className="size-4 accent-[#16A35B]"
                               />{" "}
-                              زر ثابت على الشاشة
+                              {t("pl.contact.sticky")}
                             </label>
                           </div>
                         </div>
                         <p className="mt-4 text-xs leading-6 text-[#5B6B62]">
-                          أدخل رقمًا جزائريًا أو دوليًا. يتم تنظيف الرقم
-                          خادميًا، ثم فتح الهاتف أو WhatsApp في تطبيق العميل عند
-                          الضغط.
+                          {t("pl.contact.note")}
                         </p>
                       </div>
                       <div className="rounded-2xl border border-[#E7E9E2] bg-white p-4 shadow-soft">
                         <h3 className="text-sm font-extrabold text-[#1F2A25]">
-                          أماكن الظهور
+                          {t("pl.contact.placesHeading")}
                         </h3>
                         <p className="mt-1 text-xs leading-6 text-[#8A938D]">
-                          اختر الصفحات العامة التي يظهر فيها الشريط عندما يكون
-                          التطبيق مفعّلًا.
+                          {t("pl.contact.placesDesc")}
                         </p>
                         <div className="mt-4 grid gap-3 sm:grid-cols-3">
                           <label className="flex items-center gap-2 rounded-xl bg-[#F1F3EE] p-3 text-xs font-extrabold text-[#4A554F]">
@@ -2339,7 +2335,7 @@ export default function Connecteurs() {
                               }
                               className="size-4 accent-[var(--brand)]"
                             />{" "}
-                            واجهة المتجر
+                            {t("pl.contact.place.store")}
                           </label>
                           <label className="flex items-center gap-2 rounded-xl bg-[#F1F3EE] p-3 text-xs font-extrabold text-[#4A554F]">
                             <input
@@ -2352,7 +2348,7 @@ export default function Connecteurs() {
                               }
                               className="size-4 accent-[var(--brand)]"
                             />{" "}
-                            صفحة المنتج
+                            {t("pl.contact.place.product")}
                           </label>
                           <label className="flex items-center gap-2 rounded-xl bg-[#F1F3EE] p-3 text-xs font-extrabold text-[#4A554F]">
                             <input
@@ -2365,7 +2361,7 @@ export default function Connecteurs() {
                               }
                               className="size-4 accent-[var(--brand)]"
                             />{" "}
-                            صفحة الفانل
+                            {t("pl.contact.place.landing")}
                           </label>
                         </div>
                       </div>
@@ -2373,10 +2369,10 @@ export default function Connecteurs() {
                         <div className="flex items-center justify-between gap-3">
                           <div>
                             <h3 className="text-sm font-extrabold text-[#1F2A25]">
-                              معاينة Contact Bar
+                              {t("pl.contact.previewTitle")}
                             </h3>
                             <p className="mt-1 text-xs text-[#8A938D]">
-                              ستظهر الأزرار أسفل الشاشة في الصفحات المختارة.
+                              {t("pl.contact.previewDesc")}
                             </p>
                           </div>
                           <span className="rounded-full bg-[var(--brand-soft)] px-3 py-1 text-[10px] font-extrabold text-[var(--brand)]">
@@ -2407,13 +2403,12 @@ export default function Connecteurs() {
                               Thank You Popup
                             </h3>
                             <p className="mt-1 text-xs leading-6 text-[#6D7F93]">
-                              تظهر هذه النافذة بعد نجاح إرسال طلب الدفع عند
-                              الاستلام، قبل انتقال العميل إلى الرابط المحدد.
+                              {t("pl.thankYou.intro")}
                             </p>
                           </div>
                         </div>
                         <label className="block text-sm font-extrabold text-[#3A4D63]">
-                          الرسالة بعد إتمام الطلب
+                          {t("pl.thankYou.messageLabel")}
                           <textarea
                             value={form.thankYouMessage}
                             onChange={event =>
@@ -2422,21 +2417,21 @@ export default function Connecteurs() {
                               })
                             }
                             rows={4}
-                            placeholder="تم إرسال طلبك بنجاح، سنتصل بك في أقرب وقت."
+                            placeholder={t("pl.thankYou.messagePlaceholder")}
                             className="mt-2 w-full resize-y rounded-xl border border-[#E3E1D8] bg-white px-3 py-3 text-sm font-semibold leading-7 text-[#1F2A25] outline-none transition focus:border-[var(--brand)] focus:ring-4 focus:ring-[var(--brand)]/10"
                           />
                         </label>
                         <div className="mt-4 grid gap-4 sm:grid-cols-2">
                           <SmallField
-                            label="نص الزر"
+                            label={t("ed.lbl.buttonText")}
                             value={form.thankYouButtonText}
                             onChange={value =>
                               update(card.kind, { thankYouButtonText: value })
                             }
-                            placeholder="خروج"
+                            placeholder={t("pl.thankYou.buttonPlaceholder")}
                           />
                           <SmallField
-                            label="رابط الزر"
+                            label={t("te.slideHrefLabel")}
                             value={form.thankYouButtonUrl}
                             onChange={value =>
                               update(card.kind, { thankYouButtonUrl: value })
@@ -2446,26 +2441,26 @@ export default function Connecteurs() {
                           />
                         </div>
                         <p className="mt-3 rounded-xl bg-white/80 px-3 py-2 text-xs leading-6 text-[#6D7F93]">
-                          اترك الرابط <b dir="ltr">/</b> للعودة إلى الصفحة
-                          الرئيسية. لتتبع الطلب، ضع رابطك مثل{" "}
+                          {t("pl.thankYou.linkNotePrefix")}{" "}
+                          <b dir="ltr">/</b> {t("pl.thankYou.linkNoteMiddle")}{" "}
                           <b dir="ltr">
                             https://example.com/track/{"{orderNumber}"}
                           </b>{" "}
-                          وسيُستبدل المتغير برقم الطلب.
+                          {t("pl.thankYou.linkNoteSuffix")}
                         </p>
                       </div>
                       <div className="rounded-2xl border border-[#E7E9E2] bg-white p-4 shadow-soft">
                         <div className="mb-4 flex items-center justify-between gap-3">
                           <div>
                             <h3 className="text-sm font-extrabold text-[#1F2A25]">
-                              المعاينة
+                              {t("pl.thankYou.previewHeading")}
                             </h3>
                             <p className="mt-1 text-xs text-[#8A938D]">
-                              هذه معاينة قريبة من الشكل الذي يراه المشتري.
+                              {t("pl.thankYou.previewDesc")}
                             </p>
                           </div>
                           <span className="rounded-full bg-[#E8F3FF] px-3 py-1 text-[10px] font-extrabold text-[#4E8DDD]">
-                            بعد الطلب
+                            {t("pl.thankYou.afterOrder")}
                           </span>
                         </div>
                         <div className="mx-auto max-w-sm rounded-[24px] border border-[#ECEDE6] bg-[var(--paper)] p-5 text-center shadow-soft">
@@ -2501,12 +2496,10 @@ export default function Connecteurs() {
                     <div className="space-y-4">
                       <div className="rounded-2xl border border-[#E7E9E2] bg-[var(--paper)] p-4">
                         <h3 className="text-sm font-extrabold text-[#1F2A25]">
-                          حماية المحتوى والكشط
+                          {t("pl.guard.heading")}
                         </h3>
                         <p className="mt-1 text-xs leading-6 text-[#8A938D]">
-                          هذه الحماية تقلل النسخ السطحي ولا تمنع تصوير الشاشة أو
-                          أدوات المطور بشكل مطلق. لا تعطل نموذج الطلب أو التصفح
-                          الطبيعي.
+                          {t("pl.guard.desc")}
                         </p>
                         <div className="mt-4 grid gap-3 sm:grid-cols-2">
                           <label className="flex items-start gap-2 rounded-xl border border-[#ECEDE6] bg-white p-3 text-xs font-bold text-[#4A554F]">
@@ -2521,9 +2514,9 @@ export default function Connecteurs() {
                               className="mt-0.5 size-4 accent-[var(--brand)]"
                             />
                             <span>
-                              <b className="block">حماية الصور</b>
+                              <b className="block">{t("pl.guard.protectImages")}</b>
                               <span className="font-normal text-[#8A938D]">
-                                منع السحب المباشر والنسخ السطحي.
+                                {t("pl.guard.protectImagesDesc")}
                               </span>
                             </span>
                           </label>
@@ -2539,9 +2532,11 @@ export default function Connecteurs() {
                               className="mt-0.5 size-4 accent-[var(--brand)]"
                             />
                             <span>
-                              <b className="block">منع الزر الأيمن</b>
+                              <b className="block">
+                                {t("pl.guard.blockRightClick")}
+                              </b>
                               <span className="font-normal text-[#8A938D]">
-                                إيقاف قائمة السياق على صفحات المتجر.
+                                {t("pl.guard.blockRightClickDesc")}
                               </span>
                             </span>
                           </label>
@@ -2557,9 +2552,11 @@ export default function Connecteurs() {
                               className="mt-0.5 size-4 accent-[var(--brand)]"
                             />
                             <span>
-                              <b className="block">منع تحديد النص</b>
+                              <b className="block">
+                                {t("pl.guard.preventSelection")}
+                              </b>
                               <span className="font-normal text-[#8A938D]">
-                                تقليل نسخ النص بالطرق السريعة.
+                                {t("pl.guard.preventSelectionDesc")}
                               </span>
                             </span>
                           </label>
@@ -2575,33 +2572,31 @@ export default function Connecteurs() {
                               className="mt-0.5 size-4 accent-[var(--brand)]"
                             />
                             <span>
-                              <b className="block">علامة مائية</b>
+                              <b className="block">{t("pl.guard.watermark")}</b>
                               <span className="font-normal text-[#8A938D]">
-                                إظهار نص خفيف فوق صور المتجر.
+                                {t("pl.guard.watermarkDesc")}
                               </span>
                             </span>
                           </label>
                         </div>
                         {form.guardWatermarkEnabled && (
                           <SmallField
-                            label="نص العلامة المائية"
+                            label={t("pl.guard.watermarkText")}
                             value={form.guardWatermarkText}
                             onChange={value =>
                               update(card.kind, { guardWatermarkText: value })
                             }
-                            placeholder="اسم متجرك"
+                            placeholder={t("pl.guard.watermarkPlaceholder")}
                           />
                         )}
                       </div>
                       {card.kind === "ad_shield" && (
                         <div className="rounded-2xl border border-[#F0E3CF] bg-[var(--warm-soft)] p-4">
                           <h3 className="text-sm font-extrabold text-[#7A5B34]">
-                            تقييد مصادر الإعلانات
+                            {t("pl.adShield.heading")}
                           </h3>
                           <p className="mt-1 text-xs leading-6 text-[#8A7A5F]">
-                            سيتم التحقق من الإحالة الظاهرة فقط. يمكن للزائر أو
-                            المتصفح إخفاؤها، لذلك هذا ليس حجبًا مضمونًا لكل زوار
-                            Meta Ads Library.
+                            {t("pl.adShield.desc")}
                           </p>
                           <label className="mt-4 flex items-start gap-2 rounded-xl border border-[#ECEDE6] bg-white p-3 text-xs font-bold text-[#4A554F]">
                             <input
@@ -2616,11 +2611,10 @@ export default function Connecteurs() {
                             />
                             <span>
                               <b className="block">
-                                حجب الإحالات الإعلانية المعروفة
+                                {t("pl.adShield.blockReferrers")}
                               </b>
                               <span className="font-normal text-[#8A938D]">
-                                تقييد بعض الزيارات التي تحمل إحالة إعلانية
-                                واضحة.
+                                {t("pl.adShield.blockReferrersDesc")}
                               </span>
                             </span>
                           </label>
@@ -2638,21 +2632,20 @@ export default function Connecteurs() {
                             />
                             <span>
                               <b className="block">
-                                حجب إحالة Meta Ads Library
+                                {t("pl.adShield.blockMeta")}
                               </b>
                               <span className="font-normal text-[#8A938D]">
-                                يعمل فقط عندما يرسل المتصفح مرجعًا واضحًا من
-                                نطاق Meta.
+                                {t("pl.adShield.blockMetaDesc")}
                               </span>
                             </span>
                           </label>
                           <Field
-                            label="رسالة الحجب"
+                            label={t("pl.adShield.messageLabel")}
                             value={form.guardBlockedMessage}
                             onChange={value =>
                               update(card.kind, { guardBlockedMessage: value })
                             }
-                            placeholder="هذا المحتوى غير متاح من هذا المصدر."
+                            placeholder={t("pl.adShield.messagePlaceholder")}
                           />
                         </div>
                       )}
@@ -2671,8 +2664,7 @@ export default function Connecteurs() {
                               Conversions API
                             </h3>
                             <p className="mt-1 text-xs leading-6 text-[#5B6B62]">
-                              Access Token واحد هنا يُستخدم لإرسال الأحداث إلى
-                              جميع البكسلات المضافة والمفعلة.
+                              {t("pl.pixel.tokenDesc")}
                             </p>
                           </div>
                         </div>
@@ -2688,10 +2680,12 @@ export default function Connecteurs() {
                           }
                           placeholder={
                             connected
-                              ? "اتركه فارغًا للإبقاء على التوكن الحالي"
-                              : `أدخل ${card.secret}`
+                              ? t("pl.pixel.tokenPlaceholderKeep")
+                              : t("pl.pixel.tokenPlaceholderEnter", {
+                                  name: card.secret,
+                                })
                           }
-                          hint="هذا التوكن خاص بـ Conversions API / Events API ويخدم جميع البكسلات، وليس Pixel ID."
+                          hint={t("pl.pixel.tokenHint")}
                           type="password"
                           dir="ltr"
                         />
@@ -2699,11 +2693,10 @@ export default function Connecteurs() {
                       <div className="mt-6 rounded-2xl border border-[#E7E9E2] bg-white p-4 shadow-soft">
                         <div className="mb-4">
                           <h3 className="text-sm font-extrabold text-[#1F2A25]">
-                            البكسلات
+                            {t("pl.pixel.heading")}
                           </h3>
                           <p className="mt-1 text-xs text-[#8A938D]">
-                            البكسل الأول موجود تلقائيًا. جميع البكسلات تستعمل
-                            توكن التطبيق الموحد.
+                            {t("pl.pixel.desc")}
                           </p>
                         </div>
                         {form.pixels.map((pixel, index) => (
@@ -2725,14 +2718,14 @@ export default function Connecteurs() {
                                   })
                                 }
                                 className="btn-press grid size-8 place-items-center rounded-lg text-[#A63D28] hover:bg-[#FCE8E4]"
-                                aria-label="حذف Pixel"
+                                aria-label={t("pl.pixel.deleteAria")}
                               >
                                 <Trash2 className="size-4" />
                               </button>
                             </div>
                             <div className="grid gap-3 sm:grid-cols-2">
                               <SmallField
-                                label="الاسم"
+                                label={t("pl.pixel.name")}
                                 value={pixel.label}
                                 onChange={value =>
                                   updatePixel(card.kind, index, {
@@ -2762,7 +2755,7 @@ export default function Connecteurs() {
                                 }
                                 className="accent-[var(--brand)]"
                               />{" "}
-                              تفعيل هذا Pixel
+                              {t("pl.pixel.enable")}
                             </label>
                           </div>
                         ))}
@@ -2774,8 +2767,10 @@ export default function Connecteurs() {
                         >
                           <Plus className="size-4" />
                           {form.pixels.length >= 7
-                            ? "وصلت إلى الحد الأقصى (7/7)"
-                            : `إضافة Pixel جديد · ${form.pixels.length}/7`}
+                            ? t("pl.pixel.maxReached")
+                            : t("pl.pixel.add", {
+                                count: formatNumber(locale, form.pixels.length),
+                              })}
                         </button>
                       </div>
                     </>
@@ -2787,14 +2782,11 @@ export default function Connecteurs() {
                         <div className="mb-1 flex items-center gap-2">
                           <Send className="size-4 text-[var(--brand-strong)]" />
                           <h3 className="text-sm font-extrabold text-[var(--brand-strong)]">
-                            WhatsApp Cloud API · المرسل التلقائي
+                            {t("pl.track.senderHeading")}
                           </h3>
                         </div>
                         <p className="text-xs leading-6 text-[#5B6B62]">
-                          يُستعمل هذا المرسل لإرسال تحديثات حالة الطلب من
-                          ProShip ورسائل الاسترجاع مباشرة إلى واتساب الزبون.
-                          أرقام الدعم في الأسفل مخصصة لاستقبال رسائل التتبع من
-                          المشتري نفسه.
+                          {t("pl.track.senderDesc")}
                         </p>
                         <div className="mt-3 grid gap-3 sm:grid-cols-2">
                           <SmallField
@@ -2806,7 +2798,7 @@ export default function Connecteurs() {
                               })
                             }
                             dir="ltr"
-                            placeholder="أدخل معرف رقم الهاتف"
+                            placeholder={t("pl.track.phonePlaceholder")}
                           />
                           <SmallField
                             label="Access Token"
@@ -2818,8 +2810,8 @@ export default function Connecteurs() {
                             dir="ltr"
                             placeholder={
                               trackingConnected
-                                ? "اتركه فارغًا للإبقاء على التوكن الحالي"
-                                : "أدخل Access Token"
+                                ? t("pl.track.tokenKeep")
+                                : t("pl.track.tokenEnter")
                             }
                           />
                         </div>
@@ -2829,15 +2821,14 @@ export default function Connecteurs() {
                         <div className="flex items-center justify-between gap-3">
                           <div>
                             <h3 className="text-sm font-extrabold text-[#1F2A25]">
-                              أرقام استقبال رسائل التتبع من المشترين
+                              {t("pl.track.numbersHeading")}
                             </h3>
                             <p className="mt-1 text-xs text-[#8A938D]">
-                              يمكنك إضافة عدة أرقام، لكن يُفعَّل رقم واحد فقط
-                              يستقبل رسالة تتبع الطلبية.
+                              {t("pl.track.numbersDesc")}
                             </p>
                           </div>
                           <span className="rounded-full bg-[#E6F5EC] px-3 py-1 text-[10px] font-extrabold text-[#0D7A46]">
-                            رقم مفعّل واحد
+                            {t("pl.track.oneActive")}
                           </span>
                         </div>
                         {form.trackNumbers.map((number, index) => (
@@ -2856,21 +2847,21 @@ export default function Connecteurs() {
                                   }
                                   className="size-4 accent-[#0D9488]"
                                 />
-                                تفعيل
+                                {t("pl.enable")}
                               </label>
                               <div className="grid flex-1 gap-2 sm:grid-cols-2">
                                 <SmallField
-                                  label="التسمية"
+                                  label={t("pl.track.label")}
                                   value={number.label}
                                   onChange={value =>
                                     updateTrackNumber(card.kind, index, {
                                       label: value,
                                     })
                                   }
-                                  placeholder="رقم الدعم"
+                                  placeholder={t("pl.track.labelPlaceholder")}
                                 />
                                 <SmallField
-                                  label="رقم WhatsApp"
+                                  label={t("pl.track.whatsappNumber")}
                                   value={number.number}
                                   onChange={value =>
                                     updateTrackNumber(card.kind, index, {
@@ -2886,7 +2877,7 @@ export default function Connecteurs() {
                                 onClick={() =>
                                   removeTrackNumber(card.kind, index)
                                 }
-                                aria-label="حذف رقم الدعم"
+                                aria-label={t("pl.track.deleteNumberAria")}
                                 className="btn-press mt-1 grid size-9 shrink-0 place-items-center rounded-lg text-[#A63D28] hover:bg-[#FCE8E4]"
                               >
                                 <Trash2 className="size-4" />
@@ -2902,56 +2893,57 @@ export default function Connecteurs() {
                         >
                           <Plus className="size-4" />
                           {form.trackNumbers.length >= 12
-                            ? "وصلت إلى الحد الأقصى (12/12)"
-                            : `إضافة رقم دعم · ${form.trackNumbers.length}/12`}
+                            ? t("pl.track.maxReached")
+                            : t("pl.track.addNumber", {
+                                count: formatNumber(locale, form.trackNumbers.length),
+                              })}
                         </button>
                       </div>
 
                       <div className="rounded-2xl border border-[#E7E9E2] bg-white p-4 shadow-soft">
                         <h3 className="text-sm font-extrabold text-[#1F2A25]">
-                          خانة «تتبع طلبك» بعد إتمام الشراء
+                          {t("pl.track.boxHeading")}
                         </h3>
                         <p className="mt-1 text-xs text-[#8A938D]">
-                          تظهر للزبون داخل رسالة نجاح الطلب وتفتح واتساب الرقم
-                          المفعّل مباشرة برسالة تلقائية تتضمن رقم الطلب.
+                          {t("pl.track.boxDesc")}
                         </p>
                         <div className="mt-4 grid gap-4 sm:grid-cols-2">
                           <SmallField
-                            label="العنوان"
+                            label={t("pl.track.titleLabel")}
                             value={form.trackTitle}
                             onChange={value =>
                               update(card.kind, { trackTitle: value })
                             }
-                            placeholder="تتبع طلبك عبر واتساب"
+                            placeholder={t("pl.track.titlePlaceholder")}
                           />
                           <SmallField
-                            label="نص الزر"
+                            label={t("ed.lbl.buttonText")}
                             value={form.trackCta}
                             onChange={value =>
                               update(card.kind, { trackCta: value })
                             }
-                            placeholder="تتبع طلبك الآن"
+                            placeholder={t("pl.track.ctaPlaceholder")}
                           />
                         </div>
                         <Field
-                          label="الوصف الجذاب"
+                          label={t("pl.track.hintLabel")}
                           value={form.trackHint}
                           onChange={value =>
                             update(card.kind, { trackHint: value })
                           }
-                          placeholder="أرسل رقم طلبك وسنرد عليك مباشرة…"
+                          placeholder={t("pl.track.hintPlaceholder")}
                         />
                         <Field
-                          label="رسالة تتبع تُرسل للرقم المفعّل"
+                          label={t("pl.track.messageLabel")}
                           value={form.trackMessage}
                           onChange={value =>
                             update(card.kind, { trackMessage: value })
                           }
-                          placeholder="مرحبًا، أريد تتبع طلبية رقم {orderNumber}"
-                          hint="يُستبدل {orderNumber} برقم طلب الزبون تلقائيًا."
+                          placeholder={t("pl.track.messagePlaceholder")}
+                          hint={t("pl.track.messageHint")}
                         />
                         <div className="mt-5 rounded-2xl bg-[#F4FBF7] p-5 text-center">
-                          <div className="mx-auto flex max-w-sm items-center gap-3 rounded-2xl border border-[#D4EDE0] bg-white p-3 text-right shadow-soft">
+                          <div className="mx-auto flex max-w-sm items-center gap-3 rounded-2xl border border-[#D4EDE0] bg-white p-3 text-end shadow-soft">
                             <div className="grid size-11 shrink-0 place-items-center rounded-xl bg-[#19A463] text-white">
                               <MessageCircle className="size-5" />
                             </div>
@@ -2975,11 +2967,10 @@ export default function Connecteurs() {
                         <div className="flex items-center justify-between gap-3">
                           <div>
                             <h3 className="text-sm font-extrabold text-[#1F2A25]">
-                              إشعار الحالة التلقائي من ProShip
+                              {t("pl.track.statusHeading")}
                             </h3>
                             <p className="mt-1 text-xs text-[#8A938D]">
-                              كلما تغيّرت حالة طلب في قسم ProShip تُرسل الحالة
-                              الجديدة مباشرة إلى واتساب الزبون.
+                              {t("pl.track.statusDesc")}
                             </p>
                           </div>
                           <label className="flex items-center gap-2 text-xs font-bold text-[#4A554F]">
@@ -2993,11 +2984,11 @@ export default function Connecteurs() {
                               }
                               className="size-4 accent-[var(--brand)]"
                             />{" "}
-                            تفعيل
+                            {t("pl.enable")}
                           </label>
                         </div>
                         <label className="mt-4 block text-xs font-extrabold text-[#4A554F]">
-                          نص رسالة الحالة
+                          {t("pl.track.statusMessageLabel")}
                           <textarea
                             value={form.trackStatusMessage}
                             onChange={event =>
@@ -3006,12 +2997,13 @@ export default function Connecteurs() {
                               })
                             }
                             rows={4}
-                            placeholder="مرحبًا {customerName}… طلبك {orderNumber} أصبح بحالة: {status}"
+                            placeholder={t("pl.track.statusPlaceholder")}
                             className="mt-2 w-full resize-y rounded-xl border border-[#E3E1D8] bg-white px-3 py-3 text-sm font-semibold leading-7 text-[#1F2A25] outline-none transition focus:border-[var(--brand)] focus:ring-4 focus:ring-[var(--brand)]/10"
                           />
                         </label>
                         <p className="mt-2 text-[11px] leading-6 text-[#8A938D]">
-                          متغيرات: <b dir="ltr">{`{customerName}`}</b> ·{" "}
+                          {t("pl.track.variables")}{" "}
+                          <b dir="ltr">{`{customerName}`}</b> ·{" "}
                           <b dir="ltr">{`{orderNumber}`}</b> ·{" "}
                           <b dir="ltr">{`{status}`}</b>
                         </p>
@@ -3169,7 +3161,8 @@ export default function Connecteurs() {
                           />
                         </label>
                         <p className="mt-2 text-[11px] leading-6 text-[#8A7A5F]">
-                          متغيرات: <b dir="ltr">{`{customerName}`}</b> ·{" "}
+                          {t("pl.track.variables")}{" "}
+                          <b dir="ltr">{`{customerName}`}</b> ·{" "}
                           <b dir="ltr">{`{orderNumber}`}</b> ·{" "}
                           <b dir="ltr">{`{discount}`}</b> ·{" "}
                           <b dir="ltr">{`{productTitle}`}</b> ·{" "}
@@ -3181,7 +3174,7 @@ export default function Connecteurs() {
                           </p>
                           <p
                             dir="ltr"
-                            className="mt-1 truncate text-left text-xs font-semibold text-[#0D9488]"
+                            className="mt-1 truncate text-start text-xs font-semibold text-[#0D9488]"
                           >
                             {(() => {
                               const productId = Number(form.retargetProductId);

@@ -287,4 +287,143 @@ export const plugins = {
   "pl.error.trustText": "Écrivez le texte de confiance COD ou désactivez-le.",
   "pl.error.maxPixels": "Le maximum est de 7 pixels par application.",
   "pl.error.maxNumbers": "Le maximum est de 12 numéros de support.",
+  "pl.enable": "Activer",
+  "pl.shark.statsDesc":
+    "Statistiques réelles des visites, clics et commandes remisées d'Exit Popup.",
+  "pl.shark.rejections": "Raisons du refus de l'offre",
+  "pl.shark.rejectionEmpty":
+    "Les raisons du refus apparaîtront ici après avoir collecté suffisamment de données.",
+  "pl.shark.analyzeBtn": "Analyser les données générales",
+  "pl.shark.analyzing": "Analyse des données…",
+  "pl.shark.analyzeHint":
+    "Cliquez sur « Analyser les données générales » pour obtenir des recommandations basées sur les raisons de refus des visiteurs.",
+  "pl.orderClean.rulesHeading": "Règles de protection",
+  "pl.orderClean.rulesDesc":
+    "Le numéro de téléphone est vérifié côté serveur. Lorsque le nombre défini est dépassé pendant la fenêtre temporelle, la commande est soit enregistrée pour vérification, soit bloquée selon votre choix.",
+  "pl.orderClean.window": "Fenêtre de répétition en heures",
+  "pl.orderClean.maxOrders": "Commandes max par téléphone",
+  "pl.orderClean.action": "Action pour une commande répétée",
+  "pl.orderClean.reviewOption":
+    "Mode vérification — ne bloque pas directement la commande",
+  "pl.orderClean.blockOption": "Bloquer la commande automatiquement",
+  "pl.orderClean.allowed": "Autorisé",
+  "pl.orderClean.review": "Vérification",
+  "pl.orderClean.blocked": "Bloqué",
+  "pl.orderClean.lastDecisions": "Dernières décisions et raisons",
+  "pl.orderClean.emptyEvents":
+    "Les raisons des décisions apparaîtront ici après l'arrivée de nouvelles commandes.",
+  "pl.contact.phone": "Téléphone",
+  "pl.contact.phoneNumber": "Numéro de téléphone",
+  "pl.contact.sticky": "Bouton fixe à l'écran",
+  "pl.contact.whatsappNumber": "Numéro WhatsApp",
+  "pl.contact.note":
+    "Saisissez un numéro algérien ou international. Le numéro est nettoyé côté serveur, puis le téléphone ou WhatsApp s'ouvre dans l'application du client au clic.",
+  "pl.contact.placesHeading": "Emplacements d'affichage",
+  "pl.contact.placesDesc":
+    "Choisissez les pages publiques où la barre apparaît lorsque l'application est activée.",
+  "pl.contact.place.store": "Vitrine",
+  "pl.contact.place.product": "Page produit",
+  "pl.contact.place.landing": "Page tunnel",
+  "pl.contact.previewTitle": "Aperçu Contact Bar",
+  "pl.contact.previewDesc":
+    "Les boutons apparaissent en bas de l'écran sur les pages sélectionnées.",
+  "pl.thankYou.intro":
+    "Cette fenêtre apparaît après l'envoi réussi d'une commande paiement à la livraison, avant que le client passe au lien spécifié.",
+  "pl.thankYou.messageLabel": "Message après la finalisation de la commande",
+  "pl.thankYou.messagePlaceholder":
+    "Votre commande a été envoyée avec succès, nous vous contacterons dès que possible.",
+  "pl.thankYou.buttonPlaceholder": "Sortie",
+  "pl.thankYou.linkNotePrefix": "Laissez le lien",
+  "pl.thankYou.linkNoteMiddle":
+    "pour revenir à la page d'accueil. Pour suivre la commande, mettez votre lien comme",
+  "pl.thankYou.linkNoteSuffix":
+    "et la variable sera remplacée par le numéro de commande.",
+  "pl.thankYou.previewHeading": "Aperçu",
+  "pl.thankYou.previewDesc":
+    "Ceci est un aperçu proche de l'apparence vue par l'acheteur.",
+  "pl.thankYou.afterOrder": "Après la commande",
+  "pl.guard.heading": "Protection du contenu et du scraping",
+  "pl.guard.desc":
+    "Cette protection réduit la copie simple et n'empêche pas absolument la capture d'écran ou les outils développeur. Elle ne désactive pas le formulaire de commande ni la navigation normale.",
+  "pl.guard.protectImages": "Protection des images",
+  "pl.guard.protectImagesDesc":
+    "Empêcher le glisser direct et la copie simple.",
+  "pl.guard.blockRightClick": "Bloquer le clic droit",
+  "pl.guard.blockRightClickDesc":
+    "Désactiver le menu contextuel sur les pages de la boutique.",
+  "pl.guard.preventSelection": "Empêcher la sélection du texte",
+  "pl.guard.preventSelectionDesc":
+    "Réduire la copie du texte par les raccourcis.",
+  "pl.guard.watermark": "Filigrane",
+  "pl.guard.watermarkDesc":
+    "Afficher un texte léger sur les images de la boutique.",
+  "pl.guard.watermarkText": "Texte du filigrane",
+  "pl.guard.watermarkPlaceholder": "Nom de votre boutique",
+  "pl.adShield.heading": "Restreindre les sources publicitaires",
+  "pl.adShield.desc":
+    "Seule la référence visible est vérifiée. Le visiteur ou le navigateur peut la masquer, ce n'est donc pas un blocage garanti pour tous les visiteurs de Meta Ads Library.",
+  "pl.adShield.blockReferrers": "Bloquer les références publicitaires connues",
+  "pl.adShield.blockReferrersDesc":
+    "Restreindre certaines visites portant une référence publicitaire claire.",
+  "pl.adShield.blockMeta": "Bloquer la référence Meta Ads Library",
+  "pl.adShield.blockMetaDesc":
+    "Fonctionne uniquement lorsque le navigateur envoie un référent clair depuis un domaine Meta.",
+  "pl.adShield.messageLabel": "Message de blocage",
+  "pl.adShield.messagePlaceholder":
+    "Ce contenu n'est pas disponible depuis cette source.",
+  "pl.pixel.tokenDesc":
+    "Un seul Access Token ici sert à envoyer les événements à tous les pixels ajoutés et activés.",
+  "pl.pixel.tokenPlaceholderKeep":
+    "Laissez vide pour conserver le jeton actuel",
+  "pl.pixel.tokenPlaceholderEnter": "Saisissez {name}",
+  "pl.pixel.tokenHint":
+    "Ce jeton est destiné à Conversions API / Events API et sert tous les pixels, ce n'est pas un Pixel ID.",
+  "pl.pixel.heading": "Pixels",
+  "pl.pixel.desc":
+    "Le premier pixel existe automatiquement. Tous les pixels utilisent le jeton unifié de l'application.",
+  "pl.pixel.deleteAria": "Supprimer Pixel",
+  "pl.pixel.name": "Nom",
+  "pl.pixel.enable": "Activer ce Pixel",
+  "pl.pixel.maxReached": "Vous avez atteint le maximum (7/7)",
+  "pl.pixel.add": "Ajouter un nouveau Pixel · {count}/7",
+  "pl.track.senderHeading": "WhatsApp Cloud API · Expéditeur automatique",
+  "pl.track.senderDesc":
+    "Cet expéditeur sert à envoyer les mises à jour de statut de commande depuis ProShip et les messages de récupération directement au WhatsApp du client. Les numéros de support ci-dessous servent à recevoir les messages de suivi de l'acheteur lui-même.",
+  "pl.track.phonePlaceholder": "Saisissez l'ID du numéro de téléphone",
+  "pl.track.tokenKeep": "Laissez vide pour conserver le jeton actuel",
+  "pl.track.tokenEnter": "Saisissez Access Token",
+  "pl.track.numbersHeading":
+    "Numéros recevant les messages de suivi des acheteurs",
+  "pl.track.numbersDesc":
+    "Vous pouvez ajouter plusieurs numéros, mais un seul numéro est activé pour recevoir le message de suivi de commande.",
+  "pl.track.oneActive": "Un seul numéro activé",
+  "pl.track.label": "Libellé",
+  "pl.track.labelPlaceholder": "Numéro de support",
+  "pl.track.whatsappNumber": "Numéro WhatsApp",
+  "pl.track.deleteNumberAria": "Supprimer le numéro de support",
+  "pl.track.maxReached": "Vous avez atteint le maximum (12/12)",
+  "pl.track.addNumber": "Ajouter un numéro de support · {count}/12",
+  "pl.track.boxHeading":
+    "Encadré « Suivre votre commande » après l'achat",
+  "pl.track.boxDesc":
+    "Il apparaît au client dans le message de réussite de la commande et ouvre directement le WhatsApp du numéro activé avec un message automatique contenant le numéro de commande.",
+  "pl.track.titleLabel": "Titre",
+  "pl.track.titlePlaceholder": "Suivez votre commande via WhatsApp",
+  "pl.track.ctaPlaceholder": "Suivez votre commande maintenant",
+  "pl.track.hintLabel": "Description attractive",
+  "pl.track.hintPlaceholder":
+    "Envoyez votre numéro de commande et nous vous répondrons directement…",
+  "pl.track.messageLabel":
+    "Message de suivi envoyé au numéro activé",
+  "pl.track.messagePlaceholder":
+    "Bonjour, je souhaite suivre la commande numéro {orderNumber}",
+  "pl.track.messageHint":
+    "{orderNumber} est remplacé automatiquement par le numéro de commande du client.",
+  "pl.track.statusHeading": "Alerte de statut automatique depuis ProShip",
+  "pl.track.statusDesc":
+    "À chaque changement de statut d'une commande dans ProShip, le nouveau statut est envoyé directement au WhatsApp du client.",
+  "pl.track.statusMessageLabel": "Texte du message de statut",
+  "pl.track.statusPlaceholder":
+    "Bonjour {customerName}… votre commande {orderNumber} est maintenant : {status}",
+  "pl.track.variables": "Variables :",
 } as const;

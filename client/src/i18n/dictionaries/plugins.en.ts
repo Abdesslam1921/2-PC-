@@ -259,4 +259,136 @@ export const plugins = {
   "pl.error.trustText": "Write the COD trust text or disable it.",
   "pl.error.maxPixels": "The maximum is 7 pixels per app.",
   "pl.error.maxNumbers": "The maximum is 12 support numbers.",
+  "pl.enable": "Enable",
+  "pl.shark.statsDesc":
+    "Real statistics from Exit Popup visits, clicks and discounted orders.",
+  "pl.shark.rejections": "Offer rejection reasons",
+  "pl.shark.rejectionEmpty":
+    "Rejection reasons will appear here once enough data is collected.",
+  "pl.shark.analyzeBtn": "Analyze general data",
+  "pl.shark.analyzing": "Analyzing data…",
+  "pl.shark.analyzeHint":
+    "Click “Analyze general data” to get recommendations based on visitor rejection reasons.",
+  "pl.orderClean.rulesHeading": "Protection rules",
+  "pl.orderClean.rulesDesc":
+    "The phone number is checked server-side. When the set count is exceeded within the time window, the order is either recorded for review or blocked according to your choice.",
+  "pl.orderClean.window": "Repetition window in hours",
+  "pl.orderClean.maxOrders": "Max orders per phone",
+  "pl.orderClean.action": "Action for a repeated order",
+  "pl.orderClean.reviewOption": "Review mode — do not block the order directly",
+  "pl.orderClean.blockOption": "Block the order automatically",
+  "pl.orderClean.allowed": "Allowed",
+  "pl.orderClean.review": "Review",
+  "pl.orderClean.blocked": "Blocked",
+  "pl.orderClean.lastDecisions": "Latest decisions and reasons",
+  "pl.orderClean.emptyEvents":
+    "Decision reasons will appear here after new orders arrive.",
+  "pl.contact.phone": "Phone",
+  "pl.contact.phoneNumber": "Phone number",
+  "pl.contact.sticky": "Sticky button on screen",
+  "pl.contact.whatsappNumber": "WhatsApp number",
+  "pl.contact.note":
+    "Enter an Algerian or international number. The number is cleaned server-side, then phone or WhatsApp opens in the customer's app on click.",
+  "pl.contact.placesHeading": "Display locations",
+  "pl.contact.placesDesc":
+    "Choose the public pages where the bar appears when the app is enabled.",
+  "pl.contact.place.store": "Storefront",
+  "pl.contact.place.product": "Product page",
+  "pl.contact.place.landing": "Funnel page",
+  "pl.contact.previewTitle": "Contact Bar preview",
+  "pl.contact.previewDesc":
+    "The buttons appear at the bottom of the screen on the selected pages.",
+  "pl.thankYou.intro":
+    "This popup appears after a COD order is submitted successfully, before the customer moves to the specified link.",
+  "pl.thankYou.messageLabel": "Message after completing the order",
+  "pl.thankYou.messagePlaceholder":
+    "Your order was sent successfully, we will contact you as soon as possible.",
+  "pl.thankYou.buttonPlaceholder": "Exit",
+  "pl.thankYou.linkNotePrefix": "Leave the link",
+  "pl.thankYou.linkNoteMiddle":
+    "to return to the home page. To track the order, put your link such as",
+  "pl.thankYou.linkNoteSuffix":
+    "and the variable will be replaced with the order number.",
+  "pl.thankYou.previewHeading": "Preview",
+  "pl.thankYou.previewDesc":
+    "This is a preview close to the look the buyer sees.",
+  "pl.thankYou.afterOrder": "After the order",
+  "pl.guard.heading": "Content and scraping protection",
+  "pl.guard.desc":
+    "This protection reduces casual copying and does not absolutely prevent screen capture or developer tools. It does not disable the order form or normal browsing.",
+  "pl.guard.protectImages": "Image protection",
+  "pl.guard.protectImagesDesc": "Prevent direct dragging and casual copying.",
+  "pl.guard.blockRightClick": "Block right click",
+  "pl.guard.blockRightClickDesc":
+    "Disable the context menu on store pages.",
+  "pl.guard.preventSelection": "Prevent text selection",
+  "pl.guard.preventSelectionDesc": "Reduce copying text through shortcuts.",
+  "pl.guard.watermark": "Watermark",
+  "pl.guard.watermarkDesc":
+    "Show light text over store images.",
+  "pl.guard.watermarkText": "Watermark text",
+  "pl.guard.watermarkPlaceholder": "Your store name",
+  "pl.adShield.heading": "Restrict ad sources",
+  "pl.adShield.desc":
+    "Only the visible referral is checked. The visitor or browser can hide it, so this is not a guaranteed block for every Meta Ads Library visitor.",
+  "pl.adShield.blockReferrers": "Block known ad referrals",
+  "pl.adShield.blockReferrersDesc":
+    "Restrict some visits carrying a clear ad referral.",
+  "pl.adShield.blockMeta": "Block Meta Ads Library referral",
+  "pl.adShield.blockMetaDesc":
+    "Works only when the browser sends a clear referrer from a Meta domain.",
+  "pl.adShield.messageLabel": "Blocking message",
+  "pl.adShield.messagePlaceholder":
+    "This content is not available from this source.",
+  "pl.pixel.tokenDesc":
+    "A single Access Token here is used to send events to all added and enabled pixels.",
+  "pl.pixel.tokenPlaceholderKeep": "Leave empty to keep the current token",
+  "pl.pixel.tokenPlaceholderEnter": "Enter {name}",
+  "pl.pixel.tokenHint":
+    "This token is for Conversions API / Events API and serves all pixels, not a Pixel ID.",
+  "pl.pixel.heading": "Pixels",
+  "pl.pixel.desc":
+    "The first pixel exists automatically. All pixels use the unified app token.",
+  "pl.pixel.deleteAria": "Delete Pixel",
+  "pl.pixel.name": "Name",
+  "pl.pixel.enable": "Enable this Pixel",
+  "pl.pixel.maxReached": "You reached the maximum (7/7)",
+  "pl.pixel.add": "Add a new Pixel · {count}/7",
+  "pl.track.senderHeading": "WhatsApp Cloud API · Automatic sender",
+  "pl.track.senderDesc":
+    "This sender is used to send order status updates from ProShip and recovery messages directly to the customer's WhatsApp. The support numbers below are for receiving tracking messages from the buyer themselves.",
+  "pl.track.phonePlaceholder": "Enter the phone number ID",
+  "pl.track.tokenKeep": "Leave empty to keep the current token",
+  "pl.track.tokenEnter": "Enter Access Token",
+  "pl.track.numbersHeading": "Numbers receiving tracking messages from buyers",
+  "pl.track.numbersDesc":
+    "You can add several numbers, but only one number is enabled to receive the order tracking message.",
+  "pl.track.oneActive": "One active number",
+  "pl.track.label": "Label",
+  "pl.track.labelPlaceholder": "Support number",
+  "pl.track.whatsappNumber": "WhatsApp number",
+  "pl.track.deleteNumberAria": "Delete support number",
+  "pl.track.maxReached": "You reached the maximum (12/12)",
+  "pl.track.addNumber": "Add a support number · {count}/12",
+  "pl.track.boxHeading": "“Track your order” box after purchase",
+  "pl.track.boxDesc":
+    "It appears to the customer inside the order success message and opens WhatsApp of the enabled number directly with an automatic message including the order number.",
+  "pl.track.titleLabel": "Title",
+  "pl.track.titlePlaceholder": "Track your order via WhatsApp",
+  "pl.track.ctaPlaceholder": "Track your order now",
+  "pl.track.hintLabel": "Attractive description",
+  "pl.track.hintPlaceholder":
+    "Send your order number and we will reply directly…",
+  "pl.track.messageLabel": "Tracking message sent to the enabled number",
+  "pl.track.messagePlaceholder":
+    "Hello, I want to track order number {orderNumber}",
+  "pl.track.messageHint":
+    "{orderNumber} is replaced automatically with the customer's order number.",
+  "pl.track.statusHeading": "Automatic status alert from ProShip",
+  "pl.track.statusDesc":
+    "Whenever an order status changes in ProShip, the new status is sent directly to the customer's WhatsApp.",
+  "pl.track.statusMessageLabel": "Status message text",
+  "pl.track.statusPlaceholder":
+    "Hello {customerName}… your order {orderNumber} is now: {status}",
+  "pl.track.variables": "Variables:",
 } as const;
