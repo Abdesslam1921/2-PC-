@@ -5,6 +5,9 @@ import { EntityCard } from "@/components/dashboard/EntityCard";
 import { ResponsiveView } from "@/components/dashboard/ResponsiveView";
 import { isAiUiEnabled } from "@/lib/runtimeFlags";
 import { trpc } from "@/lib/trpc";
+import { useLanguage } from "@/i18n/LanguageContext";
+import { localeToTag } from "@/i18n/locales";
+import { formatNumber } from "@/i18n/format";
 import { Check, Eye, EyeOff, Link2, Plus, Save, Trash2 } from "lucide-react";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
@@ -17,7 +20,7 @@ type AccountDraft = {
   accessToken: string;
 };
 const inputClass =
-  "h-11 rounded-xl border border-[#E3E1D8] bg-white px-3 text-right text-sm outline-none transition focus:border-[var(--brand)] focus:ring-4 focus:ring-[var(--brand)]/10";
+  "h-11 rounded-xl border border-[#E3E1D8] bg-white px-3 text-start text-sm outline-none transition focus:border-[var(--brand)] focus:ring-4 focus:ring-[var(--brand)]/10";
 
 type ByProductRow = {
   productId: number;
@@ -53,18 +56,19 @@ type ByOrderRow = {
 const profitTone = (value: string) =>
   Number(value) >= 0 ? "text-[var(--brand)]" : "text-[#A63D28]";
 
-const sourceLabel = (source: string) =>
+const sourceLabel = (source: string, t: (key: string) => string) =>
   source === "meta"
-    ? "Meta فقط"
+    ? t("profit.source.meta")
     : source === "order+meta"
-      ? "Meta + طلبات"
-      : "مصدر الطلب";
+      ? t("profit.source.metaOrders")
+      : t("profit.source.order");
 
 function ProfitByProduct({ rows }: { rows: ByProductRow[] }) {
+  const { t, locale } = useLanguage();
   if (!rows.length) {
     return (
       <p className="py-8 text-center text-xs text-[#8A938D]">
-        لا توجد طلبات مُسلّمة بعد.
+        {t("profit.empty.byProduct")}
       </p>
     );
   }
@@ -79,22 +83,24 @@ function ProfitByProduct({ rows }: { rows: ByProductRow[] }) {
                 <span
                   className={`whitespace-nowrap text-sm font-extrabold ${profitTone(row.trueProfit)}`}
                 >
-                  {row.trueProfit} دج
+                  <bdi dir="ltr">{row.trueProfit} {t("orders.currency")}</bdi>
                 </span>
               </div>
               <dl className="mt-3 grid grid-cols-2 gap-2 text-xs">
                 <div>
-                  <dt className="text-[10px] font-bold text-[#79837D]">الكمية</dt>
+                  <dt className="text-[10px] font-bold text-[#79837D]">
+                    {t("profit.col.quantity")}
+                  </dt>
                   <dd className="mt-0.5 font-bold text-[#1F2A25]">
                     {row.quantity}
                   </dd>
                 </div>
                 <div>
                   <dt className="text-[10px] font-bold text-[#79837D]">
-                    الإيراد
+                    {t("profit.col.revenue")}
                   </dt>
                   <dd className="mt-0.5 font-bold text-[#1F2A25]">
-                    {row.revenue} دج
+                    <bdi dir="ltr">{row.revenue} {t("orders.currency")}</bdi>
                   </dd>
                 </div>
                 <div>
@@ -102,23 +108,25 @@ function ProfitByProduct({ rows }: { rows: ByProductRow[] }) {
                     Ad Spend
                   </dt>
                   <dd className="mt-0.5 font-bold text-[#1F2A25]">
-                    {row.adSpend ?? "0.00"} دج
+                    <bdi dir="ltr">{row.adSpend ?? "0.00"} {t("orders.currency")}</bdi>
                   </dd>
                 </div>
                 <div>
                   <dt className="text-[10px] font-bold text-[#79837D]">
-                    التكلفة
+                    {t("profit.col.cost")}
                   </dt>
                   <dd className="mt-0.5 font-bold text-[#1F2A25]">
-                    {row.totalCost} دج
+                    <bdi dir="ltr">{row.totalCost} {t("orders.currency")}</bdi>
                   </dd>
                 </div>
                 <div>
-                  <dt className="text-[10px] font-bold text-[#79837D]">الربح</dt>
+                  <dt className="text-[10px] font-bold text-[#79837D]">
+                    {t("profit.col.profit")}
+                  </dt>
                   <dd
                     className={`mt-0.5 font-extrabold ${profitTone(row.trueProfit)}`}
                   >
-                    {row.trueProfit} دج
+                    <bdi dir="ltr">{row.trueProfit} {t("orders.currency")}</bdi>
                   </dd>
                 </div>
               </dl>
@@ -130,15 +138,17 @@ function ProfitByProduct({ rows }: { rows: ByProductRow[] }) {
         const compact = mode === "tablet";
         return (
           <div data-testid="profit-by-product-table">
-            <table className="w-full table-fixed text-right text-xs">
+            <table className="w-full table-fixed text-start text-xs">
               <thead className="border-b border-[#ECEEE6] text-[#8A938D]">
                 <tr>
-                  <th className="pb-3 font-bold">المنتج</th>
-                  {!compact && <th className="pb-3 font-bold">الكمية</th>}
-                  <th className="pb-3 font-bold">الإيراد</th>
-                  <th className="pb-3 font-bold">Ad Spend</th>
-                  <th className="pb-3 font-bold">التكلفة</th>
-                  <th className="pb-3 font-bold">الربح</th>
+                  <th className="pb-3 font-bold">{t("profit.col.product")}</th>
+                  {!compact && (
+                    <th className="pb-3 font-bold">{t("profit.col.quantity")}</th>
+                  )}
+                  <th className="pb-3 font-bold">{t("profit.col.revenue")}</th>
+                  <th className="pb-3 font-bold">{t("profit.col.adSpend")}</th>
+                  <th className="pb-3 font-bold">{t("profit.col.cost")}</th>
+                  <th className="pb-3 font-bold">{t("profit.col.profit")}</th>
                 </tr>
               </thead>
               <tbody>
@@ -148,27 +158,29 @@ function ProfitByProduct({ rows }: { rows: ByProductRow[] }) {
                     className="border-b border-[#F1F2EC] transition-colors duration-200 hover:bg-[#FAF9F5]"
                   >
                     <td
-                      className={`${compact ? "py-3 pl-2" : "py-3"} font-bold text-[#2E3B35]`}
+                      className={`${compact ? "py-3 ps-2" : "py-3"} font-bold text-[#2E3B35]`}
                     >
                       <span className="block break-words">{row.title}</span>
                       {compact && (
                         <span className="mt-0.5 block text-[10px] font-medium text-[#79837D]">
-                          الكمية: {row.quantity}
+                          {t("profit.mobile.qty", {
+                            count: formatNumber(locale, row.quantity),
+                          })}
                         </span>
                       )}
                     </td>
                     {!compact && (
                       <td className="py-3 text-[#79837D]">{row.quantity}</td>
                     )}
-                    <td className="py-3 text-[#79837D]">{row.revenue} دج</td>
+                    <td className="py-3 text-[#79837D]"><bdi dir="ltr">{row.revenue} {t("orders.currency")}</bdi></td>
                     <td className="py-3 text-[#79837D]">
-                      {row.adSpend ?? "0.00"} دج
+                      <bdi dir="ltr">{row.adSpend ?? "0.00"} {t("orders.currency")}</bdi>
                     </td>
-                    <td className="py-3 text-[#79837D]">{row.totalCost} دج</td>
+                    <td className="py-3 text-[#79837D]"><bdi dir="ltr">{row.totalCost} {t("orders.currency")}</bdi></td>
                     <td
                       className={`py-3 font-extrabold ${profitTone(row.trueProfit)}`}
                     >
-                      {row.trueProfit} دج
+                      <bdi dir="ltr">{row.trueProfit} {t("orders.currency")}</bdi>
                     </td>
                   </tr>
                 ))}
@@ -182,10 +194,11 @@ function ProfitByProduct({ rows }: { rows: ByProductRow[] }) {
 }
 
 function ProfitByCampaign({ rows }: { rows: ByCampaignRow[] }) {
+  const { t, locale } = useLanguage();
   if (!rows.length) {
     return (
       <p className="py-8 text-center text-xs text-[#8A938D]">
-        لا توجد طلبات مرتبطة بحملة بعد.
+        {t("profit.empty.byCampaign")}
       </p>
     );
   }
@@ -201,7 +214,7 @@ function ProfitByCampaign({ rows }: { rows: ByCampaignRow[] }) {
                     {row.campaignName}
                   </p>
                   <p className="mt-1 break-all text-[10px] text-[#8A938D]">
-                    {row.campaignId} · {sourceLabel(row.source)}
+                    {row.campaignId} · {sourceLabel(row.source, t)}
                   </p>
                 </div>
                 <span className="whitespace-nowrap text-sm font-extrabold text-[var(--brand)]">
@@ -211,7 +224,7 @@ function ProfitByCampaign({ rows }: { rows: ByCampaignRow[] }) {
               <dl className="mt-3 grid grid-cols-2 gap-2 text-xs">
                 <div>
                   <dt className="text-[10px] font-bold text-[#79837D]">
-                    الطلبات
+                    {t("profit.col.orders")}
                   </dt>
                   <dd className="mt-0.5 font-bold text-[#1F2A25]">
                     {row.orders}
@@ -219,15 +232,15 @@ function ProfitByCampaign({ rows }: { rows: ByCampaignRow[] }) {
                 </div>
                 <div>
                   <dt className="text-[10px] font-bold text-[#79837D]">
-                    الإنفاق
+                    {t("profit.col.spend")}
                   </dt>
                   <dd className="mt-0.5 font-bold text-[#1F2A25]">
-                    {row.adSpend} دج
+                    <bdi dir="ltr">{row.adSpend} {t("orders.currency")}</bdi>
                   </dd>
                 </div>
                 <div>
                   <dt className="text-[10px] font-bold text-[#79837D]">
-                    النتائج
+                    {t("profit.col.results")}
                   </dt>
                   <dd className="mt-0.5 font-bold text-[#1F2A25]">
                     {row.purchases || row.orders}
@@ -240,11 +253,13 @@ function ProfitByCampaign({ rows }: { rows: ByCampaignRow[] }) {
                   </dd>
                 </div>
                 <div className="col-span-2 flex items-center justify-between border-t border-[#EEEFE8] pt-2">
-                  <dt className="text-[10px] font-bold text-[#79837D]">الربح</dt>
+                  <dt className="text-[10px] font-bold text-[#79837D]">
+                    {t("profit.col.profit")}
+                  </dt>
                   <dd
                     className={`font-extrabold ${profitTone(row.trueProfit)}`}
                   >
-                    {row.trueProfit} دج
+                    <bdi dir="ltr">{row.trueProfit} {t("orders.currency")}</bdi>
                   </dd>
                 </div>
               </dl>
@@ -256,14 +271,16 @@ function ProfitByCampaign({ rows }: { rows: ByCampaignRow[] }) {
         const compact = mode === "tablet";
         return (
           <div data-testid="profit-by-campaign-table">
-            <table className="w-full table-fixed text-right text-xs">
+            <table className="w-full table-fixed text-start text-xs">
               <thead className="border-b border-[#ECEEE6] text-[#8A938D]">
                 <tr>
-                  <th className="pb-3 font-bold">الحملة / المصدر</th>
-                  <th className="pb-3 font-bold">الطلبات</th>
-                  <th className="pb-3 font-bold">الإنفاق</th>
-                  {!compact && <th className="pb-3 font-bold">النتائج</th>}
-                  <th className="pb-3 font-bold">الربح</th>
+                  <th className="pb-3 font-bold">{t("profit.col.campaignSource")}</th>
+                  <th className="pb-3 font-bold">{t("profit.col.orders")}</th>
+                  <th className="pb-3 font-bold">{t("profit.col.spend")}</th>
+                  {!compact && (
+                    <th className="pb-3 font-bold">{t("profit.col.results")}</th>
+                  )}
+                  <th className="pb-3 font-bold">{t("profit.col.profit")}</th>
                   <th className="pb-3 font-bold">ROAS</th>
                 </tr>
               </thead>
@@ -274,22 +291,24 @@ function ProfitByCampaign({ rows }: { rows: ByCampaignRow[] }) {
                     className="border-b border-[#F1F2EC] transition-colors duration-200 hover:bg-[#FAF9F5]"
                   >
                     <td
-                      className={`${compact ? "py-3 pl-2" : "py-3"} font-bold text-[#2E3B35]`}
+                      className={`${compact ? "py-3 ps-2" : "py-3"} font-bold text-[#2E3B35]`}
                     >
                       <span className="block break-words">
                         {row.campaignName}
                       </span>
                       <span className="block break-all text-[10px] font-medium text-[#8A938D]">
-                        {row.campaignId} · {sourceLabel(row.source)}
+                        {row.campaignId} · {sourceLabel(row.source, t)}
                       </span>
                       {compact && (
                         <span className="mt-0.5 block text-[10px] font-bold text-[#79837D]">
-                          النتائج: {row.purchases || row.orders}
+                          {t("profit.mobile.results", {
+                            count: formatNumber(locale, row.purchases || row.orders),
+                          })}
                         </span>
                       )}
                     </td>
                     <td className="py-3 text-[#79837D]">{row.orders}</td>
-                    <td className="py-3 text-[#79837D]">{row.adSpend} دج</td>
+                    <td className="py-3 text-[#79837D]"><bdi dir="ltr">{row.adSpend} {t("orders.currency")}</bdi></td>
                     {!compact && (
                       <td className="py-3 text-[#79837D]">
                         {row.purchases || row.orders}
@@ -298,7 +317,7 @@ function ProfitByCampaign({ rows }: { rows: ByCampaignRow[] }) {
                     <td
                       className={`py-3 font-extrabold ${profitTone(row.trueProfit)}`}
                     >
-                      {row.trueProfit} دج
+                      <bdi dir="ltr">{row.trueProfit} {t("orders.currency")}</bdi>
                     </td>
                     <td className="py-3 font-extrabold text-[var(--brand)]">
                       {row.roas}
@@ -315,10 +334,11 @@ function ProfitByCampaign({ rows }: { rows: ByCampaignRow[] }) {
 }
 
 function ProfitByOrder({ rows }: { rows: ByOrderRow[] }) {
+  const { t } = useLanguage();
   if (!rows.length) {
     return (
       <p className="py-8 text-center text-xs text-[#8A938D]">
-        لا توجد طلبات بعد.
+        {t("profit.empty.byOrder")}
       </p>
     );
   }
@@ -335,40 +355,40 @@ function ProfitByOrder({ rows }: { rows: ByOrderRow[] }) {
                     {row.orderNumber}
                   </p>
                   <p className="mt-1 text-[10px] font-bold text-[#79837D]">
-                    {row.status} · {row.campaign || "مباشر"}
+                    {row.status} · {row.campaign || t("profit.direct")}
                   </p>
                 </div>
                 <span
                   className={`whitespace-nowrap text-sm font-extrabold ${profitTone(row.trueProfit)}`}
                 >
-                  {row.trueProfit} دج
+                  <bdi dir="ltr">{row.trueProfit} {t("orders.currency")}</bdi>
                 </span>
               </div>
               <dl className="mt-3 grid grid-cols-2 gap-2 border-t border-[#EEEFE8] pt-2 text-xs">
                 <div>
                   <dt className="text-[10px] font-bold text-[#79837D]">
-                    الإيراد
+                    {t("profit.col.revenue")}
                   </dt>
                   <dd className="mt-0.5 font-bold text-[#1F2A25]">
-                    {row.revenue} دج
+                    <bdi dir="ltr">{row.revenue} {t("orders.currency")}</bdi>
                   </dd>
                 </div>
                 <div>
                   <dt className="text-[10px] font-bold text-[#79837D]">
-                    التكلفة
+                    {t("profit.col.cost")}
                   </dt>
                   <dd className="mt-0.5 font-bold text-[#1F2A25]">
-                    {row.totalCost} دج
+                    <bdi dir="ltr">{row.totalCost} {t("orders.currency")}</bdi>
                   </dd>
                 </div>
                 <div>
                   <dt className="text-[10px] font-bold text-[#79837D]">
-                    الربح الحقيقي
+                    {t("profit.col.trueProfit")}
                   </dt>
                   <dd
                     className={`mt-0.5 font-extrabold ${profitTone(row.trueProfit)}`}
                   >
-                    {row.trueProfit} دج
+                    <bdi dir="ltr">{row.trueProfit} {t("orders.currency")}</bdi>
                   </dd>
                 </div>
               </dl>
@@ -380,15 +400,19 @@ function ProfitByOrder({ rows }: { rows: ByOrderRow[] }) {
         const compact = mode === "tablet";
         return (
           <div data-testid="profit-by-order-table">
-            <table className="w-full table-fixed text-right text-xs">
+            <table className="w-full table-fixed text-start text-xs">
               <thead className="border-b border-[#ECEEE6] text-[#8A938D]">
                 <tr>
-                  <th className="pb-3 font-bold">رقم الطلب</th>
-                  {!compact && <th className="pb-3 font-bold">الحالة</th>}
-                  {!compact && <th className="pb-3 font-bold">الحملة</th>}
-                  <th className="pb-3 font-bold">الإيراد</th>
-                  <th className="pb-3 font-bold">التكلفة</th>
-                  <th className="pb-3 font-bold">الربح الحقيقي</th>
+                  <th className="pb-3 font-bold">{t("profit.col.orderNumber")}</th>
+                  {!compact && (
+                    <th className="pb-3 font-bold">{t("profit.col.status")}</th>
+                  )}
+                  {!compact && (
+                    <th className="pb-3 font-bold">{t("profit.col.campaign")}</th>
+                  )}
+                  <th className="pb-3 font-bold">{t("profit.col.revenue")}</th>
+                  <th className="pb-3 font-bold">{t("profit.col.cost")}</th>
+                  <th className="pb-3 font-bold">{t("profit.col.trueProfit")}</th>
                 </tr>
               </thead>
               <tbody>
@@ -398,14 +422,14 @@ function ProfitByOrder({ rows }: { rows: ByOrderRow[] }) {
                     className="border-b border-[#F1F2EC] transition-colors duration-200 hover:bg-[#FAF9F5]"
                   >
                     <td
-                      className={`${compact ? "py-3 pl-2" : "py-3"} font-bold text-[#2E3B35]`}
+                      className={`${compact ? "py-3 ps-2" : "py-3"} font-bold text-[#2E3B35]`}
                     >
                       <span className="block break-words">
                         {row.orderNumber}
                       </span>
                       {compact && (
                         <span className="mt-0.5 block text-[10px] font-medium text-[#79837D]">
-                          {row.status} · {row.campaign || "مباشر"}
+                          {row.status} · {row.campaign || t("profit.direct")}
                         </span>
                       )}
                     </td>
@@ -414,15 +438,15 @@ function ProfitByOrder({ rows }: { rows: ByOrderRow[] }) {
                     )}
                     {!compact && (
                       <td className="py-3 text-[#79837D]">
-                        {row.campaign || "مباشر"}
+                        {row.campaign || t("profit.direct")}
                       </td>
                     )}
-                    <td className="py-3 text-[#79837D]">{row.revenue} دج</td>
-                    <td className="py-3 text-[#79837D]">{row.totalCost} دج</td>
+                    <td className="py-3 text-[#79837D]"><bdi dir="ltr">{row.revenue} {t("orders.currency")}</bdi></td>
+                    <td className="py-3 text-[#79837D]"><bdi dir="ltr">{row.totalCost} {t("orders.currency")}</bdi></td>
                     <td
                       className={`py-3 font-extrabold ${profitTone(row.trueProfit)}`}
                     >
-                      {row.trueProfit} دج
+                      <bdi dir="ltr">{row.trueProfit} {t("orders.currency")}</bdi>
                     </td>
                   </tr>
                 ))}
@@ -436,6 +460,7 @@ function ProfitByOrder({ rows }: { rows: ByOrderRow[] }) {
 }
 
 export default function Profitability() {
+  const { t, locale } = useLanguage();
   const aiEnabled = isAiUiEnabled();
   const reportQuery = trpc.profitability.report.useQuery();
   const settingsQuery = trpc.profitability.settings.useQuery();
@@ -446,14 +471,14 @@ export default function Profitability() {
   });
   const saveSettings = trpc.profitability.saveSettings.useMutation({
     onSuccess: () => {
-      toast.success("تم حفظ إعدادات الربحية.");
+      toast.success(t("profit.toast.settingsSaved"));
       settingsQuery.refetch();
     },
     onError: error => toast.error(error.message),
   });
   const saveCampaignLinks = trpc.profitability.saveCampaignLinks.useMutation({
     onSuccess: () => {
-      toast.success("تم حفظ ربط الحملات بالمنتجات.");
+      toast.success(t("profit.toast.linksSaved"));
       campaignLinksQuery.refetch();
       reportQuery.refetch();
     },
@@ -461,7 +486,7 @@ export default function Profitability() {
   });
   const saveAccount = trpc.profitability.saveMetaAccount.useMutation({
     onSuccess: () => {
-      toast.success("تم حفظ حساب Meta بأمان.");
+      toast.success(t("profit.toast.accountSaved"));
       accountsQuery.refetch();
       setEditing(null);
     },
@@ -469,7 +494,7 @@ export default function Profitability() {
   });
   const removeAccount = trpc.profitability.removeMetaAccount.useMutation({
     onSuccess: () => {
-      toast.success("تم حذف الحساب.");
+      toast.success(t("profit.toast.accountDeleted"));
       accountsQuery.refetch();
     },
     onError: error => toast.error(error.message),
@@ -477,7 +502,10 @@ export default function Profitability() {
   const syncAccount = trpc.profitability.syncMetaAccount.useMutation({
     onSuccess: result => {
       toast.success(
-        `تمت مزامنة ${result.campaigns} حملة و${result.insights} تقرير.`
+        t("profit.toast.synced", {
+          campaigns: formatNumber(locale, result.campaigns),
+          insights: formatNumber(locale, result.insights),
+        })
       );
       accountsQuery.refetch();
       reportQuery.refetch();
@@ -494,7 +522,7 @@ export default function Profitability() {
     onSuccess: result => {
       setAiResult(result);
       toast.success(
-        result.available ? "تم إعداد تحليل الحملات." : result.reason
+        result.available ? t("profit.ai.ready") : result.reason
       );
     },
     onError: error => toast.error(error.message),
@@ -560,11 +588,11 @@ export default function Profitability() {
   };
 
   return (
-    <div dir="rtl" className="max-w-6xl">
+    <div className="max-w-6xl">
       <PageIntro
-        eyebrow="التحليل المالي · الربحية"
-        title="Profitability Engine"
-        description="احسب الربح الحقيقي من الطلبات المُسلّمة بعد خصم جميع التكاليف، ثم اربطه بإنفاق Meta عند توفر بيانات الحساب."
+        eyebrow={t("profit.eyebrow")}
+        title={t("profit.title")}
+        description={t("profit.desc")}
         action={
           <Button
             type="button"
@@ -573,8 +601,8 @@ export default function Profitability() {
             className="btn-press rounded-xl bg-[var(--brand)] text-white shadow-cta hover:bg-[var(--brand-strong)]"
           >
             {startMetaOAuth.isPending
-              ? "جارٍ فتح Facebook…"
-              : "ربط حساب Meta عبر Facebook"}
+              ? t("profit.connectMetaPending")
+              : t("profit.connectMeta")}
           </Button>
         }
       />
@@ -583,46 +611,57 @@ export default function Profitability() {
         <div className="flex flex-wrap items-end justify-between gap-3">
           <div>
             <p className="text-sm font-extrabold text-[#BFE3D2]">
-              النتيجة الفعلية
+              {t("profit.actualResult")}
             </p>
             <p className="mt-1 text-xs text-white/60">
-              تُحتسب الأرباح من الطلبات المُسلّمة فقط، مع فصل المرتجعات والطلبات
-              غير النهائية.
+              {t("profit.actualDesc")}
             </p>
           </div>
           <span className="rounded-full bg-white/10 px-3 py-1 text-xs font-bold">
             {reportQuery.isLoading
-              ? "جارٍ الحساب…"
-              : `${reportQuery.data?.counts.deliveredOrders ?? 0} طلب مُسلّم`}
+              ? t("profit.calculating")
+              : t("profit.deliveredOrders", {
+                  count: formatNumber(
+                    locale,
+                    reportQuery.data?.counts.deliveredOrders ?? 0
+                  ),
+                })}
           </span>
         </div>
         <div className="mt-6 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
           {[
             [
-              "True Profit",
+              "profit.kpi.trueProfit",
               reportQuery.data?.totals.trueProfit ?? "0.00",
               "text-[#A8F0C3]",
             ],
             [
-              "Revenue",
+              "profit.kpi.revenue",
               reportQuery.data?.totals.revenue ?? "0.00",
               "text-white",
             ],
             [
-              "Total Cost",
+              "profit.kpi.totalCost",
               reportQuery.data?.totals.totalCost ?? "0.00",
               "text-[#FFD1D1]",
             ],
             [
-              "Profit Margin",
+              "profit.kpi.margin",
               reportQuery.data?.totals.profitMargin ?? "0.00%",
               "text-[#BFE3D2]",
             ],
-          ].map(([label, value, color]) => (
-            <div key={label} className="rounded-2xl bg-white/10 p-4">
-              <p className="text-xs font-bold text-white/60">{label}</p>
+          ].map(([labelKey, value, color]) => (
+            <div key={labelKey} className="rounded-2xl bg-white/10 p-4">
+              <p className="text-xs font-bold text-white/60">
+                {t(labelKey)}
+              </p>
               <p className={`mt-2 text-xl font-black ${color}`}>
-                {value} {label !== "Profit Margin" ? "دج" : ""}
+                <bdi dir="ltr">
+                  {value}{" "}
+                  {labelKey !== "profit.kpi.margin"
+                    ? t("orders.currency")
+                    : ""}
+                </bdi>
               </p>
             </div>
           ))}
@@ -631,13 +670,19 @@ export default function Profitability() {
           <div className="rounded-2xl bg-white/5 px-4 py-3 text-xs font-bold text-white/75">
             Ad Spend:{" "}
             <span className="text-white">
-              {reportQuery.data?.totals.adSpend ?? "0.00"} دج
+              <bdi dir="ltr">
+                {reportQuery.data?.totals.adSpend ?? "0.00"}{" "}
+                {t("orders.currency")}
+              </bdi>
             </span>
           </div>
           <div className="rounded-2xl bg-white/5 px-4 py-3 text-xs font-bold text-white/75">
             CPA:{" "}
             <span className="text-white">
-              {reportQuery.data?.totals.cpa ?? "0.00"} دج
+              <bdi dir="ltr">
+                {reportQuery.data?.totals.cpa ?? "0.00"}{" "}
+                {t("orders.currency")}
+              </bdi>
             </span>
           </div>
           <div className="rounded-2xl bg-white/5 px-4 py-3 text-xs font-bold text-white/75">
@@ -654,43 +699,42 @@ export default function Profitability() {
         <section className="space-y-5">
           <div className="rounded-[24px] border border-[#E7E9E2] bg-white p-5 shadow-soft sm:p-7">
             <p className="text-base font-extrabold text-[#1F2A25]">
-              إعدادات الربحية
+              {t("profit.settings.title")}
             </p>
             <p className="mt-1 text-xs leading-6 text-[#79837D]">
-              كل النتائج بالدينار الجزائري، وسعر البيع يُقرأ تلقائيًا من الطلب.
+              {t("profit.settings.desc")}
             </p>
             <div className="mt-6 grid gap-4 sm:grid-cols-2">
               <label className="grid gap-2 text-sm font-extrabold text-[#2E3B35]">
-                سعر صرف عملة الإعلان → دج
+                {t("profit.rate.label")}
                 <input
                   className={inputClass}
                   inputMode="decimal"
                   value={rate}
                   onChange={event => setRate(event.target.value)}
-                  placeholder="مثال: 135.00"
+                  placeholder={t("profit.rate.placeholder")}
                 />
                 <span className="text-[11px] font-medium text-[#8A938D]">
-                  يحوّل إنفاق Meta من أي عملة أجنبية (USD، EUR…) إلى عملة المتجر
-                  (دج) ولا يغيّر أسعار المنتجات.
+                  {t("profit.rate.hint")}
                 </span>
               </label>
             </div>
             <div className="mt-5 rounded-2xl border border-[#D8E6DD] bg-[var(--brand-soft)] p-4 text-xs leading-6 text-[#4A5F53]">
-              <p className="font-extrabold text-[var(--brand-strong)]">تنويه</p>
+              <p className="font-extrabold text-[var(--brand-strong)]">
+                {t("profit.notice.title")}
+              </p>
               <p className="mt-1">
-                كل النتائج بالدينار الجزائري. يتم استيراد بيانات الإعلانات
-                وتصنيفها تلقائياً.
+                {t("profit.notice.text")}
               </p>
             </div>
             <div className="mt-5 rounded-2xl border border-[#E7E9E2] bg-[#FAF9F5] p-4">
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <div>
                   <p className="text-sm font-extrabold text-[#1F2A25]">
-                    ربط الحملة الإعلانية بالمنتج
+                    {t("profit.links.title")}
                   </p>
                   <p className="mt-1 text-[11px] leading-5 text-[#79837D]">
-                    اختر لكل حملة Meta المنتج الذي تروّجه؛ يُحتسب إنفاقها
-                    الحقيقي ضمن تكلفة ذلك المنتج لحساب الربح النهائي.
+                    {t("profit.links.desc")}
                   </p>
                 </div>
                 <Button
@@ -701,13 +745,15 @@ export default function Profitability() {
                   }
                   className="btn-press rounded-lg bg-[var(--brand)] px-4 py-2 text-xs text-white hover:bg-[var(--brand-strong)]"
                 >
-                  <Save className="ml-1 size-3.5" />
-                  {saveCampaignLinks.isPending ? "جارٍ الحفظ…" : "حفظ الربط"}
+                  <Save className="ms-1 size-3.5" />
+                  {saveCampaignLinks.isPending
+                    ? t("settings.profile.saving")
+                    : t("profit.links.save")}
                 </Button>
               </div>
               {campaignLinksQuery.isLoading ? (
                 <p className="mt-4 text-xs text-[#8A938D]">
-                  جارٍ تحميل الحملات…
+                  {t("profit.links.loading")}
                 </p>
               ) : campaignLinksQuery.data?.length ? (
                 <div className="mt-4 max-h-72 space-y-2 overflow-y-auto pe-1">
@@ -728,7 +774,9 @@ export default function Profitability() {
                         </p>
                       </div>
                       <select
-                        aria-label={`المنتج المرتبط بالحملة ${row.campaignName}`}
+                        aria-label={t("profit.links.selectAria", {
+                          name: row.campaignName,
+                        })}
                         className="h-9 w-full max-w-[240px] rounded-lg border border-[#E3E1D8] bg-white px-2 text-xs outline-none transition focus:border-[var(--brand)] sm:w-auto"
                         value={campaignDrafts[row.campaignId] ?? ""}
                         onChange={event =>
@@ -738,7 +786,7 @@ export default function Profitability() {
                           }))
                         }
                       >
-                        <option value="">— بدون ربط —</option>
+                        <option value="">{t("profit.links.none")}</option>
                         {(productsQuery.data ?? [])
                           .filter(
                             (product): product is NonNullable<typeof product> =>
@@ -755,8 +803,7 @@ export default function Profitability() {
                 </div>
               ) : (
                 <p className="mt-4 rounded-xl border border-dashed border-[#CFD8CF] bg-white p-4 text-center text-[11px] text-[#8A938D]">
-                  لا توجد حملات بعد. اربط حساب Meta ثم اضغط «مزامنة» لتظهر
-                  الحملات هنا وتتمكن من ربطها بمنتجاتك.
+                  {t("profit.links.empty")}
                 </p>
               )}
             </div>
@@ -770,9 +817,9 @@ export default function Profitability() {
                 className="mt-1 accent-[var(--brand)]"
               />
               <span>
-                إظهار الطلبات غير المُسلّمة بشكل منفصل
+                {t("profit.pending.title")}
                 <span className="mt-1 block text-[11px] font-medium text-[#8A938D]">
-                  لا تُعتبر ربحًا محققًا في نظام الدفع عند الاستلام.
+                  {t("profit.pending.desc")}
                 </span>
               </span>
             </label>
@@ -786,8 +833,8 @@ export default function Profitability() {
               disabled={saveSettings.isPending}
               className="btn-press mt-5 rounded-xl bg-[var(--brand)] text-white hover:bg-[var(--brand-strong)]"
             >
-              <Save className="ml-2 size-4" />
-              حفظ إعدادات الربحية
+              <Save className="ms-2 size-4" />
+              {t("profit.saveSettings")}
             </Button>
           </div>
 
@@ -795,11 +842,10 @@ export default function Profitability() {
             <div className="flex items-center justify-between gap-3">
               <div>
                 <p className="text-base font-extrabold text-[#1F2A25]">
-                  حسابات Meta Ads
+                  {t("profit.accounts.title")}
                 </p>
                 <p className="mt-1 text-xs leading-6 text-[#79837D]">
-                  يمكن ربط حسابات متعددة. Access Token يُخزن مشفرًا ولا يظهر مرة
-                  أخرى.
+                  {t("profit.accounts.desc")}
                 </p>
               </div>
               <div className="flex flex-wrap gap-2">
@@ -810,21 +856,23 @@ export default function Profitability() {
                   className="btn-press rounded-xl"
                 >
                   {startMetaOAuth.isPending
-                    ? "جارٍ فتح Facebook…"
-                    : "ربط عبر Facebook"}
+                    ? t("profit.connectMetaPending")
+                    : t("profit.accounts.connect")}
                 </Button>
                 <Button
                   variant="outline"
                   onClick={startNew}
                   className="btn-press rounded-xl"
                 >
-                  <Plus className="ml-1 size-4" />
-                  إضافة يدويًا
+                  <Plus className="ms-1 size-4" />
+                  {t("profit.accounts.addManual")}
                 </Button>
               </div>
             </div>
             {accountsQuery.isLoading ? (
-              <p className="mt-5 text-sm text-[#79837D]">جارٍ التحميل…</p>
+              <p className="mt-5 text-sm text-[#79837D]">
+                {t("profit.accounts.loading")}
+              </p>
             ) : accountsQuery.data?.length ? (
               <div className="mt-5 space-y-3">
                 {accountsQuery.data.map(account => (
@@ -838,12 +886,18 @@ export default function Profitability() {
                       </p>
                       <p className="mt-1 text-xs text-[#79837D]">
                         {account.externalAccountId} · {account.currency} ·{" "}
-                        {account.hasToken ? "Token محفوظ" : "بدون Token"}
+                        {account.hasToken
+                          ? t("profit.accounts.tokenSaved")
+                          : t("profit.accounts.noToken")}
                       </p>
                       <p className="mt-1 text-[11px] text-[#8A938D]">
                         {account.lastSyncedAt
-                          ? `آخر مزامنة: ${new Date(account.lastSyncedAt).toLocaleString("ar-DZ")}`
-                          : "لم تتم المزامنة بعد"}
+                          ? t("profit.accounts.lastSync", {
+                              date: new Date(account.lastSyncedAt).toLocaleString(
+                                localeToTag(locale)
+                              ),
+                            })
+                          : t("profit.accounts.neverSynced")}
                       </p>
                     </div>
                     <div className="flex gap-2">
@@ -862,7 +916,7 @@ export default function Profitability() {
                         disabled={syncAccount.isPending}
                         className="btn-press rounded-lg"
                       >
-                        مزامنة
+                        {t("af.sync")}
                       </Button>
                       <Button
                         variant="outline"
@@ -879,7 +933,7 @@ export default function Profitability() {
                         }}
                         className="btn-press rounded-lg"
                       >
-                        تعديل
+                        {t("delivery.edit")}
                       </Button>
                       <Button
                         variant="outline"
@@ -897,8 +951,8 @@ export default function Profitability() {
               <div className="mt-5">
                 <EmptyState
                   icon={Link2}
-                  title="لم يتم ربط حساب Meta بعد"
-                  description="بعد الربط ستظهر الحملات وAd Sets وAds والإنفاق الفعلي."
+                  title={t("profit.accounts.emptyTitle")}
+                  description={t("profit.accounts.emptyDesc")}
                   action={
                     <Button
                       onClick={() => startMetaOAuth.mutate()}
@@ -906,8 +960,8 @@ export default function Profitability() {
                       className="btn-press rounded-xl bg-[var(--brand)] text-white hover:bg-[var(--brand-strong)]"
                     >
                       {startMetaOAuth.isPending
-                        ? "جارٍ فتح Facebook…"
-                        : "ربط عبر Facebook"}
+                        ? t("profit.connectMetaPending")
+                        : t("profit.accounts.connect")}
                     </Button>
                   }
                 />
@@ -919,36 +973,46 @@ export default function Profitability() {
         <aside className="space-y-5">
           <div className="rounded-[24px] border border-[#D8E6DD] bg-[var(--brand-soft)] p-5 shadow-soft">
             <p className="text-sm font-extrabold text-[var(--brand-strong)]">
-              مكونات الربح الحقيقي
+              {t("profit.comps.title")}
             </p>
             <div className="mt-4 space-y-3 text-xs leading-6 text-[#4A5F53]">
               <p>
-                <strong>Revenue:</strong> سعر البيع المحفوظ داخل الطلب.
+                <strong>Revenue:</strong> {t("profit.comps.revenue")}
               </p>
               <p>
-                <strong>التكاليف:</strong> المنتج والتغليف والتوريد والتوصيل
-                والتأكيد والروتور والإعلان.
+                <strong>{t("profit.comps.costsLabel")}</strong>{" "}
+                {t("profit.comps.costs")}
               </p>
               <p>
-                <strong>True Profit:</strong> الإيراد من الطلبات المُسلّمة ناقص
-                التكلفة النهائية.
+                <strong>True Profit:</strong> {t("profit.comps.profit")}
               </p>
             </div>
           </div>
           <div className="rounded-[24px] border border-[#E7E9E2] bg-white p-5 shadow-soft">
-            <p className="text-sm font-extrabold text-[#1F2A25]">حالة الربط</p>
+            <p className="text-sm font-extrabold text-[#1F2A25]">
+              {t("profit.status.title")}
+            </p>
             <p className="mt-4 text-xs font-bold text-[#79837D]">
               {accountsQuery.data?.length
-                ? `${accountsQuery.data.length} حساب مرتبط`
-                : "بانتظار ربط حساب Meta"}
+                ? t("profit.status.linked", {
+                    count: formatNumber(locale, accountsQuery.data.length),
+                  })
+                : t("profit.status.waiting")}
             </p>
             <p className="mt-3 text-[11px] leading-5 text-[#8A938D]">
-              لن تُستخدم أرقام افتراضية؛ تبدأ التقارير بعد نجاح الاتصال
-              والمزامنة.
+              {t("profit.status.note")}
             </p>
             <p className="mt-3 text-[11px] font-bold text-[var(--brand)]">
-              {reportQuery.data?.meta?.syncedCampaigns ?? 0} حملة ·{" "}
-              {reportQuery.data?.meta?.syncedInsights ?? 0} تقرير Insights محفوظ
+              {t("profit.status.metaStats", {
+                campaigns: formatNumber(
+                  locale,
+                  reportQuery.data?.meta?.syncedCampaigns ?? 0
+                ),
+                insights: formatNumber(
+                  locale,
+                  reportQuery.data?.meta?.syncedInsights ?? 0
+                ),
+              })}
             </p>
           </div>
         </aside>
@@ -957,19 +1021,18 @@ export default function Profitability() {
       <section className="dash-profit-products mt-5 grid gap-5 xl:grid-cols-2">
         <div className="rounded-[24px] border border-[#E7E9E2] bg-white p-5 shadow-soft sm:p-7">
           <p className="text-base font-extrabold text-[#1F2A25]">
-            الربحية حسب المنتج
+            {t("profit.byProduct.title")}
           </p>
           <div className="mt-4">
             {(reportQuery.data?.unassignedAdSpend ?? "0") !== "0.00" && (
               <div className="mb-4 rounded-2xl border border-[#E7E1CF] bg-[#FAF7EF] p-4 text-xs leading-6 text-[#6B5A3E]">
                 <p className="font-extrabold text-[#6B5A3E]">
-                  صرف إعلانات غير مربوط بمنتج:{" "}
-                  {reportQuery.data?.unassignedAdSpend} دج
+                  {t("profit.unassigned.title", {
+                    amount: reportQuery.data?.unassignedAdSpend ?? "0",
+                  })}
                 </p>
                 <p className="mt-1">
-                  صرف الحملات غير المربوطة بمنتج لا يُحتسب في ربح
-                  «الربحية حسب المنتج» أعلاه. ربط الحملة بمنتج من قسم
-                  «ربط الحملة الإعلانية بالمنتج» لإدراجه في تكلفة المنتج.
+                  {t("profit.unassigned.desc")}
                 </p>
               </div>
             )}
@@ -978,7 +1041,7 @@ export default function Profitability() {
         </div>
         <div className="rounded-[24px] border border-[#E7E9E2] bg-white p-5 shadow-soft sm:p-7">
           <p className="text-base font-extrabold text-[#1F2A25]">
-            الربحية حسب الحملة
+            {t("profit.byCampaign.title")}
           </p>
           <div className="mt-4">
             <ProfitByCampaign rows={reportQuery.data?.byCampaign ?? []} />
@@ -991,11 +1054,10 @@ export default function Profitability() {
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
             <p className="text-base font-extrabold text-[var(--brand-strong)]">
-              تحليل AI للربح الحقيقي
+              {t("profit.ai.title")}
             </p>
             <p className="mt-1 text-xs text-[#4A5F53]">
-              يحلل الحملات حسب True Profit بعد التكاليف، وليس حسب الطلبات أو
-              ROAS وحدهما.
+              {t("profit.ai.desc")}
             </p>
           </div>
           <Button
@@ -1003,13 +1065,17 @@ export default function Profitability() {
             disabled={analyzeCampaigns.isPending}
             className="btn-press rounded-xl bg-[var(--brand)] text-white shadow-cta hover:bg-[var(--brand-strong)]"
           >
-            {analyzeCampaigns.isPending ? "جارٍ التحليل…" : "حلّل الحملات"}
+            {analyzeCampaigns.isPending
+              ? t("profit.ai.analyzing")
+              : t("profit.ai.analyze")}
           </Button>
         </div>
         {aiResult?.available && aiResult.insights ? (
           <div className="mt-5 grid gap-4 lg:grid-cols-3">
             <div className="rounded-2xl border border-[#E7E9E2] bg-white p-4 lg:col-span-3">
-              <p className="text-sm font-extrabold text-[#1F2A25]">الخلاصة</p>
+              <p className="text-sm font-extrabold text-[#1F2A25]">
+                {t("profit.ai.summary")}
+              </p>
               <p className="mt-2 text-sm leading-7 text-[#4A5F53]">
                 {aiResult.insights.summary}
               </p>
@@ -1019,7 +1085,7 @@ export default function Profitability() {
             </div>
             <div className="rounded-2xl border border-[#E7E9E2] bg-white p-4">
               <p className="text-sm font-extrabold text-[var(--brand)]">
-                حملات رابحة
+                {t("profit.ai.winners")}
               </p>
               {aiResult.insights.winners.map(item => (
                 <p
@@ -1032,7 +1098,7 @@ export default function Profitability() {
             </div>
             <div className="rounded-2xl border border-[#E7E9E2] bg-white p-4">
               <p className="text-sm font-extrabold text-[#A63D28]">
-                حملات خاسرة
+                {t("profit.ai.losers")}
               </p>
               {aiResult.insights.losers.map(item => (
                 <p
@@ -1045,7 +1111,7 @@ export default function Profitability() {
             </div>
             <div className="rounded-2xl border border-[#E7E9E2] bg-white p-4">
               <p className="text-sm font-extrabold text-[#1F2A25]">
-                إجراءات مقترحة
+                {t("profit.ai.actions")}
               </p>
               {aiResult.insights.actions.map(action => (
                 <p
@@ -1059,8 +1125,7 @@ export default function Profitability() {
           </div>
         ) : (
           <p className="mt-5 rounded-2xl border border-dashed border-[#CFD8CF] bg-white p-5 text-center text-xs text-[#8A938D]">
-            {aiResult?.reason ||
-              "شغّل التحليل بعد ربط Meta ومزامنة حملات مرتبطة بطلبات حقيقية."}
+            {aiResult?.reason || t("profit.ai.placeholder")}
           </p>
         )}
       </section>
@@ -1070,19 +1135,28 @@ export default function Profitability() {
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
             <p className="text-base font-extrabold text-[#1F2A25]">
-              تفصيل الطلبات
+              {t("profit.orders.title")}
             </p>
             <p className="mt-1 text-xs text-[#8A938D]">
-              الطلب المُسلّم فقط يضيف Revenue؛ الحالات الأخرى تبقى ظاهرة
-              للمراجعة ولا تُعد ربحًا محققًا.
+              {t("profit.orders.desc")}
             </p>
           </div>
           <div className="flex gap-2 text-[11px] font-bold text-[#79837D]">
             <span className="rounded-full bg-[#F5F6F2] px-3 py-1">
-              مرتجع: {reportQuery.data?.counts.returnedOrders ?? 0}
+              {t("profit.orders.returned", {
+                count: formatNumber(
+                  locale,
+                  reportQuery.data?.counts.returnedOrders ?? 0
+                ),
+              })}
             </span>
             <span className="rounded-full bg-[#F5F6F2] px-3 py-1">
-              معلّق: {reportQuery.data?.counts.pendingOrders ?? 0}
+              {t("profit.orders.pending", {
+                count: formatNumber(
+                  locale,
+                  reportQuery.data?.counts.pendingOrders ?? 0
+                ),
+              })}
             </span>
           </div>
         </div>

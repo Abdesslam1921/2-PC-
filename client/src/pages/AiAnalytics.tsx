@@ -2,6 +2,8 @@
 import { EntityCard } from "@/components/dashboard/EntityCard";
 import { ResponsiveView } from "@/components/dashboard/ResponsiveView";
 import { trpc } from "@/lib/trpc";
+import { useLanguage } from "@/i18n/LanguageContext";
+import { formatNumber } from "@/i18n/format";
 import {
   Loader2,
   Sparkles,
@@ -44,13 +46,13 @@ import {
   TableRow,
 } from "@/components/ui/table";
 
-const REJECTION_LABELS: Record<string, string> = {
-  price: "السعر غالي",
-  delivery: "التوصيل غالي",
-  compare: "حبيت نقارن",
-  hesitate: "مازلت متردد",
-  payment: "ما لقيتش طريقة الدفع المناسبة",
-  changed_mind: "غيرت رأيي",
+const REJECTION_KEYS: Record<string, string> = {
+  price: "ai.rejection.price",
+  delivery: "ai.rejection.delivery",
+  compare: "ai.rejection.compare",
+  hesitate: "ai.rejection.hesitate",
+  payment: "ai.rejection.payment",
+  changed_mind: "ai.rejection.changed_mind",
 };
 
 const REJECTION_ICONS: Record<string, React.ReactNode> = {
@@ -63,50 +65,50 @@ const REJECTION_ICONS: Record<string, React.ReactNode> = {
 };
 
 const METRIC_CONFIG = [
-  { key: "conversionRate", label: "تحويل", suffix: "%", icon: TrendingUp, color: "text-[#1F2A25]" },
-  { key: "confirmationRate", label: "تأكيد", suffix: "%", icon: Target, color: "text-[#2E7D32]" },
-  { key: "deliveryTime", label: "توصيل", suffix: " يوم", icon: Zap, color: "text-[#F57F17]" },
-  { key: "refusalRate", label: "رفض", suffix: "%", icon: AlertTriangle, color: "text-[#C62828]" },
-  { key: "averageOrderValue", label: "AOV", suffix: " دج", icon: ShoppingCart, color: "text-[#1565C0]" },
-  { key: "cac", label: "CAC", suffix: " دج", icon: Target, color: "text-[#6A1B9A]" },
-  { key: "profitPerDeliveredOrder", label: "ربح/طلب", suffix: " دج", icon: TrendingUp, color: "text-[#2E7D32]" },
+  { key: "conversionRate", labelKey: "ai.metric.conversionRate", suffix: "percent", icon: TrendingUp, color: "text-[#1F2A25]" },
+  { key: "confirmationRate", labelKey: "ai.metric.confirmationRate", suffix: "percent", icon: Target, color: "text-[#2E7D32]" },
+  { key: "deliveryTime", labelKey: "ai.metric.deliveryTime", suffix: "day", icon: Zap, color: "text-[#F57F17]" },
+  { key: "refusalRate", labelKey: "ai.metric.refusalRate", suffix: "percent", icon: AlertTriangle, color: "text-[#C62828]" },
+  { key: "averageOrderValue", labelKey: "ai.metric.averageOrderValue", suffix: "dzd", icon: ShoppingCart, color: "text-[#1565C0]" },
+  { key: "cac", labelKey: "ai.metric.cac", suffix: "dzd", icon: Target, color: "text-[#6A1B9A]" },
+  { key: "profitPerDeliveredOrder", labelKey: "ai.metric.profitPerDeliveredOrder", suffix: "dzd", icon: TrendingUp, color: "text-[#2E7D32]" },
 ] as const;
 
-const CRO_SCAN_POINTS = [
-  { ar: "صفحة المنتج", en: "Product page" },
-  { ar: "إتمام الطلب", en: "Checkout" },
-  { ar: "سرعة التحميل", en: "Loading speed" },
-  { ar: "أزرار الحث", en: "CTA" },
-  { ar: "التسعير", en: "Pricing" },
-  { ar: "التقييمات", en: "Reviews" },
-  { ar: "الثقة", en: "Trust" },
-  { ar: "الصور", en: "Images" },
-  { ar: "معلومات التوصيل", en: "Delivery info" },
-  { ar: "السلال المتروكة", en: "Abandoned carts" },
-  { ar: "معدل التحويل", en: "Conversion rate" },
-];
+const CRO_SCAN_POINT_KEYS = [
+  "ai.cro.point.product",
+  "ai.cro.point.checkout",
+  "ai.cro.point.speed",
+  "ai.cro.point.cta",
+  "ai.cro.point.pricing",
+  "ai.cro.point.reviews",
+  "ai.cro.point.trust",
+  "ai.cro.point.images",
+  "ai.cro.point.delivery",
+  "ai.cro.point.abandoned",
+  "ai.cro.point.conversion",
+] as const;
 
 const CRO_SEVERITY_STYLES: Record<
   string,
-  { emoji: string; label: string; row: string; chip: string; title: string }
+  { emoji: string; labelKey: string; row: string; chip: string; title: string }
 > = {
   red: {
     emoji: "🔴",
-    label: "مشكلة حرجة",
+    labelKey: "ai.cro.severity.red",
     row: "border-[#F2C4C4] bg-[#FFF7F7]",
     chip: "bg-[#FDEBEB] text-[#C0392B]",
     title: "text-[#B03A2E]",
   },
   orange: {
     emoji: "🟠",
-    label: "مشكلة ثانوية",
+    labelKey: "ai.cro.severity.orange",
     row: "border-[#F0D5AE] bg-[#FFFBF2]",
     chip: "bg-[#FFF1DD] text-[#B45309]",
     title: "text-[#9A5B00]",
   },
   green: {
     emoji: "🟢",
-    label: "نقطة قوة",
+    labelKey: "ai.cro.severity.green",
     row: "border-[#BCE3C8] bg-[#F6FCF7]",
     chip: "bg-[#E2F5E7] text-[#1E7A36]",
     title: "text-[#1F6E36]",
@@ -128,15 +130,26 @@ type WilayaRow = {
 
 function wilayaMetricDisplay(
   row: WilayaRow,
-  metric: (typeof METRIC_CONFIG)[number]
+  metric: (typeof METRIC_CONFIG)[number],
+  t: (key: string) => string,
+  locale: "ar" | "en" | "fr"
 ) {
   const value = row[metric.key as keyof WilayaRow];
   const formatted =
     typeof value === "number"
       ? metric.key === "deliveryTime"
-        ? value.toFixed(1)
-        : value.toLocaleString()
+        ? formatNumber(locale, value, {
+            minimumFractionDigits: 1,
+            maximumFractionDigits: 1,
+          })
+        : formatNumber(locale, value)
       : "—";
+  const suffix =
+    metric.suffix === "percent"
+      ? "%"
+      : metric.suffix === "day"
+        ? t("ai.metric.daySuffix")
+        : t("ai.metric.dzdSuffix");
   const isBadMetric = metric.key === "refusalRate" || metric.key === "cac";
   const isGoodMetric =
     metric.key === "conversionRate" ||
@@ -146,10 +159,11 @@ function wilayaMetricDisplay(
   if (isBadMetric && typeof value === "number" && value > 15) color = "#C62828";
   else if (isGoodMetric && typeof value === "number" && value > 0)
     color = "#2E7D32";
-  return { formatted: `${formatted}${metric.suffix}`, color };
+  return { formatted: `${formatted}${suffix}`, color };
 }
 
 function WilayaConversionView({ rows }: { rows: WilayaRow[] }) {
+  const { t, locale } = useLanguage();
   return (
     <ResponsiveView
       cards={() => (
@@ -167,16 +181,18 @@ function WilayaConversionView({ rows }: { rows: WilayaRow[] }) {
                   )}
                 </p>
                 <span className="rounded-full bg-[var(--brand-soft)] px-2.5 py-1 text-[10px] font-extrabold text-[var(--brand)]">
-                  {row.totalOrders} طلب
+                  {t("ai.ordersCount", {
+                    count: formatNumber(locale, row.totalOrders),
+                  })}
                 </span>
               </div>
               <dl className="mt-3 grid grid-cols-2 gap-2 border-t border-[#EEEFE8] pt-3 text-xs">
                 {METRIC_CONFIG.map(metric => {
-                  const display = wilayaMetricDisplay(row, metric);
+                  const display = wilayaMetricDisplay(row, metric, t, locale);
                   return (
                     <div key={metric.key}>
                       <dt className="text-[10px] font-bold text-[#79837D]">
-                        {metric.label}
+                        {t(metric.labelKey)}
                       </dt>
                       <dd
                         className="mt-0.5 font-extrabold"
@@ -189,10 +205,10 @@ function WilayaConversionView({ rows }: { rows: WilayaRow[] }) {
                 })}
                 <div className="col-span-2 flex items-center justify-between border-t border-[#EEEFE8] pt-2">
                   <dt className="text-[10px] font-bold text-[#79837D]">
-                    إجمالي الطلبات
+                    {t("ai.table.totalOrders")}
                   </dt>
                   <dd className="font-extrabold text-[#1F2A25]">
-                    {row.totalOrders}
+                    {formatNumber(locale, row.totalOrders)}
                   </dd>
                 </div>
               </dl>
@@ -208,18 +224,18 @@ function WilayaConversionView({ rows }: { rows: WilayaRow[] }) {
                 <TableHeader>
                   <TableRow className="border-b border-[#E7E9E2]">
                     <TableHead className="text-xs font-extrabold text-[#8A938D]">
-                      الولاية
+                      {t("ai.table.wilaya")}
                     </TableHead>
                     {METRIC_CONFIG.map(m => (
                       <TableHead
                         key={m.key}
                         className="text-xs font-extrabold text-[#8A938D] text-center"
                       >
-                        {m.label}
+                        {t(m.labelKey)}
                       </TableHead>
                     ))}
                     <TableHead className="text-xs font-extrabold text-[#8A938D]">
-                      إجمالي الطلبات
+                      {t("ai.table.totalOrders")}
                     </TableHead>
                   </TableRow>
                 </TableHeader>
@@ -239,7 +255,7 @@ function WilayaConversionView({ rows }: { rows: WilayaRow[] }) {
                         )}
                       </TableCell>
                       {METRIC_CONFIG.map(m => {
-                        const display = wilayaMetricDisplay(row, m);
+                        const display = wilayaMetricDisplay(row, m, t, locale);
                         return (
                           <TableCell
                             key={m.key}
@@ -251,7 +267,7 @@ function WilayaConversionView({ rows }: { rows: WilayaRow[] }) {
                         );
                       })}
                       <TableCell className="text-center text-xs text-[#8A938D]">
-                        {row.totalOrders}
+                        {formatNumber(locale, row.totalOrders)}
                       </TableCell>
                     </TableRow>
                   ))}
@@ -262,14 +278,20 @@ function WilayaConversionView({ rows }: { rows: WilayaRow[] }) {
         }
         return (
           <div className="mb-4" data-testid="wilaya-table">
-            <table className="w-full table-fixed text-right text-[10px]">
+            <table className="w-full table-fixed text-start text-[10px]">
               <thead className="border-b border-[#E7E9E2] bg-[#FAF9F5] text-[#8A938D]">
                 <tr>
-                  <th className="px-2 py-3 font-extrabold">الولاية</th>
-                  <th className="px-2 py-3 font-extrabold">المعدلات</th>
-                  <th className="px-2 py-3 font-extrabold">القيم</th>
                   <th className="px-2 py-3 font-extrabold">
-                    إجمالي الطلبات
+                    {t("ai.table.wilaya")}
+                  </th>
+                  <th className="px-2 py-3 font-extrabold">
+                    {t("ai.table.metrics")}
+                  </th>
+                  <th className="px-2 py-3 font-extrabold">
+                    {t("ai.table.values")}
+                  </th>
+                  <th className="px-2 py-3 font-extrabold">
+                    {t("ai.table.totalOrders")}
                   </th>
                 </tr>
               </thead>
@@ -296,10 +318,10 @@ function WilayaConversionView({ rows }: { rows: WilayaRow[] }) {
                           m.key
                         )
                       ).map(m => {
-                        const display = wilayaMetricDisplay(row, m);
+                        const display = wilayaMetricDisplay(row, m, t, locale);
                         return (
                           <p key={m.key} className="mb-1 last:mb-0">
-                            <span className="text-[#79837D]">{m.label}: </span>
+                            <span className="text-[#79837D]">{t(m.labelKey)}: </span>
                             <b style={{ color: display.color }}>
                               {display.formatted}
                             </b>
@@ -314,10 +336,10 @@ function WilayaConversionView({ rows }: { rows: WilayaRow[] }) {
                             m.key
                           )
                       ).map(m => {
-                        const display = wilayaMetricDisplay(row, m);
+                        const display = wilayaMetricDisplay(row, m, t, locale);
                         return (
                           <p key={m.key} className="mb-1 last:mb-0">
-                            <span className="text-[#79837D]">{m.label}: </span>
+                            <span className="text-[#79837D]">{t(m.labelKey)}: </span>
                             <b style={{ color: display.color }}>
                               {display.formatted}
                             </b>
@@ -326,7 +348,7 @@ function WilayaConversionView({ rows }: { rows: WilayaRow[] }) {
                       })}
                     </td>
                     <td className="px-2 py-3 text-center font-extrabold text-[#1F2A25]">
-                      {row.totalOrders}
+                      {formatNumber(locale, row.totalOrders)}
                     </td>
                   </tr>
                 ))}
@@ -340,6 +362,7 @@ function WilayaConversionView({ rows }: { rows: WilayaRow[] }) {
 }
 
 export default function AiAnalytics() {
+  const { t, locale } = useLanguage();
   const productAnalytics = trpc.sharkCod.productAnalytics.useQuery();
   const [selectedProductId, setSelectedProductId] = useState<number | null>(null);
   const hasProductData = !!productAnalytics.data?.length;
@@ -361,7 +384,9 @@ export default function AiAnalytics() {
     if (!croAuditMutation.isPending) return;
     setCroScanStep(0);
     const id = window.setInterval(() => {
-      setCroScanStep(prev => Math.min(prev + 1, CRO_SCAN_POINTS.length - 1));
+      setCroScanStep(prev =>
+        Math.min(prev + 1, CRO_SCAN_POINT_KEYS.length - 1)
+      );
     }, 340);
     return () => window.clearInterval(id);
   }, [croAuditMutation.isPending]);
@@ -378,11 +403,11 @@ export default function AiAnalytics() {
   };
 
   return (
-    <div dir="rtl" className="mx-auto max-w-5xl px-4 py-7 sm:px-6 lg:px-9">
+    <div className="mx-auto max-w-5xl px-4 py-7 sm:px-6 lg:px-9">
       <PageIntro
-        eyebrow="النمو والتسويق"
-        title="التحليل بالذكاء الاصطناعي"
-        description="توصيات مبنية على بيانات متجرك الحقيقية."
+        eyebrow={t("ai.eyebrow")}
+        title={t("ai.title")}
+        description={t("ai.desc")}
       />
 
       <div className="mt-5 overflow-hidden rounded-[24px] border-2 border-[var(--brand)] bg-white p-5 shadow-soft sm:p-7">
@@ -391,11 +416,10 @@ export default function AiAnalytics() {
             <span className="text-2xl">🤖</span>
             <div>
               <h2 className="text-base font-extrabold text-[#1F2A25]">
-                AI CRO Agent
+                {t("ai.cro.title")}
               </h2>
               <p className="mt-1 text-xs text-[#8A938D]">
-                فحص كامل لمتجرك: صفحة المنتج، الشك أوت، السرعة، CTA، التسعير،
-                التقييمات، الثقة، الصور، التوصيل، السلال المتروكة والتحويل.
+                {t("ai.cro.desc")}
               </p>
             </div>
           </div>
@@ -408,15 +432,15 @@ export default function AiAnalytics() {
           <div className="rounded-2xl border border-[#E7E9E2] bg-[#F7F8F4] p-4">
             <div className="mb-3 flex items-center gap-2 text-xs font-extrabold text-[#4A554F]">
               <Loader2 className="size-4 animate-spin text-[var(--brand)]" />
-              جاري فحص متجرك…
+              {t("ai.cro.scanning")}
             </div>
             <div className="grid grid-cols-1 gap-1.5 sm:grid-cols-2">
-              {CRO_SCAN_POINTS.map((point, idx) => {
+              {CRO_SCAN_POINT_KEYS.map((pointKey, idx) => {
                 const done = idx < croScanStep;
                 const active = idx === croScanStep;
                 return (
                   <div
-                    key={point.en}
+                    key={pointKey}
                     className={`flex items-center gap-2 rounded-lg px-2.5 py-1.5 text-[10px] font-bold ${
                       done
                         ? "bg-[var(--brand-soft)] text-[var(--brand)]"
@@ -439,7 +463,7 @@ export default function AiAnalytics() {
                       </span>
                     )}
                     <span className="truncate">
-                      {point.ar} · {point.en}
+                      {t(pointKey)}
                     </span>
                   </div>
                 );
@@ -465,10 +489,12 @@ export default function AiAnalytics() {
                           <span
                             className={`rounded-full px-2 py-0.5 text-[9px] font-extrabold ${style.chip}`}
                           >
-                            {style.label}
+                            {t(style.labelKey)}
                           </span>
                           <span className="text-[9px] font-bold text-[#8A938D]">
-                            رقم {idx + 1}
+                            {t("ai.cro.findingNumber", {
+                              n: formatNumber(locale, idx + 1),
+                            })}
                           </span>
                         </div>
                         <p
@@ -499,24 +525,24 @@ export default function AiAnalytics() {
                 ) : (
                   <Wrench className="size-3" />
                 )}
-                Fix automatically
+                {t("ai.cro.fixAuto")}
               </button>
               <button
                 onClick={() => croAuditMutation.mutate()}
                 className="flex items-center gap-1.5 rounded-xl border border-[#E7E9E2] bg-white px-4 py-2 text-[10px] font-extrabold text-[#4A554F] transition-transform hover:scale-105"
               >
                 <RefreshCw className="size-3" />
-                إعادة الفحص
+                {t("ai.cro.rescan")}
               </button>
               <p className="text-[9px] text-[#8A938D]">
-                الإصلاح التلقائي يفعّل أدوات متجرك الموصى بها مباشرة.
+                {t("ai.cro.fixNote")}
               </p>
             </div>
 
             {croFixMutation.isPending ? (
               <div className="mt-3 flex items-center gap-2 text-xs font-bold text-[#4A554F]">
                 <Loader2 className="size-3.5 animate-spin text-[var(--brand)]" />
-                جاري تطبيق الإصلاحات…
+                {t("ai.cro.fixing")}
               </div>
             ) : null}
             {croFixMutation.isError ? (
@@ -546,7 +572,7 @@ export default function AiAnalytics() {
                       <p className="text-[11px] font-extrabold text-[#1F2A25]">
                         {result.label}
                         {result.ok ? (
-                          <span className="mr-1 text-[#1E8E3E]">— تم</span>
+                          <span className="ms-1 text-[#1E8E3E]">{t("ai.cro.done")}</span>
                         ) : null}
                       </p>
                       <p className="text-[10px] leading-5 text-[#79837D]">
@@ -561,16 +587,16 @@ export default function AiAnalytics() {
         ) : (
           <div className="rounded-2xl border border-[#E7E9E2] bg-[#F7F8F4] p-4">
             <p className="mb-2 text-[11px] font-bold text-[#4A554F]">
-              ما سيفحصه الذكاء الاصطناعي:
+              {t("ai.cro.willCheck")}
             </p>
             <div className="grid grid-cols-2 gap-x-3 gap-y-1.5 sm:grid-cols-3">
-              {CRO_SCAN_POINTS.map(point => (
+              {CRO_SCAN_POINT_KEYS.map(pointKey => (
                 <span
-                  key={point.en}
+                  key={pointKey}
                   className="flex items-center gap-1.5 text-[10px] font-medium text-[#4A554F]"
                 >
                   <span className="size-1.5 shrink-0 rounded-full bg-[var(--warm)]" />
-                  {point.ar} · {point.en}
+                  {t(pointKey)}
                 </span>
               ))}
             </div>
@@ -584,7 +610,7 @@ export default function AiAnalytics() {
               ) : (
                 <Sparkles className="size-4" />
               )}
-              Analyze my store
+              {t("ai.cro.analyze")}
             </button>
             {croAuditMutation.isError ? (
               <p className="mt-3 text-xs font-bold text-[#C62828]">
@@ -599,10 +625,10 @@ export default function AiAnalytics() {
         <div className="mb-4 flex items-center justify-between gap-3">
           <div>
             <h2 className="text-base font-extrabold text-[#1F2A25]">
-              تحليل منتجاتك
+              {t("ai.products.title")}
             </h2>
             <p className="mt-1 text-xs text-[#8A938D]">
-              اختر منتجًا لرؤية إحصائيات الأداء والتحليل بالذكاء الاصطناعي.
+              {t("ai.products.desc")}
             </p>
           </div>
           <span className="rounded-full bg-[var(--brand-soft)] px-3 py-1 text-[10px] font-extrabold text-[var(--brand)]">
@@ -614,7 +640,7 @@ export default function AiAnalytics() {
           <>
             <div className="mb-4">
               <label className="mb-1.5 block text-xs font-extrabold text-[#4A554F]">
-                اختر منتج
+                {t("ai.products.selectLabel")}
               </label>
               <Select
                 value={selectedProductId?.toString() ?? ""}
@@ -623,7 +649,7 @@ export default function AiAnalytics() {
                 }
               >
                 <SelectTrigger className="w-full">
-                  <SelectValue placeholder="اختر منتجًا لعرض تحليله" />
+                  <SelectValue placeholder={t("ai.products.selectPlaceholder")} />
                 </SelectTrigger>
                 <SelectContent>
                   {productAnalytics.data!.map(product => (
@@ -669,7 +695,11 @@ export default function AiAnalytics() {
                       </h3>
                       {selectedProduct.price && (
                         <p className="text-sm text-[#8A938D]">
-                          {selectedProduct.price} دينار جزائري
+                          <bdi dir="ltr">
+                            {t("ai.products.priceCurrency", {
+                              price: selectedProduct.price,
+                            })}
+                          </bdi>
                         </p>
                       )}
                     </div>
@@ -689,7 +719,7 @@ export default function AiAnalytics() {
                     ) : (
                       <Sparkles className="size-3" />
                     )}
-                    تحليل بالذكاء الاصطناعي
+                    {t("ai.products.analyze")}
                   </button>
                 </div>
 
@@ -697,35 +727,44 @@ export default function AiAnalytics() {
                   <div className="flex flex-col items-center gap-1 rounded-xl bg-white p-3 text-center">
                     <Eye className="size-4 text-[#8A938D]" />
                     <span className="text-lg font-extrabold text-[#1F2A25]">
-                      {selectedProduct.views}
+                      {formatNumber(locale, selectedProduct.views)}
                     </span>
-                    <span className="text-[9px] text-[#8A938D]">مشاهدات</span>
+                    <span className="text-[9px] text-[#8A938D]">
+                        {t("ai.products.views")}
+                      </span>
                   </div>
                   <div className="flex flex-col items-center gap-1 rounded-xl bg-white p-3 text-center">
                     <MousePointerClick className="size-4 text-[#8A938D]" />
                     <span className="text-lg font-extrabold text-[#1F2A25]">
-                      {selectedProduct.ctaClicks}
+                      {formatNumber(locale, selectedProduct.ctaClicks)}
                     </span>
-                    <span className="text-[9px] text-[#8A938D]">نقرات CTA</span>
+                    <span className="text-[9px] text-[#8A938D]">
+                        {t("ai.products.ctaClicks")}
+                      </span>
                   </div>
                   <div className="flex flex-col items-center gap-1 rounded-xl bg-white p-3 text-center">
                     <ShoppingCart className="size-4 text-[#8A938D]" />
                     <span className="text-lg font-extrabold text-[#1F2A25]">
-                      {selectedProduct.discountOrders}
+                      {formatNumber(locale, selectedProduct.discountOrders)}
                     </span>
                     <span className="text-[9px] text-[#8A938D]">
-                      طلبات مخفضة
+                      {t("ai.products.discountOrders")}
                     </span>
                   </div>
                   <div className="flex flex-col items-center gap-1 rounded-xl bg-white p-3 text-center">
                     <XCircle className="size-4 text-[#8A938D]" />
                     <span className="text-lg font-extrabold text-[#1F2A25]">
-                      {Object.values(selectedProduct.rejections).reduce(
-                        (sum: number, v: number) => sum + v,
-                        0
+                      {formatNumber(
+                        locale,
+                        Object.values(selectedProduct.rejections).reduce(
+                          (sum: number, v: number) => sum + v,
+                          0
+                        )
                       )}
                     </span>
-                    <span className="text-[9px] text-[#8A938D]">رفض العرض</span>
+                    <span className="text-[9px] text-[#8A938D]">
+                        {t("ai.products.rejected")}
+                      </span>
                   </div>
                 </div>
 
@@ -733,14 +772,16 @@ export default function AiAnalytics() {
                   <div className="mb-4 grid grid-cols-2 gap-3">
                     <div>
                       <p className="text-[9px] text-[#8A938D]">
-                        نسبة النقر (CTR)
+                        {t("ai.products.ctr")}
                       </p>
                       <p className="font-extrabold text-[#1F2A25]">
                         {selectedProduct.ctr}%
                       </p>
                     </div>
                     <div>
-                      <p className="text-[9px] text-[#8A938D]">نسبة التحويل</p>
+                      <p className="text-[9px] text-[#8A938D]">
+                        {t("ai.products.conversion")}
+                      </p>
                       <p className="font-extrabold text-[#1F2A25]">
                         {selectedProduct.conversionRate}%
                       </p>
@@ -751,7 +792,7 @@ export default function AiAnalytics() {
                 {Object.keys(selectedProduct.rejections).length > 0 && (
                   <div>
                     <p className="mb-1.5 text-[9px] font-extrabold text-[#8A938D]">
-                      أسباب الرفض
+                      {t("ai.products.rejectionReasons")}
                     </p>
                     <div className="flex flex-wrap gap-1.5">
                       {Object.entries(selectedProduct.rejections).map(
@@ -763,7 +804,8 @@ export default function AiAnalytics() {
                             <span className="text-xs">
                               {REJECTION_ICONS[key] ?? "📊"}
                             </span>
-                            {REJECTION_LABELS[key] ?? key}: {count}
+                            {key in REJECTION_KEYS ? t(REJECTION_KEYS[key]) : key}:{" "}
+                            {formatNumber(locale, count)}
                           </span>
                         )
                       )}
@@ -791,13 +833,13 @@ export default function AiAnalytics() {
               </div>
             ) : (
               <p className="text-xs text-[#8A938D]">
-                اختر منتجًا من القائمة أعلاه.
+                {t("ai.products.selectFromList")}
               </p>
             )}
           </>
         ) : (
           <p className="text-xs text-[#8A938D]">
-            ستظهر إحصائيات المنتجات هنا بعد جمع بيانات كافية من زوار متجرك.
+            {t("ai.products.empty")}
           </p>
         )}
       </div>
@@ -808,10 +850,10 @@ export default function AiAnalytics() {
             <span className="text-xl">🇩🇿</span>
             <div>
               <h2 className="text-base font-extrabold text-[#1F2A25]">
-                Wilaya Conversion Intelligence
+                {t("ai.wilaya.title")}
               </h2>
               <p className="mt-1 text-xs text-[#8A938D]">
-                خريطة تحويل لكل ولاية: تحويل، تأكيد، توصيل، رفض، AOV، CAC، ربح
+                {t("ai.wilaya.desc")}
               </p>
             </div>
           </div>
@@ -823,7 +865,7 @@ export default function AiAnalytics() {
         {wilayaData.isLoading ? (
           <div className="flex items-center justify-center gap-2 py-6 text-xs text-[#79837D]">
             <Loader2 className="size-4 animate-spin" />
-            جاري تحميل بيانات الولايات…
+            {t("ai.wilaya.loading")}
           </div>
         ) : hasWilayaData ? (
           <>
@@ -845,7 +887,7 @@ export default function AiAnalytics() {
                 ) : (
                   <Brain className="size-3.5" />
                 )}
-                تحليل جغرافي بالذكاء الاصطناعي
+                {t("ai.wilaya.analyze")}
               </Button>
               <Button
                 variant="outline"
@@ -854,14 +896,14 @@ export default function AiAnalytics() {
                 className="flex items-center gap-1.5"
               >
                 <RefreshCw className="size-3.5" />
-                تحديث البيانات
+                {t("ai.wilaya.refresh")}
               </Button>
             </div>
 
             {wilayaRecMutation.isPending ? (
               <div className="flex items-center justify-center gap-2 py-6 text-xs text-[#79837D]">
                 <Loader2 className="size-4 animate-spin" />
-                جاري تحليل الذكاء الجغرافي…
+                {t("ai.wilaya.analyzing")}
               </div>
             ) : wilayaRecMutation.data?.recommendations?.length ? (
               <div className="space-y-2">
@@ -881,13 +923,13 @@ export default function AiAnalytics() {
               </div>
             ) : (
               <p className="text-xs text-[#8A938D]">
-                اضغط على "تحليل جغرافي بالذكاء الاصطناعي" للحصول على توصيات مبنية على فروقات الولايات.
+                {t("ai.wilaya.hint")}
               </p>
             )}
           </>
         ) : (
           <p className="text-xs text-[#8A938D]">
-            ستظهر بيانات الولايات هنا بعد وجود طلبات كافية من متجرك.
+            {t("ai.wilaya.empty")}
           </p>
         )}
       </div>

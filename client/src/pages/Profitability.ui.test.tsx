@@ -3,6 +3,7 @@
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import Profitability from "./Profitability";
+import { LanguageProvider } from "@/i18n/LanguageContext";
 
 const { state } = vi.hoisted(() => {
   const state = {
@@ -184,6 +185,7 @@ function expectReportValues() {
 
 describe("Profitability", () => {
   beforeEach(() => {
+  localStorage.setItem("ordream:locale", "ar");
     state.campaigns = [];
     state.products = [];
     state.report = { byProduct: [], byCampaign: [], byOrder: [] };
@@ -195,7 +197,7 @@ describe("Profitability", () => {
   afterEach(() => cleanup());
 
   it("starts Meta OAuth from the primary connection button", () => {
-    render(<Profitability />);
+    render(<LanguageProvider><Profitability /></LanguageProvider>);
     fireEvent.click(
       screen.getByRole("button", { name: "ربط حساب Meta عبر Facebook" })
     );
@@ -203,7 +205,7 @@ describe("Profitability", () => {
   });
 
   it("explains that campaigns must be synced before linking appears", () => {
-    render(<Profitability />);
+    render(<LanguageProvider><Profitability /></LanguageProvider>);
     expect(screen.getByText("ربط الحملة الإعلانية بالمنتج")).toBeTruthy();
     expect(screen.getByText(/لا توجد حملات بعد/)).toBeTruthy();
   });
@@ -217,7 +219,7 @@ describe("Profitability", () => {
       },
     ];
     state.products = [{ id: 42, title: "منتج تجريبي" }];
-    render(<Profitability />);
+    render(<LanguageProvider><Profitability /></LanguageProvider>);
     fireEvent.change(
       screen.getByLabelText("المنتج المرتبط بالحملة حملة المنتج الأول"),
       { target: { value: "42" } }
@@ -230,7 +232,7 @@ describe("Profitability", () => {
 
   it("desktop renders the three full analytics tables", () => {
     state.report = reportRows;
-    render(<Profitability />);
+    render(<LanguageProvider><Profitability /></LanguageProvider>);
     expect(screen.getByTestId("profit-by-product-table")).toBeTruthy();
     expect(screen.getByTestId("profit-by-campaign-table")).toBeTruthy();
     expect(screen.getByTestId("profit-by-order-table")).toBeTruthy();
@@ -241,7 +243,7 @@ describe("Profitability", () => {
   it("tablet renders compact tables with merged secondary fields", () => {
     setViewport(768);
     state.report = reportRows;
-    render(<Profitability />);
+    render(<LanguageProvider><Profitability /></LanguageProvider>);
     expect(screen.getByTestId("profit-by-product-table")).toBeTruthy();
     expect(screen.getByTestId("profit-by-campaign-table")).toBeTruthy();
     expect(screen.getByTestId("profit-by-order-table")).toBeTruthy();
@@ -255,7 +257,7 @@ describe("Profitability", () => {
   it("mobile renders cards for all three analytics tables", () => {
     setViewport(390);
     state.report = reportRows;
-    render(<Profitability />);
+    render(<LanguageProvider><Profitability /></LanguageProvider>);
     expect(screen.getByTestId("profit-by-product-cards")).toBeTruthy();
     expect(screen.getByTestId("profit-by-campaign-cards")).toBeTruthy();
     expect(screen.getByTestId("profit-by-order-cards")).toBeTruthy();

@@ -15,19 +15,17 @@ import { useState } from "react";
 import { toast } from "sonner";
 import { trpc } from "@/lib/trpc";
 import { useAuth } from "@/_core/hooks/useAuth";
-
-const starter: Message[] = [
-  { role: "system", content: "AI Media Buying" },
-  {
-    role: "assistant",
-    content:
-      "مرحبًا. أنا مساعد Media Buying متخصص في Meta Ads. أستطيع مساعدتك في تحليل الربحية، بناء استراتيجية اختبار، وتكوين brief لحملة قابل للمراجعة. لن أنشئ أو أعدّل أو أنشر أي حملة دون موافقة صريحة. أستطيع إعداد مسودة منظمة، ثم تنتقل فقط إلى التنفيذ بعد مراجعتك. ابدأ بوصف المنتج والهدف والميزانية والسوق المستهدف.",
-  },
-];
+import { useLanguage } from "@/i18n/LanguageContext";
+import { localeToTag } from "@/i18n/locales";
+import { formatNumber } from "@/i18n/format";
 
 export default function MediaBuying() {
+  const { t, locale } = useLanguage();
   const auth = useAuth();
-  const [messages, setMessages] = useState<Message[]>(starter);
+  const [messages, setMessages] = useState<Message[]>(() => [
+    { role: "system", content: "AI Media Buying" },
+    { role: "assistant", content: t("media.starter") },
+  ]);
   const [executionApproved, setExecutionApproved] = useState(false);
   const [draft, setDraft] = useState<any>(null);
   const accountsQuery = trpc.profitability.metaAccounts.useQuery(undefined, {
@@ -46,7 +44,7 @@ export default function MediaBuying() {
       toast.error(
         auth.isAuthenticated
           ? error.message
-          : "انتهت جلسة الدخول. سجّل الدخول ثم أعد ربط Meta."
+          : t("media.error.sessionExpired")
       );
       if (!auth.isAuthenticated) window.location.href = "/login";
     },
@@ -57,13 +55,13 @@ export default function MediaBuying() {
     if (auth.loading) return;
     if (!auth.isAuthenticated) {
       toast.error(
-        "يجب تسجيل الدخول إلى Abdou Store أولًا، ثم إعادة ربط حساب Meta."
+        t("media.error.loginFirst")
       );
       window.location.href = "/login";
       return;
     }
     if (hasConnectedMetaAccount)
-      toast.info("سنفتح Facebook لإعادة المصادقة وتحديث الحسابات المرتبطة.");
+      toast.info(t("media.info.reauth"));
     startOAuth.mutate();
   };
   const [executionDetails, setExecutionDetails] = useState({
@@ -77,7 +75,9 @@ export default function MediaBuying() {
   });
   const execute = trpc.mediaBuying.execute.useMutation({
     onSuccess: result =>
-      toast.success(`تم إنشاء الحملة بحالة ${result.deliveryStatus} فقط.`),
+      toast.success(
+        t("media.toast.campaignCreated", { status: result.deliveryStatus })
+      ),
     onError: error => toast.error(error.message),
   });
   const ask = trpc.mediaBuying.ask.useMutation({
@@ -115,7 +115,7 @@ export default function MediaBuying() {
     executionDetails.pageId &&
     executionDetails.imageHash &&
     executionDetails.destinationUrl &&
-    executionDetails.confirmationPhrase === "أوافق على إنشاء الحملة"
+    executionDetails.confirmationPhrase === t("media.preview.confirmPhrase")
   );
   const handleExecute = () => {
     if (!draft || !selectedAccountId) return;
@@ -126,23 +126,22 @@ export default function MediaBuying() {
     });
   };
   return (
-    <div dir="rtl" className="mx-auto max-w-7xl">
+    <div className="mx-auto max-w-7xl">
       <div className="mb-6 flex flex-wrap items-start justify-between gap-4">
         <div>
           <p className="text-xs font-extrabold tracking-wide text-[var(--brand)]">
-            الاستراتيجية · Meta Ads
+            {t("media.eyebrow")}
           </p>
           <h1 className="mt-2 text-3xl font-extrabold text-[#1F2A25]">
-            AI Media Buying
+            {t("media.title")}
           </h1>
           <p className="mt-2 max-w-2xl text-sm leading-7 text-[#79837D]">
-            مساعد شراء إعلامي احترافي يحول أهداف متجرك وتكاليفه الحقيقية إلى خطة
-            قابلة للمراجعة، مع فصل واضح بين التحليل والتنفيذ.
+            {t("media.desc")}
           </p>
         </div>
         <Badge className="rounded-full border border-[#D8E6DD] bg-[var(--brand-soft)] px-4 py-2 text-[var(--brand)] hover:bg-[var(--brand-soft)]">
-          <WandSparkles className="ml-2 size-4" />
-          مساعد متخصص في Meta
+          <WandSparkles className="ms-2 size-4" />
+          {t("media.badge")}
         </Badge>
       </div>
 
@@ -150,21 +149,19 @@ export default function MediaBuying() {
         <div className="rounded-2xl border border-[#D8E6DD] bg-[var(--brand-soft)] p-4 shadow-soft">
           <div className="flex items-center gap-2 text-sm font-extrabold text-[var(--brand-strong)]">
             <ShieldCheck className="size-4 text-[var(--brand)]" />
-            موافقة صريحة
+            {t("media.consent.title")}
           </div>
           <p className="mt-2 text-xs leading-6 text-[#4A5F53]">
-            لا يوجد نشر أو تعديل تلقائي. كل خطة تظهر للمراجعة قبل أي خطوة
-            تنفيذية.
+            {t("media.consent.desc")}
           </p>
         </div>
         <div className="rounded-2xl border border-[#E7E9E2] bg-white p-4 shadow-soft transition-shadow duration-200 hover:shadow-lift">
           <div className="flex items-center gap-2 text-sm font-extrabold text-[#1F2A25]">
             <LockKeyhole className="size-4 text-[var(--brand)]" />
-            Meta MCP
+            {t("media.mcp.title")}
           </div>
           <p className="mt-2 text-xs leading-6 text-[#79837D]">
-            الموصل متصل. تتوفر أدوات قراءة وإنشاء Campaign وAd Set وCreative
-            وAd، مع بقاء التنفيذ خلف موافقة صريحة وصلاحية ads_management.
+            {t("media.mcp.desc")}
           </p>
           <Button
             type="button"
@@ -174,32 +171,37 @@ export default function MediaBuying() {
             disabled={startOAuth.isPending || auth.loading}
           >
             {auth.loading
-              ? "جارٍ التحقق من تسجيل الدخول…"
+              ? t("media.mcp.checking")
               : startOAuth.isPending
-                ? "جارٍ فتح Facebook…"
+                ? t("media.mcp.opening")
                 : hasConnectedMetaAccount
-                  ? "إعادة ربط حساب Meta"
+                  ? t("media.mcp.reconnect")
                   : auth.isAuthenticated
-                    ? "ربط حساب Meta عبر Facebook"
-                    : "سجّل الدخول لربط Meta"}
+                    ? t("media.mcp.connect")
+                    : t("media.mcp.loginToConnect")}
           </Button>
         </div>
         <div className="rounded-2xl border border-[#E7E9E2] bg-white p-4 shadow-soft transition-shadow duration-200 hover:shadow-lift">
           <div className="flex items-center gap-2 text-sm font-extrabold text-[#1F2A25]">
             <RefreshCw className="size-4 text-[var(--brand)]" />
-            الحسابات المرتبطة
+            {t("media.accounts.title")}
           </div>
           <p className="mt-2 text-xs leading-6 text-[#79837D]">
             {accountsQuery.data?.length
-              ? `${accountsQuery.data.length} حساب Meta محفوظ في المتجر: ${accountsQuery.data.map(account => account.name).join("، ")}.`
-              : "لم تربط حسابًا إعلانيًا داخل المتجر بعد."}
+              ? t("media.accounts.saved", {
+                  count: formatNumber(locale, accountsQuery.data.length),
+                  names: accountsQuery.data
+                    .map(account => account.name)
+                    .join(t("af.itemsSeparator")),
+                })
+              : t("media.accounts.none")}
           </p>
           <Button
             variant="link"
             className="btn-press mt-1 h-auto p-0 text-xs font-bold text-[var(--brand)]"
             onClick={() => (window.location.href = "/profitability")}
           >
-            إدارة الحسابات
+            {t("media.accounts.manage")}
           </Button>
         </div>
       </div>
@@ -208,12 +210,10 @@ export default function MediaBuying() {
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
             <p className="text-sm font-extrabold text-[#8A5A1E]">
-              بوابة التنفيذ الآمن
+              {t("media.gate.title")}
             </p>
             <p className="mt-1 text-xs leading-6 text-[#9A7440]">
-              بعد إعداد الخطة، راجع الميزانية والجمهور والـCreative ووافق
-              صراحةً. زر الإنشاء سيبقى محجوبًا حتى تتوفر أداة كتابة Meta وصلاحية
-              ads_management.
+              {t("media.gate.desc")}
             </p>
           </div>
           <label className="flex items-center gap-2 text-xs font-bold text-[#8A5A1E]">
@@ -223,7 +223,7 @@ export default function MediaBuying() {
               onChange={event => setExecutionApproved(event.target.checked)}
               className="accent-[var(--warm)]"
             />
-            أوافق على مراجعة خطة التنفيذ
+            {t("media.gate.approve")}
           </label>
         </div>
         <div className="mt-3 flex flex-wrap gap-2">
@@ -235,14 +235,16 @@ export default function MediaBuying() {
             className="btn-press rounded-xl"
             onClick={handlePreview}
           >
-            <Eye className="ml-2 size-4" />
-            {preview.isPending ? "جارٍ إعداد المعاينة…" : "معاينة الحملة"}
+            <Eye className="ms-2 size-4" />
+            {preview.isPending
+              ? t("media.gate.previewPending")
+              : t("media.gate.preview")}
           </Button>
           <Button
             disabled
             className="rounded-xl bg-[var(--warm)] text-white shadow-warm"
           >
-            إنشاء الحملة عبر Meta (بعد اكتمال الربط)
+            {t("media.gate.createDisabled")}
           </Button>
         </div>
       </div>
@@ -256,10 +258,10 @@ export default function MediaBuying() {
             <div>
               <div className="flex items-center gap-2 text-sm font-extrabold text-[var(--brand-strong)]">
                 <CheckCircle2 className="size-4 text-[var(--brand)]" />
-                معاينة مقترح الحملة
+                {t("media.preview.title")}
               </div>
               <h2 className="mt-2 text-xl font-extrabold text-[#1F2A25]">
-                {draft.name || "حملة بلا اسم"}
+                {draft.name || t("media.preview.unnamed")}
               </h2>
             </div>
             <Badge className="rounded-full bg-[var(--brand-soft)] text-[var(--brand)] hover:bg-[var(--brand-soft)]">
@@ -268,42 +270,57 @@ export default function MediaBuying() {
           </div>
           <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
             <div className="rounded-xl bg-[#F5F6F2] p-3">
-              <p className="text-[11px] text-[#8A938D]">نوع الشراء</p>
+              <p className="text-[11px] text-[#8A938D]">
+                {t("media.preview.buyingType")}
+              </p>
               <p className="mt-1 font-bold text-[#1F2A25]">
                 {draft.buyingType || "N/A"}
               </p>
             </div>
             <div className="rounded-xl bg-[#F5F6F2] p-3">
-              <p className="text-[11px] text-[#8A938D]">الميزانية اليومية</p>
+              <p className="text-[11px] text-[#8A938D]">
+                {t("media.preview.dailyBudget")}
+              </p>
               <p className="mt-1 font-bold text-[#1F2A25]">
-                {draft.dailyBudgetDzd == null
-                  ? "N/A"
-                  : `${draft.dailyBudgetDzd.toLocaleString("ar-DZ")} دج`}
+                {draft.dailyBudgetDzd == null ? (
+                  "N/A"
+                ) : (
+                  <bdi dir="ltr">
+                    {draft.dailyBudgetDzd.toLocaleString(localeToTag(locale))}{" "}
+                    {t("orders.currency")}
+                  </bdi>
+                )}
               </p>
             </div>
             <div className="rounded-xl bg-[#F5F6F2] p-3">
-              <p className="text-[11px] text-[#8A938D]">نمط الميزانية</p>
+              <p className="text-[11px] text-[#8A938D]">
+                {t("media.preview.budgetMode")}
+              </p>
               <p className="mt-1 font-bold text-[#1F2A25]">
                 {draft.budgetMode || "N/A"}
               </p>
             </div>
             <div className="rounded-xl bg-[#F5F6F2] p-3">
-              <p className="text-[11px] text-[#8A938D]">عدد Ad Sets</p>
+              <p className="text-[11px] text-[#8A938D]">
+                {t("media.preview.adSets")}
+              </p>
               <p className="mt-1 font-bold text-[#1F2A25]">
-                {draft.adSets?.length ?? 0}
+                {formatNumber(locale, draft.adSets?.length ?? 0)}
               </p>
             </div>
           </div>
           <div className="mt-4 grid gap-4 lg:grid-cols-2">
             <div>
-              <p className="text-xs font-extrabold text-[#2E3B35]">الجمهور</p>
+              <p className="text-xs font-extrabold text-[#2E3B35]">
+                {t("media.preview.audience")}
+              </p>
               <p className="mt-1 text-sm leading-6 text-[#79837D]">
                 {draft.audience || "N/A"}
               </p>
             </div>
             <div>
               <p className="text-xs font-extrabold text-[#2E3B35]">
-                ما ينقص قبل التنفيذ
+                {t("media.preview.missing")}
               </p>
               {draft.missingInputs?.length ? (
                 <ul className="mt-1 space-y-1 text-sm text-[#9A7440]">
@@ -316,22 +333,21 @@ export default function MediaBuying() {
                 </ul>
               ) : (
                 <p className="mt-1 text-sm text-[var(--brand)]">
-                  لا توجد مدخلات ناقصة في المسودة.
+                  {t("media.preview.noMissing")}
                 </p>
               )}
             </div>
             <div className="mt-5 border-t border-[#ECEEE6] pt-5 lg:col-span-2">
               <p className="text-sm font-extrabold text-[#1F2A25]">
-                بيانات Meta المطلوبة قبل الإنشاء
+                {t("media.preview.metaDataTitle")}
               </p>
               <p className="mt-1 text-xs leading-6 text-[#79837D]">
-                هذه القيم تخص الحساب والمواد الإعلانية، ولا يخمّنها المساعد.
-                ستُنشأ الحملة بحالة PAUSED ولن تُنشر تلقائيًا.
+                {t("media.preview.metaDataDesc")}
               </p>
               <div className="mt-3 grid gap-3 sm:grid-cols-2">
                 <Input
-                  aria-label="Page ID"
-                  placeholder="Page ID"
+                  aria-label={t("media.preview.pageId")}
+                  placeholder={t("media.preview.pageId")}
                   value={executionDetails.pageId}
                   onChange={event =>
                     setExecutionDetails(current => ({
@@ -341,8 +357,8 @@ export default function MediaBuying() {
                   }
                 />
                 <Input
-                  aria-label="Image Hash"
-                  placeholder="Image Hash"
+                  aria-label={t("media.preview.imageHash")}
+                  placeholder={t("media.preview.imageHash")}
                   value={executionDetails.imageHash}
                   onChange={event =>
                     setExecutionDetails(current => ({
@@ -352,7 +368,7 @@ export default function MediaBuying() {
                   }
                 />
                 <Input
-                  aria-label="رابط الوجهة"
+                  aria-label={t("media.preview.destination")}
                   placeholder="https://example.com/product"
                   value={executionDetails.destinationUrl}
                   onChange={event =>
@@ -363,8 +379,8 @@ export default function MediaBuying() {
                   }
                 />
                 <Input
-                  aria-label="Optimization goal"
-                  placeholder="Optimization goal"
+                  aria-label={t("media.preview.optimizationGoal")}
+                  placeholder={t("media.preview.optimizationGoal")}
                   value={executionDetails.optimizationGoal}
                   onChange={event =>
                     setExecutionDetails(current => ({
@@ -375,8 +391,8 @@ export default function MediaBuying() {
                 />
               </div>
               <textarea
-                aria-label="Targeting JSON"
-                className="mt-3 min-h-24 w-full rounded-xl border border-[#E3E1D8] bg-white p-3 text-left text-xs outline-none transition focus:border-[var(--brand)] focus:ring-4 focus:ring-[var(--brand)]/10"
+                aria-label={t("media.preview.targetingJson")}
+                className="mt-3 min-h-24 w-full rounded-xl border border-[#E3E1D8] bg-white p-3 text-start text-xs outline-none transition focus:border-[var(--brand)] focus:ring-4 focus:ring-[var(--brand)]/10"
                 value={executionDetails.targetingJson}
                 onChange={event =>
                   setExecutionDetails(current => ({
@@ -387,8 +403,8 @@ export default function MediaBuying() {
               />
               <div className="mt-3 flex flex-col gap-3 sm:flex-row sm:items-center">
                 <Input
-                  aria-label="عبارة الموافقة"
-                  placeholder="اكتب: أوافق على إنشاء الحملة"
+                  aria-label={t("media.preview.confirmAria")}
+                  placeholder={t("media.preview.confirmPlaceholder")}
                   value={executionDetails.confirmationPhrase}
                   onChange={event =>
                     setExecutionDetails(current => ({
@@ -403,13 +419,13 @@ export default function MediaBuying() {
                   className="btn-press shrink-0 rounded-xl bg-[var(--warm)] text-white shadow-warm"
                 >
                   {execute.isPending
-                    ? "جارٍ الإنشاء…"
-                    : "أوافق وأنشئ الحملة بحالة PAUSED"}
+                    ? t("media.preview.creating")
+                    : t("media.preview.execute")}
                 </Button>
               </div>
               {!selectedAccountId && (
                 <p className="mt-2 text-xs font-bold text-[#8A5A1E]">
-                  اربط حساب Meta أولًا، ثم ستظهر هنا إمكانية الإنشاء.
+                  {t("media.preview.connectFirst")}
                 </p>
               )}
             </div>
@@ -423,12 +439,12 @@ export default function MediaBuying() {
           onSendMessage={handleSend}
           isLoading={ask.isPending}
           height="min(68vh, 720px)"
-          placeholder="اكتب هدف الحملة أو اسأل عن الميزانية والجمهور والـCreative…"
-          emptyStateMessage="ابدأ جلسة Media Buying مع المساعد"
+          placeholder={t("media.chat.placeholder")}
+          emptyStateMessage={t("media.chat.empty")}
           suggestedPrompts={[
-            "حلّل لي خطة اختبار لمنتج COD جديد",
-            "كيف أبني هيكل Campaign وAd Set وAd؟",
-            "ما المعلومات المطلوبة لتقدير Break-even CPA؟",
+            t("media.chat.prompt1"),
+            t("media.chat.prompt2"),
+            t("media.chat.prompt3"),
           ]}
         />
       </div>
