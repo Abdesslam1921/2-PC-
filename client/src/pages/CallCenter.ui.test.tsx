@@ -9,6 +9,7 @@ import {
   waitFor,
 } from "@testing-library/react";
 import React from "react";
+import { LanguageProvider } from "@/i18n/LanguageContext";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import CallCenter from "./CallCenter";
 import {
@@ -138,6 +139,7 @@ function setViewport(width: number) {
 describe("Call Center agent orders", () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    localStorage.setItem("ordream:locale", "ar");
     mocks.orders = [makeOrder()];
     mocks.fetch = vi.fn(() =>
       Promise.resolve({ ok: true, status: 200 })
@@ -159,7 +161,7 @@ describe("Call Center agent orders", () => {
 
   it("mobile quick actions ask for confirmation, save locally, and defer 10 seconds", async () => {
     setViewport(390);
-    render(<CallCenter />);
+    render(<LanguageProvider><CallCenter /></LanguageProvider>);
     expect(screen.getByTestId("cc-orders-cards")).toBeTruthy();
     expect(screen.queryByRole("table")).toBeNull();
 
@@ -231,7 +233,7 @@ describe("Call Center agent orders", () => {
 
   it("cancel and no-answer quick actions require confirmation too", () => {
     setViewport(390);
-    render(<CallCenter />);
+    render(<LanguageProvider><CallCenter /></LanguageProvider>);
 
     fireEvent.click(
       screen.getByRole("button", { name: "إلغاء الطلب ABD-000007" })
@@ -254,7 +256,7 @@ describe("Call Center agent orders", () => {
 
   it("undo deletes the locally saved action without sending", () => {
     setViewport(390);
-    render(<CallCenter />);
+    render(<LanguageProvider><CallCenter /></LanguageProvider>);
 
     fireEvent.click(
       screen.getByRole("button", { name: "إلغاء الطلب ABD-000007" })
@@ -281,7 +283,7 @@ describe("Call Center agent orders", () => {
 
   it("flushes a pending action on pagehide exactly once with keepalive", () => {
     setViewport(390);
-    render(<CallCenter />);
+    render(<LanguageProvider><CallCenter /></LanguageProvider>);
 
     fireEvent.click(
       screen.getByRole("button", { name: "تأكيد الطلب ABD-000007" })
@@ -320,7 +322,7 @@ describe("Call Center agent orders", () => {
 
   it("flushes a pending action when the tab becomes hidden", () => {
     setViewport(390);
-    render(<CallCenter />);
+    render(<LanguageProvider><CallCenter /></LanguageProvider>);
 
     fireEvent.click(
       screen.getByRole("button", { name: "إلغاء الطلب ABD-000007" })
@@ -342,7 +344,7 @@ describe("Call Center agent orders", () => {
 
   it("flushes a pending action when the card unmounts", () => {
     setViewport(390);
-    const { unmount } = render(<CallCenter />);
+    const { unmount } = render(<LanguageProvider><CallCenter /></LanguageProvider>);
 
     fireEvent.click(
       screen.getByRole("button", { name: "لم يرد الطلب ABD-000007" })
@@ -371,7 +373,7 @@ describe("Call Center agent orders", () => {
       }),
     ];
     setViewport(390);
-    render(<CallCenter />);
+    render(<LanguageProvider><CallCenter /></LanguageProvider>);
 
     fireEvent.click(
       screen.getByRole("button", { name: "تأكيد الطلب ABD-000007" })
@@ -416,7 +418,7 @@ describe("Call Center agent orders", () => {
       .mockResolvedValueOnce({ ok: true, status: 200 }) as unknown as typeof mocks.fetch;
     vi.stubGlobal("fetch", mocks.fetch);
 
-    render(<CallCenter />);
+    render(<LanguageProvider><CallCenter /></LanguageProvider>);
     await waitFor(() => expect(mocks.fetch).toHaveBeenCalledTimes(1));
     expect(outboxEntries()).toHaveLength(1);
     expect(outboxEntries()[0].attempts).toBe(1);
@@ -451,7 +453,7 @@ describe("Call Center agent orders", () => {
     }) as unknown as typeof mocks.fetch;
     vi.stubGlobal("fetch", mocks.fetch);
 
-    render(<CallCenter />);
+    render(<LanguageProvider><CallCenter /></LanguageProvider>);
     await waitFor(() =>
       expect(screen.getByTestId("cc-outbox-result").textContent).toContain(
         "تغيّرت حالة الطلب"
@@ -482,7 +484,7 @@ describe("Call Center agent orders", () => {
     }) as unknown as typeof mocks.fetch;
     vi.stubGlobal("fetch", mocks.fetch);
 
-    render(<CallCenter />);
+    render(<LanguageProvider><CallCenter /></LanguageProvider>);
     await waitFor(() =>
       expect(screen.getByTestId("cc-outbox-result").textContent).toContain(
         "أعد تسجيل الدخول"
@@ -493,7 +495,7 @@ describe("Call Center agent orders", () => {
 
   it("never stores customer data or the session token inside the outbox", () => {
     setViewport(390);
-    render(<CallCenter />);
+    render(<LanguageProvider><CallCenter /></LanguageProvider>);
     fireEvent.click(
       screen.getByRole("button", { name: "تأكيد الطلب ABD-000007" })
     );
@@ -509,7 +511,7 @@ describe("Call Center agent orders", () => {
   });
 
   it("desktop renders only the table and updates through the status select", () => {
-    render(<CallCenter />);
+    render(<LanguageProvider><CallCenter /></LanguageProvider>);
     expect(screen.getByTestId("cc-orders-table")).toBeTruthy();
     expect(screen.queryByTestId("cc-orders-cards")).toBeNull();
 
@@ -536,7 +538,7 @@ describe("Call Center agent orders", () => {
 
   it("tablet also renders the table only", () => {
     setViewport(768);
-    render(<CallCenter />);
+    render(<LanguageProvider><CallCenter /></LanguageProvider>);
     expect(screen.getByRole("table")).toBeTruthy();
     expect(screen.queryByTestId("cc-orders-cards")).toBeNull();
   });

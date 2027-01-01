@@ -9,6 +9,7 @@ import {
 } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import AgentForShip from "./AgentForShip";
+import { LanguageProvider } from "@/i18n/LanguageContext";
 
 const mocks = vi.hoisted(() => ({
   sync: vi.fn(),
@@ -126,13 +127,16 @@ function containerFor(orderNumber: string) {
 }
 
 function renderAgent() {
+  localStorage.setItem("ordream:locale", "ar");
   return render(
-    <AgentForShip
+    <LanguageProvider>
+      <AgentForShip
       token="agent-token"
       orders={orders}
       products={[{ id: 7, title: "منتج تجريبي" }]}
       fullAccess
-    />
+      />
+    </LanguageProvider>
   );
 }
 

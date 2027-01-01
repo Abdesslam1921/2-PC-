@@ -32,6 +32,15 @@ import {
 import { EntityCard, PhoneLink } from "@/components/dashboard/EntityCard";
 import { ResponsiveView } from "@/components/dashboard/ResponsiveView";
 import { trpc } from "@/lib/trpc";
+import { useLanguage } from "@/i18n/LanguageContext";
+import { localeToTag } from "@/i18n/locales";
+import { formatNumber } from "@/i18n/format";
+import {
+  editableAgentStatuses,
+  orderStatusLabel,
+  quickStatusLabel,
+  type Translate,
+} from "@/i18n/callCenterLabels";
 import { toast } from "sonner";
 import AgentForShip from "./AgentForShip";
 import {
@@ -39,53 +48,6 @@ import {
   useCallCenterOutbox,
   type CallCenterOutboxEntry,
 } from "./callCenterOutbox";
-
-const orderStatusLabels: Record<string, string> = {
-  new: "جديد",
-  review: "مراجعة",
-  confirmed: "مؤكد",
-  processing: "قيد التحضير",
-  at_carrier: "عند شركة التوصيل",
-  shipped: "تم الشحن",
-  delivered: "كوموند ليفري · مكتملة",
-  returned: "كوموند روتور · مرجعة",
-  cancelled: "ملغاة",
-  customer_unresponsive: "الزبون لا يرد",
-  phone_cancelled: "الهاتف ملغى",
-  fake: "مزيفة",
-};
-const finalStatuses = new Set([
-  "delivered",
-  "returned",
-  "cancelled",
-  "customer_unresponsive",
-  "phone_cancelled",
-  "fake",
-]);
-const carrierLabels: Record<string, string> = {
-  order_information_received_by_carrier: "تم استلام معلومات الطلب",
-  picked: "تم الاستلام",
-  accepted_by_carrier: "مقبول لدى الشركة",
-  dispatched_to_driver: "قيد التوصيل",
-  attempt_delivery: "محاولة توصيل",
-  return_asked: "طلب إرجاع",
-  return_in_transit: "الإرجاع قيد النقل",
-  return_received: "تم استلام المرتجع",
-  livred: "تم التسليم",
-  encassed: "تم التحصيل",
-  payed: "تم الدفع",
-  cancelled: "ملغى",
-  failed: "تعذر التنفيذ",
-  delivered: "تم التسليم",
-  returned: "مرتجع",
-  in_transit: "قيد التوصيل",
-  processing: "قيد المعالجة لدى الشركة",
-  pending: "في انتظار معالجة الشركة",
-};
-const carrierLabel = (status: string | null | undefined) =>
-  status
-    ? (carrierLabels[status.toLowerCase()] ?? status)
-    : "في انتظار حالة شركة الشحن";
 
 type CallCenterDistribution = {
   autoDistribute: boolean;
@@ -136,18 +98,22 @@ function Stat({
   value: number;
   tone: string;
 }) {
+  const { locale } = useLanguage();
   return (
     <div className="rounded-[20px] border border-[#E7E9E2] bg-white p-4 shadow-soft transition-shadow duration-200 hover:shadow-lift">
       <div className="flex items-center gap-2">
         <span className={`size-2 rounded-full ${tone}`} />
         <p className="text-xs font-bold text-[#79837D]">{label}</p>
       </div>
-      <p className="mt-2 text-2xl font-extrabold text-[#1F2A25]">{value}</p>
+      <p className="mt-2 text-2xl font-extrabold text-[#1F2A25]">
+        {formatNumber(locale, value)}
+      </p>
     </div>
   );
 }
 
 function AgentLogin() {
+  const { t } = useLanguage();
   const [, setLocation] = useLocation();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -159,22 +125,19 @@ function AgentLogin() {
     onError: error => toast.error(error.message),
   });
   return (
-    <main
-      dir="rtl"
-      className="grid min-h-screen place-items-center bg-transparent px-4 py-10"
-    >
+    <main className="grid min-h-screen place-items-center bg-transparent px-4 py-10">
       <section className="w-full max-w-md rounded-[24px] border border-[#E7E9E2] bg-white p-7 shadow-lift">
         <div className="mx-auto grid size-16 place-items-center rounded-2xl bg-[var(--brand)] text-white shadow-cta">
           <PhoneCall className="size-8" />
         </div>
         <h1 className="mt-6 text-center text-2xl font-extrabold text-[#1F2A25]">
-          دخول عميل مركز الاتصال
+          {t("cc.login.title")}
         </h1>
         <p className="mt-2 text-center text-sm text-[#79837D]">
-          أدخل بيانات الحساب التي أنشأها صاحب المتجر.
+          {t("cc.login.desc")}
         </p>
         <label className="mt-7 block text-sm font-bold text-[#1F2A25]">
-          البريد الإلكتروني
+          {t("cc.login.email")}
           <div className="mt-2 flex items-center gap-2 rounded-2xl border border-[#E3E1D8] px-3 transition-shadow focus-within:border-[var(--brand)] focus-within:ring-4 focus-within:ring-[var(--brand)]/10">
             <Mail className="size-4 text-[#8A938D]" />
             <input
@@ -188,7 +151,7 @@ function AgentLogin() {
           </div>
         </label>
         <label className="mt-4 block text-sm font-bold text-[#1F2A25]">
-          كلمة المرور
+          {t("cc.login.password")}
           <div className="mt-2 flex items-center gap-2 rounded-2xl border border-[#E3E1D8] px-3 transition-shadow focus-within:border-[var(--brand)] focus-within:ring-4 focus-within:ring-[var(--brand)]/10">
             <LockKeyhole className="size-4 text-[#8A938D]" />
             <input
@@ -206,26 +169,13 @@ function AgentLogin() {
           onClick={() => login.mutate({ email, password })}
           className="btn-press mt-6 h-12 w-full rounded-2xl bg-[var(--brand)] text-base font-extrabold text-white shadow-cta hover:bg-[var(--brand-strong)]"
         >
-          <LogIn className="ml-2 size-5" />
-          {login.isPending ? "جارٍ الدخول..." : "تسجيل الدخول"}
+          <LogIn className="ms-2 size-5" />
+          {login.isPending ? t("cc.login.submitting") : t("cc.login.submit")}
         </Button>
       </section>
     </main>
   );
 }
-
-const editableAgentStatuses = [
-  { value: "review", label: "مراجعة" },
-  { value: "confirmed", label: "مؤكد" },
-  { value: "processing", label: "قيد التحضير" },
-  { value: "at_carrier", label: "عند شركة التوصيل" },
-  { value: "shipped", label: "تم الشحن" },
-  { value: "returned", label: "كوموند روتور · مرجعة" },
-  { value: "cancelled", label: "ملغاة" },
-  { value: "customer_unresponsive", label: "الزبون لا يرد" },
-  { value: "phone_cancelled", label: "الهاتف ملغى" },
-  { value: "fake", label: "مزيفة" },
-] as const;
 
 type AgentOrder = {
   id: number;
@@ -246,19 +196,19 @@ function AgentStatusSelect({
   disabled?: boolean;
   onChange: (status: string) => void;
 }) {
+  const { t } = useLanguage();
   return (
     <select
-      dir="rtl"
       value={order.fulfillmentStatus}
       disabled={disabled || ["delivered", "returned"].includes(order.fulfillmentStatus)}
       onChange={event => onChange(event.target.value)}
-      aria-label={`تحديث حالة ${order.orderNumber}`}
+      aria-label={t("cc.order.statusUpdateAria", { number: order.orderNumber })}
       className="h-11 w-full rounded-xl border border-[#E3E1D8] bg-white px-2 text-xs font-bold text-[#1F2A25] outline-none transition-shadow focus:border-[var(--brand)] disabled:cursor-not-allowed disabled:bg-[#F5F6F2]"
     >
       <option value={order.fulfillmentStatus} disabled>
-        {orderStatusLabels[order.fulfillmentStatus] ?? order.fulfillmentStatus}
+        {orderStatusLabel(t, order.fulfillmentStatus)}
       </option>
-      {editableAgentStatuses
+      {editableAgentStatuses(t)
         .filter(status => status.value !== order.fulfillmentStatus)
         .map(status => (
           <option key={status.value} value={status.value}>
@@ -276,13 +226,6 @@ type QuickStatusAction = {
   label: string;
   tone: string;
   consequence: string;
-};
-
-const quickStatusLabel = (status: string) => {
-  if (status === "confirmed") return "تأكيد";
-  if (status === "cancelled") return "إلغاء";
-  if (status === "customer_unresponsive") return "لم يرد";
-  return orderStatusLabels[status] ?? status;
 };
 
 function AgentOrderCard({
@@ -306,26 +249,26 @@ function AgentOrderCard({
   onFlushAction: (actionId: string, keepalive?: boolean) => void;
   onStatus: (order: AgentOrder, status: string) => void;
 }) {
+  const { t, locale } = useLanguage();
   const final = ["delivered", "returned"].includes(order.fulfillmentStatus);
   const quick: QuickStatusAction[] = [
     {
       status: "confirmed",
-      label: "تأكيد",
+      label: t("cc.quick.confirm"),
       tone: "bg-[var(--brand)] text-white",
-      consequence:
-        "سيُخصم المخزون ويُسجَّل تعويض الموظف إن كان مستحقًا.",
+      consequence: t("cc.quick.consequence.confirm"),
     },
     {
       status: "cancelled",
-      label: "إلغاء",
+      label: t("cc.quick.cancel"),
       tone: "bg-[#A63D28] text-white",
-      consequence: "سيُلغى الطلب.",
+      consequence: t("cc.quick.consequence.cancel"),
     },
     {
       status: "customer_unresponsive",
-      label: "لم يرد",
+      label: t("cc.quick.noAnswer"),
       tone: "bg-[var(--warm-soft)] text-[var(--warm)]",
-      consequence: "سيُغلق الطلب بحالة «الزبون لا يرد».",
+      consequence: t("cc.quick.consequence.noAnswer"),
     },
   ];
   const [confirmTarget, setConfirmTarget] =
@@ -403,9 +346,11 @@ function AgentOrderCard({
   return (
     <EntityCard testId="cc-order-card" className="space-y-3">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <p className="font-extrabold text-[var(--brand)]">{order.orderNumber}</p>
+        <p className="font-extrabold text-[var(--brand)]">
+          <bdi dir="ltr">{order.orderNumber}</bdi>
+        </p>
         <span className="rounded-full bg-[#F4F6F2] px-2.5 py-1 text-[10px] font-extrabold text-[#4A5A52]">
-          {orderStatusLabels[order.fulfillmentStatus] ?? order.fulfillmentStatus}
+          {orderStatusLabel(t, order.fulfillmentStatus)}
         </span>
       </div>
       <div>
@@ -415,14 +360,16 @@ function AgentOrderCard({
         </p>
         <PhoneLink
           phone={order.customerPhone}
-          ariaLabel={`اتصال بالعميل ${order.customerName}`}
+          ariaLabel={t("cc.order.phoneAria", { name: order.customerName })}
           className="mt-1"
         />
       </div>
       <div className="flex items-center justify-between rounded-xl bg-[#FAF9F5] px-3 py-2">
-        <span className="text-xs font-bold text-[#79837D]">الإجمالي</span>
+        <span className="text-xs font-bold text-[#79837D]">{t("cc.order.total")}</span>
         <b className="text-sm font-extrabold text-[#1F2A25]">
-          {order.total} دج
+          <bdi dir="ltr">
+            {order.total} {t("orders.currency")}
+          </bdi>
         </b>
       </div>
       <div className="grid grid-cols-3 gap-2">
@@ -438,7 +385,10 @@ function AgentOrderCard({
               order.fulfillmentStatus === item.status
             }
             onClick={() => setConfirmTarget(item)}
-            aria-label={`${item.label} الطلب ${order.orderNumber}`}
+            aria-label={t("cc.order.confirmAria", {
+              label: item.label,
+              number: order.orderNumber,
+            })}
             className={`btn-press min-h-11 rounded-xl px-2 text-xs font-extrabold disabled:cursor-not-allowed disabled:opacity-50 ${item.tone}`}
           >
             {item.label}
@@ -451,8 +401,10 @@ function AgentOrderCard({
           className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[#F1D6A8] bg-[#FFF7E8] px-3 py-2"
         >
           <p className="text-xs font-bold text-[#8A6100]">
-            محفوظ على الجهاز — سيُطبَّق «{pending.action.label}» خلال{" "}
-            {pending.secondsLeft} ثانية — سيُرسَل فورًا عند مغادرة الصفحة.
+            {t("cc.order.pendingLocal", {
+              label: pending.action.label,
+              seconds: formatNumber(locale, pending.secondsLeft),
+            })}
           </p>
           <button
             type="button"
@@ -460,7 +412,7 @@ function AgentOrderCard({
             className="btn-press inline-flex min-h-9 items-center gap-1 rounded-lg border border-[#E3C98F] bg-white px-2.5 text-xs font-extrabold text-[#8A6100] hover:bg-[#FFF1D2]"
           >
             <Undo2 className="size-4" />
-            تراجع
+            {t("cc.order.undo")}
           </button>
         </div>
       ) : outboxPending ? (
@@ -468,13 +420,14 @@ function AgentOrderCard({
           data-testid="cc-order-pending"
           className="rounded-xl border border-[#F1D6A8] bg-[#FFF7E8] px-3 py-2 text-xs font-bold text-[#8A6100]"
         >
-          الإجراء «{quickStatusLabel(outboxPending.targetStatus)}» محفوظ على
-          الجهاز ولا يزال غير مُرسل — ستتم إعادة المحاولة تلقائياً.
+          {t("cc.order.outboxPending", {
+            label: quickStatusLabel(t, outboxPending.targetStatus),
+          })}
         </div>
       ) : null}
       <div>
         <p className="mb-1 text-[10px] font-extrabold text-[#79837D]">
-          تغيير الحالة
+          {t("cc.order.changeStatus")}
         </p>
         <AgentStatusSelect
           order={order}
@@ -493,17 +446,25 @@ function AgentOrderCard({
           if (!open) setConfirmTarget(null);
         }}
       >
-        <AlertDialogContent dir="rtl" className="max-w-md rounded-2xl">
+        <AlertDialogContent className="max-w-md rounded-2xl">
           <AlertDialogHeader>
-            <AlertDialogTitle>تأكيد الإجراء</AlertDialogTitle>
-            <AlertDialogDescription>
+            <AlertDialogTitle className="text-start">
+              {t("cc.order.confirmTitle")}
+            </AlertDialogTitle>
+            <AlertDialogDescription className="text-start">
               {confirmTarget
-                ? `سيُطبَّق «${confirmTarget.label}» على الطلب ${order.orderNumber}. ${confirmTarget.consequence} لديك 10 ثوانٍ للتراجع بعد التأكيد، ويُحفظ الإجراء محلياً حتى رد السيرفر ويُرسَل فورًا إذا غادرت الصفحة.`
+                ? t("cc.order.confirmBody", {
+                    label: confirmTarget.label,
+                    number: order.orderNumber,
+                    consequence: confirmTarget.consequence,
+                  })
                 : null}
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter className="sm:justify-start">
-            <AlertDialogCancel className="rounded-xl">رجوع</AlertDialogCancel>
+            <AlertDialogCancel className="rounded-xl">
+              {t("cc.order.confirmBack")}
+            </AlertDialogCancel>
             <AlertDialogAction
               className={
                 confirmTarget?.status === "confirmed"
@@ -519,7 +480,9 @@ function AgentOrderCard({
                 schedule(action);
               }}
             >
-              نعم، {confirmTarget?.label}
+              {t("cc.order.confirmYes", {
+                label: confirmTarget?.label ?? "",
+              })}
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
@@ -528,6 +491,7 @@ function AgentOrderCard({
   );
 }
 function AgentDashboard() {
+  const { t, locale } = useLanguage();
   const [location, setLocation] = useLocation();
   const [token, setToken] = useState(
     () => localStorage.getItem("abdou_call_center_token") ?? ""
@@ -553,41 +517,40 @@ function AgentDashboard() {
     agentId: data?.agent?.id ?? null,
     token,
     onApplied: () => {
-      setOutboxResult({ tone: "success", text: "تم تحديث حالة الطلب." });
-      toast.success("تم تحديث حالة الطلب.");
+      setOutboxResult({ tone: "success", text: t("cc.toast.statusUpdated") });
+      toast.success(t("cc.toast.statusUpdated"));
       void refetchDashboard();
     },
     onConflict: () => {
-      const text = "لم يُطبَّق الإجراء: تغيّرت حالة الطلب. حُدِّثت القائمة.";
+      const text = t("cc.toast.conflict");
       setOutboxResult({ tone: "conflict", text });
       toast.error(text);
       void refetchDashboard();
     },
     onTerminal: (_entry, message) => {
-      const text = message ?? "تعذّر إرسال تغيير الحالة.";
+      const text = message ?? t("cc.toast.sendFailed");
       setOutboxResult({ tone: "error", text });
       toast.error(text);
       void refetchDashboard();
     },
     onSession: () => {
-      const text =
-        "انتهت جلسة الدخول. أعد تسجيل الدخول لإرسال الإجراءات المحفوظة.";
+      const text = t("cc.toast.sessionExpired");
       setOutboxResult({ tone: "error", text });
       toast.error(text);
     },
     onExpired: () => {
-      const text = "انتهت صلاحية الإجراء. أعد التأكيد.";
+      const text = t("cc.toast.actionExpired");
       setOutboxResult({ tone: "error", text });
       toast.error(text);
     },
   });
   const filteredOrders = useMemo(() => {
-    const term = orderSearch.trim().toLocaleLowerCase("ar");
+    const term = orderSearch.trim().toLocaleLowerCase(localeToTag(locale));
     return (data?.orders ?? []).filter(order => {
       if (!term) return true;
       return (
-        order.orderNumber.toLocaleLowerCase("ar").includes(term) ||
-        order.customerName.toLocaleLowerCase("ar").includes(term) ||
+        order.orderNumber.toLocaleLowerCase(localeToTag(locale)).includes(term) ||
+        order.customerName.toLocaleLowerCase(localeToTag(locale)).includes(term) ||
         order.customerPhone.includes(term)
       );
     });
@@ -595,19 +558,16 @@ function AgentDashboard() {
   if (!token) return <AgentLogin />;
   if (dashboard.isError)
     return (
-      <main
-        dir="rtl"
-        className="grid min-h-screen place-items-center bg-transparent p-5"
-      >
+      <main className="grid min-h-screen place-items-center bg-transparent p-5">
         <div className="w-full max-w-sm rounded-[24px] border border-[#E7E9E2] bg-white p-8 text-center shadow-soft">
           <div className="mx-auto grid size-14 place-items-center rounded-2xl border border-[#F3D2CB] bg-[#FCE8E4]">
             <AlertCircle className="size-7 text-[#A63D28]" />
           </div>
           <h1 className="mt-4 text-xl font-extrabold text-[#1F2A25]">
-            انتهت جلسة الدخول
+            {t("cc.session.title")}
           </h1>
           <p className="mt-2 text-sm text-[#79837D]">
-            سجّل الدخول من جديد لمتابعة طلباتك.
+            {t("cc.session.desc")}
           </p>
           <Button
             className="btn-press mt-5 rounded-xl bg-[var(--brand)] text-white shadow-cta hover:bg-[var(--brand-strong)]"
@@ -616,33 +576,36 @@ function AgentDashboard() {
               setToken("");
             }}
           >
-            تسجيل الدخول من جديد
+            {t("cc.session.relogin")}
           </Button>
         </div>
       </main>
     );
   return (
-    <main dir="rtl" className="min-h-screen bg-transparent px-4 py-7">
+    <main className="min-h-screen bg-transparent px-4 py-7">
       <div className="mx-auto max-w-6xl">
         <header className="flex flex-wrap items-center justify-between gap-4">
           <div>
             <p className="text-xs font-extrabold tracking-[0.06em] text-[var(--brand)]">
-              مركز الاتصال
+              {t("cc.dash.title")}
             </p>
             <h1 className="mt-1 text-3xl font-extrabold tracking-[-0.02em] text-[#1F2A25]">
-              مرحبًا، {data?.agent.name}
+              {t("cc.dash.welcome", { name: data?.agent.name ?? "" })}
             </h1>
             <p className="mt-2 text-xs font-bold text-[#79837D]">
               {data?.agent.compensationMode === "completed_orders"
-                ? "تعويض الطلبات المكتملة فقط"
-                : "تعويض الطلبات العامة"}{" "}
-              · {data?.agent.rate} دج لكل طلبية
+                ? t("cc.dash.comp.modeCompleted")
+                : t("cc.dash.comp.modeAll")}{" "}
+              ·{" "}
+              <bdi dir="ltr">
+                {t("cc.dash.ratePerOrder", { rate: data?.agent.rate ?? "" })}
+              </bdi>
             </p>
           </div>
           <div className="flex items-center gap-2">
             {data?.agent.fullAccess && (
               <span className="rounded-full bg-[#4E8A6F]/15 px-3 py-1.5 text-xs font-extrabold text-[#2F6B4F]">
-                صلاحيات كاملة
+                {t("cc.dash.fullAccess")}
               </span>
             )}
             <Button
@@ -653,7 +616,7 @@ function AgentDashboard() {
               }}
               className="btn-press rounded-xl border-[#E3E1D8] bg-white text-[#1F2A25] hover:bg-[#FAF9F5]"
             >
-              تسجيل الخروج
+              {t("cc.dash.logout")}
             </Button>
           </div>
         </header>
@@ -662,8 +625,9 @@ function AgentDashboard() {
             data-testid="cc-outbox-pending"
             className="mt-4 rounded-xl border border-[#F1D6A8] bg-[#FFF7E8] px-4 py-3 text-xs font-bold text-[#8A6100]"
           >
-            إجراءات محفوظة على الجهاز ({outbox.entries.length}) — ستُرسَل
-            تلقائياً عند توفر الاتصال أو عند إعادة المحاولة.
+            {t("cc.dash.outboxBanner", {
+              count: formatNumber(locale, outbox.entries.length),
+            })}
           </div>
         ) : null}
         {outboxResult ? (
@@ -683,43 +647,43 @@ function AgentDashboard() {
               onClick={() => setOutboxResult(null)}
               className="rounded-lg border border-current/30 bg-white px-2 py-1 text-[11px] font-extrabold"
             >
-              إخفاء
+              {t("cc.dash.hide")}
             </button>
           </div>
         ) : null}
         <div className="mt-7 grid grid-cols-2 gap-3 sm:gap-4 sm:grid-cols-5">
           <Stat
-            label="كل الطلبات"
+            label={t("cc.stats.all")}
             value={data?.stats.total ?? 0}
             tone="bg-[#1F2A25]"
           />
           <Stat
-            label="جديدة"
+            label={t("cc.stats.new")}
             value={data?.stats.new ?? 0}
             tone="bg-[var(--warm)]"
           />
           <Stat
-            label="مؤكدة"
+            label={t("cc.stats.confirmed")}
             value={data?.stats.confirmed ?? 0}
             tone="bg-[var(--brand)]"
           />
           <Stat
-            label="مشحونة"
+            label={t("cc.stats.shipped")}
             value={data?.stats.shipped ?? 0}
             tone="bg-[#4E8A6F]"
           />
           <Stat
-            label="ملغاة"
+            label={t("cc.stats.cancelled")}
             value={data?.stats.cancelled ?? 0}
             tone="bg-[#A63D28]"
           />
           <Stat
-            label="مؤهلة للتعويض"
+            label={t("cc.stats.eligible")}
             value={data?.stats.eligibleOrders ?? 0}
             tone="bg-[var(--warm)]"
           />
           <Stat
-            label="التعويض التقديري"
+            label={t("cc.stats.estimated")}
             value={Number(data?.stats.estimatedCompensation ?? 0)}
             tone="bg-[var(--brand)]"
           />
@@ -730,8 +694,8 @@ function AgentDashboard() {
               <Link2 className="size-5 text-[var(--brand)]" />
               <h2 className="font-extrabold text-[#1F2A25]">
                 {data?.agent.fullAccess
-                  ? "كل منتجات المتجر (صلاحيات كاملة)"
-                  : "المنتجات المسموحة"}
+                  ? t("cc.products.allStore")
+                  : t("cc.products.allowed")}
               </h2>
             </div>
           </div>
@@ -755,8 +719,8 @@ function AgentDashboard() {
                 : "border border-[#E3E1D8] bg-white text-[#79837D] hover:text-[#1F2A25]"
             }`}
           >
-            <Package className="ml-2 size-4" />
-            الطلبات
+            <Package className="ms-2 size-4" />
+            {t("cc.tabs.orders")}
           </Button>
           <Button
             onClick={() => setActiveTab("forship")}
@@ -766,15 +730,17 @@ function AgentDashboard() {
                 : "border border-[#E3E1D8] bg-white text-[#79837D] hover:text-[#1F2A25]"
             }`}
           >
-            <Truck className="ml-2 size-4" />
-            بروشيب · تتبع الشحن
+            <Truck className="ms-2 size-4" />
+            {t("cc.tabs.forship")}
           </Button>
         </div>
         {activeTab === "orders" ? (
           <section className="mt-4 overflow-hidden rounded-[20px] border border-[#E7E9E2] bg-white shadow-soft">
             <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#EEF0E9] p-5">
               <h2 className="font-extrabold text-[#1F2A25]">
-                الطلبات ({filteredOrders.length})
+                {t("cc.orders.heading", {
+                  count: formatNumber(locale, filteredOrders.length),
+                })}
               </h2>
               <label className="flex h-10 w-72 items-center gap-2 rounded-xl bg-[#F5F6F2] px-3 text-[#8A938D] transition-colors focus-within:bg-[var(--brand-soft)]">
                 <Search className="size-4" />
@@ -782,7 +748,7 @@ function AgentDashboard() {
                   value={orderSearch}
                   onChange={event => setOrderSearch(event.target.value)}
                   className="w-full bg-transparent text-sm text-[#1F2A25] outline-none placeholder:text-[#8A938D]"
-                  placeholder="ابحث برقم الطلب أو العميل"
+                  placeholder={t("cc.search.placeholder")}
                 />
               </label>
             </div>
@@ -810,22 +776,22 @@ function AgentDashboard() {
                   })}
                   {!filteredOrders.length && (
                     <EntityCard className="p-6 text-center text-sm text-[#8A938D]">
-                      لا توجد طلبات مطابقة.
+                      {t("cc.orders.empty")}
                     </EntityCard>
                   )}
                 </div>
               )}
               table={() => (
                 <div data-testid="cc-orders-table">
-                  <table className="w-full table-fixed text-right text-sm">
+                  <table className="w-full table-fixed text-start text-sm">
                     <thead className="bg-[#FAF9F5] text-xs font-extrabold text-[#8A938D]">
                       <tr>
-                        <th className="p-4">رقم الطلب</th>
-                        <th className="p-4">الزبون</th>
-                        <th className="p-4">الهاتف</th>
-                        <th className="p-4">الإجمالي</th>
-                        <th className="p-4">الحالة</th>
-                        <th className="p-4">تغيير الحالة</th>
+                        <th className="p-4">{t("cc.table.orderNumber")}</th>
+                        <th className="p-4">{t("cc.table.customer")}</th>
+                        <th className="p-4">{t("cc.table.phone")}</th>
+                        <th className="p-4">{t("cc.table.total")}</th>
+                        <th className="p-4">{t("cc.table.status")}</th>
+                        <th className="p-4">{t("cc.table.changeStatus")}</th>
                       </tr>
                     </thead>
                     <tbody>
@@ -835,7 +801,7 @@ function AgentDashboard() {
                           className="border-t border-[#F1F2EC] transition-colors duration-200 hover:bg-[#FAF9F5]"
                         >
                           <td className="p-4 font-extrabold text-[var(--brand)]">
-                            {order.orderNumber}
+                            <bdi dir="ltr">{order.orderNumber}</bdi>
                           </td>
                           <td className="p-4 font-bold text-[#1F2A25]">
                             {order.customerName}
@@ -844,15 +810,16 @@ function AgentDashboard() {
                             <PhoneLink
                               phone={order.customerPhone}
                               compact
-                              ariaLabel={`اتصال بالعميل ${order.customerName}`}
+                              ariaLabel={t("cc.order.phoneAria", { name: order.customerName })}
                             />
                           </td>
                           <td className="p-4 font-bold text-[#1F2A25]">
-                            {order.total} دج
+                            <bdi dir="ltr">
+                              {order.total} {t("orders.currency")}
+                            </bdi>
                           </td>
                           <td className="p-4 text-xs font-bold text-[#79837D]">
-                            {orderStatusLabels[order.fulfillmentStatus] ??
-                              order.fulfillmentStatus}
+                            {orderStatusLabel(t, order.fulfillmentStatus)}
                           </td>
                           <td className="p-4">
                             <AgentStatusSelect
@@ -876,7 +843,7 @@ function AgentDashboard() {
                             colSpan={6}
                             className="p-8 text-center text-sm text-[#8A938D]"
                           >
-                            لا توجد طلبات مطابقة.
+                            {t("cc.orders.empty")}
                           </td>
                         </tr>
                       )}
@@ -891,7 +858,7 @@ function AgentDashboard() {
             <div className="mb-4 flex items-center gap-2">
               <Truck className="size-5 text-[var(--brand)]" />
               <h2 className="font-extrabold text-[#1F2A25]">
-                بروشيب - تتبع الطلبات المشحونة
+                {t("cc.forship.heading")}
               </h2>
             </div>
             <AgentForShip
@@ -908,6 +875,7 @@ function AgentDashboard() {
 }
 
 function CallCenterAdmin() {
+  const { t, locale } = useLanguage();
   const [, setLocation] = useLocation();
   const productsQuery = trpc.products.list.useQuery();
   const agentsQuery = trpc.callCenter.list.useQuery();
@@ -915,7 +883,7 @@ function CallCenterAdmin() {
   const [editingId, setEditingId] = useState<number | null>(null);
   const create = trpc.callCenter.create.useMutation({
     onSuccess: () => {
-      toast.success("تم إنشاء حساب عميل مركز الاتصال.");
+      toast.success(t("cc.toast.createSuccess"));
       setForm(emptyForm);
       agentsQuery.refetch();
     },
@@ -925,8 +893,10 @@ function CallCenterAdmin() {
     onSuccess: result => {
       toast.success(
         typeof result.releasedOrderCount === "number"
-          ? `تم تحديث حساب العميل. رجع ${result.releasedOrderCount} طلب للتوزيع.`
-          : "تم تحديث حساب العميل."
+          ? t("cc.toast.updateSuccessReleased", {
+              count: formatNumber(locale, result.releasedOrderCount),
+            })
+          : t("cc.toast.updateSuccess")
       );
       setForm(emptyForm);
       setEditingId(null);
@@ -936,7 +906,7 @@ function CallCenterAdmin() {
   });
   const remove = trpc.callCenter.remove.useMutation({
     onSuccess: () => {
-      toast.success("تم حذف الحساب.");
+      toast.success(t("cc.toast.removeSuccess"));
       agentsQuery.refetch();
     },
     onError: error => toast.error(error.message),
@@ -944,7 +914,7 @@ function CallCenterAdmin() {
   const impersonate = trpc.callCenter.impersonate.useMutation({
     onSuccess: result => {
       localStorage.setItem("abdou_call_center_token", result.token);
-      toast.success(`تم الدخول إلى حساب ${result.agent.name}.`);
+      toast.success(t("cc.toast.impersonateSuccess", { name: result.agent.name }));
       setLocation("/call-center/agent");
     },
     onError: error => toast.error(error.message),
@@ -967,7 +937,7 @@ function CallCenterAdmin() {
   const saveDistribution = trpc.callCenter.saveDistributionSettings.useMutation(
     {
       onSuccess: () => {
-        toast.success("تم حفظ إعدادات التوزيع التلقائي.");
+        toast.success(t("cc.dist.saved"));
         void distributionQuery.refetch();
       },
       onError: error => toast.error(error.message),
@@ -992,26 +962,21 @@ function CallCenterAdmin() {
         : [...current.productIds, id],
     }));
   return (
-    <main dir="rtl" className="min-h-full">
+    <main className="min-h-full">
       <div className="mx-auto max-w-6xl">
         <header className="flex flex-wrap items-center justify-between gap-4">
           <div>
             <p className="text-xs font-extrabold tracking-[0.06em] text-[var(--brand)]">
-              Connecteurs · عمليات المتجر
+              {t("cc.admin.eyebrow")}
             </p>
             <h1 className="mt-1 text-3xl font-extrabold tracking-[-0.02em] text-[#1F2A25]">
-              Call Center
+              {t("cc.admin.title")}
             </h1>
             <p className="mt-2 text-sm text-[#79837D]">
-              أنشئ حسابات لفريق تأكيد الطلبات، وحدّد لكل عميل نطاق التوزيع:
-              «كل المنتجات» (صلاحيات كاملة) أو «منتجات محددة». التوزيع التلقائي
-              بالتناوب يطبَّق على الوكلاء المفعّلين بغض النظر عن حالة الاتصال،
-              ويفلتر المنتجات قبل الإسناد. العميل نفسه يبقى عند نفس الموظف،
-              والطلبات السابقة لا تُعاد توزيعها.
+              {t("cc.admin.desc")}
             </p>
             <p className="mt-2 text-xs leading-6 text-[#8A938D]">
-              تصله إشعارات الطلبات والحالات على بريده عند ربط Google ومنح صلاحية
-              Gmail من Connecteurs.
+              {t("cc.admin.emailNote")}
             </p>
           </div>
           <div className="flex flex-col items-stretch gap-2 sm:flex-row sm:items-center">
@@ -1020,8 +985,8 @@ function CallCenterAdmin() {
               onClick={() => setLocation("/call-center/login")}
               className="btn-press rounded-xl border-[var(--brand)]/30 bg-white text-[var(--brand)] hover:bg-[var(--brand-soft)]"
             >
-              <LogIn className="ml-2 size-4" />
-              معاينة صفحة الدخول
+              <LogIn className="ms-2 size-4" />
+              {t("cc.admin.previewLogin")}
             </Button>
             <Button
               onClick={() =>
@@ -1031,8 +996,8 @@ function CallCenterAdmin() {
               }
               className="btn-press rounded-xl bg-[var(--brand)] font-extrabold text-white shadow-cta hover:bg-[var(--brand-strong)]"
             >
-              <Plus className="ml-2 size-4" />
-              إضافة عميل
+              <Plus className="ms-2 size-4" />
+              {t("cc.admin.addAgent")}
             </Button>
           </div>
         </header>
@@ -1042,11 +1007,13 @@ function CallCenterAdmin() {
             <div>
               <div className="flex items-center gap-2 text-sm font-extrabold text-[#1F2A25]">
                 <UsersRound className="size-5 text-[var(--brand)]" />
-                حسابات العملاء ({agentsQuery.data?.length ?? 0})
+                {t("cc.admin.accounts", {
+                  count: formatNumber(locale, agentsQuery.data?.length ?? 0),
+                })}
               </div>
               {agentsQuery.isLoading ? (
                 <div className="rounded-[20px] border border-[#E7E9E2] bg-white p-8 text-center text-sm text-[#79837D] shadow-soft">
-                  جارٍ تحميل الحسابات...
+                  {t("cc.admin.loadingAccounts")}
                 </div>
               ) : agentsQuery.data?.length ? (
                 agentsQuery.data.map(agent => (
@@ -1070,16 +1037,16 @@ function CallCenterAdmin() {
                       </div>
                       <div className="flex flex-wrap items-center gap-1">
                         <button
-                          aria-label={`دخول مباشر إلى حساب ${agent.name}`}
+                          aria-label={t("cc.admin.impersonateAria", { name: agent.name })}
                           onClick={() => impersonate.mutate({ agentId: agent.id })}
                           disabled={!agent.enabled || impersonate.isPending}
                           className="btn-press flex items-center gap-1.5 rounded-xl bg-[var(--brand)] px-3 py-1.5 text-xs font-extrabold text-white transition-colors duration-200 hover:bg-[var(--brand-strong)] disabled:cursor-not-allowed disabled:opacity-50"
                         >
                           <LogIn className="size-3.5" />
-                          دخول مباشر
+                          {t("cc.admin.impersonate")}
                         </button>
                         <button
-                          aria-label={`تعديل ${agent.name}`}
+                          aria-label={t("cc.admin.editAria", { name: agent.name })}
                           onClick={() => {
                             setEditingId(agent.id);
                             setForm({
@@ -1104,10 +1071,10 @@ function CallCenterAdmin() {
                           }}
                           className="btn-press rounded-xl px-3 py-1.5 text-xs font-bold text-[var(--brand)] transition-colors duration-200 hover:bg-[var(--brand-soft)]"
                         >
-                          تعديل
+                          {t("cc.admin.edit")}
                         </button>
                         <button
-                          aria-label={`حذف ${agent.name}`}
+                          aria-label={t("cc.admin.deleteAria", { name: agent.name })}
                           onClick={() => remove.mutate({ agentId: agent.id })}
                           className="btn-press rounded-xl p-2 text-[#A63D28] transition-colors duration-200 hover:bg-[#FCE8E4]"
                         >
@@ -1120,8 +1087,8 @@ function CallCenterAdmin() {
                         type="button"
                         aria-label={
                           agent.enabled
-                            ? `تعطيل ${agent.name}`
-                            : `تفعيل ${agent.name}`
+                            ? t("cc.admin.disableAria", { name: agent.name })
+                            : t("cc.admin.enableAria", { name: agent.name })
                         }
                         disabled={update.isPending}
                         onClick={() =>
@@ -1144,41 +1111,54 @@ function CallCenterAdmin() {
                         }
                         className={`rounded-full px-3 py-1 text-xs font-bold transition-colors duration-200 ${agent.enabled ? "bg-[var(--brand-soft)] text-[var(--brand)] hover:bg-[#F1F2EC] hover:text-[#8A938D]" : "bg-[#F1F2EC] text-[#8A938D] hover:bg-[var(--brand-soft)] hover:text-[var(--brand)]"}`}
                       >
-                        {agent.enabled ? "مفعل" : "متوقف"}
+                        {agent.enabled ? t("cc.admin.enabled") : t("cc.admin.disabled")}
                       </button>
                       <span className="rounded-full bg-[#F1F2EC] px-3 py-1 text-xs font-bold text-[#5C665F]">
                         {agent.productIds.length === 0
-                          ? "كل الطلبات"
-                          : `${agent.productIds.length} منتج`}
+                          ? t("cc.admin.allOrders")
+                          : t("cc.admin.productsCount", {
+                              count: formatNumber(locale, agent.productIds.length),
+                            })}
                       </span>
                       <span className="rounded-full bg-[var(--brand-soft)] px-3 py-1 text-xs font-bold text-[var(--brand)]">
-                        تأكيد {agent.stats.confirmationRate}%
+                        {t("cc.admin.confirmRate", { rate: agent.stats.confirmationRate })}
                       </span>
                       <span className="rounded-full bg-[var(--warm-soft)] px-3 py-1 text-xs font-bold text-[var(--warm)]">
-                        شحن {agent.stats.shippingRate}%
+                        {t("cc.admin.shipRate", { rate: agent.stats.shippingRate })}
                       </span>
                       <span className="rounded-full bg-[#F1F2EC] px-3 py-1 text-xs font-bold text-[#5C665F]">
-                        {agent.stats.total} طلب
+                        {t("cc.admin.ordersCount", {
+                          count: formatNumber(locale, agent.stats.total),
+                        })}
                       </span>
                       <span className="rounded-full bg-[var(--warm-soft)] px-3 py-1 text-xs font-bold text-[var(--warm)]">
                         {agent.compensation.mode === "completed_orders"
-                          ? "المكتملة فقط"
-                          : "الطلبات العامة"}{" "}
-                        · {agent.compensation.rate} دج/طلب
+                          ? t("cc.admin.comp.completedOnly")
+                          : t("cc.admin.comp.allOrders")}{" "}
+                        ·{" "}
+                        <bdi dir="ltr">
+                          {t("cc.admin.ratePerOrder", {
+                            rate: agent.compensation.rate,
+                          })}
+                        </bdi>
                       </span>
                       <span className="rounded-full bg-[var(--brand-soft)] px-3 py-1 text-xs font-bold text-[var(--brand)]">
-                        مستحق تقديري {agent.stats.estimatedCompensation} دج
+                        <bdi dir="ltr">
+                          {t("cc.admin.estimatedDue", {
+                            amount: formatNumber(locale, Number(agent.stats.estimatedCompensation ?? 0)),
+                          })}
+                        </bdi>
                       </span>
                       <button
                         onClick={() => {
                           navigator.clipboard?.writeText(
                             `${window.location.origin}/call-center/login`
                           );
-                          toast.success("تم نسخ رابط الدخول.");
+                          toast.success(t("cc.admin.linkCopied"));
                         }}
                         className="btn-press rounded-full bg-[#F1F2EC] px-3 py-1 text-xs font-bold text-[#5C665F] transition-colors duration-200 hover:bg-[var(--brand-soft)] hover:text-[var(--brand)]"
                       >
-                        نسخ رابط الدخول
+                        {t("cc.admin.copyLink")}
                       </button>
                     </div>
                   </article>
@@ -1186,8 +1166,8 @@ function CallCenterAdmin() {
               ) : (
                 <EmptyState
                   icon={UsersRound}
-                  title="لا توجد حسابات بعد"
-                  description="ابدأ بإضافة أول عميل لمركز الاتصال واختر له «صلاحيات كاملة» أو المنتجات المسموحة."
+                  title={t("cc.admin.emptyTitle")}
+                  description={t("cc.admin.emptyDesc")}
                   action={
                     <Button
                       onClick={() =>
@@ -1197,8 +1177,8 @@ function CallCenterAdmin() {
                       }
                       className="btn-press rounded-xl bg-[var(--brand)] text-white shadow-cta hover:bg-[var(--brand-strong)]"
                     >
-                      <Plus className="ml-2 size-4" />
-                      إضافة عميل
+                      <Plus className="ms-2 size-4" />
+                      {t("cc.admin.addAgent")}
                     </Button>
                   }
                 />
@@ -1210,7 +1190,7 @@ function CallCenterAdmin() {
                   className="btn-press mt-4 flex items-center gap-2 rounded-2xl border border-[var(--brand)]/25 bg-[var(--brand-soft)] px-4 py-3 text-sm font-extrabold text-[var(--brand)] transition-colors duration-200 hover:bg-[var(--brand-soft)]/70"
                 >
                   <LogIn className="size-4" />
-                  فتح صفحة تسجيل الدخول كمعاينة ←
+                  {t("cc.admin.openLoginPreview")}
                 </button>
               )}
             </div>
@@ -1220,20 +1200,20 @@ function CallCenterAdmin() {
               <div className="flex items-center justify-between gap-2">
                 <p className="flex items-center gap-2 text-sm font-extrabold text-[var(--brand-strong)]">
                   <Shuffle className="size-4" />
-                  التوزيع التلقائي (Round-robin)
+                  {t("cc.dist.title")}
                 </p>
                 <div className="flex items-center gap-2">
                   <span
                     className={`text-[11px] font-extrabold ${distribution.autoDistribute ? "text-[var(--brand-strong)]" : "text-[#79837D]"}`}
                   >
-                    {distribution.autoDistribute ? "مفعّل" : "متوقف"}
+                    {distribution.autoDistribute ? t("cc.dist.active") : t("cc.dist.inactive")}
                   </span>
                   <button
                     type="button"
                     role="switch"
                     dir="ltr"
                     aria-checked={distribution.autoDistribute}
-                    aria-label="تشغيل أو إيقاف التوزيع التلقائي"
+                    aria-label={t("cc.dist.toggleAria")}
                     onClick={() =>
                       setDistribution(current => ({
                         ...current,
@@ -1249,8 +1229,7 @@ function CallCenterAdmin() {
                 </div>
               </div>
               <p className="mt-1 text-xs leading-5 text-[#4C6B63]">
-                يوزّع الطلبات الجديدة بالتناوب على الوكلاء المفعّلين (بغض النظر عن
-                الاتصال). اختر نطاق التوزيع:
+                {t("cc.dist.desc")}
               </p>
               <div className="mt-3 grid grid-cols-2 gap-2">
                 <button
@@ -1264,7 +1243,7 @@ function CallCenterAdmin() {
                   }
                   className={`rounded-xl border px-3 py-2.5 text-center text-xs font-extrabold leading-5 transition-colors duration-200 ${distribution.distributionScope === "all" ? "border-[var(--brand)] bg-white text-[var(--brand-strong)] shadow-soft" : "border-transparent bg-white/60 text-[#79837D] hover:bg-white"}`}
                 >
-                  كل المنتجات (صلاحيات كاملة)
+                  {t("cc.products.allStore")}
                 </button>
                 <button
                   type="button"
@@ -1277,7 +1256,7 @@ function CallCenterAdmin() {
                   }
                   className={`rounded-xl border px-3 py-2.5 text-center text-xs font-extrabold leading-5 transition-colors duration-200 ${distribution.distributionScope === "specific" ? "border-[var(--brand)] bg-white text-[var(--brand-strong)] shadow-soft" : "border-transparent bg-white/60 text-[#79837D] hover:bg-white"}`}
                 >
-                  منتجات محددة
+                  {t("cc.dist.scopeSpecific")}
                 </button>
               </div>
               {distribution.distributionScope === "specific" && (
@@ -1298,7 +1277,7 @@ function CallCenterAdmin() {
                   ))}
                   {!products.length && (
                     <p className="px-2 py-3 text-center text-xs text-[#8A938D]">
-                      لا توجد منتجات في المتجر بعد.
+                      {t("cc.dist.noProducts")}
                     </p>
                   )}
                 </div>
@@ -1313,8 +1292,8 @@ function CallCenterAdmin() {
                 className="btn-press mt-3 h-10 w-full rounded-xl bg-[var(--brand)] text-xs font-extrabold text-white shadow-cta hover:bg-[var(--brand-strong)]"
               >
                 {saveDistribution.isPending
-                  ? "جارٍ الحفظ..."
-                  : "حفظ إعدادات التوزيع"}
+                  ? t("cc.dist.saving")
+                  : t("cc.dist.save")}
               </Button>
             </div>
             <section
@@ -1323,25 +1302,24 @@ function CallCenterAdmin() {
             >
             <h2 className="flex items-center gap-2 font-extrabold text-[#1F2A25]">
               <Plus className="size-5 text-[var(--brand)]" />
-              {editingId ? "تعديل حساب العميل" : "إنشاء حساب جديد"}
+              {editingId ? t("cc.form.editHeading") : t("cc.form.createHeading")}
             </h2>
             <p className="mt-2 text-xs leading-6 text-[#79837D]">
-              كلمة المرور تُخزّن كقيمة مشفرة ولا تظهر في قائمة الحسابات. اتركها
-              فارغة عند التعديل للحفاظ على الحالية.
+              {t("cc.form.passwordNote")}
             </p>
             <label className="mt-5 block text-sm font-bold text-[#1F2A25]">
-              اسم العميل
+              {t("cc.form.name")}
               <input
                 value={form.name}
                 onChange={event =>
                   setForm({ ...form, name: event.target.value })
                 }
                 className={inputClass}
-                placeholder="مثال: فريق التأكيد"
+                placeholder={t("cc.form.namePlaceholder")}
               />
             </label>
             <label className="mt-4 block text-sm font-bold text-[#1F2A25]">
-              البريد الإلكتروني
+              {t("cc.login.email")}
               <input
                 dir="ltr"
                 type="email"
@@ -1349,12 +1327,12 @@ function CallCenterAdmin() {
                 onChange={event =>
                   setForm({ ...form, email: event.target.value })
                 }
-                className={`${inputClass} text-left`}
+                className={`${inputClass} text-start`}
                 placeholder="agent@example.com"
               />
             </label>
             <label className="mt-4 block text-sm font-bold text-[#1F2A25]">
-              كلمة المرور
+              {t("cc.login.password")}
               <input
                 dir="ltr"
                 type="password"
@@ -1362,16 +1340,16 @@ function CallCenterAdmin() {
                 onChange={event =>
                   setForm({ ...form, password: event.target.value })
                 }
-                className={`${inputClass} text-left`}
-                placeholder="8 أحرف على الأقل"
+                className={`${inputClass} text-start`}
+                placeholder={t("cc.form.passwordPlaceholder")}
               />
             </label>
             <div className="mt-5 rounded-2xl border border-[#E7E9E2] bg-[#FAF9F5] p-3">
               <p className="text-sm font-extrabold text-[#1F2A25]">
-                طريقة احتساب التعويض
+                {t("cc.form.compTitle")}
               </p>
               <p className="mt-1 text-xs leading-5 text-[#79837D]">
-                اختر نوع الطلبات التي يستحق عليها العميل السعر المحدد.
+                {t("cc.form.compDesc")}
               </p>
               <div className="mt-3 grid gap-2">
                 <label
@@ -1387,9 +1365,9 @@ function CallCenterAdmin() {
                     className="accent-[var(--brand)]"
                   />
                   <span>
-                    <b className="text-[#1F2A25]">تأكيد الطلبات العامة</b>
+                    <b className="text-[#1F2A25]">{t("cc.form.compAllTitle")}</b>
                     <small className="mt-1 block font-normal text-[#79837D]">
-                      يُحتسب السعر لكل طلب مرتبط بالمنتجات المسموحة.
+                      {t("cc.form.compAllDesc")}
                     </small>
                   </span>
                 </label>
@@ -1406,15 +1384,15 @@ function CallCenterAdmin() {
                     className="accent-[var(--brand)]"
                   />
                   <span>
-                    <b className="text-[#1F2A25]">تأكيد الطلبات المكتملة فقط</b>
+                    <b className="text-[#1F2A25]">{t("cc.form.compCompletedTitle")}</b>
                     <small className="mt-1 block font-normal text-[#79837D]">
-                      يُحتسب السعر فقط عند وصول الطلب إلى «كوموند ليفري».
+                      {t("cc.form.compCompletedDesc")}
                     </small>
                   </span>
                 </label>
               </div>
               <label className="mt-3 block text-xs font-bold text-[#1F2A25]">
-                سعر الطلبات العامة
+                {t("cc.form.rateGeneral")}
                 <input
                   dir="ltr"
                   inputMode="decimal"
@@ -1422,12 +1400,12 @@ function CallCenterAdmin() {
                   onChange={event =>
                     setForm({ ...form, generalOrderRate: event.target.value })
                   }
-                  className={`${inputClass} h-10 text-left`}
+                  className={`${inputClass} h-10 text-start`}
                   placeholder="0.00"
                 />
               </label>
               <label className="mt-3 block text-xs font-bold text-[#1F2A25]">
-                سعر الطلبات المكتملة
+                {t("cc.form.rateCompleted")}
                 <input
                   dir="ltr"
                   inputMode="decimal"
@@ -1435,14 +1413,14 @@ function CallCenterAdmin() {
                   onChange={event =>
                     setForm({ ...form, completedOrderRate: event.target.value })
                   }
-                  className={`${inputClass} h-10 text-left`}
+                  className={`${inputClass} h-10 text-start`}
                   placeholder="0.00"
                 />
               </label>
             </div>
             <div className="mt-5 rounded-2xl border border-[#E7E9E2] bg-[#FAF9F5] p-3">
               <p className="text-sm font-extrabold text-[#1F2A25]">
-                إشعارات البريد
+                {t("cc.form.notifyTitle")}
               </p>
               <label className="mt-3 flex items-center gap-2 text-xs font-bold text-[#1F2A25]">
                 <input
@@ -1453,7 +1431,7 @@ function CallCenterAdmin() {
                   }
                   className="size-4 accent-[var(--brand)]"
                 />
-                طلبات جديدة
+                {t("cc.form.notifyNew")}
               </label>
               <label className="mt-2 flex items-center gap-2 text-xs font-bold text-[#1F2A25]">
                 <input
@@ -1467,7 +1445,7 @@ function CallCenterAdmin() {
                   }
                   className="size-4 accent-[var(--brand)]"
                 />
-                تغيّر حالة الطلب
+                {t("cc.form.notifyStatus")}
               </label>
               <label className="mt-2 flex items-center gap-2 text-xs font-bold text-[#1F2A25]">
                 <input
@@ -1481,7 +1459,7 @@ function CallCenterAdmin() {
                   }
                   className="size-4 accent-[var(--brand)]"
                 />
-                الطلبات الملغاة
+                {t("cc.form.notifyCancelled")}
               </label>
               <label className="mt-2 flex items-center gap-2 text-xs font-bold text-[#1F2A25]">
                 <input
@@ -1495,7 +1473,7 @@ function CallCenterAdmin() {
                   }
                   className="size-4 accent-[var(--brand)]"
                 />
-                الزبون لا يرد أو الهاتف ملغى
+                {t("cc.form.notifyUnresponsive")}
               </label>
               <label className="mt-2 flex items-center gap-2 text-xs font-bold text-[#1F2A25]">
                 <input
@@ -1506,17 +1484,17 @@ function CallCenterAdmin() {
                   }
                   className="size-4 accent-[var(--brand)]"
                 />
-                المتابعة والسويفي
+                {t("cc.form.notifyFollowUp")}
               </label>
             </div>
             <div className="mt-5 rounded-2xl border border-[var(--brand)]/25 bg-[var(--brand-soft)] p-3">
               <p className="flex items-center gap-2 text-sm font-extrabold text-[var(--brand-strong)]">
                 <Shuffle className="size-4" />
-                نطاق هذا الوكيل (صلاحية الوصول)
+                {t("cc.form.scopeTitle")}
               </p>
               <p className="mt-1 text-xs leading-5 text-[#4C6B63]">
-                يخضع التوزيع للمفتاح العام في الأعلى (مفعّل/متوقف + كل المنتجات أو
-                منتجات محددة). هنا حدّد نطاق <b>هذا الوكيل</b>:
+                {t("cc.form.scopeDescPrefix")}{" "}
+                <b>{t("cc.form.scopeDescBold")}</b>
               </p>
               <div className="mt-3 grid gap-2">
                 <label
@@ -1533,11 +1511,10 @@ function CallCenterAdmin() {
                   />
                   <span>
                     <b className="text-[#1F2A25]">
-                      كل المنتجات (صلاحيات كاملة)
+                      {t("cc.products.allStore")}
                     </b>
                     <small className="mt-1 block font-normal text-[#79837D]">
-                      يُسند إليه أي طلب جديد، ويرى كل طلبات المتجر ويغيّر حالاتها
-                      ويتتبع بروشيب بدون تقييد بالمنتجات.
+                      {t("cc.form.fullAccessDesc")}
                     </small>
                   </span>
                 </label>
@@ -1554,34 +1531,34 @@ function CallCenterAdmin() {
                     className="accent-[var(--brand)]"
                   />
                   <span>
-                    <b className="text-[#1F2A25]">منتجات محددة</b>
+                    <b className="text-[#1F2A25]">
+                      {t("cc.dist.scopeSpecific")}
+                    </b>
                     <small className="mt-1 block font-normal text-[#79837D]">
-                      يُسند إليه فقط الطلبات التي تحتوي منتجاته المختارة، ويرى
-                      الطلبات المرتبطة بها فقط.
+                      {t("cc.form.specificDesc")}
                     </small>
                   </span>
                 </label>
               </div>
               <p className="mt-2 text-[11px] leading-5 text-[#5C7A72]">
-                لإيقاف استقبال هذا الوكيل للطلبات: اضغط زر «مفعل/متوقف» في
-                بطاقته بعد الحفظ.
+                {t("cc.form.disableNote")}
               </p>
             </div>
             <div className="mt-5">
               <div className="flex items-center justify-between gap-2">
                 <p className="text-sm font-extrabold text-[#1F2A25]">
-                  المنتجات المسموحة
+                  {t("cc.products.allowed")}
                 </p>
                 {form.fullAccess && (
                   <span className="rounded-full bg-[#4E8A6F]/15 px-2.5 py-1 text-[11px] font-extrabold text-[#2F6B4F]">
-                    غير محددة · صلاحيات كاملة
+                    {t("cc.form.unrestrictedBadge")}
                   </span>
                 )}
               </div>
               <p className="mt-1 text-xs leading-5 text-[#79837D]">
                 {form.fullAccess
-                  ? "العميل يشوف كل طلبات المتجر. اختر «منتجات محددة فقط» إذا أردت تقييده."
-                  : "اختر المنتجات التي يمكن للعميل تأكيد طلباتها وتتبعها."}
+                  ? t("cc.form.fullAccessHint")
+                  : t("cc.form.specificHint")}
               </p>
               <div className="mt-2 max-h-44 space-y-2 overflow-y-auto rounded-xl border border-[#E3E1D8] p-2">
                 {products.map(product => (
@@ -1605,7 +1582,7 @@ function CallCenterAdmin() {
                 ))}
                 {!products.length && (
                   <p className="px-2 py-3 text-center text-xs text-[#8A938D]">
-                    لا توجد منتجات في المتجر بعد.
+                    {t("cc.dist.noProducts")}
                   </p>
                 )}
               </div>
@@ -1642,10 +1619,10 @@ function CallCenterAdmin() {
               className="btn-press mt-5 h-11 w-full rounded-xl bg-[var(--brand)] font-extrabold text-white shadow-cta hover:bg-[var(--brand-strong)]"
             >
               {create.isPending || update.isPending
-                ? "جارٍ الحفظ..."
+                ? t("cc.dist.saving")
                 : editingId
-                  ? "حفظ التعديلات"
-                  : "إنشاء الحساب"}
+                  ? t("cc.form.saveChanges")
+                  : t("cc.form.createAccount")}
             </Button>
             {editingId && (
               <button
@@ -1655,7 +1632,7 @@ function CallCenterAdmin() {
                 }}
                 className="btn-press mt-2 w-full text-xs font-bold text-[#79837D] transition-colors duration-200 hover:text-[#1F2A25]"
               >
-                إلغاء التعديل
+                {t("cc.form.cancelEdit")}
               </button>
             )}
             </section>
