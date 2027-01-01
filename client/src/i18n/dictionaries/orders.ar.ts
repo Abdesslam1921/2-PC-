@@ -105,7 +105,7 @@ export const orders = {
   'orders.manual.saving': "جارٍ الحفظ...",
   'orders.currency': "دج",
   'orders.edit.back': "العودة للطلبات",
-  'orders.edit.title': "تعديل الطلب #{orderNumber}",
+  'orders.edit.title': "تعديل الطلب \u2066#{orderNumber}\u2069",
   'orders.edit.description': "عدّل بيانات العميل ومعلومات التوصيل والبنود.",
   'orders.edit.notFound': "الطلب غير موجود.",
   'orders.edit.saveSuccess': "تم تعديل الطلب.",

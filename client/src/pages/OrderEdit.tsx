@@ -56,8 +56,14 @@ export default function OrderEdit() {
   const numberLocale = localeToTag(locale);
   const formatQuantity = (value: number) =>
     new Intl.NumberFormat(numberLocale).format(value);
-  const formatPrice = (value: string | number) =>
-    `${new Intl.NumberFormat(numberLocale, { maximumFractionDigits: 2 }).format(Number(value))} ${t("orders.currency")}`;
+  const formatPriceNumber = (value: string | number) => {
+    const formatted = new Intl.NumberFormat(numberLocale, {
+      maximumFractionDigits: 2,
+    }).format(Number(value));
+    return locale === "fr"
+      ? formatted.replace(/[\u202f\u00a0]/g, "\u00a0")
+      : formatted;
+  };
   // buildOrderConfirmationTexts (shared lib) returns Arabic field names; map known keys to localized labels.
   const missingFieldLabels: Record<string, string> = {
     "\u0627\u0644\u0627\u0633\u0645": t("orders.edit.fullName"),
@@ -347,7 +353,10 @@ export default function OrderEdit() {
                           {t("orders.edit.price")}
                         </dt>
                         <dd className="mt-0.5 font-bold text-[#1F2A25]">
-                          {formatPrice(item.unitPrice)}
+                          <bdi dir="ltr">
+                            {formatPriceNumber(item.unitPrice)}
+                          </bdi>{" "}
+                          {t("orders.currency")}
                         </dd>
                       </div>
                     </dl>
@@ -392,7 +401,10 @@ export default function OrderEdit() {
                           <td
                             className={`${compact ? "px-2 py-2 text-[11px]" : "px-3 py-2 text-xs"} font-bold text-[#1F2A25]`}
                           >
-                            {formatPrice(item.unitPrice)}
+                            <bdi dir="ltr">
+                              {formatPriceNumber(item.unitPrice)}
+                            </bdi>{" "}
+                            {t("orders.currency")}
                           </td>
                         </tr>
                       ))}
@@ -422,6 +434,7 @@ export default function OrderEdit() {
             </label>
             <textarea
               readOnly
+              dir="auto"
               value={confirmationTexts?.message ?? ""}
               className="w-full rounded-xl border border-[#E3E1D8] bg-white px-3 py-2 text-sm text-[#1F2A25]"
               rows={6}
@@ -445,6 +458,7 @@ export default function OrderEdit() {
             </label>
             <textarea
               readOnly
+              dir="auto"
               value={confirmationTexts?.callScript ?? ""}
               className="w-full rounded-xl border border-[#E3E1D8] bg-white px-3 py-2 text-sm text-[#1F2A25]"
               rows={6}

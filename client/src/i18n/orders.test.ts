@@ -39,6 +39,12 @@ describe("orders dictionary parity", () => {
     }
   });
 
+  it("isolates the hash before order number in Arabic title", () => {
+    expect(read("client/src/i18n/dictionaries/orders.ar.ts")).toContain(
+      "\\u2066#{orderNumber}\\u2069"
+    );
+  });
+
   it("uses the corrected Arabic plural for saved orders count", () => {
     const arSrc = read("client/src/i18n/dictionaries/orders.ar.ts");
     expect(arSrc).toContain('"{count} طلبات محفوظة"');

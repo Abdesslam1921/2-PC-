@@ -25,8 +25,10 @@ describe("OrderEdit page direction and text integrity", () => {
     ).toEqual([]);
   });
 
-  it("has no fixed direction or physical layout classes", () => {
-    expect(source).not.toMatch(/dir=\"rtl\"/);
+  it("has no fixed direction on containers or physical layout classes", () => {
+    expect(source).not.toMatch(/<div[^>]*\bdir=/);
+    expect(source).not.toMatch(/<form[^>]*\bdir=/);
+    expect(source).not.toMatch(/<table[^>]*\bdir=/);
     expect(source).not.toMatch(/dir=\{[^}]*rtl/);
     expect(source).not.toMatch(/\bml-/);
     expect(source).not.toMatch(/\bmr-/);
@@ -38,9 +40,12 @@ describe("OrderEdit page direction and text integrity", () => {
     expect(source).not.toMatch(/\bleft-/);
   });
 
-  it("page root has no dir attribute; only phone and email use dir=ltr", () => {
-    const dirAttrs = source.match(/\bdir="[^"]*"/g) ?? [];
-    expect(dirAttrs).toEqual(['dir="ltr"', 'dir="ltr"']);
+  it("page root has no dir; phone/email and numbers ltr, script textareas auto", () => {
+    expect(source.match(/dir="ltr"/g) ?? []).toHaveLength(4);
+    expect(source.match(/<bdi dir="ltr">/g) ?? []).toHaveLength(2);
+    expect(source.match(/<textarea[^>]*dir="auto"/g) ?? []).toHaveLength(2);
+    expect(source.match(/dir="auto"/g) ?? []).toHaveLength(2);
+    expect(source.match(/dir="rtl"/g) ?? []).toHaveLength(0);
   });
 
   it("uses logical margin classes instead of physical ones", () => {
