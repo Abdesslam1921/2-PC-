@@ -25,6 +25,8 @@ import {
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
+import { useLanguage } from "@/i18n/LanguageContext";
+import { formatNumber } from "@/i18n/format";
 import { trpc } from "@/lib/trpc";
 import {
   prepareImageForUpload,
@@ -50,6 +52,7 @@ const slugPreview = (value: string) =>
     .slice(0, 120);
 
 export default function Categories() {
+  const { t, locale } = useLanguage();
   const utils = trpc.useUtils();
   const [draft, setDraft] = useState<Draft | null>(null);
   const [uploading, setUploading] = useState(false);
@@ -75,7 +78,7 @@ export default function Categories() {
 
   const create = trpc.categories.create.useMutation({
     onSuccess: () => {
-      toast.success("تمت إضافة الفئة.");
+      toast.success(t("categories.toast.created"));
       setDraft(null);
       invalidate();
     },
@@ -83,7 +86,7 @@ export default function Categories() {
   });
   const update = trpc.categories.update.useMutation({
     onSuccess: () => {
-      toast.success("تم تحديث الفئة.");
+      toast.success(t("categories.toast.updated"));
       setDraft(null);
       invalidate();
     },
@@ -91,7 +94,7 @@ export default function Categories() {
   });
   const remove = trpc.categories.remove.useMutation({
     onSuccess: () => {
-      toast.success("تم حذف الفئة.");
+      toast.success(t("categories.toast.deleted"));
       invalidate();
     },
     onError: error => toast.error(error.message),
@@ -108,7 +111,7 @@ export default function Categories() {
   });
   const setProducts = trpc.categories.setProducts.useMutation({
     onSuccess: () => {
-      toast.success("تم تحديث منتجات الفئة.");
+      toast.success(t("categories.toast.productsUpdated"));
       setAssigning(null);
       invalidate();
       // The picker pre-fills from products.list: refresh it so a product moved
@@ -153,7 +156,7 @@ export default function Categories() {
     if (!draft) return;
     const name = draft.name.trim();
     if (!name) {
-      toast.error("اسم الفئة مطلوب.");
+      toast.error(t("categories.error.nameRequired"));
       return;
     }
     const payload = {
@@ -189,31 +192,34 @@ export default function Categories() {
         uploadResultMessage(prepared.originalBytes, out.optimizedBytes)
       );
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : "تعذّر رفع الصورة.");
+      toast.error(
+        error instanceof Error ? error.message : t("categories.error.upload")
+      );
     } finally {
       setUploading(false);
     }
   };
 
   return (
-    <div dir="rtl" className="mx-auto max-w-5xl space-y-5 pb-12">
+    <div className="mx-auto max-w-5xl space-y-5 pb-12">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h1 className="flex items-center gap-2 text-2xl font-black text-[#181a2b]">
-            <FolderTree className="size-5 text-[var(--brand)]" /> الفئات
+            <FolderTree className="size-5 text-[var(--brand)]" />{" "}
+            {t("categories.title")}
           </h1>
           <p className="mt-1 text-sm text-[#73758a]">
-            فئة واحدة لكل منتج. الفئات النشطة تظهر في واجهة المتجر وفي صفحة
-            الفئة <span dir="ltr">/store/category/&lt;slug&gt;</span>. يظهر في
-            المتجر فقط ما فيه منتج <b>منشور</b> واحد على الأقل — والمنتج ينتمي
-            لفئة واحدة، فاختياره هنا ينقله من فئته السابقة.
+            {t("categories.desc.prefix")}{" "}
+            <span dir="ltr">/store/category/&lt;slug&gt;</span>.{" "}
+            {t("categories.desc.middle")}{" "}
+            <b>{t("categories.desc.published")}</b> {t("categories.desc.suffix")}
           </p>
         </div>
         <Button
           onClick={() => setDraft({ ...emptyDraft })}
           className="h-11 rounded-xl brand-shine cta-gradient px-4 font-extrabold"
         >
-          <Plus className="ml-1.5 size-4" /> إضافة فئة
+          <Plus className="ms-1.5 size-4" /> {t("categories.add")}
         </Button>
       </div>
 
@@ -224,7 +230,7 @@ export default function Categories() {
       ) : rows.length === 0 ? (
         <Card className="rounded-2xl border-[#E7E9E2]">
           <CardContent className="py-14 text-center text-sm text-[#73758a]">
-            لا فئات بعد. أضف أول فئة واربط بها منتجاتك.
+            {t("categories.empty")}
           </CardContent>
         </Card>
       ) : (
@@ -242,7 +248,7 @@ export default function Categories() {
                       onClick={() => move(row.id, -1)}
                       disabled={index === 0}
                       className="text-[#9fb0ac] disabled:opacity-30"
-                      title="تحريك للأعلى"
+                      title={t("categories.moveUp")}
                     >
                       <ArrowUp className="size-3.5" />
                     </button>
@@ -251,7 +257,7 @@ export default function Categories() {
                       onClick={() => move(row.id, 1)}
                       disabled={index === rows.length - 1}
                       className="text-[#9fb0ac] disabled:opacity-30"
-                      title="تحريك للأسفل"
+                      title={t("categories.moveDown")}
                     >
                       <ArrowDown className="size-3.5" />
                     </button>
@@ -269,7 +275,7 @@ export default function Categories() {
                       </span>
                       {!row.isActive ? (
                         <Badge variant="secondary" className="rounded-full">
-                          معطّلة
+                          {t("categories.inactive")}
                         </Badge>
                       ) : null}
                     </div>
@@ -281,21 +287,31 @@ export default function Categories() {
                     </div>
                   </div>
                   <Badge className="rounded-full bg-[#e4f3ef] text-[var(--brand)] hover:bg-[#e4f3ef]">
-                    {row.productCount} منتج
+                    {t("categories.productCount", {
+                      count: formatNumber(locale, row.productCount),
+                    })}
                   </Badge>
                   {row.isActive && row.activeProductCount === 0 ? (
                     <span
                       className="rounded-full bg-[#FDF1DC] px-2.5 py-1 text-[11px] font-bold text-[#B45309]"
-                      title="المتجر يعرض فقط الفئات التي فيها منتج منشور واحد على الأقل."
+                      title={t("categories.notVisibleTitle")}
                     >
-                      لن تظهر في المتجر: لا منتج منشور ({row.productCount} مسودة)
+                      {t("categories.notVisible", {
+                        count: formatNumber(locale, row.productCount),
+                      })}
                     </span>
                   ) : null}
                   <label
                     className="flex items-center gap-2 text-[11.5px] font-bold text-[#576B66]"
-                    title={row.isActive ? "الفئة مفعّلة" : "الفئة معطّلة"}
+                    title={
+                      row.isActive
+                        ? t("categories.activeTitle")
+                        : t("categories.inactiveTitle")
+                    }
                   >
-                    {row.isActive ? "مفعّلة" : "معطّلة"}
+                    {row.isActive
+                      ? t("categories.active")
+                      : t("categories.inactive")}
                     <Switch
                       checked={row.isActive}
                       onCheckedChange={checked => toggleActive(row.id, checked)}
@@ -306,7 +322,7 @@ export default function Categories() {
                       type="button"
                       onClick={() => openProducts(row)}
                       className="grid size-9 place-items-center rounded-lg border border-[#E7E9E2] bg-white"
-                      title="إدارة منتجات الفئة"
+                      title={t("categories.manageProductsTitle")}
                     >
                       <Settings2 className="size-4" />
                     </button>
@@ -322,7 +338,7 @@ export default function Categories() {
                         })
                       }
                       className="grid size-9 place-items-center rounded-lg border border-[#E7E9E2] bg-white"
-                      title="تعديل"
+                      title={t("categories.edit")}
                     >
                       <Pencil className="size-4" />
                     </button>
@@ -331,16 +347,21 @@ export default function Categories() {
                       onClick={() => {
                         if (row.productCount > 0) {
                           toast.error(
-                            `لا يمكن حذف «${row.name}»: ${row.productCount} منتج مرتبط بها. افصل المنتجات أولًا من صفحة المنتج.`
+                            t("categories.deleteBlocked", {
+                              name: row.name,
+                              count: formatNumber(locale, row.productCount),
+                            })
                           );
                           return;
                         }
-                        if (confirm(`حذف الفئة «${row.name}»؟`)) {
+                        if (
+                          confirm(t("categories.deleteConfirm", { name: row.name }))
+                        ) {
                           remove.mutate({ id: row.id });
                         }
                       }}
                       className="grid size-9 place-items-center rounded-lg border border-[#E7E9E2] bg-white text-[#b03a2e]"
-                      title="حذف"
+                      title={t("categories.delete")}
                     >
                       <Trash2 className="size-4" />
                     </button>
@@ -353,29 +374,33 @@ export default function Categories() {
       )}
 
       <Dialog open={Boolean(draft)} onOpenChange={open => !open && setDraft(null)}>
-        <DialogContent dir="rtl" className="rounded-2xl sm:max-w-lg">
+        <DialogContent className="rounded-2xl sm:max-w-lg">
           <DialogHeader>
-            <DialogTitle className="text-right font-black">
-              {draft?.id ? "تعديل فئة" : "إضافة فئة"}
+            <DialogTitle className="text-start font-black">
+              {draft?.id
+                ? t("categories.dialog.editTitle")
+                : t("categories.dialog.addTitle")}
             </DialogTitle>
-            <DialogDescription className="text-right">
-              الاسم يظهر في المتجر، والمعرّف يُستعمل في رابط صفحة الفئة.
+            <DialogDescription className="text-start">
+              {t("categories.dialog.description")}
             </DialogDescription>
           </DialogHeader>
 
           {draft ? (
             <div className="space-y-4">
               <div>
-                <Label className="mb-1.5 block font-bold">اسم الفئة</Label>
+                <Label className="mb-1.5 block font-bold">
+                  {t("categories.field.name")}
+                </Label>
                 <Input
                   value={draft.name}
                   onChange={event => setDraft({ ...draft, name: event.target.value })}
-                  placeholder="مثال: ملابس"
+                  placeholder={t("categories.field.namePlaceholder")}
                 />
               </div>
               <div>
                 <Label className="mb-1.5 block font-bold">
-                  المعرّف (slug) — اختياري
+                  {t("categories.field.slug")}
                 </Label>
                 <Input
                   dir="ltr"
@@ -384,11 +409,13 @@ export default function Categories() {
                   placeholder={slugPreview(draft.name) || "clothes"}
                 />
                 <p className="mt-1.5 text-xs text-[#9aa39d]">
-                  يُولَّد تلقائيًا من الاسم إذا تُرك فارغًا.
+                  {t("categories.field.slugHint")}
                 </p>
               </div>
               <div>
-                <Label className="mb-1.5 block font-bold">صورة الفئة</Label>
+                <Label className="mb-1.5 block font-bold">
+                  {t("categories.field.image")}
+                </Label>
                 <div className="flex items-center gap-3">
                   <span
                     className="size-14 rounded-xl border border-[#E7E9E2] bg-[#F7F7F3] bg-cover bg-center"
@@ -399,7 +426,9 @@ export default function Categories() {
                     }
                   />
                   <label className="cursor-pointer rounded-lg border border-[#E7E9E2] px-3 py-2 text-xs font-bold">
-                    {uploading ? "جارٍ الرفع…" : "اختيار صورة"}
+                    {uploading
+                      ? t("categories.field.uploading")
+                      : t("categories.field.chooseImage")}
                     <input
                       type="file"
                       accept="image/*"
@@ -417,13 +446,13 @@ export default function Categories() {
                       onClick={() => setDraft({ ...draft, imageUrl: "" })}
                       className="text-xs font-bold text-[#b03a2e]"
                     >
-                      إزالة
+                      {t("categories.field.remove")}
                     </button>
                   ) : null}
                 </div>
               </div>
               <label className="flex items-center justify-between rounded-xl border border-[#E7E9E2] p-3 text-sm font-bold">
-                الفئة نشطة (تظهر في المتجر)
+                {t("categories.field.active")}
                 <Switch
                   checked={draft.isActive}
                   onCheckedChange={checked =>
@@ -436,14 +465,16 @@ export default function Categories() {
 
           <DialogFooter className="gap-2">
             <Button variant="outline" onClick={() => setDraft(null)} className="rounded-xl">
-              إلغاء
+              {t("categories.field.cancel")}
             </Button>
             <Button
               onClick={save}
               disabled={create.isPending || update.isPending}
               className="rounded-xl brand-shine cta-gradient font-extrabold"
             >
-              {create.isPending || update.isPending ? "…" : "حفظ"}
+              {create.isPending || update.isPending
+                ? "…"
+                : t("categories.field.save")}
             </Button>
           </DialogFooter>
         </DialogContent>
@@ -456,25 +487,26 @@ export default function Categories() {
           if (!open) setAssigning(null);
         }}
       >
-        <DialogContent dir="rtl" className="rounded-2xl sm:max-w-2xl">
+        <DialogContent className="rounded-2xl sm:max-w-2xl">
           <DialogHeader>
-            <DialogTitle className="text-right font-black">
-              منتجات «{assigning?.name}»
+            <DialogTitle className="text-start font-black">
+              {t("categories.products.title", {
+                name: assigning?.name ?? "",
+              })}
             </DialogTitle>
-            <DialogDescription className="text-right">
-              اختر كل الفئات التي ينتمي إليها المنتج. المنتج قد ينتمي لعدة فئات
-              في نفس الوقت — والنجمة تعني فئته الأساسية (تُحدَّد من صفحة المنتج).
+            <DialogDescription className="text-start">
+              {t("categories.products.description")}
             </DialogDescription>
           </DialogHeader>
 
           <div className="space-y-3">
             <div className="relative">
-              <Search className="pointer-events-none absolute right-3 top-1/2 size-4 -translate-y-1/2 text-[#9aa39d]" />
+              <Search className="pointer-events-none absolute end-3 top-1/2 size-4 -translate-y-1/2 text-[#9aa39d]" />
               <Input
                 value={productFilter}
                 onChange={event => setProductFilter(event.target.value)}
-                placeholder="ابحث في المنتجات…"
-                className="pr-9"
+                placeholder={t("categories.products.search")}
+                className="pe-9"
               />
             </div>
 
@@ -484,7 +516,7 @@ export default function Categories() {
               </div>
             ) : visibleProducts.length === 0 ? (
               <p className="py-8 text-center text-sm text-[#73758a]">
-                لا منتجات مطابقة. أضف منتجًا جديدًا من الزر أسفله.
+                {t("categories.products.empty")}
               </p>
             ) : (
               <ul className="max-h-[46vh] space-y-1 overflow-y-auto rounded-xl border border-[#E7E9E2] p-2">
@@ -516,16 +548,20 @@ export default function Categories() {
                           </span>
                           {isPrimary ? (
                             <span className="text-[11px] font-bold text-[var(--brand)]">
-                              الفئة الأساسية لهذا المنتج
+                              {t("categories.products.primary")}
                             </span>
                           ) : otherCategories > 0 ? (
                             <span className="text-[11px] text-[#B45309]">
-                              أيضًا في {otherCategories} فئة أخرى
+                              {t("categories.products.alsoIn", {
+                                count: formatNumber(locale, otherCategories),
+                              })}
                             </span>
                           ) : null}
                         </span>
                         <Badge variant="secondary" className="rounded-full">
-                          {product.status === "active" ? "منشور" : "مسودة"}
+                          {product.status === "active"
+                            ? t("categories.products.statusActive")
+                            : t("categories.products.statusDraft")}
                         </Badge>
                       </label>
                     </li>
@@ -535,7 +571,11 @@ export default function Categories() {
             )}
 
             <div className="flex items-center justify-between text-xs text-[#73758a]">
-              <span>{selectedProducts.length} منتج مختار</span>
+              <span>
+                {t("categories.products.selectedCount", {
+                  count: formatNumber(locale, selectedProducts.length),
+                })}
+              </span>
               <button
                 type="button"
                 onClick={() => {
@@ -544,7 +584,7 @@ export default function Categories() {
                 }}
                 className="font-extrabold text-[var(--brand)]"
               >
-                + إضافة منتج جديد لهذه الفئة
+                {t("categories.products.addNew")}
               </button>
             </div>
           </div>
@@ -555,7 +595,7 @@ export default function Categories() {
               onClick={() => setAssigning(null)}
               className="rounded-xl"
             >
-              إلغاء
+              {t("categories.field.cancel")}
             </Button>
             <Button
               onClick={() =>
@@ -568,7 +608,9 @@ export default function Categories() {
               disabled={setProducts.isPending}
               className="rounded-xl brand-shine cta-gradient font-extrabold"
             >
-              {setProducts.isPending ? "…" : "حفظ المنتجات"}
+              {setProducts.isPending
+                ? "…"
+                : t("categories.products.save")}
             </Button>
           </DialogFooter>
         </DialogContent>
