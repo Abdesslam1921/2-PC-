@@ -1,4 +1,4 @@
-import { presentationNotice } from "@/config/store";
+import { useT } from "@/i18n/LanguageContext";
 import { Info } from "lucide-react";
 import type { ReactNode } from "react";
 
@@ -32,10 +32,11 @@ export function PageIntro({
 }
 
 export function PresentationNotice() {
+  const t = useT();
   return (
     <div className="mb-6 flex items-center gap-2 rounded-2xl border border-[#F0E3CF] bg-[var(--warm-soft)] px-4 py-3 text-xs font-medium leading-5 text-[#7A5B34]">
       <Info className="size-4 shrink-0 text-[var(--warm)]" />
-      <span>{presentationNotice}</span>
+      <span>{t("home.notice")}</span>
     </div>
   );
 }
