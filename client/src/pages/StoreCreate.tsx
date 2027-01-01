@@ -12,7 +12,9 @@ import {
   Sparkles,
   Store as StoreIcon,
 } from "lucide-react";
-import { useState } from "react";
+import { useMemo, useState } from "react";
+import { useLanguage } from "@/i18n/LanguageContext";
+import { localeToTag } from "@/i18n/locales";
 import { useForm } from "react-hook-form";
 import { toast } from "sonner";
 import { useLocation } from "wouter";
@@ -21,53 +23,58 @@ import { z } from "zod";
 const TEMPLATES = [
   {
     id: "nordic-market",
-    name: "سوق شمالي",
+    nameKey: "sc.template.nordic",
     primaryColor: "#2F5D8A",
     accentColor: "#f4b84a",
     fontFamily: "Cairo",
   },
   {
     id: "elegant",
-    name: "أنيق",
+    nameKey: "sc.template.elegant",
     primaryColor: "#1f2937",
     accentColor: "#c9a227",
     fontFamily: "Cairo",
   },
   {
     id: "bold",
-    name: "جريء",
+    nameKey: "sc.template.bold",
     primaryColor: "#dc2626",
     accentColor: "#f97316",
     fontFamily: "Cairo",
   },
   {
     id: "minimal",
-    name: "بسيط",
+    nameKey: "sc.template.minimal",
     primaryColor: "#0f766e",
     accentColor: "#f59e0b",
     fontFamily: "Cairo",
   },
 ];
 
-const storeSchema = z.object({
-  name: z
-    .string()
-    .trim()
-    .min(2, "اسم المتجر مطلوب.")
-    .max(160, "الاسم طويل جدًا."),
-  slug: z
-    .string()
-    .trim()
-    .min(2, "الرابط قصير جدًا.")
-    .max(80)
-    .regex(
-      /^[a-z0-9][a-z0-9-]*[a-z0-9]$/,
-      "الرابط يجب أن يبدأ وينتهي بحرف أو رقم، ويحتوي فقط على أحرف إنجليزية وأرقام وشرطات."
-    ),
-  language: z.string().trim().min(2).max(16),
-});
+const makeStoreSchema = (t: (key: string) => string) =>
+  z.object({
+    name: z
+      .string()
+      .trim()
+      .min(2, t("sc.schema.nameMin"))
+      .max(160, t("sc.schema.nameMax")),
+    slug: z
+      .string()
+      .trim()
+      .min(2, t("sc.schema.slugMin"))
+      .max(80)
+      .regex(
+        /^[a-z0-9][a-z0-9-]*[a-z0-9]$/,
+        t("sc.schema.slugRegex")
+      ),
+    language: z.string().trim().min(2).max(16),
+  });
 
-type StoreValues = z.infer<typeof storeSchema>;
+type StoreValues = {
+  name: string;
+  slug: string;
+  language: string;
+};
 type AiStyle = {
   primaryColor: string;
   accentColor: string;
@@ -82,6 +89,8 @@ const textareaClass =
   "w-full rounded-xl border border-[#E3E1D8] bg-white px-4 py-3 text-sm font-bold leading-6 text-[#1F2A25] outline-none transition placeholder:text-[#9AA39D] focus:border-[var(--brand)] focus:ring-4 focus:ring-[var(--brand)]/10 resize-y min-h-[120px]";
 
 export default function StoreCreate() {
+  const { t, locale } = useLanguage();
+  const storeSchema = useMemo(() => makeStoreSchema(t), [t]);
   const aiEnabled = isAiUiEnabled();
   const [, setLocation] = useLocation();
   const [step, setStep] = useState<1 | 2>(1);
@@ -109,7 +118,7 @@ export default function StoreCreate() {
     onSuccess: async created => {
       await utils.stores.listMine.invalidate();
       await utils.stores.active.invalidate();
-      toast.success("تم إنشاء المتجر.");
+      toast.success(t("sc.toast.created"));
       window.location.href = "/dashboard";
     },
     onError: error => toast.error(error.message),
@@ -143,7 +152,7 @@ export default function StoreCreate() {
   );
 
   return (
-    <div dir="rtl" className="mx-auto max-w-[720px] pb-10">
+    <div className="mx-auto max-w-[720px] pb-10">
       <div className="mb-4 flex items-center justify-between">
         <Button
           type="button"
@@ -154,23 +163,25 @@ export default function StoreCreate() {
           }}
           className="btn-press flex items-center gap-1.5 rounded-xl px-3 text-sm font-bold text-[#5A6660] transition hover:bg-[var(--brand-soft)] hover:text-[var(--brand)]"
         >
-          <ArrowLeft className="size-4" />
-          رجوع
+          <ArrowLeft
+            className={`size-4 ${locale === "ar" ? "" : "rotate-180"}`}
+          />
+          {t("sc.back")}
         </Button>
-        <p className="text-xs font-bold text-[#8A938D]">الخطوة {step} من 2</p>
+        <p className="text-xs font-bold text-[#8A938D]">
+          {t("sc.stepOf", { step: locale === "ar" || locale === "en" ? step : step })}
+        </p>
       </div>
 
       <div className="mb-6">
         <p className="text-xs font-extrabold tracking-[0.12em] text-[var(--brand)]">
-          متاجر متعددة
+          {t("sc.eyebrow")}
         </p>
         <h1 className="mt-1 text-2xl font-black text-[#1F2A25] sm:text-3xl">
-          إنشاء متجر جديد
+          {t("sc.title")}
         </h1>
         <p className="mt-2 text-sm text-[#79837D]">
-          {aiEnabled
-            ? "اختر قالبًا جاهزًا أو ولّد هوية بصرية بالذكاء الاصطناعي، ثم أدخل تفاصيل المتجر."
-            : "اختر قالبًا جاهزًا، ثم أدخل تفاصيل المتجر."}
+          {aiEnabled ? t("sc.desc.ai") : t("sc.desc.noAi")}
         </p>
       </div>
 
@@ -195,7 +206,7 @@ export default function StoreCreate() {
               <span
                 className={`text-sm font-bold ${isCurrent ? "text-[var(--brand)]" : accessible ? "text-[#3D4A43]" : "text-[#9AA39D]"}`}
               >
-                {number === 1 ? "اختيار القالب" : "تفاصيل المتجر"}
+                {number === 1 ? t("sc.step.choose") : t("sc.step.details")}
               </span>
             </>
           );
@@ -225,7 +236,7 @@ export default function StoreCreate() {
           <section className="rounded-[24px] border border-[#E7E9E2] bg-white p-5 shadow-soft">
             <h2 className="flex items-center gap-2 text-base font-extrabold text-[#1F2A25]">
               <Palette className="size-5 text-[var(--brand)]" />
-              قوالب جاهزة
+              {t("sc.templates.title")}
             </h2>
             <div className="mt-4 grid gap-3 sm:grid-cols-2">
               {TEMPLATES.map(template => (
@@ -237,7 +248,7 @@ export default function StoreCreate() {
                     setAiStyle(null);
                     setStep(2);
                   }}
-                  className={`btn-press rounded-2xl border p-4 text-right transition ${templateId === template.id ? "border-[var(--brand)] ring-4 ring-[var(--brand)]/10" : "border-[#E7E9E2] hover:border-[#C9CFC2] hover:shadow-lift"}`}
+                  className={`btn-press rounded-2xl border p-4 text-start transition ${templateId === template.id ? "border-[var(--brand)] ring-4 ring-[var(--brand)]/10" : "border-[#E7E9E2] hover:border-[#C9CFC2] hover:shadow-lift"}`}
                 >
                   <div className="flex items-center gap-2">
                     <span
@@ -248,12 +259,12 @@ export default function StoreCreate() {
                       className="size-4 rounded-full"
                       style={{ backgroundColor: template.accentColor }}
                     />
-                    <span className="mr-auto text-xs font-bold text-[#8A938D]">
+                    <span className="ms-auto text-xs font-bold text-[#8A938D]">
                       {template.fontFamily}
                     </span>
                   </div>
                   <p className="mt-3 text-sm font-extrabold text-[#1F2A25]">
-                    {template.name}
+                    {t(template.nameKey)}
                   </p>
                 </button>
               ))}
@@ -264,16 +275,15 @@ export default function StoreCreate() {
           <section className="rounded-[24px] border border-[#E7E9E2] bg-white p-5 shadow-soft">
             <h2 className="flex items-center gap-2 text-base font-extrabold text-[#1F2A25]">
               <Sparkles className="size-5 text-[var(--brand)]" />
-              توليد بالذكاء الاصطناعي (برومبت)
+              {t("sc.ai.title")}
             </h2>
             <p className="mt-2 text-sm leading-6 text-[#79837D]">
-              صف متجرك بكلماتك وسيقترح الذكاء الاصطناعي ألوانًا وخطًا ونمطًا
-              يناسب نشاطك. اكتب وصفًا تفصيليًا للحصول على أفضل نتيجة.
+              {t("sc.ai.desc")}
             </p>
             <textarea
               value={prompt}
               onChange={event => setPrompt(event.target.value)}
-              placeholder="مثال: متجر متخصص في بيع العطور النسائية الفاخرة، يستهدف شريحة راقية ويحب الأسلوب البسيط والأنيق بألوان هادئة..."
+              placeholder={t("sc.ai.placeholder")}
               className={`${textareaClass} mt-4`}
               rows={5}
             />
@@ -290,7 +300,7 @@ export default function StoreCreate() {
               ) : (
                 <Sparkles className="size-4" />
               )}
-              توليد الهوية بالذكاء الاصطناعي
+              {t("sc.ai.generate")}
             </Button>
           </section>
           )}
@@ -322,8 +332,12 @@ export default function StoreCreate() {
               <div>
                 <p className="text-sm font-extrabold text-[#1F2A25]">
                   {aiStyle
-                    ? `هوية مولّدة — ${aiStyle.style}`
-                    : `قالب ${selectedTemplate?.name}`}
+                    ? t("sc.summary.ai", { style: aiStyle.style })
+                    : selectedTemplate
+                      ? t("sc.summary.template", {
+                          name: t(selectedTemplate.nameKey),
+                        })
+                      : ""}
                 </p>
                 {aiStyle?.description && (
                   <p className="mt-0.5 text-xs text-[#79837D]">
@@ -331,16 +345,16 @@ export default function StoreCreate() {
                   </p>
                 )}
               </div>
-              <StoreIcon className="mr-auto size-5 text-[var(--brand)]" />
+              <StoreIcon className="ms-auto size-5 text-[var(--brand)]" />
             </div>
           )}
 
           <label className="block">
             <span className="mb-2 block text-xs font-extrabold text-[#3D4A43]">
-              اسم المتجر
+              {t("sc.name.label")}
             </span>
             <input
-              placeholder="اسم المتجر"
+              placeholder={t("sc.name.placeholder")}
               className={inputClass}
               {...form.register("name")}
             />
@@ -353,7 +367,7 @@ export default function StoreCreate() {
 
           <label className="block">
             <span className="mb-2 block text-xs font-extrabold text-[#3D4A43]">
-              الرابط (slug)
+              {t("sc.slug.label")}
             </span>
             <div className="flex items-center gap-2">
               <input
@@ -378,25 +392,25 @@ export default function StoreCreate() {
                 {slugAvailable && (
                   <>
                     <Check className="size-3.5" />
-                    الرابط متاح
+                    {t("sc.slug.available")}
                   </>
                 )}
                 {!slugAvailable &&
                   !slugCheck.isFetching &&
-                  "الرابط مستخدم بالفعل."}
-                {slugCheck.isFetching && "جارٍ التحقق..."}
+                  t("sc.slug.taken")}
+                {slugCheck.isFetching && t("sc.slug.checking")}
               </p>
             )}
           </label>
 
           <label className="block">
             <span className="mb-2 block text-xs font-extrabold text-[#3D4A43]">
-              اللغة
+              {t("sc.language.label")}
             </span>
             <select className={inputClass} {...form.register("language")}>
-              <option value="dz-ar">العربية (الجزائر)</option>
-              <option value="fr">الفرنسية</option>
-              <option value="en">الإنجليزية</option>
+              <option value="dz-ar">{t("sc.language.dzAr")}</option>
+              <option value="fr">{t("sc.language.fr")}</option>
+              <option value="en">{t("sc.language.en")}</option>
             </select>
           </label>
 
@@ -414,7 +428,7 @@ export default function StoreCreate() {
               onClick={() => setStep(1)}
               className="btn-press h-12 rounded-xl border-[#E3E1D8] font-extrabold text-[#5A6660]"
             >
-              رجوع
+              {t("sc.back")}
             </Button>
             <Button
               type="submit"
@@ -426,9 +440,11 @@ export default function StoreCreate() {
               {createStore.isPending ? (
                 <Loader2 className="size-4 animate-spin" />
               ) : (
-                <ArrowRight className="size-4 -scale-x-100" />
+                <ArrowRight
+                  className={`size-4 ${locale === "ar" ? "-scale-x-100" : ""}`}
+                />
               )}
-              إنشاء المتجر
+              {t("sc.create")}
             </Button>
           </div>
         </form>
