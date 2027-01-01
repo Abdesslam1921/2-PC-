@@ -104,6 +104,11 @@ export function registerGoogleOAuthRoutes(app: Express) {
       const user = await getUserFromRequest(req);
       if (!user) throw new Error("unauthenticated");
       const store = await getActiveStoreForUser(user.id, req);
+      if (!store) {
+        return res
+          .status(400)
+          .send("أنشئ متجرًا أولًا قبل ربط Google Sheets.");
+      }
       const spreadsheetId = String(req.query.spreadsheetId ?? "").trim();
       if (!spreadsheetId)
         return res.status(400).send("أدخل Spreadsheet ID قبل ربط Google.");

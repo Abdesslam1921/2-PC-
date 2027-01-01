@@ -7,8 +7,10 @@ import {
   storeProducts,
   stores,
 } from "../../drizzle/schema";
+import { STOREFRONT_TEMPLATE_KEYS } from "../../shared/storefront/storefrontConfig";
 import { getDb } from "../db";
 import { createStoreWithDefaultStorefront } from "../storeCreation";
+import { isStoreSlugAvailable, storeSlugSchema } from "../storeSlug";
 import { selfHealStorefrontForOwner } from "../storefrontDb";
 import { verifyPassword } from "../_core/auth";
 import { getSessionCookieOptions } from "../_core/cookies";
@@ -23,17 +25,6 @@ import {
 } from "../storePublicSettings";
 import { normalizeStorePublicSettings } from "../../shared/storefront/storePublicSettings";
 
-const slugSchema = z
-  .string()
-  .trim()
-  .toLowerCase()
-  .min(2)
-  .max(80)
-  .regex(
-    /^[a-z0-9][a-z0-9-]*[a-z0-9]$/,
-    "الرابط يجب أن يبدأ وينتهي بحرف أو رقم، ويحتوي فقط على أحرف إنجليزية وأرقام وشرطات."
-  );
-
 export const storesRouter = router({
   active: protectedProcedure.query(async ({ ctx }) => {
     if (ctx.store) {
@@ -47,25 +38,29 @@ export const storesRouter = router({
   ),
 
   checkSlugAvailability: protectedProcedure
-    .input(z.object({ slug: slugSchema }))
+    .input(z.object({ slug: storeSlugSchema }))
     .query(async ({ input }) => {
-      const db = await getDb();
-      if (!db) return { available: true } as const;
-      const [existing] = await db
-        .select({ id: stores.id })
-        .from(stores)
-        .where(eq(stores.slug, input.slug))
-        .limit(1);
-      return { available: !existing } as const;
+      return {
+        available: await isStoreSlugAvailable(input.slug),
+      } as const;
     }),
 
   create: protectedProcedure
     .input(
       z.object({
         name: z.string().trim().min(2, "اسم المتجر مطلوب.").max(160),
-        slug: slugSchema,
+        slug: storeSlugSchema,
         language: z.string().trim().min(2).max(16).default("dz-ar"),
-        templateId: z.string().trim().max(80).optional(),
+        templateId: z
+          .string()
+          .trim()
+          .min(1, "قالب المتجر مطلوب.")
+          .max(80)
+          .refine(
+            value =>
+              (STOREFRONT_TEMPLATE_KEYS as readonly string[]).includes(value),
+            { message: "قالب المتجر غير معروف." }
+          ),
         aiStyleConfig: z.record(z.string(), z.unknown()).optional(),
       })
     )
@@ -88,17 +83,26 @@ export const storesRouter = router({
           message: "هذا الرابط مستخدم بالفعل.",
         });
 
+      const storeLocale = input.language.toLowerCase().startsWith("fr")
+        ? "fr"
+        : input.language.toLowerCase().startsWith("en")
+          ? "en"
+          : "ar";
+
       try {
         return await createStoreWithDefaultStorefront({
           ownerId: ctx.user.id,
           name: input.name.trim(),
           slug: input.slug,
           language: input.language,
-          templateId: input.templateId ?? null,
+          templateId: input.templateId,
           aiStyleConfig: input.aiStyleConfig
             ? JSON.stringify(input.aiStyleConfig)
             : null,
-          isActive: true,
+          storeLocale,
+          storeStatus: "draft",
+          isActive: false,
+          bootstrap: "draft",
         });
       } catch (error) {
         console.error("[stores.create] failed:", error);

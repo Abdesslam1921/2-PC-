@@ -44,9 +44,10 @@ describe("single store-insert path contract", () => {
     expect(hits).toEqual(["server/storeCreation.ts"]);
   });
 
-  it("creation helper bootstraps via ensureDefaultStorefront, and both entry paths use it", () => {
+  it("creation helper bootstraps published/draft storefronts, and only stores.create uses it", () => {
     const creation = fs.readFileSync("server/storeCreation.ts", "utf8");
     expect(creation).toContain("ensureDefaultStorefront(");
+    expect(creation).toContain("ensureDraftStorefront(");
     expect(creation).toContain("db.transaction");
 
     const router = fs.readFileSync("server/routers/stores.ts", "utf8");
@@ -54,13 +55,14 @@ describe("single store-insert path contract", () => {
     expect(router).not.toMatch(INSERT_STORES);
 
     const core = fs.readFileSync("server/_core/stores.ts", "utf8");
-    expect(core).toContain("createStoreWithDefaultStorefront(");
+    expect(core).not.toContain("createStoreWithDefaultStorefront(");
+    expect(core).not.toContain("createDefaultStoreForOwner");
     expect(core).not.toMatch(INSERT_STORES);
   });
 });
 
 type FakeState = {
-  store: { id: number; ownerId: number };
+  store: { id: number; ownerId: number; storeStatus?: string };
   drafts: Array<{ concurrencyVersion: number; configJson: string }>;
   versions: Array<{
     versionNumber: number;
@@ -84,7 +86,13 @@ function makeEnsureDb(state: FakeState) {
       from: (table: unknown) => {
         const resultFor = (fields?: Record<string, unknown>) => {
           if (table === stores) {
-            return [{ id: state.store.id, ownerId: state.store.ownerId }];
+            return [
+              {
+                id: state.store.id,
+                ownerId: state.store.ownerId,
+                storeStatus: state.store.storeStatus,
+              },
+            ];
           }
           if (table === storefrontVersions) {
             const sorted = [...state.versions].sort(
@@ -249,6 +257,21 @@ function makeConcurrentEnsureDb(state: FakeState) {
 }
 
 describe("ensureDefaultStorefront (idempotent bootstrap / self-heal)", () => {
+  it("never auto-publishes a draft store", async () => {
+    const state = baseState();
+    state.store.storeStatus = "draft";
+    const { db } = makeEnsureDb(state);
+    const result = await ensureDefaultStorefront(7, {
+      executor: db,
+      source: "self_heal",
+    });
+    expect(result.created).toBe(false);
+    expect(result.versionNumber).toBeNull();
+    expect(state.insertCount).toBe(0);
+    expect(state.versions).toHaveLength(0);
+    expect(state.drafts).toHaveLength(0);
+  });
+
   it("seeds draft v1 + published Modern v1 + one publish audit row", async () => {
     const state = baseState();
     const { db } = makeEnsureDb(state);

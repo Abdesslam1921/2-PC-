@@ -116,7 +116,7 @@ async function main(): Promise<number> {
         insertOwner: async input => {
           const [result] = await conn.execute(
             `INSERT INTO users (openId, name, email, loginMethod, passwordHash, role, lastSignedIn)
-             VALUES (?, ?, ?, 'password', ?, 'user', NOW())`,
+             VALUES (?, ?, ?, 'password', ?, 'super_admin', NOW())`,
             [input.openId, input.name, input.email, input.passwordHash]
           );
           const id = Number(

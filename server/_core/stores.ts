@@ -3,7 +3,6 @@ import type { Request } from "express";
 import { and, asc, eq } from "drizzle-orm";
 import { stores, type Store } from "../../drizzle/schema";
 import { getDb } from "../db";
-import { createStoreWithDefaultStorefront } from "../storeCreation";
 
 export const ACTIVE_STORE_COOKIE = "active_store_id";
 
@@ -64,43 +63,12 @@ export async function listStoresForOwner(ownerId: number): Promise<Store[]> {
     .orderBy(asc(stores.createdAt));
 }
 
-export async function createDefaultStoreForOwner(
-  ownerId: number,
-  name?: string | null,
-  email?: string | null
-): Promise<Store | null> {
-  const db = await getDb();
-  if (!db) return null;
-  const sanitize = (value: string) =>
-    value
-      .toLowerCase()
-      .replace(/[^a-z0-9-]/g, "-")
-      .replace(/-+/g, "-")
-      .replace(/^-|-$/g, "")
-      .slice(0, 60);
-  let slug = sanitize((email ?? "").split("@")[0]) || `store-${ownerId}`;
-  const [dup] = await db
-    .select({ id: stores.id })
-    .from(stores)
-    .where(eq(stores.slug, slug))
-    .limit(1);
-  if (dup)
-    slug = `${slug}-${ownerId}-${Math.random().toString(36).slice(2, 8)}`;
-  return createStoreWithDefaultStorefront({
-    ownerId,
-    name: name || "متجري",
-    slug,
-    language: "dz-ar",
-    isActive: true,
-  });
-}
-
 export async function getActiveStoreForUser(
   ownerId: number,
   req: Request
 ): Promise<Store | null> {
   const mine = await listStoresForOwner(ownerId);
-  if (!mine.length) return createDefaultStoreForOwner(ownerId);
+  if (!mine.length) return null;
   const cookie = parseCookieHeader(req.headers.cookie ?? "")[
     ACTIVE_STORE_COOKIE
   ];

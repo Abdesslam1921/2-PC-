@@ -4,6 +4,7 @@
   type AuthSceneField,
 } from "@/components/AuthOrbitScene";
 import { trpc } from "@/lib/trpc";
+import { postAuthPath } from "@/lib/postAuthPath";
 import { zodResolver } from "@hookform/resolvers/zod";
 import {
   AlertCircle,
@@ -103,9 +104,9 @@ export default function Login() {
     onError: (error) => {
       if (import.meta.env.DEV) console.error("[i18n] login server message:", error.message);
     },
-    onSuccess: async () => {
+    onSuccess: async (user) => {
       await utils.auth.me.invalidate();
-      window.location.href = "/dashboard";
+      window.location.href = postAuthPath(user);
     },
   });
 
@@ -113,9 +114,9 @@ export default function Login() {
     onError: (error) => {
       if (import.meta.env.DEV) console.error("[i18n] register server message:", error.message);
     },
-    onSuccess: async () => {
+    onSuccess: async (user) => {
       await utils.auth.me.invalidate();
-      window.location.href = "/dashboard";
+      window.location.href = postAuthPath(user);
     },
   });
 
@@ -125,7 +126,9 @@ export default function Login() {
   }, [activeMode]);
 
   if (meQuery.data) {
-    if (typeof window !== "undefined") window.location.href = "/dashboard";
+    if (typeof window !== "undefined") {
+      window.location.href = postAuthPath(meQuery.data);
+    }
     return null;
   }
 

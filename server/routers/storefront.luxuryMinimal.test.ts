@@ -131,6 +131,10 @@ vi.mock("../db", async importOriginal => {
   };
 });
 
+vi.mock("../storefrontPublishReadiness", () => ({
+  assertStorefrontPublishReady: vi.fn(async () => {}),
+}));
+
 import { appRouter } from "../routers";
 import { invalidatePublicConfig } from "../storefrontPublicConfigCache";
 

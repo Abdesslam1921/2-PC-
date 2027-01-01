@@ -10,6 +10,7 @@ vi.mock("../db", () => ({
   getDb: mocks.getDb,
 }));
 
+import { adminProcedure, router } from "../_core/trpc";
 import { appRouter } from "../routers";
 
 function context() {
@@ -136,14 +137,22 @@ describe("auth.register policy", () => {
       loginMethod: "email",
       passwordHash: "hash",
       googleId: null,
-      role: "user",
+      role: "merchant",
+      onboardingStatus: "not_started",
+      currentStep: 1,
+      preferredLocale: "ar",
+      trialUsed: false,
     };
     const select = vi
       .fn()
       .mockImplementationOnce(() => selectChain([]))
       .mockImplementationOnce(() => selectChain([createdUser]));
+    let insertedValues: Record<string, unknown> | null = null;
     const insert = vi.fn(() => ({
-      values: vi.fn(async () => [{ insertId: 42 }]),
+      values: vi.fn(async (values: Record<string, unknown>) => {
+        insertedValues = values;
+        return [{ insertId: 42 }];
+      }),
     }));
     mocks.getDb.mockResolvedValue({ select, insert, update: vi.fn() });
     const { ctx, setCookies } = context();
@@ -154,9 +163,15 @@ describe("auth.register policy", () => {
       email: "new@example.com",
       password: "password123",
     });
+    expect(insertedValues?.role).toBe("merchant");
     expect(result).toMatchObject({
       id: 42,
       email: "new@example.com",
+      role: "merchant",
+      onboardingStatus: "not_started",
+      preferredLocale: "ar",
+      onboarding_status: "not_started",
+      preferred_locale: "ar",
     });
     expect(result).not.toHaveProperty("passwordHash");
     expect(setCookies).toHaveLength(1);
@@ -181,6 +196,58 @@ describe("auth.register policy", () => {
     await expect(caller.auth.config()).resolves.toEqual({
       registrationEnabled: true,
       googleLoginEnabled: true,
+    });
+  });
+});
+
+describe("role transition (merchant / super_admin + legacy)", () => {
+  const adminOnlyRouter = router({
+    ping: adminProcedure.query(() => "ok" as const),
+  });
+
+  function callerWithRole(role: string) {
+    const { ctx } = context();
+    return adminOnlyRouter.createCaller({
+      ...ctx,
+      user: {
+        ...existingUser,
+        role,
+      } as unknown as TrpcContext["user"],
+    });
+  }
+
+  it("adminProcedure accepts super_admin and legacy admin", async () => {
+    await expect(callerWithRole("super_admin").ping()).resolves.toBe("ok");
+    await expect(callerWithRole("admin").ping()).resolves.toBe("ok");
+  });
+
+  it("adminProcedure rejects merchant and legacy user", async () => {
+    await expect(callerWithRole("merchant").ping()).rejects.toMatchObject({
+      code: "FORBIDDEN",
+    });
+    await expect(callerWithRole("user").ping()).rejects.toMatchObject({
+      code: "FORBIDDEN",
+    });
+  });
+
+  it("auth.me exposes role, onboarding status and preferred locale", async () => {
+    const { ctx } = context();
+    const caller = appRouter.createCaller({
+      ...ctx,
+      user: {
+        ...existingUser,
+        role: "merchant",
+        onboardingStatus: "in_progress",
+        preferredLocale: "fr",
+      } as unknown as TrpcContext["user"],
+    });
+    const me = await caller.auth.me();
+    expect(me).toMatchObject({
+      role: "merchant",
+      onboardingStatus: "in_progress",
+      preferredLocale: "fr",
+      onboarding_status: "in_progress",
+      preferred_locale: "fr",
     });
   });
 });

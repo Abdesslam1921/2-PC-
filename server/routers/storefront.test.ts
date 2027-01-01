@@ -31,6 +31,10 @@ vi.mock("../storefrontDb", () => ({
   selfHealStorefrontForOwner: mocks.selfHealStorefrontForOwner,
 }));
 
+vi.mock("../storefrontPublishReadiness", () => ({
+  assertStorefrontPublishReady: vi.fn(async () => {}),
+}));
+
 import { appRouter } from "../routers";
 import {
   getCachedPublicConfig,

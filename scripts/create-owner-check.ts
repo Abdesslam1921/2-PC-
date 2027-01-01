@@ -163,7 +163,7 @@ try {
     users.length === 1 &&
       users[0].email === "check-owner@example.com" &&
       users[0].loginMethod === "password" &&
-      users[0].role === "user" &&
+      users[0].role === "super_admin" &&
       typeof users[0].passwordHash === "string" &&
       users[0].passwordHash !== password &&
       (await bcrypt.compare(password, users[0].passwordHash)) === true

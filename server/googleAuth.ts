@@ -143,7 +143,7 @@ export function registerGoogleAuthRoutes(app: Express) {
           loginMethod: "google",
           googleId: profile.sub ?? null,
           avatarUrl: profile.picture ?? null,
-          role: "user",
+          role: "merchant",
           lastSignedIn: new Date(),
         });
       }
@@ -156,7 +156,14 @@ export function registerGoogleAuthRoutes(app: Express) {
         ...getSessionCookieOptions(req),
         maxAge: SESSION_MAX_AGE_MS,
       });
-      res.redirect("/");
+      const role = existing?.role ?? "merchant";
+      const onboardingStatus = existing?.onboardingStatus ?? "not_started";
+      const target =
+        (role === "merchant" || role === "user") &&
+        onboardingStatus !== "completed"
+          ? "/stores/new"
+          : "/dashboard";
+      res.redirect(target);
     } catch (error) {
       console.warn("[Google Auth] callback failed", error);
       res.redirect("/login?google=error");

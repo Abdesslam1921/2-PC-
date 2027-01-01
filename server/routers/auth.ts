@@ -33,7 +33,11 @@ const emailSchema = z
 
 function toPublicUser(user: User) {
   const { passwordHash: _passwordHash, ...safeUser } = user;
-  return safeUser;
+  return {
+    ...safeUser,
+    onboarding_status: user.onboardingStatus,
+    preferred_locale: user.preferredLocale,
+  };
 }
 
 export const authRouter = router({
@@ -102,7 +106,7 @@ export const authRouter = router({
         email,
         loginMethod: "email",
         passwordHash,
-        role: "user",
+        role: "merchant",
         lastSignedIn: new Date(),
       });
 

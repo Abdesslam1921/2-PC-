@@ -15,7 +15,8 @@ describe("create-owner script contract", () => {
     expect(source).toContain("--password-stdin");
   });
 
-  it("uses the single store creation path and never accepts a password argument", () => {
+  it("creates a super_admin owner via the single store creation path", () => {
+    expect(source).toContain("'super_admin'");
     expect(source).toContain("createStoreWithDefaultStorefront(");
     expect(source).not.toMatch(/INSERT\s+INTO\s+[`"']?stores\b/i);
     expect(source).not.toContain("--password=");

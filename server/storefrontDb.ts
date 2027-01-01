@@ -17,7 +17,10 @@ import {
 } from "../drizzle/schema";
 import {
   DEFAULT_MODERN_CONFIG,
+  STOREFRONT_TEMPLATE_KEYS,
+  TEMPLATE_DEFAULT_CONFIGS,
   validateStorefrontConfig,
+  type StorefrontTemplateKey,
 } from "../shared/storefront/storefrontConfig";
 import { invalidatePublicConfig } from "./storefrontPublicConfigCache";
 
@@ -374,17 +377,103 @@ export async function ensureDefaultStorefront(
   return result;
 }
 
-async function ensureDefaultStorefrontWithDb(
+export type EnsureDraftStorefrontOptions = {
+  executor?: StorefrontDb;
+  templateKey?: string | null;
+  actorId?: number | null;
+};
+
+export type EnsureDraftStorefrontResult = {
+  created: boolean;
+  storeId: number;
+  templateKey: StorefrontTemplateKey;
+};
+
+export async function ensureDraftStorefront(
+  storeId: number,
+  options: EnsureDraftStorefrontOptions = {}
+): Promise<EnsureDraftStorefrontResult> {
+  if (options.executor) {
+    return ensureDraftStorefrontWithDb(options.executor, storeId, options);
+  }
+  const db = await getDb();
+  if (!db) throw new Error("Database unavailable");
+  return db.transaction(async tx =>
+    ensureDraftStorefrontWithDb(tx as unknown as StorefrontDb, storeId, options)
+  );
+}
+
+async function ensureDraftStorefrontWithDb(
   db: StorefrontDb,
   storeId: number,
-  options: EnsureDefaultStorefrontOptions
-): Promise<EnsureDefaultStorefrontResult> {
+  options: EnsureDraftStorefrontOptions
+): Promise<EnsureDraftStorefrontResult> {
   const [store] = await db
     .select({ id: stores.id, ownerId: stores.ownerId })
     .from(stores)
     .where(eq(stores.id, storeId))
     .limit(1);
   if (!store) throw new Error(`Store ${storeId} not found`);
+
+  const templateKey: StorefrontTemplateKey =
+    options.templateKey &&
+    (STOREFRONT_TEMPLATE_KEYS as readonly string[]).includes(options.templateKey)
+      ? (options.templateKey as StorefrontTemplateKey)
+      : "modern";
+  const validated = validateStorefrontConfig(
+    TEMPLATE_DEFAULT_CONFIGS[templateKey]
+  );
+  if (!validated.ok || !validated.data) {
+    throw new Error(`Template config invalid: ${templateKey}`);
+  }
+
+  const [existingDraft] = await db
+    .select({ concurrencyVersion: storefrontDrafts.concurrencyVersion })
+    .from(storefrontDrafts)
+    .where(eq(storefrontDrafts.storeId, storeId))
+    .limit(1);
+  if (existingDraft) {
+    return { created: false, storeId, templateKey };
+  }
+
+  const saved = await saveStorefrontDraft(
+    {
+      ownerId: store.ownerId,
+      storeId,
+      configJson: JSON.stringify(validated.data),
+      expectedVersion: 0,
+      updatedBy: options.actorId ?? store.ownerId,
+    },
+    db
+  );
+  return { created: !saved.conflict, storeId, templateKey };
+}
+
+async function ensureDefaultStorefrontWithDb(
+  db: StorefrontDb,
+  storeId: number,
+  options: EnsureDefaultStorefrontOptions
+): Promise<EnsureDefaultStorefrontResult> {
+  const [store] = await db
+    .select({
+      id: stores.id,
+      ownerId: stores.ownerId,
+      storeStatus: stores.storeStatus,
+    })
+    .from(stores)
+    .where(eq(stores.id, storeId))
+    .limit(1);
+  if (!store) throw new Error(`Store ${storeId} not found`);
+
+  if (store.storeStatus === "draft") {
+    return {
+      created: false,
+      storeId,
+      versionNumber: null,
+      draftCreated: false,
+      note: null,
+    };
+  }
 
   const [latest] = await db
     .select({ versionNumber: storefrontVersions.versionNumber })

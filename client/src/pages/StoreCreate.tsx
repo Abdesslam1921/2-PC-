@@ -142,7 +142,7 @@ export default function StoreCreate() {
       name: values.name,
       slug: values.slug,
       language: values.language,
-      templateId: templateId ?? undefined,
+      templateId: templateId ?? "",
       aiStyleConfig: aiStyle ?? undefined,
     });
   });

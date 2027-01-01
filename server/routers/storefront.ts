@@ -30,6 +30,7 @@ import {
 import { processAndStoreImage } from "../media/imageStore";
 import { ImageValidationError } from "../media/imageProcess";
 import { hasActiveBundle } from "../db";
+import { assertStorefrontPublishReady } from "../storefrontPublishReadiness";
 import {
   STOREFRONT_TEMPLATE_KEYS,
   TEMPLATE_DEFAULT_CONFIGS,
@@ -117,7 +118,11 @@ function assertOwner(ctx: TrpcContext) {
   if (!ctx.user) throw new TRPCError({ code: "UNAUTHORIZED" });
   const storeId = getStoreId(ctx);
   const isOverride = ctx.store ? ctx.store.ownerId !== ctx.user.id : false;
-  if (isOverride && ctx.user.role !== "admin") {
+  if (
+    isOverride &&
+    ctx.user.role !== "admin" &&
+    ctx.user.role !== "super_admin"
+  ) {
     throw new TRPCError({
       code: "FORBIDDEN",
       message: "لا تملك صلاحية هذا المتجر.",
@@ -139,6 +144,7 @@ async function seedAndPublishTemplate(input: {
   userId: number;
   role: string;
   isOverride: boolean;
+  store?: TrpcContext["store"];
 }) {
   const currentPublished = await getPublishedStorefront(input.storeId);
   if (currentPublished) {
@@ -160,6 +166,12 @@ async function seedAndPublishTemplate(input: {
       /* Unreadable snapshot: fall through and re-seed the template. */
     }
   }
+
+  await assertStorefrontPublishReady({
+    storeId: input.storeId,
+    store: input.store,
+    draftConfig: { templateKey: input.templateKey },
+  });
 
   const seed = await templateSeedConfig(
     input.storeId,
@@ -361,12 +373,23 @@ export const storefrontRouter = router({
           message: DRAFT_CONFLICT_MESSAGE,
         });
       }
+      let rawDraftConfig: unknown;
+      try {
+        rawDraftConfig = JSON.parse(draft.configJson);
+      } catch {
+        throw new TRPCError({
+          code: "BAD_REQUEST",
+          message: "المسودة غير صالحة للنشر.",
+        });
+      }
+      await assertStorefrontPublishReady({
+        storeId,
+        store: ctx.store,
+        draftConfig: rawDraftConfig,
+      });
       // A stored draft may predate a schema field removal: normalise first.
       const report: StorefrontNormalizationReport = [];
-      const valid = validateStoredStorefrontConfig(
-        JSON.parse(draft.configJson),
-        report
-      );
+      const valid = validateStoredStorefrontConfig(rawDraftConfig, report);
       logStorefrontNormalization("publish:draft", storeId, report);
       if (!valid.ok || !valid.data) {
         throw new TRPCError({
@@ -421,12 +444,23 @@ export const storefrontRouter = router({
       if (!source) {
         throw new TRPCError({ code: "NOT_FOUND", message: "الإصدار غير موجود." });
       }
+      let rawSourceSnapshot: unknown;
+      try {
+        rawSourceSnapshot = JSON.parse(source.snapshotJson);
+      } catch {
+        throw new TRPCError({
+          code: "BAD_REQUEST",
+          message: "الإصدار المصدر غير صالح.",
+        });
+      }
+      await assertStorefrontPublishReady({
+        storeId,
+        store: ctx.store,
+        draftConfig: rawSourceSnapshot,
+      });
       // The source snapshot may be old: normalise removed fields before validating.
       const report: StorefrontNormalizationReport = [];
-      const valid = validateStoredStorefrontConfig(
-        JSON.parse(source.snapshotJson),
-        report
-      );
+      const valid = validateStoredStorefrontConfig(rawSourceSnapshot, report);
       logStorefrontNormalization("rollback:source", storeId, report);
       if (!valid.ok || !valid.data) {
         throw new TRPCError({
@@ -628,17 +662,22 @@ export const storefrontRouter = router({
   /** One-click opt-in for any approved template (publishes immediately). */
   enableTemplate: protectedProcedure
     .input(z.object({ templateKey: z.enum(STOREFRONT_TEMPLATE_KEYS) }))
-    .mutation(async ({ ctx, input }) => {
-      const guard = assertOwner(ctx);
-      return seedAndPublishTemplate({
-        templateKey: input.templateKey,
-        ...guard,
-      });
-    }),
+      .mutation(async ({ ctx, input }) => {
+        const guard = assertOwner(ctx);
+        return seedAndPublishTemplate({
+          templateKey: input.templateKey,
+          store: ctx.store,
+          ...guard,
+        });
+      }),
 
   /** Backward-compatible alias: enable Modern. */
   enableModern: protectedProcedure.mutation(async ({ ctx }) => {
     const guard = assertOwner(ctx);
-    return seedAndPublishTemplate({ templateKey: "modern", ...guard });
+    return seedAndPublishTemplate({
+      templateKey: "modern",
+      store: ctx.store,
+      ...guard,
+    });
   }),
 });

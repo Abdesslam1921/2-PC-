@@ -1,4 +1,5 @@
 import { authRouter } from "./routers/auth";
+import { onboardingRouter } from "./routers/onboarding";
 import { storesRouter } from "./routers/stores";
 import { commerceRouter } from "./routers/commerce";
 import { connecteursRouter } from "./routers/connecteurs";
@@ -55,6 +56,7 @@ export const appRouter = router({
   landings: landingsRouter,
   abTesting: abTestingRouter,
   auth: authRouter,
+  onboarding: onboardingRouter,
   stores: storesRouter,
   forship: forshipRouter,
   messageOrder: messageOrderRouter,
