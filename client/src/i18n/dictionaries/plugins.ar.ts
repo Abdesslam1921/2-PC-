@@ -387,4 +387,75 @@ export const plugins = {
   'pl.track.statusPlaceholder':
     'مرحبًا {customerName}… طلبك {orderNumber} أصبح بحالة: {status}',
   'pl.track.variables': 'متغيرات:',
+  'pl.rt.heading': 'Retargeting · رسالة تخفيض بعد التسليم',
+  'pl.rt.enable': 'تفعيل الحملة',
+  'pl.rt.desc':
+    'تُرسل للزبون بعد تأكيد تسليم الطلب في ProShip + المدة التي تحددها، برابط منتج وتخفيض يُطبَّق تلقائيًا عند فتح الرابط.',
+  'pl.rt.product': 'المنتج المروَّج له',
+  'pl.rt.chooseProduct': 'اختر المنتج…',
+  'pl.rt.delay': 'المدة بعد التسليم (يوم)',
+  'pl.rt.destination': 'وجهة رابط التخفيض',
+  'pl.rt.destProduct': 'صفحة المنتج',
+  'pl.rt.destLanding': 'صفحة الهبوط (فانل)',
+  'pl.rt.landing': 'فانل المنتج',
+  'pl.rt.chooseLanding': 'اختر الفانل…',
+  'pl.rt.landingUrl': 'رابط خاص لصفحة الهبوط (اختياري)',
+  'pl.rt.welcomeLabel': 'نص الرسالة الترحيبية',
+  'pl.rt.welcomePlaceholder': 'أهلًا {customerName}…',
+  'pl.rt.linkTitle': 'رابط التخفيض الذي سيُرسل للزبون',
+  'pl.rt.linkEmpty': 'اختر المنتج وحدد نسبة التخفيض ليظهر الرابط.',
+  'pl.rt.statsHeading': 'إحصائيات Tracking & Retargeting',
+  'pl.rt.statsDesc':
+    'رسائل الحالة والإشعارات والاستفادة من تخفيض الاسترجاع.',
+  'pl.rt.statStatusSent': 'رسائل الحالة',
+  'pl.rt.statRetargetSent': 'رسائل Retarget',
+  'pl.rt.statRedeemed': 'طلبات بالتخفيض',
+  'pl.rt.statPending': 'بانتظار الإرسال',
+  'pl.rt.runPending': 'جارٍ إرسال المستحقات…',
+  'pl.rt.runNow': 'إرسال رسائل الاسترجاع المستحقة الآن',
+  'pl.msg.titleLabel': 'عنوان النموذج',
+  'pl.msg.titlePlaceholder': 'الطلب عبر الرسالة',
+  'pl.msg.buttonPlaceholder': 'أرسل طلبك الآن',
+  'pl.msg.welcomeLabel': 'الرسالة الترحيبية',
+  'pl.msg.welcomePlaceholder':
+    'مرحبًا! يمكنك إرسال طلبك الآن عبر هذه النافذة...',
+  'pl.msg.instructionsLabel': 'تعليمات للزبون',
+  'pl.msg.instructionsPlaceholder':
+    'أدخل اسمك ورقم هاتفك وعنوانك، ثم اكتب رسالة تحتوي على المنتجات المطلوبة...',
+  'pl.msg.previewHeading': 'معاينة النموذج',
+  'pl.msg.previewDesc':
+    'ستظهر هذه الأداة للزبون داخل المتجر عند تفعيل التطبيق.',
+  'pl.neg.desc':
+    'الشاتبوت الذي يراه المشتري في صفحة المنتج يتفاوض معه على السعر والتوصيل، دون أن يكشف تكاليفك أو حدودك.',
+  'pl.neg.autoTitle': 'التفاوض الذكي (Costs & Profitability)',
+  'pl.neg.autoDesc':
+    'يجلب الإحصائيات النهائية لتكاليف المنتج من قسم Profitability Engine (تكلفة القطعة، التوصيل، الكال سنتر، كوست الحملة، نسبة الإرجاع) ويقرر وحده أفضل عرض دون كشف هذه الأرقام للزبون.',
+  'pl.neg.rulesHeading': 'صلاحيات التفاوض لكل منتج',
+  'pl.neg.rulesDesc':
+    'ضع الحدود التي لا يستطيع الذكاء الاصطناعي تجاوزها عند التفاوض. 0 تعني بلا حد.',
+  'pl.neg.addLabel': 'أضف منتجًا لتحديد صلاحياته',
+  'pl.neg.addPlaceholder': 'اختر منتجًا لإضافته…',
+  'pl.neg.addHint':
+    'أضف منتجًا، اضبط صلاحياته، ثم أضف منتجًا آخر. المنتجات غير المُضافة لا تظهر في الصفحة.',
+  'pl.neg.empty':
+    'لم تُضف أي منتج بعد. اختر منتجًا من القائمة أعلاه لتبدأ.',
+  'pl.neg.maxDiscountAmount': 'أقصى تخفيض (دج)',
+  'pl.neg.maxDiscountPercent': 'أقصى تخفيض (%)',
+  'pl.neg.minPrice': 'حد أدنى للسعر (دج)',
+  'pl.neg.minPricePlaceholder': 'اتركه فارغًا',
+  'pl.neg.minMargin': 'حد أدنى لهامش الربح (%)',
+  'pl.neg.freeMinQty': 'أدنى كمية للتوصيل المجاني',
+  'pl.neg.freeMaxFee': 'حد أجرة التوصيل المجاني (دج)',
+  'pl.neg.freeAllow': 'السماح بعرض توصيل مجاني',
+  'pl.neg.customRules': 'صلاحيات مخصصة لهذا المنتج (تكتبها بنفسك)',
+  'pl.neg.customPlaceholder':
+    'مثال: العرض ينتهي الليلة، ولا تعرض تخفيضًا إذا اختار الزبون التوصيل للمكتب.',
+  'pl.neg.exampleHeading': 'مثال على التفاوض',
+  'pl.neg.exampleDesc':
+    'هكذا يتصرف المفاوض ضمن الحدود التي وضعتها.',
+  'pl.footer.codNote':
+    'يُحفظ النص على المنتج المختار دون تغيير منطق الثقة.',
+  'pl.footer.enable': 'تفعيل التطبيق',
+  'pl.footer.disconnect': 'فصل',
+  'pl.footer.save': 'حفظ الربط',
 } as const;

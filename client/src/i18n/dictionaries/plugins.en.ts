@@ -391,4 +391,76 @@ export const plugins = {
   "pl.track.statusPlaceholder":
     "Hello {customerName}… your order {orderNumber} is now: {status}",
   "pl.track.variables": "Variables:",
+  "pl.rt.heading": "Retargeting · Post-delivery discount message",
+  "pl.rt.enable": "Enable the campaign",
+  "pl.rt.desc":
+    "Sent to the customer after delivery confirmation in ProShip + the period you set, with a product link and a discount applied automatically when the link is opened.",
+  "pl.rt.product": "Promoted product",
+  "pl.rt.chooseProduct": "Choose the product…",
+  "pl.rt.delay": "Period after delivery (days)",
+  "pl.rt.destination": "Discount link destination",
+  "pl.rt.destProduct": "Product page",
+  "pl.rt.destLanding": "Landing page (funnel)",
+  "pl.rt.landing": "Product funnel",
+  "pl.rt.chooseLanding": "Choose the funnel…",
+  "pl.rt.landingUrl": "Custom landing page link (optional)",
+  "pl.rt.welcomeLabel": "Welcome message text",
+  "pl.rt.welcomePlaceholder": "Hello {customerName}…",
+  "pl.rt.linkTitle": "Discount link that will be sent to the customer",
+  "pl.rt.linkEmpty":
+    "Choose the product and set the discount percentage to show the link.",
+  "pl.rt.statsHeading": "Tracking & Retargeting statistics",
+  "pl.rt.statsDesc":
+    "Status messages, alerts and redemption of the recovery discount.",
+  "pl.rt.statStatusSent": "Status messages",
+  "pl.rt.statRetargetSent": "Retarget messages",
+  "pl.rt.statRedeemed": "Discounted orders",
+  "pl.rt.statPending": "Awaiting sending",
+  "pl.rt.runPending": "Sending due messages…",
+  "pl.rt.runNow": "Send due recovery messages now",
+  "pl.msg.titleLabel": "Form title",
+  "pl.msg.titlePlaceholder": "Order by message",
+  "pl.msg.buttonPlaceholder": "Send your order now",
+  "pl.msg.welcomeLabel": "Welcome message",
+  "pl.msg.welcomePlaceholder":
+    "Hello! You can send your order now through this window...",
+  "pl.msg.instructionsLabel": "Customer instructions",
+  "pl.msg.instructionsPlaceholder":
+    "Enter your name, phone number and address, then write a message containing the requested products...",
+  "pl.msg.previewHeading": "Form preview",
+  "pl.msg.previewDesc":
+    "This tool will appear to the customer inside the store when the app is enabled.",
+  "pl.neg.desc":
+    "The chatbot the buyer sees on the product page negotiates price and delivery with them without revealing your costs or limits.",
+  "pl.neg.autoTitle": "Smart negotiation (Costs & Profitability)",
+  "pl.neg.autoDesc":
+    "Fetches the final product cost statistics from the Profitability Engine section (item cost, delivery, call center, campaign cost, return rate) and decides the best offer on its own without revealing these numbers to the customer.",
+  "pl.neg.rulesHeading": "Negotiation permissions per product",
+  "pl.neg.rulesDesc":
+    "Set the limits the AI cannot exceed when negotiating. 0 means no limit.",
+  "pl.neg.addLabel": "Add a product to set its permissions",
+  "pl.neg.addPlaceholder": "Choose a product to add…",
+  "pl.neg.addHint":
+    "Add a product, adjust its permissions, then add another product. Products not added do not appear on the page.",
+  "pl.neg.empty":
+    "No product has been added yet. Choose a product from the list above to start.",
+  "pl.neg.maxDiscountAmount": "Max discount (DZD)",
+  "pl.neg.maxDiscountPercent": "Max discount (%)",
+  "pl.neg.minPrice": "Minimum price (DZD)",
+  "pl.neg.minPricePlaceholder": "Leave it empty",
+  "pl.neg.minMargin": "Minimum profit margin (%)",
+  "pl.neg.freeMinQty": "Minimum quantity for free delivery",
+  "pl.neg.freeMaxFee": "Max free delivery fee (DZD)",
+  "pl.neg.freeAllow": "Allow offering free delivery",
+  "pl.neg.customRules": "Custom permissions for this product (written by you)",
+  "pl.neg.customPlaceholder":
+    "e.g. The offer ends tonight, and do not offer a discount if the customer chooses office delivery.",
+  "pl.neg.exampleHeading": "Negotiation example",
+  "pl.neg.exampleDesc":
+    "This is how the negotiator behaves within the limits you set.",
+  "pl.footer.codNote":
+    "The text is saved on the chosen product without changing the trust logic.",
+  "pl.footer.enable": "Enable the app",
+  "pl.footer.disconnect": "Disconnect",
+  "pl.footer.save": "Save connection",
 } as const;

@@ -3014,7 +3014,7 @@ export default function Connecteurs() {
                           <div className="flex items-center gap-2">
                             <Send className="size-4 text-[var(--warm)]" />
                             <h3 className="text-sm font-extrabold text-[#7A5B34]">
-                              Retargeting · رسالة تخفيض بعد التسليم
+                              {t("pl.rt.heading")}
                             </h3>
                           </div>
                           <label className="flex items-center gap-2 text-xs font-bold text-[#7A5B34]">
@@ -3028,17 +3028,15 @@ export default function Connecteurs() {
                               }
                               className="size-4 accent-[#DE7C2A]"
                             />{" "}
-                            تفعيل الحملة
+                            {t("pl.rt.enable")}
                           </label>
                         </div>
                         <p className="mt-1 text-xs leading-6 text-[#8A7A5F]">
-                          تُرسل للزبون بعد تأكيد تسليم الطلب في ProShip + المدة
-                          التي تحددها، برابط منتج وتخفيض يُطبَّق تلقائيًا عند
-                          فتح الرابط.
+                          {t("pl.rt.desc")}
                         </p>
                         <div className="mt-4 grid gap-3 sm:grid-cols-2">
                           <label className="block text-xs font-extrabold text-[#7A5B34]">
-                            المنتج المروَّج له
+                            {t("pl.rt.product")}
                             <select
                               value={form.retargetProductId}
                               onChange={event =>
@@ -3048,7 +3046,7 @@ export default function Connecteurs() {
                               }
                               className="mt-2 h-11 w-full rounded-xl border border-[#E3E1D8] bg-white px-3 text-sm font-bold text-[#1F2A25] outline-none transition focus:border-[var(--brand)] focus:ring-4 focus:ring-[var(--brand)]/10"
                             >
-                              <option value="">اختر المنتج…</option>
+                              <option value="">{t("pl.rt.chooseProduct")}</option>
                               {(productsQuery.data ?? [])
                                 .filter(
                                   (
@@ -3078,7 +3076,7 @@ export default function Connecteurs() {
                               placeholder="10"
                             />
                             <SmallField
-                              label="المدة بعد التسليم (يوم)"
+                              label={t("pl.rt.delay")}
                               value={form.retargetDelay}
                               onChange={value =>
                                 update(card.kind, {
@@ -3093,7 +3091,7 @@ export default function Connecteurs() {
                           </div>
                         </div>
                         <label className="mt-3 block text-xs font-extrabold text-[#7A5B34]">
-                          وجهة رابط التخفيض
+                          {t("pl.rt.destination")}
                           <select
                             value={form.retargetType}
                             onChange={event =>
@@ -3104,14 +3102,16 @@ export default function Connecteurs() {
                             }
                             className="mt-2 h-11 w-full rounded-xl border border-[#E3E1D8] bg-white px-3 text-sm font-bold text-[#1F2A25] outline-none transition focus:border-[var(--brand)] focus:ring-4 focus:ring-[var(--brand)]/10"
                           >
-                            <option value="product">صفحة المنتج</option>
-                            <option value="landing">صفحة الهبوط (فانل)</option>
+                            <option value="product">{t("pl.rt.destProduct")}</option>
+                            <option value="landing">
+                              {t("pl.rt.destLanding")}
+                            </option>
                           </select>
                         </label>
                         {form.retargetType === "landing" && (
                           <div className="mt-3 grid gap-3">
                             <label className="block text-xs font-extrabold text-[#7A5B34]">
-                              فانل المنتج
+                              {t("pl.rt.landing")}
                               <select
                                 value={form.retargetLandingPageId}
                                 onChange={event =>
@@ -3121,7 +3121,7 @@ export default function Connecteurs() {
                                 }
                                 className="mt-2 h-11 w-full rounded-xl border border-[#E3E1D8] bg-white px-3 text-sm font-bold text-[#1F2A25] outline-none transition focus:border-[var(--brand)] focus:ring-4 focus:ring-[var(--brand)]/10"
                               >
-                                <option value="">اختر الفانل…</option>
+                                <option value="">{t("pl.rt.chooseLanding")}</option>
                                 {(landingsQuery.data ?? [])
                                   .filter(
                                     landing =>
@@ -3136,7 +3136,7 @@ export default function Connecteurs() {
                               </select>
                             </label>
                             <SmallField
-                              label="رابط خاص لصفحة الهبوط (اختياري)"
+                              label={t("pl.rt.landingUrl")}
                               value={form.retargetLandingUrl}
                               onChange={value =>
                                 update(card.kind, { retargetLandingUrl: value })
@@ -3147,7 +3147,7 @@ export default function Connecteurs() {
                           </div>
                         )}
                         <label className="mt-4 block text-xs font-extrabold text-[#7A5B34]">
-                          نص الرسالة الترحيبية
+                          {t("pl.rt.welcomeLabel")}
                           <textarea
                             value={form.retargetMessage}
                             onChange={event =>
@@ -3156,7 +3156,7 @@ export default function Connecteurs() {
                               })
                             }
                             rows={5}
-                            placeholder="أهلًا {customerName}…"
+                            placeholder={t("pl.rt.welcomePlaceholder")}
                             className="mt-2 w-full resize-y rounded-xl border border-[#E3E1D8] bg-white px-3 py-3 text-sm font-semibold leading-7 text-[#1F2A25] outline-none transition focus:border-[var(--brand)] focus:ring-4 focus:ring-[var(--brand)]/10"
                           />
                         </label>
@@ -3170,7 +3170,7 @@ export default function Connecteurs() {
                         </p>
                         <div className="mt-4 rounded-xl border border-[#ECEDE6] bg-white p-3">
                           <p className="text-[11px] font-extrabold text-[#7A5B34]">
-                            رابط التخفيض الذي سيُرسل للزبون
+                            {t("pl.rt.linkTitle")}
                           </p>
                           <p
                             dir="ltr"
@@ -3181,7 +3181,7 @@ export default function Connecteurs() {
                               const discount =
                                 Number(form.retargetDiscount) || 0;
                               if (!productId || !discount)
-                                return "اختر المنتج وحدد نسبة التخفيض ليظهر الرابط.";
+                                return t("pl.rt.linkEmpty");
                               if (
                                 form.retargetType === "landing" &&
                                 form.retargetLandingUrl.trim()
@@ -3201,11 +3201,10 @@ export default function Connecteurs() {
                         <div className="mb-4 flex items-center justify-between gap-3">
                           <div>
                             <h3 className="text-sm font-extrabold text-[#1F2A25]">
-                              إحصائيات Tracking & Retargeting
+                              {t("pl.rt.statsHeading")}
                             </h3>
                             <p className="mt-1 text-xs text-[#8A938D]">
-                              رسائل الحالة والإشعارات والاستفادة من تخفيض
-                              الاسترجاع.
+                              {t("pl.rt.statsDesc")}
                             </p>
                           </div>
                           <span className="rounded-full bg-[#E6F5EC] px-3 py-1 text-[10px] font-extrabold text-[#0D7A46]">
@@ -3214,21 +3213,21 @@ export default function Connecteurs() {
                         </div>
                         <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
                           <Metric
-                            label="رسائل الحالة"
+                            label={t("pl.rt.statStatusSent")}
                             value={trackingAnalytics.data?.statusSent ?? 0}
                           />
                           <Metric
-                            label="رسائل Retarget"
+                            label={t("pl.rt.statRetargetSent")}
                             value={trackingAnalytics.data?.retargetSent ?? 0}
                           />
                           <Metric
-                            label="طلبات بالتخفيض"
+                            label={t("pl.rt.statRedeemed")}
                             value={
                               trackingAnalytics.data?.retargetRedeemed ?? 0
                             }
                           />
                           <Metric
-                            label="بانتظار الإرسال"
+                            label={t("pl.rt.statPending")}
                             value={
                               trackingAnalytics.data?.pendingRetargets ?? 0
                             }
@@ -3242,8 +3241,8 @@ export default function Connecteurs() {
                         >
                           <Send className="size-4" />
                           {runDue.isPending
-                            ? "جارٍ إرسال المستحقات…"
-                            : "إرسال رسائل الاسترجاع المستحقة الآن"}
+                            ? t("pl.rt.runPending")
+                            : t("pl.rt.runNow")}
                         </button>
                       </div>
                     </div>
@@ -3254,26 +3253,26 @@ export default function Connecteurs() {
                       <div className="rounded-2xl border border-[#D8E6DD] bg-[var(--brand-soft)] p-4">
                         <div className="grid gap-4 sm:grid-cols-2">
                           <Field
-                            label="عنوان النموذج"
+                            label={t("pl.msg.titleLabel")}
                             value={form.messageOrderTitle}
                             onChange={value =>
                               update(card.kind, { messageOrderTitle: value })
                             }
-                            placeholder="الطلب عبر الرسالة"
+                            placeholder={t("pl.msg.titlePlaceholder")}
                           />
                           <SmallField
-                            label="نص الزر"
+                            label={t("ed.lbl.buttonText")}
                             value={form.messageOrderButtonText}
                             onChange={value =>
                               update(card.kind, {
                                 messageOrderButtonText: value,
                               })
                             }
-                            placeholder="أرسل طلبك الآن"
+                            placeholder={t("pl.msg.buttonPlaceholder")}
                           />
                         </div>
                         <label className="mt-4 block text-xs font-extrabold text-[#4A554F]">
-                          الرسالة الترحيبية
+                          {t("pl.msg.welcomeLabel")}
                           <textarea
                             value={form.messageOrderWelcome}
                             onChange={event =>
@@ -3282,12 +3281,12 @@ export default function Connecteurs() {
                               })
                             }
                             rows={3}
-                            placeholder="مرحبًا! يمكنك إرسال طلبك الآن عبر هذه النافذة..."
+                            placeholder={t("pl.msg.welcomePlaceholder")}
                             className="mt-2 w-full resize-y rounded-xl border border-[#E3E1D8] bg-white px-3 py-3 text-sm font-semibold leading-7 text-[#1F2A25] outline-none transition focus:border-[var(--brand)] focus:ring-4 focus:ring-[var(--brand)]/10"
                           />
                         </label>
                         <label className="mt-4 block text-xs font-extrabold text-[#4A554F]">
-                          تعليمات للزبون
+                          {t("pl.msg.instructionsLabel")}
                           <textarea
                             value={form.messageOrderInstructions}
                             onChange={event =>
@@ -3296,7 +3295,7 @@ export default function Connecteurs() {
                               })
                             }
                             rows={3}
-                            placeholder="أدخل اسمك ورقم هاتفك وعنوانك، ثم اكتب رسالة تحتوي على المنتجات المطلوبة..."
+                            placeholder={t("pl.msg.instructionsPlaceholder")}
                             className="mt-2 w-full resize-y rounded-xl border border-[#E3E1D8] bg-white px-3 py-3 text-sm font-semibold leading-7 text-[#1F2A25] outline-none transition focus:border-[var(--brand)] focus:ring-4 focus:ring-[var(--brand)]/10"
                           />
                         </label>
@@ -3305,11 +3304,10 @@ export default function Connecteurs() {
                         <div className="mb-4 flex items-center justify-between gap-3">
                           <div>
                             <h3 className="text-sm font-extrabold text-[#1F2A25]">
-                              معاينة النموذج
+                              {t("pl.msg.previewHeading")}
                             </h3>
                             <p className="mt-1 text-xs text-[#8A938D]">
-                              ستظهر هذه الأداة للزبون داخل المتجر عند تفعيل
-                              التطبيق.
+                              {t("pl.msg.previewDesc")}
                             </p>
                           </div>
                           <span className="rounded-full bg-[var(--brand-soft)] px-3 py-1 text-[10px] font-extrabold text-[var(--brand)]">
@@ -3367,9 +3365,7 @@ export default function Connecteurs() {
                               Negotiator AI
                             </h3>
                             <p className="mt-1 text-xs leading-6 text-[#7A6A9B]">
-                              الشاتبوت الذي يراه المشتري في صفحة المنتج يتفاوض
-                              معه على السعر والتوصيل، دون أن يكشف تكاليفك أو
-                              حدودك.
+                              {t("pl.neg.desc")}
                             </p>
                           </div>
                         </div>
@@ -3386,13 +3382,10 @@ export default function Connecteurs() {
                           />
                           <span>
                             <b className="block text-[#4C2A85]">
-                              التفاوض الذكي (Costs &amp; Profitability)
+                              {t("pl.neg.autoTitle")}
                             </b>
                             <span className="font-normal leading-6 text-[#8A938D]">
-                              يجلب الإحصائيات النهائية لتكاليف المنتج من قسم
-                              Profitability Engine (تكلفة القطعة، التوصيل، الكال
-                              سنتر، كوست الحملة، نسبة الإرجاع) ويقرر وحده أفضل
-                              عرض دون كشف هذه الأرقام للزبون.
+                              {t("pl.neg.autoDesc")}
                             </span>
                           </span>
                         </label>
@@ -3402,11 +3395,10 @@ export default function Connecteurs() {
                         <div className="mb-4 flex items-center justify-between gap-3">
                           <div>
                             <h3 className="text-sm font-extrabold text-[#1F2A25]">
-                              صلاحيات التفاوض لكل منتج
+                              {t("pl.neg.rulesHeading")}
                             </h3>
                             <p className="mt-1 text-xs leading-6 text-[#8A938D]">
-                              ضع الحدود التي لا يستطيع الذكاء الاصطناعي تجاوزها
-                              عند التفاوض. 0 تعني بلا حد.
+                              {t("pl.neg.rulesDesc")}
                             </p>
                           </div>
                           <span className="rounded-full bg-[#EDE6FB] px-3 py-1 text-[10px] font-extrabold text-[#7C3AED]">
@@ -3415,7 +3407,7 @@ export default function Connecteurs() {
                         </div>
                         <div className="mb-4 rounded-2xl border border-[#EDE6FB] bg-[#F7F3FE] p-3">
                           <label className="block text-xs font-extrabold text-[#4C2A85]">
-                            أضف منتجًا لتحديد صلاحياته
+                            {t("pl.neg.addLabel")}
                             <select
                               value=""
                               onChange={event => {
@@ -3424,7 +3416,7 @@ export default function Connecteurs() {
                               }}
                               className="mt-2 h-11 w-full rounded-xl border border-[#E3E1D8] bg-white px-3 text-sm font-bold text-[#1F2A25] outline-none transition focus:border-[#7C3AED] focus:ring-4 focus:ring-[#7C3AED]/10"
                             >
-                              <option value="">اختر منتجًا لإضافته…</option>
+                              <option value="">{t("pl.neg.addPlaceholder")}</option>
                               {availableNegotiatorProducts.map(product => (
                                 <option key={product.id} value={product.id}>
                                   {product.title}
@@ -3433,14 +3425,12 @@ export default function Connecteurs() {
                             </select>
                           </label>
                           <p className="mt-2 text-[11px] leading-5 text-[#8A938D]">
-                            أضف منتجًا، اضبط صلاحياته، ثم أضف منتجًا آخر.
-                            المنتجات غير المُضافة لا تظهر في الصفحة.
+                            {t("pl.neg.addHint")}
                           </p>
                         </div>
                         {negotiatorRules.length === 0 ? (
                           <p className="text-xs text-[#8A938D]">
-                            لم تُضف أي منتج بعد. اختر منتجًا من القائمة أعلاه
-                            لتبدأ.
+                            {t("pl.neg.empty")}
                           </p>
                         ) : (
                           <div className="space-y-3">
@@ -3492,7 +3482,7 @@ export default function Connecteurs() {
                                         }
                                         className="rounded-lg border border-[#F3D2CB] bg-white px-2 py-1 text-[10px] font-extrabold text-[#A63D28] hover:bg-[#FCE8E4]"
                                       >
-                                        حذف
+                                        {t("delivery.delete")}
                                       </button>
                                     </div>
                                   </div>
@@ -3500,7 +3490,7 @@ export default function Connecteurs() {
                                     <div>
                                       <div className="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
                                         <SmallField
-                                          label="أقصى تخفيض (دج)"
+                                          label={t("pl.neg.maxDiscountAmount")}
                                           value={rule.maxDiscountAmount}
                                           onChange={value =>
                                             updateNegotiatorRule(
@@ -3515,7 +3505,7 @@ export default function Connecteurs() {
                                           placeholder="600"
                                         />
                                         <SmallField
-                                          label="أقصى تخفيض (%)"
+                                          label={t("pl.neg.maxDiscountPercent")}
                                           value={rule.maxDiscountPercent}
                                           onChange={value =>
                                             updateNegotiatorRule(
@@ -3531,7 +3521,7 @@ export default function Connecteurs() {
                                           placeholder="10"
                                         />
                                         <SmallField
-                                          label="حد أدنى للسعر (دج)"
+                                          label={t("pl.neg.minPrice")}
                                           value={rule.minPrice}
                                           onChange={value =>
                                             updateNegotiatorRule(
@@ -3545,10 +3535,10 @@ export default function Connecteurs() {
                                             )
                                           }
                                           dir="ltr"
-                                          placeholder="اتركه فارغًا"
+                                          placeholder={t("pl.neg.minPricePlaceholder")}
                                         />
                                         <SmallField
-                                          label="حد أدنى لهامش الربح (%)"
+                                          label={t("pl.neg.minMargin")}
                                           value={rule.minProfitMarginPercent}
                                           onChange={value =>
                                             updateNegotiatorRule(
@@ -3564,7 +3554,7 @@ export default function Connecteurs() {
                                           placeholder="0"
                                         />
                                         <SmallField
-                                          label="أدنى كمية للتوصيل المجاني"
+                                          label={t("pl.neg.freeMinQty")}
                                           value={rule.freeDeliveryMinQuantity}
                                           onChange={value =>
                                             updateNegotiatorRule(
@@ -3580,7 +3570,7 @@ export default function Connecteurs() {
                                           placeholder="2"
                                         />
                                         <SmallField
-                                          label="حد أجرة التوصيل المجاني (دج)"
+                                          label={t("pl.neg.freeMaxFee")}
                                           value={rule.freeDeliveryMaxFee}
                                           onChange={value =>
                                             updateNegotiatorRule(
@@ -3610,10 +3600,10 @@ export default function Connecteurs() {
                                           }
                                           className="size-4 accent-[#7C3AED]"
                                         />{" "}
-                                        السماح بعرض توصيل مجاني
+                                        {t("pl.neg.freeAllow")}
                                       </label>
                                       <label className="mt-3 block text-xs font-extrabold text-[#4A554F]">
-                                        صلاحيات مخصصة لهذا المنتج (تكتبها بنفسك)
+                                        {t("pl.neg.customRules")}
                                         <textarea
                                           value={rule.customRules}
                                           onChange={event =>
@@ -3625,7 +3615,7 @@ export default function Connecteurs() {
                                             )
                                           }
                                           rows={2}
-                                          placeholder="مثال: العرض ينتهي الليلة، ولا تعرض تخفيضًا إذا اختار الزبون التوصيل للمكتب."
+                                          placeholder={t("pl.neg.customPlaceholder")}
                                           className="mt-2 w-full resize-y rounded-xl border border-[#E3E1D8] bg-white px-3 py-3 text-sm font-semibold leading-7 text-[#1F2A25] outline-none transition focus:border-[#7C3AED] focus:ring-4 focus:ring-[#7C3AED]/10"
                                         />
                                       </label>
@@ -3642,10 +3632,10 @@ export default function Connecteurs() {
                         <div className="mb-4 flex items-center justify-between gap-3">
                           <div>
                             <h3 className="text-sm font-extrabold text-[#1F2A25]">
-                              مثال على التفاوض
+                              {t("pl.neg.exampleHeading")}
                             </h3>
                             <p className="mt-1 text-xs text-[#8A938D]">
-                              هكذا يتصرف المفاوض ضمن الحدود التي وضعتها.
+                              {t("pl.neg.exampleDesc")}
                             </p>
                           </div>
                           <span className="rounded-full bg-[var(--brand-soft)] px-3 py-1 text-[10px] font-extrabold text-[var(--brand)]">
@@ -3674,7 +3664,7 @@ export default function Connecteurs() {
                   <div className="mt-6 flex flex-wrap items-center justify-between gap-3 border-t border-[#E7E9E2] pt-5">
                     {card.kind === "cod_trust" ? (
                       <p className="text-xs font-bold text-[#79837D]">
-                        يُحفظ النص على المنتج المختار دون تغيير منطق الثقة.
+                        {t("pl.footer.codNote")}
                       </p>
                     ) : (
                       <label className="flex cursor-pointer items-center gap-2 text-xs font-bold text-[#4A554F]">
@@ -3686,7 +3676,7 @@ export default function Connecteurs() {
                           }
                           className="size-4 accent-[var(--brand)]"
                         />{" "}
-                        تفعيل التطبيق
+                        {t("pl.footer.enable")}
                       </label>
                     )}
                     <div className="flex gap-2">
@@ -3709,7 +3699,7 @@ export default function Connecteurs() {
                         }
                         className="btn-press flex items-center gap-2 rounded-xl border border-[#F3D2CB] bg-white px-3 py-2.5 text-xs font-extrabold text-[#A63D28] hover:bg-[#FCE8E4] disabled:invisible"
                       >
-                        <Trash2 className="size-4" /> فصل
+                        <Trash2 className="size-4" /> {t("pl.footer.disconnect")}
                       </button>
                       )}
                       <button
@@ -3729,7 +3719,7 @@ export default function Connecteurs() {
                         }
                         className="btn-press flex items-center gap-2 rounded-xl bg-[var(--brand)] px-4 py-2.5 text-xs font-extrabold text-white shadow-cta hover:bg-[var(--brand-strong)] disabled:opacity-60"
                       >
-                        <Save className="size-4" /> حفظ الربط
+                        <Save className="size-4" /> {t("pl.footer.save")}
                       </button>
                     </div>
                   </div>
@@ -3821,10 +3811,13 @@ function SmallField({
 }
 
 function Metric({ label, value }: { label: string; value: string | number }) {
+  const { locale } = useLanguage();
   return (
     <div className="rounded-xl border border-[#E7E9E2] bg-[var(--paper)] p-3 text-center">
       <p className="text-[10px] font-bold text-[#8A938D]">{label}</p>
-      <p className="mt-1 text-lg font-extrabold text-[var(--brand)]">{value}</p>
+      <p className="mt-1 text-lg font-extrabold text-[var(--brand)]">
+        {typeof value === "number" ? formatNumber(locale, value) : value}
+      </p>
     </div>
   );
 }
