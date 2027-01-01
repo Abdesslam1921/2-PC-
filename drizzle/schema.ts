@@ -12,6 +12,64 @@ import {
   varchar,
 } from "drizzle-orm/mysql-core";
 
+export const USER_ROLES = ["merchant", "super_admin", "user", "admin"] as const;
+export const UI_LOCALES = ["ar", "en", "fr"] as const;
+export const ONBOARDING_STATUSES = [
+  "not_started",
+  "in_progress",
+  "completed",
+] as const;
+export const STORE_STATUSES = [
+  "draft",
+  "active",
+  "suspended",
+  "archived",
+] as const;
+export const PLAN_STATUSES = ["draft", "published", "archived"] as const;
+export const SUBSCRIPTION_STATUSES = [
+  "draft",
+  "trialing",
+  "active",
+  "grace",
+  "expired",
+  "cancelled",
+  "suspended",
+] as const;
+export const SUBSCRIPTION_ADDON_STATUSES = [
+  "active",
+  "frozen",
+  "expired",
+] as const;
+export const PAYMENT_REQUEST_TYPES = [
+  "subscription",
+  "renewal",
+  "upgrade",
+  "addon",
+  "gold",
+  "combined",
+] as const;
+export const PAYMENT_REQUEST_STATUSES = [
+  "pending_payment",
+  "awaiting_review",
+  "approved",
+  "rejected",
+  "expired",
+  "cancelled",
+] as const;
+export const PAYMENT_REQUEST_ITEM_TYPES = [
+  "subscription",
+  "renewal",
+  "upgrade",
+  "addon",
+  "gold",
+] as const;
+export const PAYMENT_RECEIPT_REVIEW_STATUSES = [
+  "pending",
+  "approved",
+  "rejected",
+] as const;
+export const GOLD_LEDGER_TYPES = ["plan", "purchased", "manual"] as const;
+
 /**
  * Core user table backing auth flow.
  * Extend this file with additional tables as your product grows.
@@ -33,7 +91,19 @@ export const users = mysqlTable("users", {
   /** Reserved for future Google sign-in; kept separate from store Google OAuth. */
   googleId: varchar("googleId", { length: 64 }).unique(),
   avatarUrl: text("avatarUrl"),
-  role: mysqlEnum("role", ["user", "admin"]).default("user").notNull(),
+  role: mysqlEnum("role", USER_ROLES).default("merchant").notNull(),
+  preferredLocale: mysqlEnum("preferred_locale", UI_LOCALES)
+    .default("ar")
+    .notNull(),
+  onboardingStatus: mysqlEnum("onboarding_status", ONBOARDING_STATUSES)
+    .default("not_started")
+    .notNull(),
+  currentStep: int("current_step").default(1).notNull(),
+  phone: varchar("phone", { length: 40 }),
+  activityCode: varchar("activity_code", { length: 64 }),
+  selectedPlanCode: varchar("selected_plan_code", { length: 64 }),
+  trialUsed: boolean("trial_used").default(false).notNull(),
+  trialUsedAt: timestamp("trial_used_at"),
   createdAt: timestamp("createdAt").defaultNow().notNull(),
   updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
   lastSignedIn: timestamp("lastSignedIn").defaultNow().notNull(),
@@ -52,6 +122,10 @@ export const stores = mysqlTable("stores", {
   aiStyleConfig: text("aiStyleConfig"),
   /** JSON string: store contact info + legal pages (moved out of aiStyleConfig in 8.4). */
   storePublicSettings: text("storePublicSettings"),
+  storeLocale: mysqlEnum("store_locale", UI_LOCALES).default("ar").notNull(),
+  storeStatus: mysqlEnum("store_status", STORE_STATUSES)
+    .default("draft")
+    .notNull(),
   isActive: boolean("isActive").default(true).notNull(),
   createdAt: timestamp("createdAt").defaultNow().notNull(),
   updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
@@ -1682,3 +1756,291 @@ export const offerProducts = mysqlTable(
 export type Offer = typeof offers.$inferSelect;
 export type InsertOffer = typeof offers.$inferInsert;
 export type OfferProduct = typeof offerProducts.$inferSelect;
+
+export const plans = mysqlTable(
+  "plans",
+  {
+    id: int("id").autoincrement().primaryKey(),
+    code: varchar("code", { length: 64 }).notNull(),
+    nameAr: varchar("name_ar", { length: 160 }).notNull(),
+    nameEn: varchar("name_en", { length: 160 }),
+    nameFr: varchar("name_fr", { length: 160 }),
+    descriptionAr: text("description_ar"),
+    descriptionEn: text("description_en"),
+    descriptionFr: text("description_fr"),
+    status: mysqlEnum("status", PLAN_STATUSES).default("draft").notNull(),
+    priceMonthly: decimal("price_monthly", { precision: 12, scale: 2 }),
+    priceYearly: decimal("price_yearly", { precision: 12, scale: 2 }),
+    durationDays: int("duration_days"),
+    maxStores: int("max_stores"),
+    maxVisibleProducts: int("max_visible_products"),
+    maxVisibleOrdersPerMonth: int("max_visible_orders_per_month"),
+    maxLandingPages: int("max_landing_pages"),
+    planGold: int("plan_gold"),
+    maxTemplates: int("max_templates"),
+    maxDeliveryAccounts: int("max_delivery_accounts"),
+    maxPixels: int("max_pixels"),
+    maxConfirmationAccounts: int("max_confirmation_accounts"),
+    maxCustomDomains: int("max_custom_domains"),
+    features: json("features"),
+    createdAt: timestamp("created_at").defaultNow().notNull(),
+    updatedAt: timestamp("updated_at").onUpdateNow().notNull(),
+  },
+  table => ({
+    codeUnique: uniqueIndex("plans_code_unique").on(table.code),
+    statusIdx: index("plans_status_idx").on(table.status),
+  })
+);
+
+export const addons = mysqlTable(
+  "addons",
+  {
+    id: int("id").autoincrement().primaryKey(),
+    code: varchar("code", { length: 64 }).notNull(),
+    nameAr: varchar("name_ar", { length: 160 }).notNull(),
+    nameEn: varchar("name_en", { length: 160 }),
+    nameFr: varchar("name_fr", { length: 160 }),
+    descriptionAr: text("description_ar"),
+    descriptionEn: text("description_en"),
+    descriptionFr: text("description_fr"),
+    status: mysqlEnum("status", PLAN_STATUSES).default("draft").notNull(),
+    priceMonthly: decimal("price_monthly", {
+      precision: 12,
+      scale: 2,
+    }).notNull(),
+    createdAt: timestamp("created_at").defaultNow().notNull(),
+    updatedAt: timestamp("updated_at").onUpdateNow().notNull(),
+  },
+  table => ({
+    codeUnique: uniqueIndex("addons_code_unique").on(table.code),
+    statusIdx: index("addons_status_idx").on(table.status),
+  })
+);
+
+export const goldBoxes = mysqlTable(
+  "gold_boxes",
+  {
+    id: int("id").autoincrement().primaryKey(),
+    code: varchar("code", { length: 64 }).notNull(),
+    nameAr: varchar("name_ar", { length: 160 }).notNull(),
+    nameEn: varchar("name_en", { length: 160 }),
+    nameFr: varchar("name_fr", { length: 160 }),
+    descriptionAr: text("description_ar"),
+    descriptionEn: text("description_en"),
+    descriptionFr: text("description_fr"),
+    goldCount: int("gold_count").notNull(),
+    price: decimal("price", { precision: 12, scale: 2 }).notNull(),
+    status: mysqlEnum("status", PLAN_STATUSES).default("draft").notNull(),
+    createdAt: timestamp("created_at").defaultNow().notNull(),
+    updatedAt: timestamp("updated_at").onUpdateNow().notNull(),
+  },
+  table => ({
+    codeUnique: uniqueIndex("gold_boxes_code_unique").on(table.code),
+    statusIdx: index("gold_boxes_status_idx").on(table.status),
+  })
+);
+
+export const subscriptions = mysqlTable(
+  "subscriptions",
+  {
+    id: int("id").autoincrement().primaryKey(),
+    ownerId: int("owner_id").notNull(),
+    planId: int("plan_id").notNull(),
+    status: mysqlEnum("status", SUBSCRIPTION_STATUSES)
+      .default("draft")
+      .notNull(),
+    currentPeriodStart: timestamp("current_period_start"),
+    currentPeriodEnd: timestamp("current_period_end"),
+    trialStartAt: timestamp("trial_start_at"),
+    trialEndAt: timestamp("trial_end_at"),
+    graceEndAt: timestamp("grace_end_at"),
+    scheduledPlanId: int("scheduled_plan_id"),
+    createdAt: timestamp("created_at").defaultNow().notNull(),
+    updatedAt: timestamp("updated_at").onUpdateNow().notNull(),
+  },
+  table => ({
+    ownerIdx: index("subscriptions_owner_idx").on(table.ownerId),
+    planIdx: index("subscriptions_plan_idx").on(table.planId),
+    statusIdx: index("subscriptions_status_idx").on(table.status),
+  })
+);
+
+export const subscriptionAddons = mysqlTable(
+  "subscription_addons",
+  {
+    id: int("id").autoincrement().primaryKey(),
+    subscriptionId: int("subscription_id").notNull(),
+    addonId: int("addon_id").notNull(),
+    quantity: int("quantity").default(1).notNull(),
+    status: mysqlEnum("status", SUBSCRIPTION_ADDON_STATUSES)
+      .default("active")
+      .notNull(),
+    startsAt: timestamp("starts_at").defaultNow().notNull(),
+    endsAt: timestamp("ends_at"),
+    paymentRequestId: int("payment_request_id"),
+    createdAt: timestamp("created_at").defaultNow().notNull(),
+    updatedAt: timestamp("updated_at").onUpdateNow().notNull(),
+  },
+  table => ({
+    subscriptionIdx: index("subscription_addons_subscription_idx").on(
+      table.subscriptionId
+    ),
+    addonIdx: index("subscription_addons_addon_idx").on(table.addonId),
+    paymentRequestIdx: index("subscription_addons_payment_request_idx").on(
+      table.paymentRequestId
+    ),
+  })
+);
+
+export const paymentRequests = mysqlTable(
+  "payment_requests",
+  {
+    id: int("id").autoincrement().primaryKey(),
+    reference: varchar("reference", { length: 64 }).notNull(),
+    ownerId: int("owner_id").notNull(),
+    type: mysqlEnum("type", PAYMENT_REQUEST_TYPES).notNull(),
+    status: mysqlEnum("status", PAYMENT_REQUEST_STATUSES)
+      .default("pending_payment")
+      .notNull(),
+    amountDzd: decimal("amount_dzd", { precision: 12, scale: 2 }).notNull(),
+    expiresAt: timestamp("expires_at"),
+    rejectionReasonCode: varchar("rejection_reason_code", { length: 64 }),
+    rejectionNote: text("rejection_note"),
+    createdAt: timestamp("created_at").defaultNow().notNull(),
+    approvedAt: timestamp("approved_at"),
+    rejectedAt: timestamp("rejected_at"),
+    reviewedBy: int("reviewed_by"),
+    updatedAt: timestamp("updated_at").onUpdateNow().notNull(),
+  },
+  table => ({
+    referenceUnique: uniqueIndex("payment_requests_reference_unique").on(
+      table.reference
+    ),
+    ownerIdx: index("payment_requests_owner_idx").on(table.ownerId),
+    statusIdx: index("payment_requests_status_idx").on(table.status),
+    typeIdx: index("payment_requests_type_idx").on(table.type),
+  })
+);
+
+export const paymentRequestItems = mysqlTable(
+  "payment_request_items",
+  {
+    id: int("id").autoincrement().primaryKey(),
+    paymentRequestId: int("payment_request_id").notNull(),
+    itemType: mysqlEnum("item_type", PAYMENT_REQUEST_ITEM_TYPES).notNull(),
+    reference: varchar("reference", { length: 128 }),
+    descriptionAr: text("description_ar"),
+    descriptionEn: text("description_en"),
+    descriptionFr: text("description_fr"),
+    quantity: int("quantity").default(1).notNull(),
+    amountDzd: decimal("amount_dzd", { precision: 12, scale: 2 }).notNull(),
+    createdAt: timestamp("created_at").defaultNow().notNull(),
+  },
+  table => ({
+    paymentRequestIdx: index("payment_request_items_request_idx").on(
+      table.paymentRequestId
+    ),
+  })
+);
+
+export const paymentReceipts = mysqlTable(
+  "payment_receipts",
+  {
+    id: int("id").autoincrement().primaryKey(),
+    paymentRequestId: int("payment_request_id").notNull(),
+    fileKey: varchar("file_key", { length: 1024 }).notNull(),
+    declaredAmount: decimal("declared_amount", {
+      precision: 12,
+      scale: 2,
+    }).notNull(),
+    transferDate: timestamp("transfer_date"),
+    transactionRef: varchar("transaction_ref", { length: 128 }),
+    reviewStatus: mysqlEnum("review_status", PAYMENT_RECEIPT_REVIEW_STATUSES)
+      .default("pending")
+      .notNull(),
+    uploadedBy: int("uploaded_by").notNull(),
+    createdAt: timestamp("created_at").defaultNow().notNull(),
+  },
+  table => ({
+    paymentRequestIdx: index("payment_receipts_request_idx").on(
+      table.paymentRequestId
+    ),
+    reviewStatusIdx: index("payment_receipts_review_status_idx").on(
+      table.reviewStatus
+    ),
+  })
+);
+
+export const goldLedger = mysqlTable(
+  "gold_ledger",
+  {
+    id: int("id").autoincrement().primaryKey(),
+    ownerId: int("owner_id").notNull(),
+    type: mysqlEnum("type", GOLD_LEDGER_TYPES).notNull(),
+    amount: int("amount").notNull(),
+    source: varchar("source", { length: 64 }).notNull(),
+    subscriptionId: int("subscription_id"),
+    paymentRequestId: int("payment_request_id"),
+    skillExecutionRef: varchar("skill_execution_ref", { length: 128 }),
+    expiresAt: timestamp("expires_at"),
+    reason: text("reason"),
+    createdAt: timestamp("created_at").defaultNow().notNull(),
+  },
+  table => ({
+    ownerIdx: index("gold_ledger_owner_idx").on(table.ownerId),
+    typeIdx: index("gold_ledger_type_idx").on(table.type),
+    expiresAtIdx: index("gold_ledger_expires_at_idx").on(table.expiresAt),
+    subscriptionIdx: index("gold_ledger_subscription_idx").on(
+      table.subscriptionId
+    ),
+    paymentRequestIdx: index("gold_ledger_payment_request_idx").on(
+      table.paymentRequestId
+    ),
+  })
+);
+
+export const auditLogs = mysqlTable(
+  "audit_logs",
+  {
+    id: int("id").autoincrement().primaryKey(),
+    actorId: int("actor_id"),
+    actorRole: varchar("actor_role", { length: 32 }).notNull(),
+    action: varchar("action", { length: 64 }).notNull(),
+    targetType: varchar("target_type", { length: 64 }).notNull(),
+    targetId: int("target_id"),
+    beforeJson: json("before_json"),
+    afterJson: json("after_json"),
+    reason: text("reason"),
+    createdAt: timestamp("created_at").defaultNow().notNull(),
+  },
+  table => ({
+    actorIdx: index("audit_logs_actor_idx").on(table.actorId),
+    actionIdx: index("audit_logs_action_idx").on(table.action),
+    targetIdx: index("audit_logs_target_idx").on(
+      table.targetType,
+      table.targetId
+    ),
+    createdAtIdx: index("audit_logs_created_at_idx").on(table.createdAt),
+  })
+);
+
+export type Plan = typeof plans.$inferSelect;
+export type InsertPlan = typeof plans.$inferInsert;
+export type Addon = typeof addons.$inferSelect;
+export type InsertAddon = typeof addons.$inferInsert;
+export type GoldBox = typeof goldBoxes.$inferSelect;
+export type InsertGoldBox = typeof goldBoxes.$inferInsert;
+export type Subscription = typeof subscriptions.$inferSelect;
+export type InsertSubscription = typeof subscriptions.$inferInsert;
+export type SubscriptionAddon = typeof subscriptionAddons.$inferSelect;
+export type InsertSubscriptionAddon = typeof subscriptionAddons.$inferInsert;
+export type PaymentRequest = typeof paymentRequests.$inferSelect;
+export type InsertPaymentRequest = typeof paymentRequests.$inferInsert;
+export type PaymentRequestItem = typeof paymentRequestItems.$inferSelect;
+export type InsertPaymentRequestItem = typeof paymentRequestItems.$inferInsert;
+export type PaymentReceipt = typeof paymentReceipts.$inferSelect;
+export type InsertPaymentReceipt = typeof paymentReceipts.$inferInsert;
+export type GoldLedgerEntry = typeof goldLedger.$inferSelect;
+export type InsertGoldLedgerEntry = typeof goldLedger.$inferInsert;
+export type AuditLog = typeof auditLogs.$inferSelect;
+export type InsertAuditLog = typeof auditLogs.$inferInsert;

@@ -505,6 +505,13 @@
       "when": 1798747218042,
       "tag": "0071_landing_frameworks_angle",
       "breakpoints": true
+    },
+    {
+      "idx": 72,
+      "version": "5",
+      "when": 1798831029609,
+      "tag": "0072_onboarding_plan_foundation",
+      "breakpoints": true
     }
   ]
 }
