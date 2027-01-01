@@ -163,6 +163,9 @@ describe("presentation-state contracts", () => {
       source("i18n/dictionaries/orders.ar.ts")
     ).toContain("لا توجد طلبات بعد");
     expect(source("./pages/Customers.tsx")).toContain(
+      "customers.empty.title"
+    );
+    expect(source("./i18n/dictionaries/customers.ar.ts")).toContain(
       "لا يوجد عملاء مسجّلون حتى الآن"
     );
     expect(source("./config/store.ts")).toContain("الكتالوج الخاص بالموقع");

@@ -16,9 +16,12 @@ import { products as productsFr } from './products.fr';
 import { categories as categoriesAr } from './categories.ar';
 import { categories as categoriesEn } from './categories.en';
 import { categories as categoriesFr } from './categories.fr';
+import { customers as customersAr } from './customers.ar';
+import { customers as customersEn } from './customers.en';
+import { customers as customersFr } from './customers.fr';
 
 export const dictionaries = {
-  ar: { ...authAr, ...shellAr, ...ordersAr, ...homeAr, ...productsAr, ...categoriesAr },
-  en: { ...authEn, ...shellEn, ...ordersEn, ...homeEn, ...productsEn, ...categoriesEn },
-  fr: { ...authFr, ...shellFr, ...ordersFr, ...homeFr, ...productsFr, ...categoriesFr },
+  ar: { ...authAr, ...shellAr, ...ordersAr, ...homeAr, ...productsAr, ...categoriesAr, ...customersAr },
+  en: { ...authEn, ...shellEn, ...ordersEn, ...homeEn, ...productsEn, ...categoriesEn, ...customersEn },
+  fr: { ...authFr, ...shellFr, ...ordersFr, ...homeFr, ...productsFr, ...categoriesFr, ...customersFr },
 };
