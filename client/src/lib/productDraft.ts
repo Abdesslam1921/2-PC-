@@ -12,6 +12,8 @@ export type ProductVariantDraft = {
   available: boolean;
 };
 
+export const DEFAULT_VARIANT_OPTION = "الخيار الافتراضي";
+
 const cleanValues = (values: string[]) =>
   values.map(value => value.trim()).filter(Boolean);
 
@@ -24,10 +26,10 @@ export function buildVariantDrafts(
   const normalizedSizes = cleanValues(sizes);
   const selectedColors = normalizedColors.length
     ? normalizedColors
-    : ["الخيار الافتراضي"];
+    : [DEFAULT_VARIANT_OPTION];
   const selectedSizes = normalizedSizes.length
     ? normalizedSizes
-    : ["الخيار الافتراضي"];
+    : [DEFAULT_VARIANT_OPTION];
 
     return selectedColors.flatMap((color, colorIndex) =>
       selectedSizes.map((size, sizeIndex): ProductVariantDraft => ({
@@ -47,12 +49,13 @@ export function buildVariantDrafts(
 }
 
 export function formatVariantLabel(
-  variant: Pick<ProductVariantDraft, "color" | "size">
+  variant: Pick<ProductVariantDraft, "color" | "size">,
+  defaultLabel: string = DEFAULT_VARIANT_OPTION
 ) {
   return (
     [variant.color, variant.size]
-      .filter(value => value !== "الخيار الافتراضي")
-      .join(" · ") || "الخيار الافتراضي"
+      .filter(value => value !== DEFAULT_VARIANT_OPTION)
+      .join(" · ") || defaultLabel
   );
 }
 

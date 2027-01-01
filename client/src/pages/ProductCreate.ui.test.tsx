@@ -9,6 +9,7 @@ import {
   within,
 } from "@testing-library/react";
 import React from "react";
+import { LanguageProvider } from "@/i18n/LanguageContext";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import ProductCreate from "./ProductCreate";
 
@@ -100,7 +101,7 @@ function setViewport(width: number) {
 }
 
 function exerciseVariantLayout(layout: "mobile" | "tablet" | "desktop") {
-  render(<ProductCreate />);
+  render(<LanguageProvider><ProductCreate /></LanguageProvider>);
   fireEvent.click(screen.getByRole("switch", { name: "تفعيل المتغيرات" }));
 
   if (layout === "mobile") {
@@ -178,12 +179,13 @@ function exerciseVariantLayout(layout: "mobile" | "tablet" | "desktop") {
 describe("ProductCreate variant interactions", () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    localStorage.setItem("ordream:locale", "ar");
     setViewport(1440);
   });
   afterEach(() => cleanup());
 
   it("adds and removes a color option, then regenerates the variant rows", () => {
-    render(<ProductCreate />);
+    render(<LanguageProvider><ProductCreate /></LanguageProvider>);
 
     // The form has several switches; target the variants one by its label.
     fireEvent.click(screen.getByRole("switch", { name: "تفعيل المتغيرات" }));
@@ -220,7 +222,7 @@ describe("ProductCreate variant interactions", () => {
         }
       }
     );
-    render(<ProductCreate />);
+    render(<LanguageProvider><ProductCreate /></LanguageProvider>);
     fireEvent.change(
       screen.getByPlaceholderText("مثال: تيشيرت قطن أساسي"),
       { target: { value: "كتاب رقمي" } }
@@ -249,7 +251,7 @@ describe("ProductCreate variant interactions", () => {
   });
 
   it("no longer builds offers inside the product form (they live in /offers)", () => {
-    render(<ProductCreate />);
+    render(<LanguageProvider><ProductCreate /></LanguageProvider>);
     // The quantity-offer builder, the packs card and the Smart Checkout Upsell
     // section were all moved to /offers; the product form must not show them.
     expect(screen.queryByText("العروض والباقات")).toBeNull();
@@ -259,7 +261,7 @@ describe("ProductCreate variant interactions", () => {
   });
 
   it("saves owner-only Costs & Profitability settings", async () => {
-    render(<ProductCreate />);
+    render(<LanguageProvider><ProductCreate /></LanguageProvider>);
     fireEvent.change(
       screen.getByPlaceholderText("مثال: تيشيرت قطن أساسي"),
       { target: { value: "منتج الربحية" } }
@@ -312,7 +314,7 @@ describe("ProductCreate variant interactions", () => {
   });
 
   it("saves a product to the independent catalog and returns to the products list", async () => {
-    render(<ProductCreate />);
+    render(<LanguageProvider><ProductCreate /></LanguageProvider>);
 
     fireEvent.change(
       screen.getByPlaceholderText("مثال: تيشيرت قطن أساسي"),

@@ -11,6 +11,9 @@ import {
   type ProductVariantDraft,
 } from "@/lib/productDraft";
 import { trpc } from "@/lib/trpc";
+import { useLanguage } from "@/i18n/LanguageContext";
+import { localeToTag } from "@/i18n/locales";
+import { formatNumber } from "@/i18n/format";
 import {
   prepareImageForUpload,
   uploadResultMessage,
@@ -57,11 +60,14 @@ function FieldLabel({
   children: React.ReactNode;
   optional?: boolean;
 }) {
+  const { t } = useLanguage();
   return (
     <label className="mb-2 block text-xs font-extrabold text-[#3D4A43]">
       {children}
       {optional && (
-        <span className="mr-1 font-medium text-[#A8B0AA]">(اختياري)</span>
+        <span className="ms-1 font-medium text-[#A8B0AA]">
+          {t("products.form.optional")}
+        </span>
       )}
     </label>
   );
@@ -143,7 +149,7 @@ function VariantSwitch({
       className={`relative block h-6 w-10 rounded-full transition duration-200 ${available ? "bg-[var(--brand)]" : "bg-[#D4D8D0]"}`}
     >
       <span
-        className={`absolute top-1 size-4 rounded-full bg-white transition duration-200 ${available ? "right-5" : "right-1"}`}
+        className={`absolute top-1 size-4 rounded-full bg-white transition duration-200 ${available ? "end-1" : "start-1"}`}
       />
     </span>
   );
@@ -157,7 +163,7 @@ function VariantSwitch({
         className={`relative h-6 w-10 rounded-full transition duration-200 ${available ? "bg-[var(--brand)]" : "bg-[#D4D8D0]"}`}
       >
         <span
-          className={`absolute top-1 size-4 rounded-full bg-white transition duration-200 ${available ? "right-5" : "right-1"}`}
+          className={`absolute top-1 size-4 rounded-full bg-white transition duration-200 ${available ? "end-1" : "start-1"}`}
         />
       </button>
     );
@@ -190,16 +196,19 @@ function VariantImageSelect({
   ) => void;
   touch?: boolean;
 }) {
+  const { t } = useLanguage();
   return (
     <select
-      aria-label={`صورة المتغير ${formatVariantLabel(variant)}`}
+      aria-label={t("products.variant.imageAria", {
+        label: formatVariantLabel(variant, t("products.variant.default")),
+      })}
       value={variant.mediaId}
       onChange={event =>
         updateVariant(variant.id, "mediaId", event.target.value)
       }
       className={`${touch ? "h-11 w-full" : "h-9 max-w-35"} rounded-lg border border-[#E3E1D8] bg-white px-2 text-[11px] font-bold text-[#4A554F] outline-none transition duration-200 focus:border-[var(--brand)]`}
     >
-      {[{ id: "", name: "بدون صورة" }, ...media].map(item => (
+      {[{ id: "", name: t("products.variant.noImage") }, ...media].map(item => (
         <option key={item.id} value={item.id}>
           {item.name}
         </option>
@@ -229,9 +238,10 @@ function VariantTextInput({
     value: string | boolean
   ) => void;
 }) {
+  const { t } = useLanguage();
   return (
     <input
-      aria-label={`${label} ${formatVariantLabel(variant)}`}
+      aria-label={`${label} ${formatVariantLabel(variant, t("products.variant.default"))}`}
       value={variant[field]}
       onChange={event =>
         updateVariant(variant.id, field, event.target.value)
@@ -244,9 +254,10 @@ function VariantTextInput({
 }
 
 function VariantLowBadge() {
+  const { t } = useLanguage();
   return (
     <span className="mt-1 inline-flex rounded-full bg-[var(--warm-soft)] px-2 py-0.5 text-[9px] font-extrabold text-[#B2611C]">
-      مخزون منخفض
+      {t("products.variant.lowBadge")}
     </span>
   );
 }
@@ -268,11 +279,12 @@ function VariantTable({
   ) => void;
   mode: "tablet" | "desktop";
 }) {
+  const { t } = useLanguage();
   const compact = mode === "tablet";
   if (compact) {
     return (
       <div data-testid="variants-table">
-        <table className="w-full table-fixed text-right">
+        <table className="w-full table-fixed text-start">
           <colgroup>
             <col className="w-[18%]" />
             <col className="w-[17%]" />
@@ -282,11 +294,11 @@ function VariantTable({
           </colgroup>
           <thead className="bg-[#F5F6F2] text-[10px] font-extrabold text-[#79837D]">
             <tr>
-              <th className="px-2 py-3">المتغير</th>
-              <th className="px-2 py-3">الصورة</th>
-              <th className="px-2 py-3">التسعير</th>
-              <th className="px-2 py-3">المخزون</th>
-              <th className="px-2 py-3 text-center">متاح</th>
+              <th className="px-2 py-3">{t("products.variant.col.variant")}</th>
+              <th className="px-2 py-3">{t("products.variant.col.image")}</th>
+              <th className="px-2 py-3">{t("products.variant.col.pricing")}</th>
+              <th className="px-2 py-3">{t("products.variant.col.stock")}</th>
+              <th className="px-2 py-3 text-center">{t("products.variant.col.available")}</th>
             </tr>
           </thead>
           <tbody>
@@ -302,7 +314,7 @@ function VariantTable({
                 >
                   <td className="px-2 py-3">
                     <p className="text-[11px] font-extrabold leading-5 text-[#1F2A25]">
-                      {formatVariantLabel(variant)}
+                      {formatVariantLabel(variant, t("products.variant.default"))}
                     </p>
                     {isLow && <VariantLowBadge />}
                   </td>
@@ -328,26 +340,26 @@ function VariantTable({
                         />
                       </label>
                       <label className="grid gap-1 text-[9px] font-bold text-[#79837D]">
-                        السعر
+                        {t("products.variant.col.price")}
                         <VariantTextInput
                           variant={variant}
                           updateVariant={updateVariant}
                           field="price"
                           placeholder="0.00"
                           inputMode="decimal"
-                          label="السعر"
+                          label={t("products.variant.col.price")}
                           touch
                         />
                       </label>
                       <label className="grid gap-1 text-[9px] font-bold text-[#79837D]">
-                        قبل التخفيض
+                        {t("products.variant.col.compareAt")}
                         <VariantTextInput
                           variant={variant}
                           updateVariant={updateVariant}
                           field="compareAtPrice"
                           placeholder="0.00"
                           inputMode="decimal"
-                          label="قبل التخفيض"
+                          label={t("products.variant.col.compareAt")}
                           touch
                         />
                       </label>
@@ -356,24 +368,24 @@ function VariantTable({
                   <td className="px-2 py-2">
                     <div className="grid gap-2">
                       <label className="grid gap-1 text-[9px] font-bold text-[#79837D]">
-                        المخزون
+                        {t("products.variant.col.stock")}
                         <VariantTextInput
                           variant={variant}
                           updateVariant={updateVariant}
                           field="stock"
                           inputMode="numeric"
-                          label="المخزون"
+                          label={t("products.variant.col.stock")}
                           touch
                         />
                       </label>
                       <label className="grid gap-1 text-[9px] font-bold text-[#79837D]">
-                        حد التنبيه
+                        {t("products.variant.col.lowStock")}
                         <VariantTextInput
                           variant={variant}
                           updateVariant={updateVariant}
                           field="lowStockThreshold"
                           inputMode="numeric"
-                          label="حد التنبيه"
+                          label={t("products.variant.col.lowStock")}
                           touch
                         />
                       </label>
@@ -398,17 +410,17 @@ function VariantTable({
   }
   return (
     <div data-testid="variants-table">
-      <table className="w-full table-fixed text-right">
+      <table className="w-full table-fixed text-start">
         <thead className="bg-[#F5F6F2] text-[11px] font-extrabold text-[#79837D]">
           <tr>
-            <th className="px-4 py-3">المتغير</th>
-            <th className="px-4 py-3">الصورة</th>
+            <th className="px-4 py-3">{t("products.variant.col.variant")}</th>
+            <th className="px-4 py-3">{t("products.variant.col.image")}</th>
             <th className="px-4 py-3">SKU</th>
-            <th className="px-4 py-3">السعر</th>
-            <th className="px-4 py-3">قبل التخفيض</th>
-            <th className="px-4 py-3">المخزون</th>
-            <th className="px-4 py-3">حد التنبيه</th>
-            <th className="px-4 py-3 text-center">متاح</th>
+            <th className="px-4 py-3">{t("products.variant.col.price")}</th>
+            <th className="px-4 py-3">{t("products.variant.col.compareAt")}</th>
+            <th className="px-4 py-3">{t("products.variant.col.stock")}</th>
+            <th className="px-4 py-3">{t("products.variant.col.lowStock")}</th>
+            <th className="px-4 py-3 text-center">{t("products.variant.col.available")}</th>
           </tr>
         </thead>
         <tbody>
@@ -424,7 +436,7 @@ function VariantTable({
               >
                 <td className="px-4 py-3">
                   <p className="text-xs font-extrabold text-[#1F2A25]">
-                    {formatVariantLabel(variant)}
+                    {formatVariantLabel(variant, t("products.variant.default"))}
                   </p>
                   {isLow && <VariantLowBadge />}
                 </td>
@@ -451,7 +463,7 @@ function VariantTable({
                     field="price"
                     placeholder="0.00"
                     inputMode="decimal"
-                    label="السعر"
+                    label={t("products.variant.col.price")}
                   />
                 </td>
                 <td className="px-4 py-2">
@@ -461,7 +473,7 @@ function VariantTable({
                     field="compareAtPrice"
                     placeholder="0.00"
                     inputMode="decimal"
-                    label="قبل التخفيض"
+                    label={t("products.variant.col.compareAt")}
                   />
                 </td>
                 <td className="px-4 py-2">
@@ -470,7 +482,7 @@ function VariantTable({
                     updateVariant={updateVariant}
                     field="stock"
                     inputMode="numeric"
-                    label="المخزون"
+                    label={t("products.variant.col.stock")}
                   />
                 </td>
                 <td className="px-4 py-2">
@@ -479,7 +491,7 @@ function VariantTable({
                     updateVariant={updateVariant}
                     field="lowStockThreshold"
                     inputMode="numeric"
-                    label="حد التنبيه"
+                    label={t("products.variant.col.lowStock")}
                   />
                 </td>
                 <td className="px-4 py-2 text-center">
@@ -514,10 +526,11 @@ function VariantCard({
     value: string | boolean
   ) => void;
 }) {
+  const { t } = useLanguage();
   const isLow =
     trackInventory &&
     Number(variant.stock || 0) <= Number(variant.lowStockThreshold || 0);
-  const label = formatVariantLabel(variant);
+  const label = formatVariantLabel(variant, t("products.variant.default"));
   return (
     <EntityCard testId="variant-card" className="space-y-3">
       <div className="flex items-start justify-between gap-2">
@@ -526,7 +539,7 @@ function VariantCard({
           {isLow && <VariantLowBadge />}
         </div>
         <div className="flex items-center gap-2">
-          <span className="text-[10px] font-extrabold text-[#79837D]">متاح</span>
+          <span className="text-[10px] font-extrabold text-[#79837D]">{t("products.variant.col.available")}</span>
           <VariantSwitch
             available={variant.available}
             onToggle={() =>
@@ -538,7 +551,7 @@ function VariantCard({
       </div>
       <div className="grid grid-cols-2 gap-3">
         <label className="col-span-2 grid gap-1 text-[10px] font-extrabold text-[#79837D]">
-          الصورة
+          {t("products.variant.col.image")}
           <VariantImageSelect
             variant={variant}
             media={media}
@@ -558,48 +571,48 @@ function VariantCard({
           />
         </label>
         <label className="grid gap-1 text-[10px] font-extrabold text-[#79837D]">
-          السعر
+          {t("products.variant.col.price")}
           <VariantTextInput
             variant={variant}
             updateVariant={updateVariant}
             field="price"
             placeholder="0.00"
             inputMode="decimal"
-            label="السعر"
+            label={t("products.variant.col.price")}
             touch
           />
         </label>
         <label className="grid gap-1 text-[10px] font-extrabold text-[#79837D]">
-          قبل التخفيض
+          {t("products.variant.col.compareAt")}
           <VariantTextInput
             variant={variant}
             updateVariant={updateVariant}
             field="compareAtPrice"
             placeholder="0.00"
             inputMode="decimal"
-            label="قبل التخفيض"
+            label={t("products.variant.col.compareAt")}
             touch
           />
         </label>
         <label className="grid gap-1 text-[10px] font-extrabold text-[#79837D]">
-          المخزون
+          {t("products.variant.col.stock")}
           <VariantTextInput
             variant={variant}
             updateVariant={updateVariant}
             field="stock"
             inputMode="numeric"
-            label="المخزون"
+            label={t("products.variant.col.stock")}
             touch
           />
         </label>
         <label className="col-span-2 grid gap-1 text-[10px] font-extrabold text-[#79837D]">
-          حد التنبيه
+          {t("products.variant.col.lowStock")}
           <VariantTextInput
             variant={variant}
             updateVariant={updateVariant}
             field="lowStockThreshold"
             inputMode="numeric"
-            label="حد التنبيه"
+            label={t("products.variant.col.lowStock")}
             touch
           />
         </label>
@@ -610,14 +623,16 @@ function VariantCard({
 
 export default function ProductCreate() {
   const [, setLocation] = useLocation();
+  const { t, locale } = useLanguage();
+  const numberLocale = localeToTag(locale);
   const { isAuthenticated } = useAuth();
   const createProduct = trpc.products.create.useMutation({
     onSuccess: product => {
-      toast.success(`تم حفظ «${product.title}» في كتالوج عبدو ستور.`);
+      toast.success(t("products.toast.savedProduct", { title: product.title }));
       setLocation("/products");
     },
     onError: error =>
-      toast.error(error.message || "تعذر حفظ المنتج. حاول مرة أخرى."),
+      toast.error(error.message || t("products.toast.saveError")),
   });
   const mediaInputRef = useRef<HTMLInputElement>(null);
   const digitalFileInputRef = useRef<HTMLInputElement>(null);
@@ -627,7 +642,7 @@ export default function ProductCreate() {
   );
   const [currency, setCurrency] = useState("DZD");
   const currencySymbol =
-    currency === "EUR" ? "€" : currency === "USD" ? "$" : "دج";
+    currency === "EUR" ? "€" : currency === "USD" ? "$" : t("orders.currency");
   const [digitalFile, setDigitalFile] = useState<{
     name: string;
     file: File;
@@ -665,7 +680,7 @@ export default function ProductCreate() {
   const createCategoryInline = () => {
     const name = newCategoryName.trim();
     if (!name) {
-      toast.error("اكتب اسم الفئة.");
+      toast.error(t("products.form.category.emptyName"));
       return;
     }
     createCategory.mutate(
@@ -676,7 +691,7 @@ export default function ProductCreate() {
           setCategoryId(String(data.id));
           setNewCategoryName("");
           setCreatingCategory(false);
-          toast.success("تم إنشاء الفئة.");
+          toast.success(t("products.form.category.created"));
         },
         onError: error => toast.error(error.message),
       }
@@ -776,7 +791,12 @@ export default function ProductCreate() {
   const applyVariants = () => {
     rebuildVariants(colors, sizes);
     toast.success(
-      `تم إنشاء ${buildVariantDrafts(colors, sizes, basePrice).length} متغيرات قابلة للتعديل.`
+      t("products.form.variantsToast", {
+        count: formatNumber(
+          locale,
+          buildVariantDrafts(colors, sizes, basePrice).length
+        ),
+      })
     );
   };
 
@@ -824,7 +844,7 @@ export default function ProductCreate() {
     const file = event.target.files?.[0];
     if (!file) return;
     if (file.size > 50 * 1024 * 1024) {
-      toast.error("الحد الأقصى للملف الرقمي هو 50 ميغابايت.");
+      toast.error(t("products.digital.maxFileError"));
       return;
     }
     setDigitalFile({ name: file.name, file });
@@ -869,11 +889,11 @@ export default function ProductCreate() {
 
   const saveProduct = async () => {
     if (!isAuthenticated) {
-      toast.error("سجّل الدخول أولاً لحفظ المنتج في كتالوجك.");
+      toast.error(t("products.toast.loginFirst"));
       return;
     }
     if (!title.trim()) {
-      toast.error("أضف عنوان المنتج أولاً قبل الحفظ.");
+      toast.error(t("products.toast.titleRequired"));
       return;
     }
     const readFileDataUrl = (file: File) =>
@@ -882,8 +902,8 @@ export default function ProductCreate() {
         reader.onload = () =>
           typeof reader.result === "string"
             ? resolve(reader.result)
-            : reject(new Error("تعذر قراءة الصورة."));
-        reader.onerror = () => reject(new Error("تعذر قراءة الصورة."));
+            : reject(new Error(t("products.toast.imageReadError")));
+        reader.onerror = () => reject(new Error(t("products.toast.imageReadError")));
         reader.readAsDataURL(file);
       });
     try {
@@ -1030,9 +1050,13 @@ export default function ProductCreate() {
   return (
     <div>
       <PageIntro
-        eyebrow="المنتجات"
-        title={productKind === "digital" ? "إضافة منتج رقمي" : "إضافة منتج مادي"}
-        description="أدخل تفاصيل المنتج، ثم أضف المتغيرات والأسعار والمخزون."
+        eyebrow={t("products.create.eyebrow")}
+        title={
+          productKind === "digital"
+            ? t("products.create.titleDigital")
+            : t("products.create.titlePhysical")
+        }
+        description={t("products.create.desc")}
         action={
           <Button
             disabled={createProduct.isPending}
@@ -1040,22 +1064,23 @@ export default function ProductCreate() {
             variant="outline"
             className="btn-press h-9 rounded-full border-[#E3E1D8] bg-white px-4 text-[12.5px] font-bold text-[#4A554F]"
           >
-            <Save className="ml-2 size-3.5" />
-            {createProduct.isPending ? "جارٍ الحفظ..." : "حفظ المنتج"}
+            <Save className="ms-2 size-3.5" />
+            {createProduct.isPending
+              ? t("products.create.saving")
+              : t("products.create.save")}
           </Button>
         }
       />
 
       <p className="dash-hint">
-        أربعة أعمدة للمنتج المادي: المعلومات مع الصور والتسعير والمخزون، ثم
-        المتغيرات، ثم التوصيل، ثم التكاليف. المنتج الرقمي مربع واحد.
+        {t("products.create.hint")}
       </p>
 
       <div className="dash-kind mb-4">
         {(
           [
-            { value: "physical", label: "منتج مادي" },
-            { value: "digital", label: "منتج رقمي" },
+            { value: "physical", label: t("products.create.kindPhysical") },
+            { value: "digital", label: t("products.create.kindDigital") },
           ] as const
         ).map(option => (
           <button
@@ -1075,41 +1100,41 @@ export default function ProductCreate() {
           <FormCard
             compact
             className="dash-area-info"
-            title="(1) معلومات المنتج"
-            description="الاسم والوصف الظاهرَان لعملاء متجرك."
+            title={t("products.create.infoTitle")}
+            description={t("products.create.infoDesc")}
             icon={Box}
           >
             <div className="grid gap-5">
               <div>
-                <FieldLabel>عنوان المنتج</FieldLabel>
+                <FieldLabel>{t("products.form.title.label")}</FieldLabel>
                 <TextInput
                   value={title}
                   onChange={event => setTitle(event.target.value)}
-                  placeholder="مثال: تيشيرت قطن أساسي"
+                  placeholder={t("products.form.title.placeholder")}
                 />
               </div>
               <div>
-                <FieldLabel>وصف المنتج</FieldLabel>
+                <FieldLabel>{t("products.form.description.label")}</FieldLabel>
                 <textarea
                   value={description}
                   onChange={event => setDescription(event.target.value)}
-                  placeholder="الوصف كما هو"
+                  placeholder={t("products.form.description.placeholder")}
                   className="min-h-20 w-full resize-y rounded-xl border border-[#E3E1D8] bg-[#F7F8F6] px-3 py-2 text-[12.5px] leading-6 text-[#1F2A25] outline-none transition duration-200 placeholder:text-[#A8B0AA] focus:border-[var(--brand)] focus:ring-4 focus:ring-[var(--brand)]/10"
                 />
               </div>
               <div className="grid gap-4 sm:grid-cols-2">
                 <div>
-                  <FieldLabel optional>النوع</FieldLabel>
-                  <TextInput placeholder="ملابس، إكسسوارات..." />
+                  <FieldLabel optional>{t("products.form.type.label")}</FieldLabel>
+                  <TextInput placeholder={t("products.form.type.placeholder")} />
                 </div>
                 <div>
-                  <FieldLabel optional>الفئة الأساسية</FieldLabel>
+                  <FieldLabel optional>{t("products.form.category.label")}</FieldLabel>
                   {creatingCategory ? (
                     <div className="flex items-center gap-2">
                       <TextInput
                         value={newCategoryName}
                         onChange={event => setNewCategoryName(event.target.value)}
-                        placeholder="اسم الفئة الجديدة"
+                        placeholder={t("products.form.category.newPlaceholder")}
                       />
                       <button
                         type="button"
@@ -1117,14 +1142,14 @@ export default function ProductCreate() {
                         disabled={createCategory.isPending}
                         className="h-11 shrink-0 rounded-xl bg-[var(--brand)] px-3 text-xs font-extrabold text-white disabled:opacity-50"
                       >
-                        {createCategory.isPending ? "…" : "إنشاء"}
+                        {createCategory.isPending ? "…" : t("products.form.category.create")}
                       </button>
                       <button
                         type="button"
                         onClick={() => setCreatingCategory(false)}
                         className="h-11 shrink-0 rounded-xl border border-[#E3E1D8] px-3 text-xs font-bold"
                       >
-                        إلغاء
+                        {t("products.form.category.cancel")}
                       </button>
                     </div>
                   ) : (
@@ -1139,13 +1164,13 @@ export default function ProductCreate() {
                       }}
                       className="h-11 w-full rounded-xl border border-[#E3E1D8] bg-white px-3 text-sm text-[#1F2A25] outline-none transition duration-200 focus:border-[var(--brand)] focus:ring-4 focus:ring-[var(--brand)]/10"
                     >
-                      <option value="">بدون فئة</option>
+                      <option value="">{t("products.form.category.none")}</option>
                       {categories.data?.map(category => (
                         <option key={category.id} value={String(category.id)}>
                           {category.name}
                         </option>
                       ))}
-                      <option value="__new__">+ إنشاء فئة جديدة</option>
+                      <option value="__new__">{t("products.form.category.newOption")}</option>
                     </select>
                   )}
                 </div>
@@ -1155,10 +1180,10 @@ export default function ProductCreate() {
           {productKind === "digital" && (
             <div className="mt-5">
               <h3 className="mb-1 text-[12.5px] font-extrabold text-[#1F2A25]">
-                ملف المنتج الرقمي
+                {t("products.digital.title")}
               </h3>
               <p className="mb-3 text-[11px] leading-5 text-[#79837D]">
-                ارفع الملف الذي سيحصل عليه العميل بعد تأكيد الدفع. يتم حفظه في التخزين الآمن ولا يظهر رابط المصدر في الكتالوج العام.
+                {t("products.digital.desc")}
               </p>
               <input
                 ref={digitalFileInputRef}
@@ -1176,11 +1201,10 @@ export default function ProductCreate() {
                   <FileArchive className="size-5" />
                 </span>
                 <span className="mt-3 text-sm font-extrabold text-[#1F2A25]">
-                  اختر الملف الرقمي للبيع
+                  {t("products.digital.choose")}
                 </span>
                 <span className="mt-1 text-xs leading-5 text-[#8A938D]">
-                  PDF، ZIP، EPUB، Templates، Presets، ملفات التصميم أو Software
-                  حتى 50 ميغابايت.
+                  {t("products.digital.formats")}
                 </span>
               </button>
               {digitalFile && (
@@ -1190,7 +1214,7 @@ export default function ProductCreate() {
                       {digitalFile.name}
                     </p>
                     <p className="mt-1 text-xs text-[#5F7A6D]">
-                      جاهز للرفع عند حفظ المنتج
+                      {t("products.digital.ready")}
                     </p>
                   </div>
                   <button
@@ -1198,25 +1222,25 @@ export default function ProductCreate() {
                     onClick={() => setDigitalFile(undefined)}
                     className="btn-press text-xs font-extrabold text-[#A63D28]"
                   >
-                    إزالة
+                    {t("products.digital.remove")}
                   </button>
                 </div>
               )}
               <div className="mt-5 grid gap-4 sm:grid-cols-3">
                 <div>
-                  <FieldLabel>العملة</FieldLabel>
+                  <FieldLabel>{t("products.form.currencyLabel")}</FieldLabel>
                   <select
                     value={currency}
                     onChange={event => setCurrency(event.target.value)}
                     className="h-11 w-full rounded-xl border border-[#E3E1D8] bg-white px-3 text-sm font-bold text-[#1F2A25] outline-none transition duration-200 focus:border-[var(--brand)] focus:ring-4 focus:ring-[var(--brand)]/10"
                   >
-                    <option value="DZD">DZD · دج</option>
+                    <option value="DZD">{t("products.form.currencyDzd")}</option>
                     <option value="EUR">EUR · €</option>
                     <option value="USD">USD · $</option>
                   </select>
                 </div>
                 <div>
-                  <FieldLabel optional>عدد مرات التحميل</FieldLabel>
+                  <FieldLabel optional>{t("products.digital.maxDownloads")}</FieldLabel>
                   <TextInput
                     value={digitalMaxDownloads}
                     onChange={event =>
@@ -1227,7 +1251,7 @@ export default function ProductCreate() {
                   />
                 </div>
                 <div>
-                  <FieldLabel optional>صلاحية الرابط بالساعات</FieldLabel>
+                  <FieldLabel optional>{t("products.digital.linkValidity")}</FieldLabel>
                   <TextInput
                     value={digitalLinkValidityHours}
                     onChange={event =>
@@ -1243,10 +1267,10 @@ export default function ProductCreate() {
 
             <div className="mt-5">
               <h3 className="mb-1 text-[12.5px] font-extrabold text-[#1F2A25]">
-                صور المنتج والمتغيرات
+                {t("products.form.imagesTitle")}
               </h3>
               <p className="mb-3 text-[11px] leading-5 text-[#79837D]">
-                أضف صور المنتج ثم اسند صورة مختلفة لكل متغير في القسم التالي. تدعم هذه النسخة صور المنتج كمعاينة محلية.
+                {t("products.form.imagesDesc")}
               </p>
             <input
               ref={mediaInputRef}
@@ -1264,10 +1288,10 @@ export default function ProductCreate() {
                 <Upload className="size-5" />
               </span>
               <span className="mt-3 text-sm font-extrabold text-[#1F2A25]">
-                اسحب صور المنتج هنا أو اخترها من جهازك
+                {t("products.form.imagesDrop")}
               </span>
               <span className="mt-1 text-xs leading-5 text-[#8A938D]">
-                PNG أو JPG أو WEBP. اختر صورة خاصة بكل متغير من جدول المتغيرات.
+                {t("products.form.imagesHint")}
               </span>
             </button>
             {media.length > 0 && (
@@ -1288,8 +1312,8 @@ export default function ProductCreate() {
                           current.filter(mediaItem => mediaItem.id !== item.id)
                         )
                       }
-                      className="absolute left-2 top-2 grid size-7 place-items-center rounded-lg bg-white/95 text-[#A63D28] shadow-sm opacity-0 transition duration-200 group-hover:opacity-100"
-                      aria-label={`حذف ${item.name}`}
+                      className="absolute start-2 top-2 grid size-7 place-items-center rounded-lg bg-white/95 text-[#A63D28] shadow-sm opacity-0 transition duration-200 group-hover:opacity-100"
+                      aria-label={t("products.form.imageDeleteAria", { name: item.name })}
                     >
                       <Trash2 className="size-3.5" />
                     </button>
@@ -1304,53 +1328,53 @@ export default function ProductCreate() {
 
             <div className="mt-5">
               <h3 className="mb-1 text-[12.5px] font-extrabold text-[#1F2A25]">
-                التسعير
+                {t("products.form.pricingTitle")}
               </h3>
               <p className="mb-3 text-[11px] leading-5 text-[#79837D]">
-                أدخل السعر الحالي وسعر المقارنة لإظهار التخفيض عند الحاجة.
+                {t("products.form.pricingDesc")}
               </p>
             <div className="grid gap-4 md:grid-cols-3">
               <div>
-                <FieldLabel>السعر بعد التخفيض</FieldLabel>
+                <FieldLabel>{t("products.form.priceAfter")}</FieldLabel>
                 <div className="relative">
                   <TextInput
                     value={basePrice}
                     onChange={event => setBasePrice(event.target.value)}
                     inputMode="decimal"
                     placeholder="0.00"
-                    className="pl-12"
+                    className="ps-12"
                   />
-                  <span className="absolute left-3 top-3 text-xs font-extrabold text-[#8A938D]">
+                  <span className="absolute start-3 top-3 text-xs font-extrabold text-[#8A938D]">
                     {currencySymbol}
                   </span>
                 </div>
               </div>
               <div>
-                <FieldLabel optional>السعر قبل التخفيض</FieldLabel>
+                <FieldLabel optional>{t("products.form.priceBefore")}</FieldLabel>
                 <div className="relative">
                   <TextInput
                     value={compareAtPrice}
                     onChange={event => setCompareAtPrice(event.target.value)}
                     inputMode="decimal"
                     placeholder="0.00"
-                    className="pl-12"
+                    className="ps-12"
                   />
-                  <span className="absolute left-3 top-3 text-xs font-extrabold text-[#8A938D]">
+                  <span className="absolute start-3 top-3 text-xs font-extrabold text-[#8A938D]">
                     {currencySymbol}
                   </span>
                 </div>
               </div>
               <div>
-                <FieldLabel optional>تكلفة القطعة</FieldLabel>
+                <FieldLabel optional>{t("products.form.unitCost")}</FieldLabel>
                 <div className="relative">
                   <TextInput
                     value={costPerItem}
                     onChange={event => setCostPerItem(event.target.value)}
                     inputMode="decimal"
                     placeholder="0.00"
-                    className="pl-12"
+                    className="ps-12"
                   />
-                  <span className="absolute left-3 top-3 text-xs font-extrabold text-[#8A938D]">
+                  <span className="absolute start-3 top-3 text-xs font-extrabold text-[#8A938D]">
                     {currencySymbol}
                   </span>
                 </div>
@@ -1359,8 +1383,10 @@ export default function ProductCreate() {
             {compareAtPrice && basePrice && (
               <div className="mt-4 flex items-center gap-2 rounded-xl bg-[var(--brand-soft)] px-3 py-2.5 text-xs font-medium text-[var(--brand)]">
                 <CircleDollarSign className="size-4" />
-                سيظهر السعر {compareAtPrice} دج كسعر مقارنة بجانب السعر الحالي{" "}
-                {basePrice} دج.
+                {t("products.form.pricePreview", {
+                  compare: `${new Intl.NumberFormat(numberLocale, { maximumFractionDigits: 2 }).format(Number(compareAtPrice))} ${t("orders.currency")}`,
+                  base: `${new Intl.NumberFormat(numberLocale, { maximumFractionDigits: 2 }).format(Number(basePrice))} ${t("orders.currency")}`,
+                })}
               </div>
             )}
             </div>
@@ -1368,22 +1394,22 @@ export default function ProductCreate() {
             {productKind === "physical" && (
             <div className="mt-5">
               <h3 className="mb-1 text-[12.5px] font-extrabold text-[#1F2A25]">
-                المخزون
+                {t("products.variant.col.stock")}
               </h3>
               <p className="mb-3 text-[11px] leading-5 text-[#79837D]">
-                تابع الكمية المتاحة أو اترك البيع مستمرًا حتى نفاد المنتج.
+                {t("products.form.stockDesc")}
               </p>
               <div className="grid gap-5 md:grid-cols-3">
                 <div>
-                  <FieldLabel optional>رمز SKU الأساسي</FieldLabel>
+                  <FieldLabel optional>{t("products.form.skuLabel")}</FieldLabel>
                   <TextInput
                     value={sku}
                     onChange={event => setSku(event.target.value)}
-                    placeholder="مثال: TS-001"
+                    placeholder={t("products.form.skuPlaceholder")}
                   />
                 </div>
                 <div>
-                  <FieldLabel>الكمية المتاحة</FieldLabel>
+                  <FieldLabel>{t("products.form.availableQty")}</FieldLabel>
                   <TextInput
                     value={inventory}
                     onChange={event => setInventory(event.target.value)}
@@ -1392,7 +1418,7 @@ export default function ProductCreate() {
                   />
                 </div>
                 <div>
-                  <FieldLabel>تنبيه عند انخفاض الكمية</FieldLabel>
+                  <FieldLabel>{t("products.form.lowStockAlert")}</FieldLabel>
                   <TextInput
                     value={lowStockThreshold}
                     onChange={event => setLowStockThreshold(event.target.value)}
@@ -1402,7 +1428,7 @@ export default function ProductCreate() {
                 </div>
                 <div>
                   <FieldLabel>
-                    إظهار المخزون للعملاء عند الوصول إلى
+                    {t("products.form.showStockAt")}
                   </FieldLabel>
                   <TextInput
                     value={showStockThreshold}
@@ -1413,19 +1439,19 @@ export default function ProductCreate() {
                 </div>
               </div>
               <div className="mt-3 rounded-xl bg-[var(--warm-soft)] px-3 py-2.5 text-xs leading-5 text-[#96601F]">
-                سيظهر تنبيه مخزون منخفض عندما تصبح الكمية المتاحة مساوية أو أقل
-                من {lowStockThreshold || "0"} قطعة. سيظهر المخزون للعملاء عند
-                الوصول إلى {showStockThreshold || "0"} قطعة أو أقل. يمكنك تحديد حد
-                مستقل لكل متغير.
+                {t("products.form.stockNotice", {
+                  low: lowStockThreshold || formatNumber(locale, 0),
+                  show: showStockThreshold || formatNumber(locale, 0),
+                })}
               </div>
               <div className="mt-5 space-y-3">
                 <label className="flex cursor-pointer items-center justify-between rounded-xl border border-[#E7E9E2] px-4 py-3 transition duration-200 hover:bg-[#FAF9F5]">
                   <span>
                     <span className="block text-sm font-extrabold text-[#1F2A25]">
-                      تتبع المخزون
+                      {t("products.form.trackInventory")}
                     </span>
                     <span className="mt-1 block text-xs text-[#8A938D]">
-                      حدّث الكمية مع كل عملية بيع عندما يصبح الربط حيًا.
+                      {t("products.form.trackInventoryHint")}
                     </span>
                   </span>
                   <input
@@ -1438,10 +1464,10 @@ export default function ProductCreate() {
                 <label className="flex cursor-pointer items-center justify-between rounded-xl border border-[#E7E9E2] px-4 py-3 transition duration-200 hover:bg-[#FAF9F5]">
                   <span>
                     <span className="block text-sm font-extrabold text-[#1F2A25]">
-                      استمر في البيع عند نفاد المخزون
+                      {t("products.form.continueSelling")}
                     </span>
                     <span className="mt-1 block text-xs text-[#8A938D]">
-                      للطلبات المسبقة أو المنتجات المتوفرة قريبًا.
+                      {t("products.form.continueSellingHint")}
                     </span>
                   </span>
                   <input
@@ -1460,33 +1486,33 @@ export default function ProductCreate() {
             <FormCard
               compact
               className="dash-area-costs"
-              title="Costs & Profitability"
-              description="لكل قطعة أو إجمالي المخزون، تغليف، شراء، مرتجع، دفعات — كما هي."
+              title={t("products.costs.title")}
+              description={t("products.costs.desc")}
               icon={CircleDollarSign}
             >
               <div className="rounded-2xl border border-[#E7E9E2] bg-[#FAF9F5] p-4">
                 <p className="text-sm font-extrabold text-[#1F2A25]">
-                  طريقة احتساب تكلفة الشراء والتوريد
+                  {t("products.costs.methodTitle")}
                 </p>
                 <div className="mt-3 grid gap-3 md:grid-cols-2">
                   <button
                     type="button"
                     onClick={() => setCostAccountingMode("per_item")}
-                    className={`btn-press rounded-xl border p-3 text-right text-xs font-extrabold transition duration-200 ${costAccountingMode === "per_item" ? "border-[var(--brand)] bg-white text-[var(--brand-strong)] shadow-soft" : "border-[#E7E9E2] text-[#79837D] hover:border-[#C8D6CD]"}`}
+                    className={`btn-press rounded-xl border p-3 text-start text-xs font-extrabold transition duration-200 ${costAccountingMode === "per_item" ? "border-[var(--brand)] bg-white text-[var(--brand-strong)] shadow-soft" : "border-[#E7E9E2] text-[#79837D] hover:border-[#C8D6CD]"}`}
                   >
-                    تكلفة لكل قطعة
+                    {t("products.costs.perItem")}
                     <span className="mt-1 block text-[11px] font-medium text-[#8A938D]">
-                      أدخل تكلفة وحدة واحدة.
+                      {t("products.costs.perItemHint")}
                     </span>
                   </button>
                   <button
                     type="button"
                     onClick={() => setCostAccountingMode("stock_total")}
-                    className={`btn-press rounded-xl border p-3 text-right text-xs font-extrabold transition duration-200 ${costAccountingMode === "stock_total" ? "border-[var(--brand)] bg-white text-[var(--brand-strong)] shadow-soft" : "border-[#E7E9E2] text-[#79837D] hover:border-[#C8D6CD]"}`}
+                    className={`btn-press rounded-xl border p-3 text-start text-xs font-extrabold transition duration-200 ${costAccountingMode === "stock_total" ? "border-[var(--brand)] bg-white text-[var(--brand-strong)] shadow-soft" : "border-[#E7E9E2] text-[#79837D] hover:border-[#C8D6CD]"}`}
                   >
-                    تكلفة إجمالية للمخزون
+                    {t("products.costs.stockTotal")}
                     <span className="mt-1 block text-[11px] font-medium text-[#8A938D]">
-                      تُقسم على عدد القطع المشتراة.
+                      {t("products.costs.stockTotalHint")}
                     </span>
                   </button>
                 </div>
@@ -1495,8 +1521,8 @@ export default function ProductCreate() {
                 <div>
                   <FieldLabel>
                     {costAccountingMode === "per_item"
-                      ? "تكلفة شراء القطعة"
-                      : "إجمالي تكلفة الشراء"}
+                      ? t("products.costs.purchaseCostPerItem")
+                      : t("products.costs.purchaseTotal")}
                   </FieldLabel>
                   <div className="relative">
                     <TextInput
@@ -1512,15 +1538,15 @@ export default function ProductCreate() {
                       }
                       inputMode="decimal"
                       placeholder="0.00"
-                      className="pl-12"
+                      className="ps-12"
                     />
-                    <span className="absolute left-3 top-3 text-xs font-extrabold text-[#8A938D]">
+                    <span className="absolute start-3 top-3 text-xs font-extrabold text-[#8A938D]">
                       {currencySymbol}
                     </span>
                   </div>
                 </div>
                 <div>
-                  <FieldLabel>عدد القطع المشتراة</FieldLabel>
+                  <FieldLabel>{t("products.costs.qtyBought")}</FieldLabel>
                   <TextInput
                     value={costQuantity}
                     onChange={event => setCostQuantity(event.target.value)}
@@ -1529,16 +1555,15 @@ export default function ProductCreate() {
                   />
                 </div>
                 <div>
-                  <FieldLabel optional>إضافة لاحقة للمخزون</FieldLabel>
+                  <FieldLabel optional>{t("products.costs.laterStock")}</FieldLabel>
                   <p className="rounded-xl bg-[#F5F6F2] px-3 py-3 text-[11px] leading-5 text-[#79837D]">
-                    سيتم تسجيل دفعات الشراء الإضافية في مرحلة المخزون مع مصدرها
-                    وتكلفتها.
+                    {t("products.costs.laterStockNote")}
                   </p>
                 </div>
               </div>
               <div className="mt-4 grid gap-4 md:grid-cols-2">
                 <div>
-                  <FieldLabel optional>التغليف لكل قطعة</FieldLabel>
+                  <FieldLabel optional>{t("products.costs.packagingPerItem")}</FieldLabel>
                   <TextInput
                     value={packagingCostPerItem}
                     onChange={event =>
@@ -1549,7 +1574,7 @@ export default function ProductCreate() {
                   />
                 </div>
                 <div>
-                  <FieldLabel optional>إجمالي التغليف للمخزون</FieldLabel>
+                  <FieldLabel optional>{t("products.costs.packagingTotal")}</FieldLabel>
                   <TextInput
                     value={packagingCostTotal}
                     onChange={event =>
@@ -1560,7 +1585,7 @@ export default function ProductCreate() {
                   />
                 </div>
                 <div>
-                  <FieldLabel optional>توصيل التوريد لكل قطعة</FieldLabel>
+                  <FieldLabel optional>{t("products.costs.supplyDeliveryPerItem")}</FieldLabel>
                   <TextInput
                     value={procurementDeliveryCostPerItem}
                     onChange={event =>
@@ -1571,7 +1596,7 @@ export default function ProductCreate() {
                   />
                 </div>
                 <div>
-                  <FieldLabel optional>إجمالي توصيل التوريد</FieldLabel>
+                  <FieldLabel optional>{t("products.costs.supplyDeliveryTotal")}</FieldLabel>
                   <TextInput
                     value={procurementDeliveryCostTotal}
                     onChange={event =>
@@ -1586,11 +1611,10 @@ export default function ProductCreate() {
                 <div className="flex items-center justify-between gap-3">
                   <div>
                     <p className="text-sm font-extrabold text-[#1F2A25]">
-                      دفعات شراء إضافية
+                      {t("products.costs.batchesTitle")}
                     </p>
                     <p className="mt-1 text-[11px] leading-5 text-[#79837D]">
-                      أضف دفعة جديدة عند شراء قطع أخرى، لتبقى تكلفة كل دفعة
-                      قابلة للتدقيق.
+                      {t("products.costs.batchesDesc")}
                     </p>
                   </div>
                   <Button
@@ -1611,8 +1635,8 @@ export default function ProductCreate() {
                     }
                     className="btn-press shrink-0 rounded-xl border-[#E3E1D8] text-xs font-bold"
                   >
-                    <Plus className="ml-1 size-3.5" />
-                    دفعة
+                    <Plus className="ms-1 size-3.5" />
+                    {t("products.costs.addBatch")}
                   </Button>
                 </div>
                 {costBatches.map((batch, index) => (
@@ -1621,7 +1645,11 @@ export default function ProductCreate() {
                     className="mt-3 rounded-xl border border-[#E7E9E2] bg-white p-3"
                   >
                     <div className="mb-2 flex items-center justify-between">
-                      <SmallBadge>دفعة {index + 1}</SmallBadge>
+                      <SmallBadge>
+                        {t("products.costs.batchN", {
+                          n: formatNumber(locale, index + 1),
+                        })}
+                      </SmallBadge>
                       <button
                         type="button"
                         onClick={() =>
@@ -1631,12 +1659,14 @@ export default function ProductCreate() {
                         }
                         className="btn-press text-xs font-bold text-[#A63D28]"
                       >
-                        حذف
+                        {t("products.costs.delete")}
                       </button>
                     </div>
                     <div className="grid gap-2 md:grid-cols-4">
                       <TextInput
-                        aria-label={`كمية دفعة ${index + 1}`}
+                        aria-label={t("products.costs.batchQtyAria", {
+                          n: formatNumber(locale, index + 1),
+                        })}
                         value={batch.quantity}
                         onChange={event =>
                           setCostBatches(items =>
@@ -1647,11 +1677,13 @@ export default function ProductCreate() {
                             )
                           )
                         }
-                        placeholder="القطع"
+                        placeholder={t("products.costs.placeholderQty")}
                         inputMode="numeric"
                       />
                       <TextInput
-                        aria-label={`إجمالي شراء دفعة ${index + 1}`}
+                        aria-label={t("products.costs.batchPurchaseAria", {
+                          n: formatNumber(locale, index + 1),
+                        })}
                         value={batch.productCostTotal}
                         onChange={event =>
                           setCostBatches(items =>
@@ -1665,11 +1697,13 @@ export default function ProductCreate() {
                             )
                           )
                         }
-                        placeholder="إجمالي الشراء"
+                        placeholder={t("products.costs.placeholderPurchase")}
                         inputMode="decimal"
                       />
                       <TextInput
-                        aria-label={`تغليف دفعة ${index + 1}`}
+                        aria-label={t("products.costs.batchPackagingAria", {
+                          n: formatNumber(locale, index + 1),
+                        })}
                         value={batch.packagingCostTotal}
                         onChange={event =>
                           setCostBatches(items =>
@@ -1683,11 +1717,13 @@ export default function ProductCreate() {
                             )
                           )
                         }
-                        placeholder="إجمالي التغليف"
+                        placeholder={t("products.costs.placeholderPackaging")}
                         inputMode="decimal"
                       />
                       <TextInput
-                        aria-label={`توصيل توريد دفعة ${index + 1}`}
+                        aria-label={t("products.costs.batchSupplyAria", {
+                          n: formatNumber(locale, index + 1),
+                        })}
                         value={batch.procurementDeliveryCostTotal}
                         onChange={event =>
                           setCostBatches(items =>
@@ -1702,7 +1738,7 @@ export default function ProductCreate() {
                             )
                           )
                         }
-                        placeholder="توصيل التوريد"
+                        placeholder={t("products.costs.placeholderSupply")}
                         inputMode="decimal"
                       />
                     </div>
@@ -1711,11 +1747,11 @@ export default function ProductCreate() {
               </div>
               <div className="mt-4 rounded-2xl border border-[#F1DFC6] bg-[var(--warm-soft)] p-4">
                 <p className="text-sm font-extrabold text-[#7A4A1B]">
-                  تكلفة الروتور
+                  {t("products.costs.returnTitle")}
                 </p>
                 <div className="mt-3 grid gap-3 md:grid-cols-2">
                   <div>
-                    <FieldLabel optional>التكلفة لكل طلب راجع</FieldLabel>
+                    <FieldLabel optional>{t("products.costs.returnPerOrder")}</FieldLabel>
                     <TextInput
                       value={returnCostPerOrder}
                       onChange={event =>
@@ -1734,12 +1770,11 @@ export default function ProductCreate() {
                       }
                       className="size-4 accent-[#DE7C2A]"
                     />
-                    الروتور مجاني
+                    {t("products.costs.returnFree")}
                   </label>
                 </div>
                 <p className="mt-2 text-[11px] leading-5 text-[#A87B4A]">
-                  عند تنفيذ ربط الروتور لاحقًا، ستُعاد قطعة الطلب إلى المخزون مع
-                  تسجيل أن مصدر الزيادة «طلب راجع».
+                  {t("products.costs.returnNote")}
                 </p>
               </div>
             </FormCard>
@@ -1749,28 +1784,28 @@ export default function ProductCreate() {
           <FormCard
             compact
             className="dash-area-variants"
-            title="(2) المتغيرات"
-            description="ألوان/مقاسات، ثم سعر وصورة ومخزون لكل متغير — كما هي."
+            title={t("products.form.variantsSectionTitle")}
+            description={t("products.form.variantsSectionDesc")}
             icon={Layers3}
           >
               <div className="flex flex-col gap-4 rounded-2xl bg-[#F5F6F2] p-4 sm:flex-row sm:items-center sm:justify-between">
                 <div>
                   <p className="text-sm font-extrabold text-[#1F2A25]">
-                    هل للمنتج متغيرات؟
+                    {t("products.form.variantsQuestion")}
                   </p>
                   <p className="mt-1 text-xs text-[#79837D]">
-                    مثل اللون، الحجم أو أي خيار آخر.
+                    {t("products.form.variantsQuestionHint")}
                   </p>
                 </div>
                 <button
                   role="switch"
-                  aria-label="تفعيل المتغيرات"
+                  aria-label={t("products.form.variantsToggle")}
                   aria-checked={hasVariants}
                   onClick={() => setHasVariants(value => !value)}
                   className={`relative h-7 w-12 rounded-full transition duration-200 ${hasVariants ? "bg-[var(--brand)]" : "bg-[#D4D8D0]"}`}
                 >
                   <span
-                    className={`absolute top-1 size-5 rounded-full bg-white shadow-sm transition duration-200 ${hasVariants ? "right-6" : "right-1"}`}
+                    className={`absolute top-1 size-5 rounded-full bg-white shadow-sm transition duration-200 ${hasVariants ? "end-1" : "start-1"}`}
                   />
                 </button>
               </div>
@@ -1780,9 +1815,13 @@ export default function ProductCreate() {
                     <div className="rounded-2xl border border-[#E7E9E2] p-4">
                       <div className="flex items-center justify-between">
                         <p className="text-sm font-extrabold text-[#1F2A25]">
-                          اللون
+                          {t("products.form.colors.label")}
                         </p>
-                        <SmallBadge>{colors.length} خيارات</SmallBadge>
+                        <SmallBadge>
+                          {t("products.form.optionsCount", {
+                            count: formatNumber(locale, colors.length),
+                          })}
+                        </SmallBadge>
                       </div>
                       <div className="mt-3 flex flex-wrap gap-2">
                         {colors.map(color => (
@@ -1792,7 +1831,7 @@ export default function ProductCreate() {
                             className="btn-press inline-flex items-center gap-1 rounded-lg bg-[var(--brand-soft)] px-2.5 py-1.5 text-xs font-bold text-[var(--brand-strong)] transition duration-200 hover:bg-[#DDEBE2]"
                           >
                             {color}
-                            <span className="mr-1 text-[#7FA292]">×</span>
+                            <span className="ms-1 text-[#7FA292]">×</span>
                           </button>
                         ))}
                       </div>
@@ -1806,12 +1845,12 @@ export default function ProductCreate() {
                               addOptionValue("color");
                             }
                           }}
-                          placeholder="أضف لونًا"
+                          placeholder={t("products.form.addColor")}
                           className="h-10"
                         />
                         <Button
                           type="button"
-                          aria-label="إضافة لون"
+                          aria-label={t("products.form.addColorAria")}
                           onClick={() => addOptionValue("color")}
                           variant="outline"
                           className="btn-press h-10 shrink-0 rounded-xl border-[#E3E1D8] px-3 font-bold"
@@ -1823,9 +1862,13 @@ export default function ProductCreate() {
                     <div className="rounded-2xl border border-[#E7E9E2] p-4">
                       <div className="flex items-center justify-between">
                         <p className="text-sm font-extrabold text-[#1F2A25]">
-                          المقاس
+                          {t("products.form.sizes.label")}
                         </p>
-                        <SmallBadge>{sizes.length} خيارات</SmallBadge>
+                        <SmallBadge>
+                          {t("products.form.optionsCount", {
+                            count: formatNumber(locale, sizes.length),
+                          })}
+                        </SmallBadge>
                       </div>
                       <div className="mt-3 flex flex-wrap gap-2">
                         {sizes.map(size => (
@@ -1835,7 +1878,7 @@ export default function ProductCreate() {
                             className="btn-press inline-flex items-center gap-1 rounded-lg bg-[var(--brand-soft)] px-2.5 py-1.5 text-xs font-bold text-[var(--brand-strong)] transition duration-200 hover:bg-[#DDEBE2]"
                           >
                             {size}
-                            <span className="mr-1 text-[#7FA292]">×</span>
+                            <span className="ms-1 text-[#7FA292]">×</span>
                           </button>
                         ))}
                       </div>
@@ -1849,12 +1892,12 @@ export default function ProductCreate() {
                               addOptionValue("size");
                             }
                           }}
-                          placeholder="أضف مقاسًا"
+                          placeholder={t("products.form.addSize")}
                           className="h-10"
                         />
                         <Button
                           type="button"
-                          aria-label="إضافة مقاس"
+                          aria-label={t("products.form.addSizeAria")}
                           onClick={() => addOptionValue("size")}
                           variant="outline"
                           className="btn-press h-10 shrink-0 rounded-xl border-[#E3E1D8] px-3 font-bold"
@@ -1866,16 +1909,17 @@ export default function ProductCreate() {
                   </div>
                   <div className="mt-4 flex flex-col gap-3 rounded-2xl border border-[#DCE8E0] bg-[var(--brand-soft)] p-4 sm:flex-row sm:items-center sm:justify-between">
                     <p className="text-xs leading-6 text-[#3E6B58]">
-                      سيتم إنشاء <strong>{generatedCount}</strong> متغيرات من
-                      خيارات اللون والمقاس.
+                      {t("products.form.variantsGeneratedPrefix")}{" "}
+                      <strong>{formatNumber(locale, generatedCount)}</strong>{" "}
+                      {t("products.form.variantsGeneratedSuffix")}
                     </p>
                     <Button
                       type="button"
                       onClick={applyVariants}
                       className="btn-press rounded-xl bg-[var(--brand)] px-4 font-bold shadow-cta transition duration-200 hover:bg-[var(--brand-strong)]"
                     >
-                      <Settings2 className="ml-2 size-4" />
-                      تطبيق المتغيرات
+                      <Settings2 className="ms-2 size-4" />
+                      {t("products.form.applyVariants")}
                     </Button>
                   </div>
                   <div className="mt-5 overflow-hidden rounded-2xl border border-[#E7E9E2]">
@@ -1910,7 +1954,7 @@ export default function ProductCreate() {
                 </div>
               ) : (
                 <div className="mt-5 rounded-2xl border border-dashed border-[#D8DCD0] bg-[#FAF9F5] p-5 text-center text-sm text-[#79837D]">
-                  سيُستخدم السعر والمخزون الأساسيان لمتغير واحد افتراضي.
+                  {t("products.form.defaultVariantNote")}
                 </div>
               )}
             </FormCard>
@@ -1921,23 +1965,23 @@ export default function ProductCreate() {
             <FormCard
               compact
               className="dash-area-delivery"
-              title="(3) أسعار التوصيل"
-              description="ثابت / شركة / يدوي + توصيل مجاني — بدون تغيير منطق."
+              title={t("products.delivery.title")}
+              description={t("products.delivery.desc")}
               icon={Truck}
             >
               <div className="grid gap-3 md:grid-cols-3">
                 {(
                   [
-                    { value: "fixed", label: "السعر الثابت" },
-                    { value: "carrier", label: "أسعار شركة التوصيل" },
-                    { value: "manual", label: "الأسعار اليدوية / الملف" },
+                    { value: "fixed", label: t("products.delivery.fixed") },
+                    { value: "carrier", label: t("products.delivery.carrier") },
+                    { value: "manual", label: t("products.delivery.manual") },
                   ] as const
                 ).map(option => (
                   <button
                     type="button"
                     key={option.value}
                     onClick={() => setDeliveryPricingMode(option.value)}
-                    className={`btn-press rounded-xl border p-3 text-right text-sm font-extrabold transition duration-200 ${deliveryPricingMode === option.value ? "border-[var(--brand)] bg-[var(--brand-soft)] text-[var(--brand-strong)] shadow-soft" : "border-[#E7E9E2] text-[#4A554F] hover:border-[#C8D6CD]"}`}
+                    className={`btn-press rounded-xl border p-3 text-start text-sm font-extrabold transition duration-200 ${deliveryPricingMode === option.value ? "border-[var(--brand)] bg-[var(--brand-soft)] text-[var(--brand-strong)] shadow-soft" : "border-[#E7E9E2] text-[#4A554F] hover:border-[#C8D6CD]"}`}
                   >
                     {option.label}
                   </button>
@@ -1945,7 +1989,7 @@ export default function ProductCreate() {
               </div>
               {deliveryPricingMode === "carrier" && (
                 <label className="mt-4 block text-xs font-extrabold text-[#3D4A43]">
-                  شركة التوصيل
+                  {t("products.delivery.carrierLabel")}
                   <select
                     required
                     value={deliveryCarrierConnectionId ?? ""}
@@ -1956,8 +2000,8 @@ export default function ProductCreate() {
                   >
                     <option value="" disabled>
                       {ecotrackConnections.length
-                        ? "اختر الشركة المرتبطة"
-                        : "لا توجد شركة مرتبطة"}
+                        ? t("products.delivery.chooseCarrier")
+                        : t("products.delivery.noCarrier")}
                     </option>
                     {ecotrackConnections.map(item => (
                       <option key={item.id} value={item.id}>
@@ -1970,21 +2014,21 @@ export default function ProductCreate() {
               <div className="mt-4 flex flex-col gap-4 rounded-2xl bg-[#F5F6F2] p-4 sm:flex-row sm:items-center sm:justify-between">
                 <div>
                   <p className="text-sm font-extrabold text-[#1F2A25]">
-                    توصيل مجاني لهذا المنتج
+                    {t("products.delivery.freeDelivery")}
                   </p>
                   <p className="mt-1 text-xs text-[#79837D]">
-                    يُعفى التوصيل تلقائيًا في استمارة الطلب.
+                    {t("products.delivery.freeDeliveryHint")}
                   </p>
                 </div>
                 <button
                   role="switch"
-                  aria-label="تفعيل التوصيل المجاني"
+                  aria-label={t("products.delivery.freeDeliveryToggle")}
                   aria-checked={freeDelivery}
                   onClick={() => setFreeDelivery(value => !value)}
                   className={`relative h-7 w-12 rounded-full transition duration-200 ${freeDelivery ? "bg-[var(--brand)]" : "bg-[#D4D8D0]"}`}
                 >
                   <span
-                    className={`absolute top-1 size-5 rounded-full bg-white shadow-sm transition duration-200 ${freeDelivery ? "right-6" : "right-1"}`}
+                    className={`absolute top-1 size-5 rounded-full bg-white shadow-sm transition duration-200 ${freeDelivery ? "end-1" : "start-1"}`}
                   />
                 </button>
               </div>
@@ -1999,10 +2043,10 @@ export default function ProductCreate() {
               </div>
               <div>
                 <h2 className="text-sm font-extrabold text-[#1F2A25]">
-                  حالة المنتج
+                  {t("products.status.sectionTitle")}
                 </h2>
                 <p className="mt-1 text-xs text-[#79837D]">
-                  حدّد وضع المنتج عند الحفظ.
+                  {t("products.status.sectionHint")}
                 </p>
               </div>
             </div>
@@ -2011,20 +2055,20 @@ export default function ProductCreate() {
                 [
                   {
                     value: "draft",
-                    label: "مسودة",
-                    description: "غير ظاهر للعملاء",
+                    label: t("products.status.draft"),
+                    description: t("products.status.draftDesc"),
                   },
                   {
                     value: "active",
-                    label: "جاهز للنشر",
-                    description: "سيُنشر عند تفعيل الكتالوج",
+                    label: t("products.status.ready"),
+                    description: t("products.status.readyDesc"),
                   },
                 ] as const
               ).map(option => (
                 <button
                   key={option.value}
                   onClick={() => setStatus(option.value)}
-                  className={`btn-press flex w-full items-center gap-3 rounded-xl border p-3 text-right transition duration-200 ${status === option.value ? "border-[var(--brand)] bg-[var(--brand-soft)]" : "border-[#E7E9E2] hover:bg-[#FAF9F5]"}`}
+                  className={`btn-press flex w-full items-center gap-3 rounded-xl border p-3 text-start transition duration-200 ${status === option.value ? "border-[var(--brand)] bg-[var(--brand-soft)]" : "border-[#E7E9E2] hover:bg-[#FAF9F5]"}`}
                 >
                   <span
                     className={`grid size-4 place-items-center rounded-full border ${status === option.value ? "border-[var(--brand)]" : "border-[#C6CCC2]"}`}
@@ -2048,25 +2092,25 @@ export default function ProductCreate() {
           <section className="rounded-[24px] border border-[#DCE8E0] bg-[var(--brand-soft)] p-5">
             <div className="flex items-center gap-2">
               <Archive className="size-4 text-[var(--brand)]" />
-              <p className="text-sm font-extrabold text-[#1F2A25]">ملخص سريع</p>
+              <p className="text-sm font-extrabold text-[#1F2A25]">{t("products.summary.title")}</p>
             </div>
             <dl className="mt-4 space-y-3 text-xs">
               <div className="flex justify-between border-b border-[#DCE8E0] pb-3">
-                <dt className="text-[#5F7A6D]">الصور</dt>
+                <dt className="text-[#5F7A6D]">{t("products.summary.images")}</dt>
                 <dd className="font-extrabold text-[#1F2A25]">
                   {media.length}
                 </dd>
               </div>
               <div className="flex justify-between border-b border-[#DCE8E0] pb-3">
-                <dt className="text-[#5F7A6D]">المتغيرات</dt>
+                <dt className="text-[#5F7A6D]">{t("products.summary.variants")}</dt>
                 <dd className="font-extrabold text-[#1F2A25]">
                   {hasVariants ? variants.length : 1}
                 </dd>
               </div>
               <div className="flex justify-between">
-                <dt className="text-[#5F7A6D]">تتبع المخزون</dt>
+                <dt className="text-[#5F7A6D]">{t("products.summary.trackInventory")}</dt>
                 <dd className="font-extrabold text-[#1F2A25]">
-                  {trackInventory ? "مفعّل" : "غير مفعّل"}
+                  {trackInventory ? t("products.summary.enabled") : t("products.summary.disabled")}
                 </dd>
               </div>
             </dl>
@@ -2076,19 +2120,21 @@ export default function ProductCreate() {
             onClick={saveProduct}
             className="btn-press h-11 w-full rounded-xl bg-[var(--brand)] font-bold shadow-cta transition duration-200 hover:bg-[var(--brand-strong)]"
           >
-            <Save className="ml-2 size-4" />
-            {createProduct.isPending ? "جارٍ الحفظ..." : "حفظ المنتج"}
+            <Save className="ms-2 size-4" />
+            {createProduct.isPending
+              ? t("products.create.saving")
+              : t("products.create.save")}
           </Button>
           <button
             onClick={() =>
               toast.info(
-                "ستتاح خاصية نسخ المنتجات بعد إضافة أول منتج إلى كتالوج عبدو ستور."
+                t("products.create.copyInfo")
               )
             }
             className="btn-press flex w-full items-center justify-center gap-2 rounded-xl py-2.5 text-xs font-bold text-[#79837D] transition duration-200 hover:bg-white"
           >
             <Copy className="size-4" />
-            نسخ من منتج موجود
+            {t("products.create.copy")}
           </button>
         </aside>
       </div>
