@@ -3,6 +3,8 @@ import { PageIntro } from "@/components/PageIntro";
 import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
 import { trpc } from "@/lib/trpc";
+import { useLanguage } from "@/i18n/LanguageContext";
+import { formatNumber } from "@/i18n/format";
 import { useEffect, useRef, useState } from "react";
 import { useLocation } from "wouter";
 import { toast } from "sonner";
@@ -26,7 +28,6 @@ import {
 import {
   EMPTY_STORE_PUBLIC_SETTINGS,
   LEGAL_PAGE_KEYS,
-  LEGAL_PAGE_META,
   type LegalPageKey,
   type StoreContactInfo,
   type StorePublicSettings,
@@ -52,56 +53,56 @@ type Connecteur = {
 
 const menu: {
   id: Section;
-  title: string;
-  description: string;
+  titleKey: string;
+  descKey: string;
   icon: typeof UserRound;
 }[] = [
   {
     id: "profile",
-    title: "الملف الشخصي",
-    description: "بيانات الحساب والمعلومات الأساسية",
+    titleKey: "settings.menu.profile.title",
+    descKey: "settings.menu.profile.desc",
     icon: UserRound,
   },
   {
     id: "legal",
-    title: "المتجر والقانونية",
-    description: "معلومات الاتصال والصفحات القانونية",
+    titleKey: "settings.menu.legal.title",
+    descKey: "settings.menu.legal.desc",
     icon: FileText,
   },
   {
     id: "subscription",
-    title: "الاشتراك والفواتير",
-    description: "الخطة الحالية والفواتير",
+    titleKey: "settings.menu.subscription.title",
+    descKey: "settings.menu.subscription.desc",
     icon: Sparkles,
   },
   {
     id: "payments",
-    title: "وسائل الدفع",
-    description: "طريقة الدفع الافتراضية للمتجر",
+    titleKey: "settings.menu.payments.title",
+    descKey: "settings.menu.payments.desc",
     icon: CreditCard,
   },
   {
     id: "markets",
-    title: "العملات والأسواق",
-    description: "العملة والسوق المحلي",
+    titleKey: "settings.menu.markets.title",
+    descKey: "settings.menu.markets.desc",
     icon: Globe2,
   },
   {
     id: "domain",
-    title: "اسم النطاق",
-    description: "ربط نطاقك بصفحات المتجر",
+    titleKey: "settings.menu.domain.title",
+    descKey: "settings.menu.domain.desc",
     icon: Globe2,
   },
   {
     id: "notifications",
-    title: "الإشعارات",
-    description: "اختيارات التنبيهات والقنوات",
+    titleKey: "settings.menu.notifications.title",
+    descKey: "settings.menu.notifications.desc",
     icon: Bell,
   },
   {
     id: "security",
-    title: "الحماية",
-    description: "حماية الطلبات والمحتوى",
+    titleKey: "settings.menu.security.title",
+    descKey: "settings.menu.security.desc",
     icon: ShieldCheck,
   },
 ];
@@ -163,6 +164,7 @@ function Row({
 }
 
 export default function Settings() {
+  const { t, locale } = useLanguage();
   const { user, loading, logout } = useAuth();
   const [, setLocation] = useLocation();
   const [active, setActive] = useState<Section>("profile");
@@ -203,7 +205,7 @@ export default function Settings() {
   }, [legalSettings.data]);
   const updateLegalSettings = trpc.stores.updatePublicSettings.useMutation({
     onSuccess: data => {
-      toast.success("تم حفظ معلومات المتجر والصفحات القانونية.");
+      toast.success(t("settings.toast.legalSaved"));
       const next: StorePublicSettings = {
         contact: { ...data.contact },
         legal: { ...data.legal },
@@ -228,7 +230,7 @@ export default function Settings() {
     event.preventDefault();
     const email = legalForm.contact.email.trim();
     if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
-      toast.error("البريد الإلكتروني غير صالح.");
+      toast.error(t("settings.error.emailInvalid"));
       return;
     }
     updateLegalSettings.mutate({
@@ -241,7 +243,7 @@ export default function Settings() {
   }, [activeStore.data?.name]);
   const updateStoreName = trpc.stores.updateName.useMutation({
     onSuccess: updated => {
-      toast.success("تم تحديث اسم المتجر.");
+      toast.success(t("settings.toast.storeNameUpdated"));
       setStoreName(updated.name);
       setStoreNameError("");
       void activeStore.refetch();
@@ -253,18 +255,18 @@ export default function Settings() {
     setStoreNameError("");
     const trimmed = storeName.trim();
     if (trimmed.length < 2) {
-      setStoreNameError("اسم المتجر مطلوب (حرفان على الأقل).");
+      setStoreNameError(t("settings.error.storeNameRequired"));
       return;
     }
     if (trimmed.length > 160) {
-      setStoreNameError("اسم المتجر طويل جدًا.");
+      setStoreNameError(t("settings.error.storeNameLong"));
       return;
     }
     updateStoreName.mutate({ name: trimmed });
   };
   const changePassword = trpc.auth.changePassword.useMutation({
     onSuccess: () => {
-      toast.success("تم تغيير كلمة المرور وإبطال الجلسات الأخرى.");
+      toast.success(t("settings.toast.passwordChanged"));
       setCurrentPassword("");
       setNewPassword("");
       setConfirmPassword("");
@@ -276,22 +278,22 @@ export default function Settings() {
     event.preventDefault();
     setPasswordError("");
     if (!currentPassword) {
-      setPasswordError("أدخل كلمة المرور الحالية.");
+      setPasswordError(t("settings.error.currentPasswordRequired"));
       return;
     }
     if (newPassword.length < 8) {
-      setPasswordError("كلمة المرور الجديدة يجب أن تكون 8 أحرف على الأقل.");
+      setPasswordError(t("settings.error.newPasswordLength"));
       return;
     }
     if (newPassword !== confirmPassword) {
-      setPasswordError("تأكيد كلمة المرور غير مطابق.");
+      setPasswordError(t("settings.error.passwordMismatch"));
       return;
     }
     changePassword.mutate({ currentPassword, newPassword });
   };
   const saveDomain = trpc.connecteurs.save.useMutation({
     onSuccess: async () => {
-      toast.success("تم حفظ إعدادات النطاق");
+      toast.success(t("settings.toast.domainSaved"));
       await connecteurs.refetch();
     },
     onError: error => toast.error(error.message),
@@ -315,52 +317,56 @@ export default function Settings() {
   };
 
   return (
-    <div dir="rtl" className="home-scope mx-auto max-w-[1080px] pb-10">
+    <div className="home-scope mx-auto max-w-[1080px] pb-10">
       <PageIntro
-        eyebrow="مركز الحساب"
-        title="الإعدادات"
-        description="كل إعدادات المتجر والحساب في مكان واحد."
+        eyebrow={t("settings.eyebrow")}
+        title={t("settings.title")}
+        description={t("settings.description")}
         action={
           <Button
             variant="outline"
             onClick={() => setMenuOpen(true)}
             className="btn-press rounded-2xl border-[#E3E1D8] bg-white px-4 font-extrabold text-[#46524C] shadow-soft lg:hidden"
           >
-            <Menu className="ml-2 size-4" />
-            القائمة
+            <Menu className="ms-2 size-4" />
+            {t("settings.menuButton")}
           </Button>
         }
       />
       <div className="grid gap-5 lg:grid-cols-[250px_minmax(0,1fr)]">
         <aside className="home-card hidden h-fit p-3 lg:block">
           <div className="mb-3 rounded-2xl bg-[var(--brand-soft)] p-4">
-            <p className="text-xs font-bold text-[#5E7268]">حساب المتجر</p>
+            <p className="text-xs font-bold text-[#5E7268]">
+              {t("settings.account.title")}
+            </p>
             <p className="mt-1 truncate font-extrabold text-[#1F2A25]">
-              {user?.name || "حساب المدير"}
+              {user?.name || t("settings.account.manager")}
             </p>
             <p className="mt-1 truncate text-xs text-[#79837D]">
-              {user?.email || "غير متصل"}
+              {user?.email || t("settings.account.disconnected")}
             </p>
           </div>
-          <nav className="space-y-1" aria-label="قائمة الإعدادات">
+          <nav className="space-y-1" aria-label={t("settings.navAria")}>
             {menu.map(item => {
               const Icon = item.icon;
               return (
                 <button
                   key={item.id}
                   onClick={() => openSection(item.id)}
-                  className={`btn-press flex w-full items-center gap-3 rounded-2xl px-3 py-3 text-right transition duration-200 ${active === item.id ? "bg-[var(--brand-soft)] text-[var(--brand-strong)]" : "text-[#5C665F] hover:bg-[#F4F5F0]"}`}
+                  className={`btn-press flex w-full items-center gap-3 rounded-2xl px-3 py-3 text-start transition duration-200 ${active === item.id ? "bg-[var(--brand-soft)] text-[var(--brand-strong)]" : "text-[#5C665F] hover:bg-[#F4F5F0]"}`}
                 >
                   <Icon className="size-4 shrink-0" />
                   <span className="min-w-0 flex-1">
                     <span className="block text-sm font-extrabold">
-                      {item.title}
+                      {t(item.titleKey)}
                     </span>
                     <span className="mt-0.5 block truncate text-[10px] opacity-70">
-                      {item.description}
+                      {t(item.descKey)}
                     </span>
                   </span>
-                  <ChevronLeft className="size-3.5 opacity-50" />
+                  <ChevronLeft
+                    className={`size-3.5 opacity-50 ${locale === "ar" ? "" : "rotate-180"}`}
+                  />
                 </button>
               );
             })}
@@ -370,8 +376,10 @@ export default function Settings() {
               onClick={() => setLocation("/dashboard")}
               className="btn-press flex w-full items-center gap-2 rounded-2xl px-3 py-3 text-sm font-extrabold text-[var(--brand)] transition duration-200 hover:bg-[var(--brand-soft)]"
             >
-              <ArrowRight className="size-4" />
-              العودة إلى لوحة التحكم
+              <ArrowRight
+                className={`size-4 ${locale === "ar" ? "" : "rotate-180"}`}
+              />
+              {t("settings.backToDashboard")}
             </button>
           </div>
         </aside>
@@ -382,21 +390,21 @@ export default function Settings() {
           >
             <aside
               onClick={event => event.stopPropagation()}
-              className="absolute inset-y-0 right-0 w-[min(88vw,360px)] overflow-y-auto bg-white p-4 shadow-lift"
+              className="absolute inset-y-0 end-0 w-[min(88vw,360px)] overflow-y-auto bg-white p-4 shadow-lift"
             >
               <div className="mb-5 flex items-center justify-between">
                 <div>
                   <p className="text-xs font-bold text-[#79837D]">
-                    إعدادات المتجر
+                    {t("settings.mobile.title")}
                   </p>
                   <p className="mt-1 font-extrabold text-[#1F2A25]">
-                    {user?.name || "حساب المدير"}
+                    {user?.name || t("settings.account.manager")}
                   </p>
                 </div>
                 <button
                   onClick={() => setMenuOpen(false)}
                   className="btn-press grid size-10 place-items-center rounded-xl bg-[#F4F5F0] text-[#5C665F]"
-                  aria-label="إغلاق القائمة"
+                  aria-label={t("settings.mobile.closeAria")}
                 >
                   <X className="size-5" />
                 </button>
@@ -407,13 +415,15 @@ export default function Settings() {
                   <button
                     key={item.id}
                     onClick={() => openSection(item.id)}
-                    className={`btn-press mb-1 flex w-full items-center gap-3 rounded-2xl px-3 py-4 text-right transition duration-200 ${active === item.id ? "bg-[var(--brand-soft)] text-[var(--brand-strong)]" : "text-[#5C665F] hover:bg-[#F4F5F0]"}`}
+                    className={`btn-press mb-1 flex w-full items-center gap-3 rounded-2xl px-3 py-4 text-start transition duration-200 ${active === item.id ? "bg-[var(--brand-soft)] text-[var(--brand-strong)]" : "text-[#5C665F] hover:bg-[#F4F5F0]"}`}
                   >
                     <Icon className="size-5" />
                     <span className="flex-1">
-                      <span className="block font-extrabold">{item.title}</span>
+                      <span className="block font-extrabold">
+                        {t(item.titleKey)}
+                      </span>
                       <span className="mt-1 block text-xs opacity-70">
-                        {item.description}
+                        {t(item.descKey)}
                       </span>
                     </span>
                   </button>
@@ -425,9 +435,9 @@ export default function Settings() {
         <main>
           {active === "profile" && (
             <Panel
-              eyebrow="الحساب"
-              title="الملف الشخصي"
-              description="بياناتك الأساسية المرتبطة بحساب Abdou Store. يتم جلب الاسم والبريد من جلسة الدخول الرسمية."
+              eyebrow={t("settings.profile.eyebrow")}
+              title={t("settings.profile.title")}
+              description={t("settings.profile.desc")}
             >
               <div className="space-y-3">
                 {loading ? (
@@ -436,14 +446,14 @@ export default function Settings() {
                   <>
                     <div className="flex items-center gap-4 rounded-2xl bg-[var(--brand-soft)] p-4">
                       <div className="grid size-14 place-items-center rounded-2xl bg-[var(--brand)] text-xl font-black text-white">
-                        {user?.name?.charAt(0) || "ع"}
+                        {user?.name?.charAt(0) || t("settings.profile.avatar")}
                       </div>
                       <div>
                         <p className="font-extrabold text-[#1F2A25]">
-                          {user?.name || "حساب المدير"}
+                          {user?.name || t("settings.account.manager")}
                         </p>
                         <p className="mt-1 text-sm text-[#79837D]">
-                          {user?.email || "لا يوجد بريد إلكتروني"}
+                          {user?.email || t("settings.profile.noEmail")}
                         </p>
                       </div>
                     </div>
@@ -454,12 +464,12 @@ export default function Settings() {
                     >
                       <label className="block">
                         <span className="text-xs font-extrabold text-[#5C665F]">
-                          اسم المتجر
+                          {t("settings.profile.storeName")}
                         </span>
                         <input
                           value={storeName}
                           onChange={event => setStoreName(event.target.value)}
-                          placeholder="اسم المتجر"
+                          placeholder={t("settings.profile.storeNamePlaceholder")}
                           autoComplete="organization"
                           className="mt-2 h-11 w-full rounded-xl border border-[#E3E1D8] px-3 text-sm font-bold text-[#1F2A25] outline-none transition focus:border-[var(--brand)] focus:ring-4 focus:ring-[var(--brand)]/10"
                         />
@@ -479,15 +489,15 @@ export default function Settings() {
                         }
                         className="btn-press mt-4 min-h-11 w-full rounded-xl bg-[var(--brand)] font-extrabold text-white shadow-cta hover:bg-[var(--brand-strong)]"
                       >
-                        <Save className="ml-2 size-4" />
+                        <Save className="ms-2 size-4" />
                         {updateStoreName.isPending
-                          ? "جارٍ الحفظ…"
-                          : "حفظ اسم المتجر"}
+                          ? t("settings.profile.saving")
+                          : t("settings.profile.saveStoreName")}
                       </Button>
                     </form>
                     <label className="block rounded-2xl border border-[#EEF0E8] p-4">
                       <span className="text-xs font-extrabold text-[#5C665F]">
-                        الاسم الكامل
+                        {t("settings.profile.fullName")}
                       </span>
                       <input
                         value={user?.name || ""}
@@ -497,20 +507,21 @@ export default function Settings() {
                     </label>
                     <label className="block rounded-2xl border border-[#EEF0E8] p-4">
                       <span className="text-xs font-extrabold text-[#5C665F]">
-                        البريد الإلكتروني
+                        {t("settings.profile.email")}
                       </span>
                       <input
                         value={user?.email || ""}
+                        dir="ltr"
                         readOnly
                         className="mt-2 h-11 w-full rounded-xl bg-[#F6F7F2] px-3 text-sm font-bold text-[#3D4A43] outline-none"
                       />
                     </label>
                     <label className="block rounded-2xl border border-[#EEF0E8] p-4">
                       <span className="text-xs font-extrabold text-[#5C665F]">
-                        رقم الهاتف
+                        {t("settings.profile.phone")}
                       </span>
                       <input
-                        placeholder="سنضيف رقم الهاتف قريبًا"
+                        placeholder={t("settings.profile.phoneSoon")}
                         disabled
                         className="mt-2 h-11 w-full rounded-xl bg-[#F6F7F2] px-3 text-sm text-[#9AA39C] outline-none"
                       />
@@ -523,16 +534,16 @@ export default function Settings() {
                       <div className="flex items-center gap-2">
                         <LockKeyhole className="size-4 text-[var(--brand)]" />
                         <p className="font-extrabold text-[#1F2A25]">
-                          تغيير كلمة المرور
+                          {t("settings.profile.changePassword")}
                         </p>
                       </div>
                       <p className="mt-1 text-xs leading-5 text-[#8A938D]">
-                        سيتم إبطال الجلسات الأخرى تلقائيًا بعد التغيير.
+                        {t("settings.profile.changePasswordDesc")}
                       </p>
                       <div className="mt-4 space-y-3">
                         <label className="block">
                           <span className="mb-1.5 block text-xs font-extrabold text-[#5C665F]">
-                            كلمة المرور الحالية
+                            {t("settings.profile.currentPassword")}
                           </span>
                           <input
                             type="password"
@@ -547,7 +558,7 @@ export default function Settings() {
                         </label>
                         <label className="block">
                           <span className="mb-1.5 block text-xs font-extrabold text-[#5C665F]">
-                            كلمة المرور الجديدة
+                            {t("settings.profile.newPassword")}
                           </span>
                           <input
                             type="password"
@@ -562,7 +573,7 @@ export default function Settings() {
                         </label>
                         <label className="block">
                           <span className="mb-1.5 block text-xs font-extrabold text-[#5C665F]">
-                            تأكيد كلمة المرور الجديدة
+                            {t("settings.profile.confirmPassword")}
                           </span>
                           <input
                             type="password"
@@ -590,8 +601,8 @@ export default function Settings() {
                         className="btn-press mt-4 min-h-11 w-full rounded-xl bg-[var(--brand)] font-extrabold text-white shadow-cta hover:bg-[var(--brand-strong)]"
                       >
                         {changePassword.isPending
-                          ? "جارٍ التحديث…"
-                          : "تحديث كلمة المرور"}
+                          ? t("settings.profile.updating")
+                          : t("settings.profile.updatePassword")}
                       </Button>
                     </form>
                     <Button
@@ -599,7 +610,7 @@ export default function Settings() {
                       onClick={logout}
                       className="btn-press w-full rounded-xl border-[#F3D2CB] font-extrabold text-[#A63D28] transition duration-200 hover:bg-[#FCE8E4]"
                     >
-                      تسجيل الخروج
+                      {t("settings.profile.logout")}
                     </Button>
                   </>
                 )}
@@ -608,22 +619,22 @@ export default function Settings() {
           )}
           {active === "legal" && (
             <Panel
-              eyebrow="المتجر"
-              title="المتجر والقانونية"
-              description="معلومات الاتصال وحقول السجل وNIF اختيارية ولا تظهر في المتجر إلا إذا عُمرت. الصفحات القانونية قابلة للتعديل وتظهر روابطها في التذييل وتحت نموذج الطلب."
+              eyebrow={t("settings.legal.eyebrow")}
+              title={t("settings.legal.title")}
+              description={t("settings.legal.desc")}
             >
               <form onSubmit={submitLegalSettings} noValidate className="space-y-5">
                 <div className="rounded-2xl border border-[#EEF0E8] p-4">
                   <h2 className="text-sm font-extrabold text-[#1F2A25]">
-                    معلومات الاتصال والتسجيل
+                    {t("settings.legal.contactTitle")}
                   </h2>
                   <p className="mt-1 text-xs leading-6 text-[#79837D]">
-                    جميع الحقول اختيارية — يُعرض الحقل فقط إذا تم تعميره.
+                    {t("settings.legal.contactDesc")}
                   </p>
                   <div className="mt-4 grid gap-4 sm:grid-cols-2">
                     <label className="block">
                       <span className="text-xs font-extrabold text-[#5C665F]">
-                        رقم الهاتف
+                        {t("settings.legal.phone")}
                       </span>
                       <input
                         value={legalForm.contact.phone}
@@ -640,7 +651,7 @@ export default function Settings() {
                     </label>
                     <label className="block">
                       <span className="text-xs font-extrabold text-[#5C665F]">
-                        البريد الإلكتروني
+                        {t("settings.legal.email")}
                       </span>
                       <input
                         value={legalForm.contact.email}
@@ -657,7 +668,7 @@ export default function Settings() {
                     </label>
                     <label className="block sm:col-span-2">
                       <span className="text-xs font-extrabold text-[#5C665F]">
-                        العنوان
+                        {t("settings.legal.address")}
                       </span>
                       <input
                         value={legalForm.contact.address}
@@ -665,13 +676,13 @@ export default function Settings() {
                           updateContactField("address", event.target.value)
                         }
                         maxLength={400}
-                        placeholder="العنوان أو مقر النشاط"
+                        placeholder={t("settings.legal.addressPlaceholder")}
                         className="mt-2 h-11 w-full rounded-xl border border-[#E3E1D8] px-3 text-sm font-bold text-[#1F2A25] outline-none transition focus:border-[var(--brand)] focus:ring-4 focus:ring-[var(--brand)]/10"
                       />
                     </label>
                     <label className="block">
                       <span className="text-xs font-extrabold text-[#5C665F]">
-                        رقم السجل التجاري (RC)
+                        {t("settings.legal.rc")}
                       </span>
                       <input
                         value={legalForm.contact.rc}
@@ -679,13 +690,13 @@ export default function Settings() {
                           updateContactField("rc", event.target.value)
                         }
                         maxLength={80}
-                        placeholder="اختياري"
+                        placeholder={t("settings.legal.optional")}
                         className="mt-2 h-11 w-full rounded-xl border border-[#E3E1D8] px-3 text-sm font-bold text-[#1F2A25] outline-none transition focus:border-[var(--brand)] focus:ring-4 focus:ring-[var(--brand)]/10"
                       />
                     </label>
                     <label className="block">
                       <span className="text-xs font-extrabold text-[#5C665F]">
-                        رقم التعريف الجبائي (NIF)
+                        {t("settings.legal.nif")}
                       </span>
                       <input
                         value={legalForm.contact.nif}
@@ -693,7 +704,7 @@ export default function Settings() {
                           updateContactField("nif", event.target.value)
                         }
                         maxLength={80}
-                        placeholder="اختياري"
+                        placeholder={t("settings.legal.optional")}
                         className="mt-2 h-11 w-full rounded-xl border border-[#E3E1D8] px-3 text-sm font-bold text-[#1F2A25] outline-none transition focus:border-[var(--brand)] focus:ring-4 focus:ring-[var(--brand)]/10"
                       />
                     </label>
@@ -701,17 +712,16 @@ export default function Settings() {
                 </div>
                 <div className="rounded-2xl border border-[#EEF0E8] p-4">
                   <h2 className="text-sm font-extrabold text-[#1F2A25]">
-                    الصفحات القانونية
+                    {t("settings.legal.pagesTitle")}
                   </h2>
                   <p className="mt-1 text-xs leading-6 text-[#79837D]">
-                    اترك أي حقل فارغًا لاستخدام النص الافتراضي. تُعرض الصفحات
-                    على روابط /store/privacy و/store/terms و/store/returns.
+                    {t("settings.legal.pagesDesc")}
                   </p>
                   <div className="mt-4 space-y-4">
                     {LEGAL_PAGE_KEYS.map(key => (
                       <label key={key} className="block">
                         <span className="text-xs font-extrabold text-[#5C665F]">
-                          {LEGAL_PAGE_META[key].label}
+                          {t(`settings.legal.${key}`)}
                         </span>
                         <textarea
                           value={legalForm.legal[key]}
@@ -720,7 +730,7 @@ export default function Settings() {
                           }
                           rows={6}
                           maxLength={20000}
-                          placeholder="اتركه فارغًا لاستخدام النص الافتراضي"
+                          placeholder={t("settings.legal.pagePlaceholder")}
                           className="mt-2 w-full rounded-xl border border-[#E3E1D8] px-3 py-2.5 text-sm font-semibold leading-7 text-[#1F2A25] outline-none transition focus:border-[var(--brand)] focus:ring-4 focus:ring-[var(--brand)]/10"
                         />
                       </label>
@@ -732,31 +742,31 @@ export default function Settings() {
                   disabled={updateLegalSettings.isPending}
                   className="btn-press min-h-11 w-full rounded-xl bg-[var(--brand)] font-extrabold text-white shadow-cta hover:bg-[var(--brand-strong)]"
                 >
-                  <Save className="ml-2 size-4" />
+                  <Save className="ms-2 size-4" />
                   {updateLegalSettings.isPending
-                    ? "جارٍ الحفظ…"
-                    : "حفظ معلومات المتجر والصفحات القانونية"}
+                    ? t("settings.profile.saving")
+                    : t("settings.legal.save")}
                 </Button>
               </form>
             </Panel>
           )}
           {active === "subscription" && (
             <Panel
-              eyebrow="الخطة"
-              title="الاشتراك والفواتير"
-              description="تظهر هنا خطتك الحالية والفواتير عند تفعيل نظام الاشتراكات. هذه الصفحة جاهزة لإضافة الخطط لاحقًا دون تغيير بنية المتجر."
+              eyebrow={t("settings.sub.eyebrow")}
+              title={t("settings.sub.title")}
+              description={t("settings.sub.desc")}
             >
               <div className="rounded-3xl border border-[#DCE7DF] bg-gradient-to-br from-[var(--brand-soft)] to-white p-6">
                 <div className="flex items-start justify-between gap-3">
                   <div>
                     <p className="text-xs font-extrabold text-[var(--brand)]">
-                      الخطة الحالية
+                      {t("settings.sub.currentPlan")}
                     </p>
                     <h2 className="mt-2 text-3xl font-black text-[#1F2A25]">
-                      Earth
+                      {t("settings.sub.planName")}
                     </h2>
                     <p className="mt-2 text-sm text-[#79837D]">
-                      الخطة الأساسية النشطة حاليًا
+                      {t("settings.sub.planDesc")}
                     </p>
                   </div>
                   <div className="grid size-12 place-items-center rounded-2xl bg-white text-[var(--brand)] shadow-soft">
@@ -765,48 +775,58 @@ export default function Settings() {
                 </div>
                 <div className="mt-6 grid gap-3 sm:grid-cols-3">
                   <div className="rounded-2xl border border-[#EEF0E8] bg-white p-4">
-                    <p className="text-xs text-[#8A938D]">الحالة</p>
-                    <p className="mt-2 font-black text-[var(--brand)]">نشطة</p>
+                    <p className="text-xs text-[#8A938D]">{t("settings.sub.status")}</p>
+                    <p className="mt-2 font-black text-[var(--brand)]">
+                      {t("settings.sub.statusActive")}
+                    </p>
                   </div>
                   <div className="rounded-2xl border border-[#EEF0E8] bg-white p-4">
-                    <p className="text-xs text-[#8A938D]">تاريخ الانتهاء</p>
-                    <p className="mt-2 font-black text-[#1F2A25]">لا يوجد</p>
+                    <p className="text-xs text-[#8A938D]">
+                      {t("settings.sub.expiry")}
+                    </p>
+                    <p className="mt-2 font-black text-[#1F2A25]">
+                      {t("settings.sub.expiryNone")}
+                    </p>
                   </div>
                   <div className="rounded-2xl border border-[#EEF0E8] bg-white p-4">
-                    <p className="text-xs text-[#8A938D]">الفواتير</p>
-                    <p className="mt-2 font-black text-[#1F2A25]">لا توجد</p>
+                    <p className="text-xs text-[#8A938D]">
+                      {t("settings.sub.invoices")}
+                    </p>
+                    <p className="mt-2 font-black text-[#1F2A25]">
+                      {t("settings.sub.invoicesNone")}
+                    </p>
                   </div>
                 </div>
               </div>
               <p className="mt-4 text-center text-xs text-[#8A938D]">
-                سيتم تفعيل اختيار الخطط والدفع عند إطلاق باقات Abdou Store.
+                {t("settings.sub.footer")}
               </p>
             </Panel>
           )}
           {active === "payments" && (
             <Panel
-              eyebrow="المتجر"
-              title="وسائل الدفع"
-              description="إعدادات الدفع التي تظهر في رحلة الشراء. الدفع عند الاستلام هو الخيار الافتراضي للمتجر حاليًا."
+              eyebrow={t("settings.legal.eyebrow")}
+              title={t("settings.pay.title")}
+              description={t("settings.pay.desc")}
             >
               <div className="space-y-3">
                 <Row
                   icon={Package}
-                  title="الدفع عند الاستلام"
-                  description="الخيار الافتراضي المتاح لطلبات المتجر."
+                  title={t("settings.pay.codTitle")}
+                  description={t("settings.pay.codDesc")}
                 >
                   <span className="inline-flex items-center gap-1.5 rounded-full bg-[var(--brand-soft)] px-3 py-1.5 text-xs font-extrabold text-[var(--brand-strong)]">
                     <Check className="size-3.5" />
-                    افتراضي
+                    {t("settings.pay.default")}
                   </span>
                 </Row>
                 <Row
                   icon={CreditCard}
-                  title="الدفع الإلكتروني"
-                  description="ستتم إضافة بوابات الدفع الإلكتروني وربط الحساب لاحقًا."
+                  title={t("settings.pay.onlineTitle")}
+                  description={t("settings.pay.onlineDesc")}
                 >
                   <span className="rounded-full bg-[#F3F4EE] px-3 py-1.5 text-xs font-bold text-[#8A938D]">
-                    قريبًا
+                    {t("settings.pay.soon")}
                   </span>
                 </Row>
               </div>
@@ -814,51 +834,50 @@ export default function Settings() {
           )}
           {active === "markets" && (
             <Panel
-              eyebrow="البيع"
-              title="العملات والأسواق"
-              description="حدد السوق والعملة التي يستعملها متجرك في الأسعار والتقارير. الإعدادات الحالية مناسبة للسوق الجزائري."
+              eyebrow={t("settings.markets.eyebrow")}
+              title={t("settings.markets.title")}
+              description={t("settings.markets.desc")}
             >
               <div className="space-y-3">
                 <Row
                   icon={Globe2}
-                  title="السوق الجزائري"
-                  description="الدولة الافتراضية للمتجر والطلبات."
+                  title={t("settings.markets.algeriaTitle")}
+                  description={t("settings.markets.algeriaDesc")}
                 >
                   <span className="inline-flex items-center gap-1.5 rounded-full bg-[var(--brand-soft)] px-3 py-1.5 text-xs font-extrabold text-[var(--brand-strong)]">
                     <Check className="size-3.5" />
-                    مفعّل
+                    {t("settings.markets.enabled")}
                   </span>
                 </Row>
                 <Row
                   icon={CreditCard}
-                  title="الدينار الجزائري · DZD"
-                  description="العملة المستخدمة في الأسعار والتوصيل وProfitability Engine."
+                  title={t("settings.markets.currencyTitle")}
+                  description={t("settings.markets.currencyDesc")}
                 >
                   <span className="inline-flex items-center gap-1.5 rounded-full bg-[var(--brand-soft)] px-3 py-1.5 text-xs font-extrabold text-[var(--brand-strong)]">
                     <Check className="size-3.5" />
-                    العملة الحالية
+                    {t("settings.markets.currentCurrency")}
                   </span>
                 </Row>
                 <p className="pt-3 text-center text-xs text-[#8A938D]">
-                  إضافة عملات وأسواق أخرى ستتوفر ضمن تحديث قادم.
+                  {t("settings.markets.footer")}
                 </p>
               </div>
             </Panel>
           )}
           {active === "domain" && (
             <Panel
-              eyebrow="الربط"
-              title="اسم النطاق"
-              description="اربط نطاقك المخصص بصفحات المتجر. يتم حفظ بيانات التحقق في إعدادات النطاق الخاصة بحسابك فقط."
+              eyebrow={t("settings.domain.eyebrow")}
+              title={t("settings.domain.title")}
+              description={t("settings.domain.desc")}
             >
               <div className="rounded-2xl bg-[var(--brand-soft)] p-4 text-sm leading-6 text-[#3F5A4D]">
-                أضف النطاق بدون `https://`، ثم أنشئ سجل DNS المطلوب لدى مزود
-                النطاق. بعد انتشار السجل يمكن متابعة التحقق من هنا.
+                {t("settings.domain.note")}
               </div>
               <div className="mt-5 space-y-4">
                 <label className="block">
                   <span className="mb-2 block text-xs font-extrabold text-[#46524C]">
-                    النطاق المخصص
+                    {t("settings.domain.custom")}
                   </span>
                   <input
                     value={domain}
@@ -869,22 +888,22 @@ export default function Settings() {
                 </label>
                 <label className="block">
                   <span className="mb-2 block text-xs font-extrabold text-[#46524C]">
-                    رمز التحقق من Meta
+                    {t("settings.domain.metaCode")}
                   </span>
                   <input
                     value={verificationCode}
                     onChange={event => setVerificationCode(event.target.value)}
-                    placeholder="اختياري"
+                    placeholder={t("settings.legal.optional")}
                     className="h-12 w-full rounded-xl border border-[#E3E1D8] px-4 text-sm font-bold text-[#1F2A25] outline-none transition focus:border-[var(--brand)] focus:ring-4 focus:ring-[var(--brand)]/10"
                   />
                 </label>
                 <div className="flex items-center justify-between rounded-2xl border border-[#EEF0E8] p-4">
                   <div>
                     <p className="font-extrabold text-[#1F2A25]">
-                      تفعيل النطاق
+                      {t("settings.domain.enable")}
                     </p>
                     <p className="mt-1 text-xs text-[#8A938D]">
-                      يظهر النطاق في صفحات المتجر بعد ربط DNS بنجاح.
+                      {t("settings.domain.enableDesc")}
                     </p>
                   </div>
                   <Switch
@@ -897,7 +916,7 @@ export default function Settings() {
                   onClick={() =>
                     saveDomain.mutate({
                       kind: "facebook_domain",
-                      label: "التحقق من نطاق المتجر",
+                      label: t("settings.domain.label"),
                       domain: domain.trim(),
                       verificationCode: verificationCode.trim(),
                       enabled: domainEnabled,
@@ -905,82 +924,83 @@ export default function Settings() {
                   }
                   className="brand-shine cta-gradient btn-press w-full rounded-xl font-extrabold shadow-cta transition duration-200"
                 >
-                  <Save className="ml-2 size-4" />
-                  حفظ إعدادات النطاق
+                  <Save className="ms-2 size-4" />
+                  {t("settings.domain.save")}
                 </Button>
               </div>
             </Panel>
           )}
           {active === "notifications" && (
             <Panel
-              eyebrow="التنبيهات"
-              title="الإشعارات"
-              description="قنوات الإشعارات الفعلية (WhatsApp وTelegram وبريد الطلبات وغيرها) تُدار وتُحفظ من مركز Connecteurs."
+              eyebrow={t("settings.notif.eyebrow")}
+              title={t("settings.notif.title")}
+              description={t("settings.notif.desc")}
             >
               <div className="space-y-3">
                 <Row
                   icon={Bell}
-                  title="قنوات الإشعارات"
-                  description="لا توجد مفاتيح إشعارات محلية غير محفوظة في هذه الصفحة؛ كل قناة تُفعّل من Connecteurs."
+                  title={t("settings.notif.channelsTitle")}
+                  description={t("settings.notif.channelsDesc")}
                 >
                   <span className="whitespace-nowrap rounded-full bg-[var(--brand-soft)] px-3 py-1.5 text-xs font-extrabold text-[var(--brand-strong)]">
-                    {enabledChannels} قناة مفعّلة
+                    {t("settings.notif.enabledChannels", {
+                      count: formatNumber(locale, enabledChannels),
+                    })}
                   </span>
                 </Row>
                 <div className="rounded-2xl border border-dashed border-[#D8E2DA] bg-[#F8FAF7] p-4 text-xs leading-6 text-[#5C665F]">
-                  لتفعيل إشعارات الطلبات أو WhatsApp أو Telegram أو بريد
-                  Call Center، افتح Connecteurs واضبط القناة المطلوبة هناك.
+                  {t("settings.notif.note")}
                 </div>
                 <Button
                   onClick={() => setLocation("/connecteurs")}
                   variant="outline"
                   className="btn-press mt-3 min-h-11 w-full rounded-xl border-[#DCE5DD] font-extrabold text-[var(--brand)] transition duration-200 hover:bg-[var(--brand-soft)]"
                 >
-                  فتح Connecteurs لإدارة الإشعارات
+                  {t("settings.notif.open")}
                 </Button>
               </div>
             </Panel>
           )}
           {active === "security" && (
             <Panel
-              eyebrow="الأمان"
-              title="الحماية"
-              description="إعدادات حماية الطلبات والمحتوى من مركز واحد. لا توجد حماية مطلقة، لكن هذه الطبقات تقلل الطلبات الوهمية والنسخ السطحي للمحتوى."
+              eyebrow={t("settings.sec.eyebrow")}
+              title={t("settings.sec.title")}
+              description={t("settings.sec.desc")}
             >
               <div className="space-y-3">
                 <Row
                   icon={LockKeyhole}
                   title="OrderClean"
-                  description="حماية الطلبات من التكرار والأنماط المشبوهة."
+                  description={t("settings.sec.ordercleanDesc")}
                 >
                   <span className="text-xs font-extrabold text-[var(--brand)]">
-                    إدارة
+                    {t("settings.sec.manage")}
                   </span>
                 </Row>
                 <Row
                   icon={ShieldCheck}
                   title="ContentGuard"
-                  description="حماية الصور والمحتوى مع العلامة المائية والإعدادات المتدرجة."
+                  description={t("settings.sec.contentguardDesc")}
                 >
                   <span className="text-xs font-extrabold text-[var(--brand)]">
-                    إدارة
+                    {t("settings.sec.manage")}
                   </span>
                 </Row>
                 <Row
                   icon={ShieldCheck}
                   title="Cloudflare Turnstile"
-                  description="التحقق من نماذج الطلب ضد البوتات."
+                  description={t("settings.sec.turnstileDesc")}
                 >
                   <span className="text-xs font-extrabold text-[var(--brand)]">
-                    إدارة
+                    {t("settings.sec.manage")}
                   </span>
                 </Row>
                 <Button
                   onClick={() => setLocation("/connecteurs")}
                   className="brand-shine cta-gradient btn-press mt-3 w-full rounded-xl font-extrabold shadow-cta transition duration-200"
                 >
-                  <ShieldCheck className="ml-2 size-4" />
-                  فتح مركز الحماية
+                  <ShieldCheck className="ms-2 size-4" />
+                  {t("settings.sec.openCenter")}
                 </Button>
               </div>
             </Panel>
