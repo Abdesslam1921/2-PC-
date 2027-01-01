@@ -2,6 +2,7 @@
 
 import { cleanup, render, screen } from "@testing-library/react";
 import React from "react";
+import { LanguageProvider } from "@/i18n/LanguageContext";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import LandingPreview from "./LandingPreview";
 
@@ -168,12 +169,13 @@ vi.mock("sonner", () => ({
 
 describe("LandingPreview", () => {
   beforeEach(() => {
+  localStorage.setItem("ordream:locale", "ar");
     mocks.page = legacyAidaPage;
   });
   afterEach(() => cleanup());
 
   it("renders the private AIDA draft and reads the legacy aidaStage field", () => {
-    render(<LandingPreview />);
+    render(<LanguageProvider><LandingPreview /></LanguageProvider>);
     expect(screen.getByText("معاينة خاصة · غير محفوظة")).toBeTruthy();
     expect(screen.getByText("رائحة تترك أثرًا")).toBeTruthy();
     expect(
@@ -199,7 +201,7 @@ describe("LandingPreview", () => {
       notes: [],
       summary: "فحوصات الكود ناجحة. النشر مسموح.",
     };
-    render(<LandingPreview />);
+    render(<LanguageProvider><LandingPreview /></LanguageProvider>);
     const decision = screen.getByTestId("qa-decision");
     expect(decision.getAttribute("data-quality")).toBe("publish");
     expect(decision.textContent).toContain("حكم العيار: تنشر");
@@ -216,7 +218,7 @@ describe("LandingPreview", () => {
       ],
       summary: "تصلح عند ملاحظتين محددة قبل النشر.",
     };
-    render(<LandingPreview />);
+    render(<LanguageProvider><LandingPreview /></LanguageProvider>);
     const decision = screen.getByTestId("qa-decision");
     expect(decision.getAttribute("data-quality")).toBe("fix");
     expect(decision.textContent).toContain("حكم العيار: تتصلح");
@@ -237,7 +239,7 @@ describe("LandingPreview", () => {
       ],
       summary: "توقف عند ملاحظة تمنع النشر.",
     };
-    render(<LandingPreview />);
+    render(<LanguageProvider><LandingPreview /></LanguageProvider>);
     const decision = screen.getByTestId("qa-decision");
     expect(decision.getAttribute("data-quality")).toBe("stop");
     expect(decision.textContent).toContain("حكم العيار: تتوقف");
@@ -249,7 +251,7 @@ describe("LandingPreview", () => {
   it("renders normally without an invented decision when QA is unavailable", () => {
     mocks.quality = null;
     mocks.qualityError = true;
-    render(<LandingPreview />);
+    render(<LanguageProvider><LandingPreview /></LanguageProvider>);
     expect(screen.queryByTestId("qa-decision")).toBeNull();
     expect(screen.getByText(/الحكم غير متاح/)).toBeTruthy();
     expect((screen.getByRole("button", { name: "اعتماد وحفظ الفانل" }) as HTMLButtonElement).disabled).toBe(false);
@@ -257,7 +259,7 @@ describe("LandingPreview", () => {
 
   it("shows PAS stage names in Arabic with framework, angle, and awareness", () => {
     mocks.page = pasPage;
-    render(<LandingPreview />);
+    render(<LanguageProvider><LandingPreview /></LanguageProvider>);
     for (const label of ["مشكلة", "تعميق الألم", "الحل", "فعل"]) {
       expect(screen.getByText(label)).toBeTruthy();
     }
@@ -269,7 +271,7 @@ describe("LandingPreview", () => {
 
   it("shows BAB stage names in Arabic and hides absent angle and awareness", () => {
     mocks.page = babPage;
-    render(<LandingPreview />);
+    render(<LanguageProvider><LandingPreview /></LanguageProvider>);
     for (const label of ["قبل", "بعد", "الجسر", "فعل"]) {
       expect(screen.getAllByText(label).length).toBeGreaterThanOrEqual(1);
     }

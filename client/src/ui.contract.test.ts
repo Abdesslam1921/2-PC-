@@ -84,14 +84,25 @@ describe("dashboard route contracts", () => {
   it("registers the imported-design funnel route and its multistep setup sections", () => {
     expect(source("./App.tsx")).toContain('path="/funnels/import"');
     const setup = source("./pages/FunnelImportSetup.tsx");
+    const dict = source("./i18n/dictionaries/funnelimport.ar.ts");
+    const funnelDict = source("./i18n/dictionaries/funnels.ar.ts");
     [
       "استيراد تصميمك",
-      "اختر المنتج",
       "الإعدادات الافتراضية",
       "العملة وطريقة الدفع",
       "تفاصيل صفحة الهبوط",
     ].forEach(label => {
-      expect(setup).toContain(label);
+      expect(dict).toContain(label);
+    });
+    expect(funnelDict).toContain("اختر المنتج");
+    [
+      "fi.stage.import",
+      "funnelAi.chooseProduct",
+      "fi.stage.defaults",
+      "fi.stage.payment",
+      "fi.stage.details",
+    ].forEach(key => {
+      expect(setup).toContain(key);
     });
   });
 

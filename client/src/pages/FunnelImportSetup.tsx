@@ -9,6 +9,8 @@ import {
   StickyCodCta,
 } from "@/components/DirectCodOrderForm";
 import { trpc } from "@/lib/trpc";
+import { useLanguage } from "@/i18n/LanguageContext";
+import { localeToTag } from "@/i18n/locales";
 import {
   ArrowLeft,
   ArrowRight,
@@ -40,27 +42,30 @@ type ImportedMedia = {
 };
 
 const stages = [
-  { label: "استيراد تصميمك", icon: Upload },
-  { label: "اختر المنتج", icon: Package },
-  { label: "الإعدادات الافتراضية", icon: Settings2 },
-  { label: "العملة وطريقة الدفع", icon: CreditCard },
-  { label: "تفاصيل صفحة الهبوط", icon: FileImage },
+  { labelKey: "fi.stage.import", icon: Upload },
+  { labelKey: "funnelAi.chooseProduct", icon: Package },
+  { labelKey: "fi.stage.defaults", icon: Settings2 },
+  { labelKey: "fi.stage.payment", icon: CreditCard },
+  { labelKey: "fi.stage.details", icon: FileImage },
 ];
 
 const fieldClass =
   "w-full rounded-xl border border-[#E3E1D8] bg-white px-3 text-sm text-[#1F2A25] outline-none transition focus:border-[var(--brand)] focus:ring-4 focus:ring-[var(--brand)]/10";
 
 function Stepper({ current }: { current: number }) {
+  const { t, locale } = useLanguage();
   return (
-    <nav aria-label="مراحل إعداد الفانل" className="mb-7 overflow-x-auto pb-2">
+    <nav aria-label={t("fi.stepperAria")} className="mb-7 overflow-x-auto pb-2">
       <ol className="flex min-w-max items-center gap-2 text-xs font-bold">
         <li
           className={`flex items-center gap-2 ${current === 4 ? "text-[var(--brand)]" : current > 4 ? "text-[var(--brand)]" : "text-[#8A938D]"}`}
         >
           <FileImage className="size-4" />
-          تفاصيل صفحة الهبوط
+          {t("fi.stage.details")}
         </li>
-        <ChevronLeft className="size-4 text-[#C4C9C0]" />
+        <ChevronLeft
+          className={`size-4 text-[#C4C9C0] ${locale === "ar" ? "" : "rotate-180"}`}
+        />
         {stages
           .slice(0, 4)
           .reverse()
@@ -71,7 +76,7 @@ function Stepper({ current }: { current: number }) {
             const active = current === index;
             return (
               <li
-                key={stage.label}
+                key={stage.labelKey}
                 className={`flex items-center gap-2 ${done ? "text-[var(--brand)]" : active ? "text-[var(--brand)]" : "text-[#8A938D]"}`}
               >
                 {done ? (
@@ -81,9 +86,11 @@ function Stepper({ current }: { current: number }) {
                 ) : (
                   <Icon className="size-4" />
                 )}
-                {stage.label}
+                {t(stage.labelKey)}
                 {index > 0 && (
-                  <ChevronLeft className="mr-2 size-4 text-[#C4C9C0]" />
+                  <ChevronLeft
+                    className={`ms-2 size-4 text-[#C4C9C0] ${locale === "ar" ? "" : "rotate-180"}`}
+                  />
                 )}
               </li>
             );
@@ -139,14 +146,14 @@ function ToggleRow({
   return (
     <button
       onClick={() => onChange(!enabled)}
-      className="btn-press flex w-full items-center justify-between rounded-xl border border-[#E7E9E2] bg-white px-4 py-3 text-right text-sm font-bold text-[#1F2A25] transition duration-200 hover:border-[#BFD3C8]"
+      className="btn-press flex w-full items-center justify-between rounded-xl border border-[#E7E9E2] bg-white px-4 py-3 text-start text-sm font-bold text-[#1F2A25] transition duration-200 hover:border-[#BFD3C8]"
     >
       <span>{children}</span>
       <span
         className={`relative h-5 w-9 rounded-full transition ${enabled ? "bg-[var(--brand)]" : "bg-[#E4E6DE]"}`}
       >
         <span
-          className={`absolute top-0.5 size-4 rounded-full bg-white shadow-sm transition ${enabled ? "right-4" : "right-0.5"}`}
+          className={`absolute top-0.5 size-4 rounded-full bg-white shadow-sm transition ${enabled ? "end-0.5" : "start-0.5"}`}
         />
       </span>
     </button>
@@ -154,6 +161,7 @@ function ToggleRow({
 }
 
 export default function FunnelImportSetup() {
+  const { t, locale } = useLanguage();
   const [, setLocation] = useLocation();
   const { isAuthenticated } = useAuth();
   const productsQuery = trpc.products.list.useQuery(undefined, {
@@ -225,11 +233,11 @@ export default function FunnelImportSetup() {
     setDetails(current => ({ ...current, [key]: value }));
   const next = () => {
     if (stage === 0 && media.length === 0) {
-      toast.error("أضف صورة أو فيديو واحدًا على الأقل لمعاينة التصميم.");
+      toast.error(t("fi.error.mediaRequired"));
       return;
     }
     if (stage === 1 && !selectedProduct) {
-      toast.error("اختر منتجًا قبل المتابعة.");
+      toast.error(t("fi.error.productRequired"));
       return;
     }
     if (stage === stages.length - 1) {
@@ -243,18 +251,20 @@ export default function FunnelImportSetup() {
 
   if (showLandingPreview && selectedProduct)
     return (
-      <div dir="rtl" className="mx-auto w-full max-w-md pb-24">
+      <div className="mx-auto w-full max-w-md pb-24">
         <div className="mb-5 flex items-center justify-between">
           <Button
             variant="outline"
             onClick={() => setShowLandingPreview(false)}
             className="btn-press rounded-xl border-[#D8DCD0] bg-white text-[#1F2A25] hover:bg-[var(--paper)]"
           >
-            <ArrowRight className="ml-2 size-4" />
-            العودة للتعديل
+            <ArrowRight
+              className={`ms-2 size-4 ${locale === "ar" ? "" : "rotate-180"}`}
+            />
+            {t("fi.backToEdit")}
           </Button>
           <p className="text-xs font-extrabold text-[var(--brand)]">
-            معاينة التصميم المرفوع
+            {t("fi.previewTitle")}
           </p>
         </div>
         <main className="overflow-hidden rounded-[24px] border border-[#E7E9E2] bg-white shadow-soft animate-fade-up">
@@ -265,7 +275,7 @@ export default function FunnelImportSetup() {
               ) : (
                 <img
                   src={item.url}
-                  alt="تصميم صفحة الهبوط المرفوع"
+                  alt={t("fi.uploadedAlt")}
                   className="w-full"
                 />
               )}
@@ -304,7 +314,9 @@ export default function FunnelImportSetup() {
       className="grid gap-7 lg:grid-cols-[300px_minmax(0,1fr)]"
     >
       <aside className="rounded-[24px] border border-[#E7E9E2] bg-white p-5 shadow-soft">
-        <h2 className="text-lg font-extrabold text-[#1F2A25]">المعاينة</h2>
+        <h2 className="text-lg font-extrabold text-[#1F2A25]">
+          {t("fi.previewHeading")}
+        </h2>
         <div className="mt-4 flex min-h-95 items-center justify-center overflow-hidden rounded-[20px] border border-[#ECEAE0] bg-[var(--paper)]">
           <div className="w-44 overflow-hidden rounded-[20px] border border-[#E7E9E2] bg-white shadow-soft">
             {media[0] ? (
@@ -317,7 +329,7 @@ export default function FunnelImportSetup() {
               ) : (
                 <img
                   src={media[0].url}
-                  alt="معاينة التصميم"
+                  alt={t("fi.previewAlt")}
                   className="aspect-[9/16] w-full object-cover"
                 />
               )
@@ -325,7 +337,7 @@ export default function FunnelImportSetup() {
               <div className="grid aspect-[9/16] place-items-center text-center text-[#8A938D]">
                 <div>
                   <ImageIcon className="mx-auto size-7" />
-                  <p className="mt-3 text-xs">اختر ملفات للمعاينة</p>
+                  <p className="mt-3 text-xs">{t("fi.chooseFiles")}</p>
                 </div>
               </div>
             )}
@@ -334,15 +346,14 @@ export default function FunnelImportSetup() {
       </aside>
       <section className="rounded-[24px] border border-[#E7E9E2] bg-white p-5 shadow-soft sm:p-7">
         <h2 className="text-lg font-extrabold text-[#1F2A25]">
-          استيراد التصميم
+          {t("fi.importTitle")}
         </h2>
         <p className="mt-2 text-xs leading-5 text-[#79837D]">
-          أضف لقطات التصميم أو فيديو يوضح الصفحة. استخدم صورة بعرض 1000px على
-          الأقل لأفضل نتيجة.
+          {t("fi.importDesc")}
         </p>
         <div className="mt-5">
           <UploadZone
-            label="أضف صورًا أو فيديوهات"
+            label={t("fi.uploadLabel")}
             size="PNG · JPG · WEBP · MP4 · WEBM"
             onFiles={onUpload}
           />
@@ -369,8 +380,8 @@ export default function FunnelImportSetup() {
                 )}
                 <button
                   onClick={() => removeMedia(item.id)}
-                  aria-label={`حذف ${item.file.name}`}
-                  className="btn-press absolute left-2 top-2 grid size-7 place-items-center rounded-lg bg-white text-[#A63D28] shadow-soft"
+                  aria-label={t("fi.mediaDeleteAria", { name: item.file.name })}
+                  className="btn-press absolute start-2 top-2 grid size-7 place-items-center rounded-lg bg-white text-[#A63D28] shadow-soft"
                 >
                   <X className="size-4" />
                 </button>
@@ -385,9 +396,11 @@ export default function FunnelImportSetup() {
     </section>,
     <section key="product" className="mx-auto max-w-3xl">
       <div className="mb-6 text-center">
-        <h2 className="text-2xl font-extrabold text-[#1F2A25]">اختر المنتج</h2>
+        <h2 className="text-2xl font-extrabold text-[#1F2A25]">
+          {t("funnelAi.chooseProduct")}
+        </h2>
         <p className="mt-2 text-sm text-[#79837D]">
-          اختر منتجًا واحدًا للبيع، وستظهر جميع تفاصيله في صفحة الهبوط.
+          {t("fi.chooseProductDesc")}
         </p>
       </div>
       <div className="overflow-hidden rounded-[24px] border border-[#E7E9E2] bg-white shadow-soft">
@@ -396,7 +409,7 @@ export default function FunnelImportSetup() {
           <input
             value={search}
             onChange={event => setSearch(event.target.value)}
-            placeholder="البحث عن المنتجات..."
+            placeholder={t("fi.searchPlaceholder")}
             className="w-full bg-transparent text-sm text-[#1F2A25] outline-none"
           />
         </label>
@@ -411,7 +424,7 @@ export default function FunnelImportSetup() {
               <button
                 key={product.id}
                 onClick={() => setProductId(String(product.id))}
-                className={`flex w-full items-center justify-between border-b border-[#F0EFE7] px-5 py-3 text-right transition duration-200 last:border-b-0 ${chosen ? "bg-[var(--brand-soft)]" : "hover:bg-[var(--paper)]"}`}
+                className={`flex w-full items-center justify-between border-b border-[#F0EFE7] px-5 py-3 text-start transition duration-200 last:border-b-0 ${chosen ? "bg-[var(--brand-soft)]" : "hover:bg-[var(--paper)]"}`}
               >
                 <span className="flex items-center gap-3">
                   <span className="grid size-12 overflow-hidden rounded-full bg-[var(--brand-soft)]">
@@ -430,7 +443,20 @@ export default function FunnelImportSetup() {
                       {product.title}
                     </span>
                     <span className="mt-1 block text-xs text-[#79837D]">
-                      {product.price ?? product.variants[0]?.price ?? "0.00"} دج
+                      <bdi dir="ltr">
+                        {t("fi.price", {
+                          price: new Intl.NumberFormat(
+                            localeToTag(locale),
+                            { maximumFractionDigits: 2 }
+                          ).format(
+                            Number(
+                              product.price ??
+                                product.variants[0]?.price ??
+                                "0"
+                            )
+                          ),
+                        })}
+                      </bdi>
                     </span>
                   </span>
                 </span>
@@ -446,8 +472,8 @@ export default function FunnelImportSetup() {
           <div className="p-6">
             <EmptyState
               icon={Package}
-              title="لا توجد منتجات مطابقة."
-              description="جرّب كلمة بحث مختلفة أو أضف منتجًا جديدًا من الكتالوج."
+              title={t("fi.noMatchTitle")}
+              description={t("fi.noMatchDesc")}
             />
           </div>
         )}
@@ -459,29 +485,29 @@ export default function FunnelImportSetup() {
     >
       <div className="mb-6 flex rounded-xl bg-[#F5F6F2] p-1 text-sm font-bold">
         <span className="flex-1 rounded-lg bg-white px-4 py-2 text-center text-[var(--brand)] shadow-soft">
-          التفاصيل
+          {t("fi.tab.details")}
         </span>
         <span className="flex-1 px-4 py-2 text-center text-[#8A938D]">
-          النموذج
+          {t("fi.tab.form")}
         </span>
       </div>
       <div className="grid gap-5 sm:grid-cols-2">
-        <UploadZone label="أضف الشعار" size="200×100px" onFiles={onUpload} />
-        <UploadZone label="أضف الأيقونة" size="100×100px" onFiles={onUpload} />
+        <UploadZone label={t("fi.uploadLogo")} size="200×100px" onFiles={onUpload} />
+        <UploadZone label={t("fi.uploadIcon")} size="100×100px" onFiles={onUpload} />
       </div>
       <div className="mt-6 space-y-4">
         <label className="block text-sm font-bold text-[#1F2A25]">
-          شريط الإعلان
+          {t("fi.announcement")}
           <input
             value={details.announcement}
             onChange={event => updateDetail("announcement", event.target.value)}
-            placeholder="شريط الإعلان"
+            placeholder={t("fi.announcement")}
             className={`mt-2 h-11 ${fieldClass}`}
           />
         </label>
         <div className="grid gap-4 sm:grid-cols-3">
           <label className="text-sm font-bold text-[#1F2A25]">
-            رابط إنستغرام
+            {t("fi.instagram")}
             <input
               value={details.instagram}
               onChange={event => updateDetail("instagram", event.target.value)}
@@ -490,7 +516,7 @@ export default function FunnelImportSetup() {
             />
           </label>
           <label className="text-sm font-bold text-[#1F2A25]">
-            رابط فيسبوك
+            {t("fi.facebook")}
             <input
               value={details.facebook}
               onChange={event => updateDetail("facebook", event.target.value)}
@@ -499,7 +525,7 @@ export default function FunnelImportSetup() {
             />
           </label>
           <label className="text-sm font-bold text-[#1F2A25]">
-            رابط تيك توك
+            {t("fi.tiktok")}
             <input
               value={details.tiktok}
               onChange={event => updateDetail("tiktok", event.target.value)}
@@ -514,11 +540,11 @@ export default function FunnelImportSetup() {
         >
           <span className="flex items-center gap-2">
             <ShieldCheck className="size-4 text-[var(--brand)]" />
-            سياسة الخصوصية
+            {t("fi.privacy")}
           </span>
         </ToggleRow>
         <label className="block text-sm font-bold text-[#1F2A25]">
-          رابط صفحة الشكر
+          {t("fi.thankYou")}
           <input
             value={details.thankYou}
             onChange={event => updateDetail("thankYou", event.target.value)}
@@ -531,24 +557,24 @@ export default function FunnelImportSetup() {
     <section key="payment" className="mx-auto max-w-2xl">
       <div className="mb-6 text-center">
         <h2 className="text-2xl font-extrabold text-[#1F2A25]">
-          العملة وطريقة الدفع
+          {t("fi.paymentHeading")}
         </h2>
         <p className="mt-2 text-sm text-[#79837D]">
-          اختر العملة وطريقة الدفع لهذا الفانل.
+          {t("fi.paymentDesc")}
         </p>
       </div>
       <div className="rounded-[24px] border border-[#E7E9E2] bg-white p-6 shadow-soft">
         <p className="text-sm font-extrabold text-[#1F2A25]">
-          اختر طريقة الدفع
+          {t("fi.choosePayment")}
         </p>
         <p className="mt-1 text-xs text-[#8A938D]">
-          يمكنك تعديل الإعدادات لاحقًا.
+          {t("fi.editLater")}
         </p>
         <div className="mt-5 grid gap-3 sm:grid-cols-2">
           {(
             [
-              ["cod", "الدفع عند الاستلام", Landmark],
-              ["online", "الدفع الإلكتروني", CreditCard],
+              ["cod", t("funnelAi.cod"), Landmark],
+              ["online", t("fi.payment.online"), CreditCard],
             ] as const
           ).map(([value, label, Icon]) => (
             <button
@@ -559,23 +585,25 @@ export default function FunnelImportSetup() {
               <Icon className="size-5" />
               {label}
               <span
-                className={`mr-1 grid size-4 place-items-center rounded-full border transition ${payment === value ? "border-[var(--brand)] bg-[var(--brand)] text-white animate-check-pop" : "border-[#C4C9C0]"}`}
+                className={`ms-1 grid size-4 place-items-center rounded-full border transition ${payment === value ? "border-[var(--brand)] bg-[var(--brand)] text-white animate-check-pop" : "border-[#C4C9C0]"}`}
               >
                 {payment === value && <Check className="size-3" />}
               </span>
             </button>
           ))}
         </div>
-        <p className="mt-6 text-sm font-extrabold text-[#1F2A25]">العملة</p>
+        <p className="mt-6 text-sm font-extrabold text-[#1F2A25]">
+          {t("fi.currency")}
+        </p>
         <div className="mt-3 flex items-center justify-between rounded-xl border border-[var(--brand)] bg-[var(--brand-soft)] px-4 py-3">
           <span className="text-sm font-bold text-[#1F2A25]">
-            الجزائر · د.ج
+            {t("fi.currencyOption")}
           </span>
           <span className="text-xs font-bold text-[var(--brand)]">🇩🇿</span>
         </div>
         <div className="mt-4 flex items-center gap-2 rounded-xl border border-[#F0E3CF] bg-[var(--warm-soft)] px-3 py-2 text-xs text-[#7A5B34]">
           <MessageSquare className="size-4 shrink-0 text-[var(--warm)]" />
-          خيارات الدفع الإلكتروني ستُجهّز لاحقًا عند ربط بوابة الدفع.
+          {t("fi.onlineNotice")}
         </div>
       </div>
     </section>,
@@ -585,21 +613,21 @@ export default function FunnelImportSetup() {
     >
       <div className="mb-6 text-center">
         <h2 className="text-2xl font-extrabold text-[#1F2A25]">
-          تفاصيل صفحة الهبوط
+          {t("fi.stage.details")}
         </h2>
         <p className="mt-2 text-sm text-[#79837D]">
-          خصص اللمسات النهائية لفانلك.
+          {t("fi.detailsDesc")}
         </p>
       </div>
       <p className="text-sm font-extrabold text-[#1F2A25]">
-        اختر اللغة الافتراضية
+        {t("fi.defaultLanguage")}
       </p>
       <div className="mt-3 flex flex-wrap gap-3">
         {(
           [
-            ["ar", "العربية 🇩🇿"],
-            ["fr", "Français 🇫🇷"],
-            ["en", "English 🇺🇸"],
+            ["ar", t("fi.lang.ar")],
+            ["fr", t("fi.lang.fr")],
+            ["en", t("fi.lang.en")],
           ] as const
         ).map(([value, label]) => (
           <button
@@ -613,7 +641,7 @@ export default function FunnelImportSetup() {
       </div>
       <div className="mt-6 grid gap-5">
         <label className="text-sm font-bold text-[#1F2A25]">
-          العنوان *
+          {t("fi.titleLabel")}
           <input
             value={selectedProduct?.title ?? ""}
             readOnly
@@ -621,30 +649,32 @@ export default function FunnelImportSetup() {
           />
         </label>
         <label className="text-sm font-bold text-[#1F2A25]">
-          مسار الرابط *
+          {t("fi.slugLabel")}
           <div className="mt-2 flex h-11 items-center overflow-hidden rounded-xl border border-[#E3E1D8] bg-white transition focus-within:border-[var(--brand)] focus-within:ring-4 focus-within:ring-[var(--brand)]/10">
-            <span className="shrink-0 border-l border-[#E3E1D8] px-3 text-xs text-[var(--brand)]">
+            <span className="shrink-0 border-s border-[#E3E1D8] px-3 text-xs text-[var(--brand)]">
               abdou-store.local/
             </span>
             <input
               value={details.slug}
               onChange={event => updateDetail("slug", event.target.value)}
-              placeholder="مسار الرابط"
+              placeholder={t("funnelAi.slug")}
               className="w-full px-3 text-sm text-[#1F2A25] outline-none"
             />
           </div>
         </label>
         <label className="text-sm font-bold text-[#1F2A25]">
-          سعر التوصيل
+          {t("funnelAi.deliveryAria")}
           <select
             value={details.delivery}
             onChange={event => updateDetail("delivery", event.target.value)}
             className={`mt-2 h-11 ${fieldClass}`}
           >
-            <option value="">اختر سعر التوصيل</option>
-            <option value="free">توصيل مجاني</option>
-            <option value="500">500 دج</option>
-            <option value="حسب الولاية">حسب الولاية</option>
+            <option value="">{t("fi.deliveryChoose")}</option>
+            <option value="free">{t("funnelAi.deliveryFree")}</option>
+            <option value="500">{t("funnelAi.delivery500")}</option>
+            <option value="حسب الولاية">
+              {t("funnelAi.deliveryWilaya")}
+            </option>
           </select>
         </label>
         <label className="text-sm font-bold text-[#1F2A25]">
@@ -652,7 +682,7 @@ export default function FunnelImportSetup() {
           <input
             value={details.metaPixel}
             onChange={event => updateDetail("metaPixel", event.target.value)}
-            placeholder="أدخل مفتاح Meta Pixel"
+            placeholder={t("fi.metaPixelPlaceholder")}
             className={`mt-2 h-11 ${fieldClass}`}
           />
         </label>
@@ -661,7 +691,7 @@ export default function FunnelImportSetup() {
           <input
             value={details.tiktokPixel}
             onChange={event => updateDetail("tiktokPixel", event.target.value)}
-            placeholder="أدخل مفتاح TikTok Pixel"
+            placeholder={t("fi.tiktokPixelPlaceholder")}
             className={`mt-2 h-11 ${fieldClass}`}
           />
         </label>
@@ -672,7 +702,7 @@ export default function FunnelImportSetup() {
             onChange={event =>
               updateDetail("snapchatPixel", event.target.value)
             }
-            placeholder="أدخل مفتاح Snapchat Pixel"
+            placeholder={t("fi.snapchatPixelPlaceholder")}
             className={`mt-2 h-11 ${fieldClass}`}
           />
         </label>
@@ -682,13 +712,13 @@ export default function FunnelImportSetup() {
           enabled={details.productOnly}
           onChange={value => updateDetail("productOnly", value)}
         >
-          استخدم وصف المنتج فقط
+          {t("fi.productOnly")}
         </ToggleRow>
         <ToggleRow
           enabled={details.hideOtherStores}
           onChange={value => updateDetail("hideOtherStores", value)}
         >
-          إظهار قسم المنتجات الأخرى لهذا المتجر
+          {t("fi.hideOtherStores")}
         </ToggleRow>
       </div>
     </section>,
@@ -697,37 +727,41 @@ export default function FunnelImportSetup() {
   return (
     <div className="funnel-import-setup mx-auto w-full min-w-0 max-w-6xl pb-24">
       <PageIntro
-        eyebrow="الفانل · التصميم المرفوع"
-        title="إعداد التصميم الخاص"
-        description="استورد تصميمك ثم جهّزه كصفحة هبوط متكاملة مع المنتج والطلب والدفع."
+        eyebrow={t("fi.eyebrow")}
+        title={t("fi.pageTitle")}
+        description={t("fi.pageDesc")}
         action={
           <Button
             variant="outline"
             onClick={() => setLocation("/funnels")}
             className="btn-press rounded-xl border-[#D8DCD0] bg-white text-[#1F2A25] hover:bg-[var(--paper)]"
           >
-            <ArrowRight className="ml-2 size-4" />
-            رجوع للفانل
+            <ArrowRight
+              className={`ms-2 size-4 ${locale === "ar" ? "" : "rotate-180"}`}
+            />
+            {t("funnelAi.backFunnels")}
           </Button>
         }
       />
       <Stepper current={stage} />
       <div className="animate-fade-up">{stageContent}</div>
-      <footer className="fixed bottom-0 left-0 right-0 z-20 border-t border-[#E7E9E2] bg-white/95 px-4 py-3 backdrop-blur">
+      <footer className="fixed inset-x-0 bottom-0 z-20 border-t border-[#E7E9E2] bg-white/95 px-4 py-3 backdrop-blur">
         <div className="mx-auto flex max-w-6xl items-center justify-center gap-3">
           <Button
             variant="outline"
             onClick={previous}
             className="btn-press rounded-xl border-[var(--brand)] text-[var(--brand)] hover:bg-[var(--brand-soft)]"
           >
-            السابق
+            {t("funnelAi.previous")}
           </Button>
           <Button
             onClick={next}
             className="btn-press rounded-xl bg-[var(--brand)] px-6 shadow-cta hover:bg-[var(--brand-strong)]"
           >
-            {stage === stages.length - 1 ? "إنشاء" : "التالي"}
-            <ArrowLeft className="mr-2 size-4" />
+            {stage === stages.length - 1 ? t("fi.create") : t("fi.next")}
+            <ArrowLeft
+              className={`ms-2 size-4 ${locale === "ar" ? "" : "rotate-180"}`}
+            />
           </Button>
         </div>
       </footer>
