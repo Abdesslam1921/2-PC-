@@ -44,6 +44,9 @@ import {
   SheetTrigger,
 } from "@/components/ui/sheet";
 import { trpc } from "@/lib/trpc";
+import { useLanguage } from "@/i18n/LanguageContext";
+import { localeToTag } from "@/i18n/locales";
+import { editorLabel, sectionTypeLabel } from "@/i18n/editorLabels";
 import {
   prepareImageForUpload,
   uploadResultMessage,
@@ -89,6 +92,7 @@ function SortableRow({
   onDuplicate: () => void;
   onDelete: () => void;
 }) {
+  const { t } = useLanguage();
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } =
     useSortable({ id: section.id });
   const style = {
@@ -107,20 +111,20 @@ function SortableRow({
       <button
         type="button"
         className="grid size-11 shrink-0 touch-none place-items-center text-[#576B66]"
-        aria-label="سحب لإعادة الترتيب"
+        aria-label={t("ed.content.dragAria")}
         {...attributes}
         {...listeners}
       >
         <GripVertical className="size-4" />
       </button>
-      <button type="button" onClick={onSelect} className="min-w-0 flex-1 truncate text-right">
-        {SECTION_LABELS[section.type]}
+      <button type="button" onClick={onSelect} className="min-w-0 flex-1 truncate text-end">
+        {sectionTypeLabel(t, section.type, SECTION_LABELS[section.type])}
       </button>
       <div className="flex items-center gap-1">
         <button
           type="button"
           onClick={onToggle}
-          title={section.enabled ? "إخفاء" : "إظهار"}
+          title={section.enabled ? t("ed.content.hide") : t("ed.content.show")}
           className="grid size-11 place-items-center rounded-md text-[#576B66] hover:bg-white"
         >
           {section.enabled ? <Eye className="size-3.5" /> : <EyeOff className="size-3.5" />}
@@ -128,7 +132,7 @@ function SortableRow({
         <button
           type="button"
           onClick={onDuplicate}
-          title="تكرار"
+          title={t("ed.content.duplicate")}
           className="grid size-11 place-items-center rounded-md text-[#576B66] hover:bg-white"
         >
           <Copy className="size-3.5" />
@@ -136,7 +140,7 @@ function SortableRow({
         <button
           type="button"
           onClick={onDelete}
-          title="حذف"
+          title={t("ed.content.delete")}
           className="grid size-11 place-items-center rounded-md text-[#b03a2e] hover:bg-white"
         >
           <Trash2 className="size-3.5" />
@@ -147,6 +151,7 @@ function SortableRow({
 }
 
 export default function BuilderPage() {
+  const { t, locale } = useLanguage();
   const [, setLocation] = useLocation();
   const managed = trpc.storefront.managed.useQuery();
   const activeStore = trpc.stores.active.useQuery(undefined, { retry: false });
@@ -193,7 +198,8 @@ export default function BuilderPage() {
     }
   };
 
-  const storeName = activeStore.data?.name ?? "المتجر";
+  const storeName =
+    activeStore.data?.name ?? t("ed.page.storeFallback");
 
   // Paint instantly from the seed produced by `startEditing`, without waiting
   // for the (possibly cached/slow) `managed` query.
@@ -363,14 +369,14 @@ export default function BuilderPage() {
       force: true,
     });
     if (res.conflict) {
-      toast.error("تعذّر الحفظ: تغيّرت المسودة مرة أخرى.");
+      toast.error(t("ed.builder.conflictRetry"));
       return;
     }
     setBaseVersion(res.version ?? conflict);
     markSaved();
     setLastSavedAt(new Date());
     setConflict(null);
-    toast.success("تم فرض حفظ تعديلاتك.");
+    toast.success(t("ed.builder.forcedSaved"));
   };
 
   const doPublish = async () => {
@@ -383,11 +389,11 @@ export default function BuilderPage() {
       });
       if (saved.conflict) {
         setConflict(saved.currentVersion ?? 0);
-        toast.error("المسودة تغيّرت من مكان آخر — لم يُنشر.");
+        toast.error(t("ed.builder.publishConflict"));
         return;
       }
       if (!saved.version) {
-        toast.error("تعذّر تحديد نسخة المسودة للنشر. أعد المحاولة.");
+        toast.error(t("ed.builder.publishVersionError"));
         return;
       }
       setBaseVersion(saved.version);
@@ -396,21 +402,19 @@ export default function BuilderPage() {
         // Publish exactly the draft version that was just flushed.
         expectedDraftVersion: saved.version,
       });
-      toast.success(`تم النشر — الإصدار ${res.versionNumber}`);
+      toast.success(t("ed.draft.published", { version: res.versionNumber }));
       await utils.storefront.managed.invalidate();
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : "تعذّر النشر.");
+      toast.error(error instanceof Error ? error.message : t("ed.draft.publishError"));
     }
   };
 
   const doRollback = async (versionNumber: number) => {
     try {
       const res = await rollback.mutateAsync({ versionNumber });
-      toast.success(`تم التراجع — أُنشئ الإصدار ${res.versionNumber}`);
+      toast.success(t("ed.draft.rollbackDone", { version: res.versionNumber }));
       if (res.draftConflict) {
-        toast.message(
-          "المسودة تغيّرت من تبويب آخر، فلم نكتب فوقها. حُمّلت أحدث مسودة."
-        );
+        toast.message(t("ed.builder.rollbackConflict"));
         await reloadLatest();
       } else {
         if (res.config) {
@@ -422,7 +426,7 @@ export default function BuilderPage() {
       await utils.storefront.managed.invalidate();
       setHistoryOpen(false);
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : "تعذّر التراجع.");
+      toast.error(error instanceof Error ? error.message : t("ed.draft.rollbackError"));
     }
   };
 
@@ -431,6 +435,7 @@ export default function BuilderPage() {
   const canvas = config ? (
     <div
       data-sf-root
+      dir="rtl"
       style={
         {
           ...resolveStorefrontTokens(config.templateKey, config.theme ?? {}),
@@ -509,7 +514,7 @@ export default function BuilderPage() {
   const hierarchy = (
     <>
       <div className="flex items-center justify-between border-b border-[#e7e9e8] px-3.5 py-3">
-        <span className="text-[13.5px] font-black">الأقسام</span>
+        <span className="text-[13.5px] font-black">{t("ed.builder.sections")}</span>
         <span className="rounded-full bg-[#e4f3ef] px-2.5 py-0.5 text-[11px] font-bold text-[#0B5D57]">
           {sections.length}
         </span>
@@ -537,15 +542,19 @@ export default function BuilderPage() {
           onChange={e => setAddType(e.target.value as StorefrontSectionType)}
           className="h-11 flex-1 rounded-lg border border-[#e7e9e8] bg-white px-2 text-xs font-bold"
         >
-          {ADDABLE_SECTION_TYPES.map(t => (
-            <option key={t} value={t}>
-              {SECTION_LABELS[t]}
+          {ADDABLE_SECTION_TYPES.map(sectionType => (
+            <option key={sectionType} value={sectionType}>
+              {sectionTypeLabel(
+                t,
+                sectionType,
+                SECTION_LABELS[sectionType]
+              )}
             </option>
           ))}
         </select>
         <Button onClick={addSection} className="h-11 rounded-lg px-3 text-xs font-extrabold">
-          <Plus className="ml-1 size-4" />
-          إضافة
+          <Plus className="ms-1 size-4" />
+          {t("ed.content.add")}
         </Button>
       </div>
     </>
@@ -554,28 +563,32 @@ export default function BuilderPage() {
   const settings = selected ? (
     <>
       <div className="flex items-center justify-between border-b border-[#e7e9e8] px-3.5 py-3">
-        <span className="text-[13.5px] font-black">إعدادات القسم</span>
+        <span className="text-[13.5px] font-black">
+          {t("ed.settings.title")}
+        </span>
         <span className="rounded-full bg-[#e4f3ef] px-2.5 py-0.5 text-[11px] font-bold text-[#0B5D57]">
-          {SECTION_LABELS[selected.type]}
+          {sectionTypeLabel(t, selected.type, SECTION_LABELS[selected.type])}
         </span>
       </div>
       <div className="min-h-0 flex-1 space-y-3 overflow-y-auto p-3.5">
         <div className="flex items-center justify-between rounded-xl bg-[#f7faf9] p-3">
-          <span className="text-[12.5px] font-bold">القسم مفعّل</span>
+          <span className="text-[12.5px] font-bold">
+            {t("ed.settings.sectionEnabled")}
+          </span>
           <button
             type="button"
             onClick={() => patchSection(selected.id, { enabled: !selected.enabled })}
             className={`h-6 w-11 rounded-full transition ${selected.enabled ? "bg-[#0F766E]" : "bg-[#cbd5d1]"}`}
-            aria-label="تفعيل"
+            aria-label={t("ed.builder.enableAria")}
           >
             <span
-              className={`block size-5 rounded-full bg-white transition ${selected.enabled ? "mr-0.5" : "mr-[22px]"}`}
+              className={`block size-5 rounded-full bg-white transition ${selected.enabled ? "ms-0.5" : "ms-[22px]"}`}
             />
           </button>
         </div>
         {visibleFields(selected.type).length === 0 ? (
           <p className="text-[12px] text-[#576B66]">
-            لا توجد إعدادات نصية لهذا القسم — يظهر تلقائيًا من بيانات المتجر.
+            {t("ed.builder.noTextSettings")}
           </p>
         ) : (
           visibleFields(selected.type).map(field => {
@@ -585,7 +598,7 @@ export default function BuilderPage() {
               return (
                 <div key={field.key}>
                   <label className="mb-1.5 block text-[11.5px] font-bold text-[#576B66]">
-                    {field.label}
+                    {editorLabel(t, field.label)}
                   </label>
                   <div className="flex items-center gap-3">
                     <span
@@ -593,7 +606,9 @@ export default function BuilderPage() {
                       style={url ? { backgroundImage: `url(${url})` } : undefined}
                     />
                     <label className="cursor-pointer rounded-lg border border-[#e7e9e8] px-3 py-2 text-xs font-bold hover:border-[#0F766E]">
-                      {uploadAsset.isPending ? "جارٍ الرفع…" : "تغيير الصورة"}
+                      {uploadAsset.isPending
+                        ? t("ed.builder.uploading")
+                        : t("ed.settings.image.change")}
                       <input
                         type="file"
                         accept="image/*"
@@ -624,7 +639,7 @@ export default function BuilderPage() {
                             toast.error(
                               error instanceof Error
                                 ? error.message
-                                : "تعذّر رفع الصورة."
+                                : t("ed.settings.uploadError")
                             );
                           }
                         }}
@@ -640,14 +655,14 @@ export default function BuilderPage() {
                         }
                         className="text-xs font-bold text-[#b03a2e]"
                       >
-                        إزالة
+                        {t("ed.settings.remove")}
                       </button>
                     ) : null}
                   </div>
                   <input
                     type="text"
                     value={url}
-                    placeholder="أو الصق رابط صورة (https://…)"
+                    placeholder={t("ed.builder.imageUrlPlaceholder")}
                     onChange={e =>
                       patchSection(selected.id, {
                         settings: { ...selected.settings, [field.key]: e.target.value },
@@ -666,7 +681,7 @@ export default function BuilderPage() {
               return (
                 <div key={field.key}>
                   <label className="mb-1.5 block text-[11.5px] font-bold text-[#576B66]">
-                    {field.label}
+                    {editorLabel(t, field.label)}
                   </label>
                   <ColorField
                     value={current}
@@ -675,7 +690,7 @@ export default function BuilderPage() {
                         settings: { ...selected.settings, [field.key]: next },
                       })
                     }
-                    ariaLabel={field.label}
+                    ariaLabel={editorLabel(t, field.label)}
                   />
                 </div>
               );
@@ -685,7 +700,7 @@ export default function BuilderPage() {
               return (
                 <div key={field.key}>
                   <label className="mb-1.5 block text-[11.5px] font-bold text-[#576B66]">
-                    {field.label}
+                    {editorLabel(t, field.label)}
                   </label>
                   <select
                     value={current}
@@ -699,10 +714,10 @@ export default function BuilderPage() {
                     }
                     className="h-11 w-full rounded-[10px] border border-[#e7e9e8] bg-white px-2 text-[13px] font-bold outline-none focus:border-[#0F766E]"
                   >
-                    <option value="">افتراضي القالب</option>
+                    <option value="">{t("ed.settings.defaultTemplate")}</option>
                     {(field.options ?? []).map(option => (
                       <option key={option.value} value={option.value}>
-                        {option.label}
+                        {editorLabel(t, option.label)}
                       </option>
                     ))}
                   </select>
@@ -715,7 +730,7 @@ export default function BuilderPage() {
                   key={field.key}
                   className="flex items-center justify-between rounded-xl border border-[#e7e9e8] p-3 text-[12.5px] font-bold"
                 >
-                  {field.label}
+                  {editorLabel(t, field.label)}
                   <input
                     type="checkbox"
                     checked={Boolean(value)}
@@ -732,7 +747,7 @@ export default function BuilderPage() {
             return (
               <div key={field.key}>
                 <label className="mb-1.5 block text-[11.5px] font-bold text-[#576B66]">
-                  {field.label}
+                  {editorLabel(t, field.label)}
                 </label>
                 {field.type === "textarea" ? (
                   <textarea
@@ -771,7 +786,9 @@ export default function BuilderPage() {
       </div>
     </>
   ) : (
-    <p className="p-4 text-[12.5px] text-[#576B66]">اختر قسمًا لتعديل إعداداته.</p>
+    <p className="p-4 text-[12.5px] text-[#576B66]">
+      {t("ed.builder.selectSectionHint")}
+    </p>
   );
 
   if (managed.isLoading) {
@@ -786,11 +803,9 @@ export default function BuilderPage() {
     return (
       <div className="grid min-h-screen place-items-center bg-[#f4f1ea] px-6 text-center">
         <div>
-          <p className="text-[15px] font-black">
-            لا توجد مسودة قالب. فعّل قالبًا أولًا من صفحة القوالب.
-          </p>
+          <p className="text-[15px] font-black">{t("ed.builder.noDraft")}</p>
           <Button onClick={() => setLocation("/templates")} className="mt-4">
-            فتح القوالب
+            {t("ed.page.openTemplates")}
           </Button>
         </div>
       </div>
@@ -798,7 +813,7 @@ export default function BuilderPage() {
   }
 
   return (
-    <div dir="rtl" className="flex h-screen flex-col bg-[#f4f1ea] text-[#0C2A26]">
+    <div className="flex h-screen flex-col bg-[#f4f1ea] text-[#0C2A26]">
       {/* Toolbar */}
       <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#e7e9e8] bg-white px-3.5 py-2.5">
         <div className="flex items-center gap-2.5">
@@ -807,17 +822,20 @@ export default function BuilderPage() {
             onClick={() => setLocation("/templates")}
             className="inline-flex items-center gap-1.5 text-[12.5px] font-extrabold text-[#576B66]"
           >
-            <ArrowRight className="size-4" /> رجوع
+            <ArrowRight
+              className={`size-4 ${locale === "ar" ? "" : "rotate-180"}`}
+            />{" "}
+            {t("ed.page.back")}
           </button>
-          <span className="text-[14px] font-black">محرّر المتجر</span>
+          <span className="text-[14px] font-black">{t("ed.builder.title")}</span>
           <span className="rounded-full bg-[#e4f3ef] px-2.5 py-1 text-[11px] font-bold text-[#0B5D57]">
-            قالب: {config.templateKey}
+            {t("ed.builder.templateBadge", { key: config.templateKey })}
           </span>
           {config.templateKey === "luxury-minimal" ? (
             <label className="inline-flex min-h-10 cursor-pointer items-center gap-2 rounded-lg border border-[#e7e9e8] bg-white px-2.5 text-[11.5px] font-bold text-[#0C2A26]">
               <Switch
                 checked={showPreviewDemo}
-                aria-label="المنتجات والمحتوى التجريبي في المعاينة"
+                aria-label={t("ed.page.demoAria")}
                 onCheckedChange={checked =>
                   update({
                     ...config,
@@ -832,7 +850,7 @@ export default function BuilderPage() {
                   })
                 }
               />
-              <span>التجريبي في المعاينة</span>
+              <span>{t("ed.page.demoLabel")}</span>
             </label>
           ) : null}
         </div>
@@ -842,7 +860,7 @@ export default function BuilderPage() {
             onClick={undo}
             disabled={!canUndo}
             className="grid size-11 place-items-center rounded-lg border border-[#e7e9e8] bg-white disabled:opacity-40"
-            title="تراجع"
+            title={t("ed.page.undo")}
           >
             <Undo2 className="size-4" />
           </button>
@@ -851,7 +869,7 @@ export default function BuilderPage() {
             onClick={redo}
             disabled={!canRedo}
             className="grid size-11 place-items-center rounded-lg border border-[#e7e9e8] bg-white disabled:opacity-40"
-            title="إعادة"
+            title={t("ed.page.redo")}
           >
             <Redo2 className="size-4" />
           </button>
@@ -859,42 +877,54 @@ export default function BuilderPage() {
             <span
               className={`size-2 rounded-full ${dirty ? "bg-[#d97706]" : "bg-[#0F766E]"}`}
             />
-            {saving ? "جارٍ الحفظ…" : dirty ? "تغييرات غير محفوظة" : "محفوظ"}
+            {saving
+              ? t("ed.page.saving")
+              : dirty
+                ? t("ed.builder.unsaved")
+                : t("ed.page.saved")}
           </span>
           <span className="hidden text-[11.5px] text-[#576B66] sm:inline">
-            آخر حفظ: {lastSavedAt ? lastSavedAt.toLocaleTimeString("ar-DZ") : "—"}
+            {t("ed.builder.lastSaved", {
+              time: lastSavedAt
+                ? lastSavedAt.toLocaleTimeString(localeToTag(locale))
+                : "—",
+            })}
           </span>
           <Button
             variant="outline"
             onClick={() => setLocation("/store/theme")}
             className="h-11 rounded-lg px-3 text-xs font-extrabold"
           >
-            الثيم
+            {t("ed.page.theme")}
           </Button>
           <Button
             variant="outline"
             onClick={() => setHistoryOpen(true)}
             className="h-11 rounded-lg px-3 text-xs font-extrabold"
           >
-            السجل ({managed.data?.versions.length ?? 0})
+            {t("ed.builder.history", {
+              count: managed.data?.versions.length ?? 0,
+            })}
           </Button>
           <Button
             variant="outline"
             onClick={() => window.open("/store", "_blank")}
             className="h-11 rounded-lg px-3 text-xs font-extrabold"
           >
-            معاينة
+            {t("ed.builder.preview")}
           </Button>
           <Button
             onClick={doPublish}
             disabled={publish.isPending || conflict !== null}
             className="h-11 rounded-lg px-3 text-xs font-extrabold"
           >
-            <Rocket className="ml-1 size-4" /> نشر
+            <Rocket className="ms-1 size-4" /> {t("ed.page.publish")}
           </Button>
           {managed.data?.published ? (
             <span className="rounded-full bg-[#e4f3ef] px-2.5 py-1 text-[11px] font-bold text-[#0B5D57]">
-              منشور: v{managed.data.published.versionNumber}
+              {t("ed.page.publishedVersion", {
+                n: managed.data.published.versionNumber,
+              })}
             </span>
           ) : null}
         </div>
@@ -904,14 +934,14 @@ export default function BuilderPage() {
       {conflict !== null && (
         <div className="flex flex-wrap items-center justify-between gap-3 bg-[#FEF3E2] px-3.5 py-2.5 text-[12.5px] font-bold text-[#8A4B00]">
           <span>
-            المسودة تغيّرت من مكان آخر (نسخة {conflict}). لن نكتب فوقها صامتين.
+            {t("ed.builder.conflict", { version: conflict })}
           </span>
           <div className="flex gap-2">
             <Button onClick={reloadLatest} variant="outline" className="h-11 rounded-lg text-xs">
-              تحميل الأحدث
+              {t("ed.page.reloadLatest")}
             </Button>
             <Button onClick={forceSave} className="h-11 rounded-lg text-xs">
-              فرض حفظ تعديلاتي
+              {t("ed.page.forceSave")}
             </Button>
           </div>
         </div>
@@ -956,14 +986,19 @@ export default function BuilderPage() {
 
       {/* Version history + rollback */}
       <Sheet open={historyOpen} onOpenChange={setHistoryOpen}>
-        <SheetContent side="left" className="w-[340px] overflow-y-auto p-0">
+        <SheetContent
+          side={locale === "ar" ? "left" : "right"}
+          className="w-[340px] overflow-y-auto p-0"
+        >
           <SheetHeader>
-            <SheetTitle>سجل الإصدارات</SheetTitle>
+            <SheetTitle>{t("ed.builder.historyTitle")}</SheetTitle>
           </SheetHeader>
           <div className="p-4">
             {managed.data?.published ? (
               <p className="mb-3 text-[12px] font-bold text-[#0B5D57]">
-                المنشور الحالي: الإصدار {managed.data.published.versionNumber}
+                {t("ed.builder.currentPublished", {
+                  version: managed.data.published.versionNumber,
+                })}
               </p>
             ) : null}
             <div className="space-y-2">
@@ -974,12 +1009,14 @@ export default function BuilderPage() {
                 >
                   <div className="flex items-center justify-between gap-2">
                     <b className="text-[13px]">
-                      الإصدار {version.versionNumber}
+                      {t("ed.builder.versionN", {
+                        version: version.versionNumber,
+                      })}
                     </b>
                     <span className="text-[11px] text-[#576B66]">
                       {new Date(
                         version.publishedAt as unknown as string
-                      ).toLocaleString("ar-DZ")}
+                      ).toLocaleString(localeToTag(locale))}
                     </span>
                   </div>
                   {version.note ? (
@@ -993,13 +1030,13 @@ export default function BuilderPage() {
                     disabled={rollback.isPending}
                     className="mt-2 h-11 rounded-lg text-xs font-extrabold"
                   >
-                    التراجع إلى هذا الإصدار
+                    {t("ed.builder.rollbackTo")}
                   </Button>
                 </div>
               ))}
               {!managed.data?.versions.length ? (
                 <p className="text-[12.5px] text-[#576B66]">
-                  لا توجد إصدارات منشورة بعد.
+                  {t("ed.builder.noVersions")}
                 </p>
               ) : null}
             </div>
@@ -1012,12 +1049,15 @@ export default function BuilderPage() {
         <Sheet open={hierarchyOpen} onOpenChange={setHierarchyOpen}>
           <SheetTrigger asChild>
             <Button variant="outline" className="flex-1 rounded-lg text-xs font-extrabold">
-              الأقسام
+              {t("ed.builder.sections")}
             </Button>
           </SheetTrigger>
-          <SheetContent side="right" className="w-[320px] p-0">
+          <SheetContent
+            side={locale === "ar" ? "right" : "left"}
+            className="w-[320px] p-0"
+          >
             <SheetHeader>
-              <SheetTitle>الأقسام</SheetTitle>
+              <SheetTitle>{t("ed.builder.sections")}</SheetTitle>
             </SheetHeader>
             {hierarchy}
           </SheetContent>
@@ -1025,12 +1065,15 @@ export default function BuilderPage() {
         <Sheet open={settingsOpen} onOpenChange={setSettingsOpen}>
           <SheetTrigger asChild>
             <Button variant="outline" className="flex-1 rounded-lg text-xs font-extrabold">
-              <Settings2 className="ml-1 size-4" /> الإعدادات
+              <Settings2 className="ms-1 size-4" /> {t("ed.builder.settings")}
             </Button>
           </SheetTrigger>
-          <SheetContent side="left" className="w-[320px] p-0">
+          <SheetContent
+            side={locale === "ar" ? "left" : "right"}
+            className="w-[320px] p-0"
+          >
             <SheetHeader>
-              <SheetTitle>إعدادات القسم</SheetTitle>
+              <SheetTitle>{t("ed.settings.title")}</SheetTitle>
             </SheetHeader>
             {settings}
           </SheetContent>

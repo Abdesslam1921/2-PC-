@@ -3,6 +3,8 @@ import { useSortable } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
 import { GripVertical } from "lucide-react";
 import { SectionShell, type SectionShellProps } from "@/storefront/SectionShell";
+import { useLanguage } from "@/i18n/LanguageContext";
+import { editorLabel } from "@/i18n/editorLabels";
 
 /**
  * Drag-aware section wrapper used ONLY by the builder. It keeps dnd-kit out of
@@ -16,6 +18,7 @@ export function BuilderSectionWrapper({
   onSelect,
   children,
 }: SectionShellProps) {
+  const { t } = useLanguage();
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } =
     useSortable({ id });
 
@@ -52,13 +55,13 @@ export function BuilderSectionWrapper({
         <button
           type="button"
           className="cursor-grab touch-none"
-          aria-label="اسحب لإعادة الترتيب"
+          aria-label={t("ed.builder.dragReorderAria")}
           {...attributes}
           {...listeners}
         >
           <GripVertical className="size-3.5" />
         </button>
-        {label}
+        {editorLabel(t, label)}
       </span>
     </div>
   );

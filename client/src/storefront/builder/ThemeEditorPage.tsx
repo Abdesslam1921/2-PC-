@@ -5,6 +5,7 @@ import { toast } from "sonner";
 import { ArrowRight, Loader2, Rocket, RotateCcw, Undo2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { trpc } from "@/lib/trpc";
+import { useLanguage } from "@/i18n/LanguageContext";
 import { ModernStorefront } from "@/storefront/ModernStorefront";
 import { MinimalStorefront } from "@/storefront/MinimalStorefront";
 import { BoldStorefront } from "@/storefront/BoldStorefront";
@@ -29,55 +30,55 @@ type Category =
   | "effects"
   | "density";
 
-const CATEGORIES: Array<{ id: Category; label: string; icon: string }> = [
-  { id: "colors", label: "الألوان", icon: "◐" },
-  { id: "typography", label: "الطباعة", icon: "Aa" },
-  { id: "radius", label: "الحواف", icon: "◜" },
-  { id: "spacing", label: "المسافات", icon: "↔" },
-  { id: "layout", label: "التخطيط", icon: "▭" },
-  { id: "borders", label: "الحدود", icon: "▤" },
-  { id: "effects", label: "الظلال والتأثيرات", icon: "✷" },
-  { id: "density", label: "الكثافة", icon: "≣" },
+const CATEGORIES: Array<{ id: Category; labelKey: string; icon: string }> = [
+  { id: "colors", labelKey: "ed.theme.cat.colors", icon: "◐" },
+  { id: "typography", labelKey: "ed.theme.cat.typography", icon: "Aa" },
+  { id: "radius", labelKey: "ed.theme.cat.radius", icon: "◜" },
+  { id: "spacing", labelKey: "ed.theme.cat.spacing", icon: "↔" },
+  { id: "layout", labelKey: "ed.theme.cat.layout", icon: "▭" },
+  { id: "borders", labelKey: "ed.theme.cat.borders", icon: "▤" },
+  { id: "effects", labelKey: "ed.theme.cat.effects", icon: "✷" },
+  { id: "density", labelKey: "ed.theme.cat.density", icon: "≣" },
 ];
 
-const COLOR_FIELDS: Array<{ token: string; label: string }> = [
-  { token: "--sf-color-primary", label: "اللون الأساسي" },
-  { token: "--sf-color-primary-hover", label: "الأساسي (عند المرور)" },
-  { token: "--sf-color-background", label: "الخلفية" },
-  { token: "--sf-color-surface", label: "السطح" },
-  { token: "--sf-color-text", label: "النص" },
-  { token: "--sf-color-text-muted", label: "النص الباهت" },
-  { token: "--sf-color-accent", label: "التمييز" },
+const COLOR_FIELDS: Array<{ token: string; labelKey: string }> = [
+  { token: "--sf-color-primary", labelKey: "ed.theme.color.primary" },
+  { token: "--sf-color-primary-hover", labelKey: "ed.theme.color.primaryHover" },
+  { token: "--sf-color-background", labelKey: "ed.theme.color.background" },
+  { token: "--sf-color-surface", labelKey: "ed.theme.color.surface" },
+  { token: "--sf-color-text", labelKey: "ed.themeEditor.colorText" },
+  { token: "--sf-color-text-muted", labelKey: "ed.theme.color.textMuted" },
+  { token: "--sf-color-accent", labelKey: "ed.theme.color.accent" },
 ];
 const FONT_OPTIONS = ["Cairo", "Tajawal", "Rubik"];
 
 type Ctrl = {
   group: string;
   token: string;
-  label: string;
+  labelKey: string;
   type: "px" | "ms" | "select";
-  options?: Array<{ value: string; label: string }>;
+  options?: Array<{ value: string; labelKey: string }>;
 };
 const CONTROLS: Record<Category, Ctrl[]> = {
   colors: [],
   typography: [],
   radius: [],
   spacing: [
-    { group: "spacing", token: "--sf-space-section", label: "المسافة الرأسية بين الأقسام (px)", type: "px" },
+    { group: "spacing", token: "--sf-space-section", labelKey: "ed.theme.ctrl.sectionSpace", type: "px" },
   ],
   layout: [
-    { group: "layout", token: "--sf-container-max", label: "أقصى عرض للمحتوى (px)", type: "px" },
+    { group: "layout", token: "--sf-container-max", labelKey: "ed.theme.ctrl.containerMax", type: "px" },
   ],
   borders: [
-    { group: "borders", token: "--sf-border-width-base", label: "سماكة حدود الأقسام (px)", type: "px" },
+    { group: "borders", token: "--sf-border-width-base", labelKey: "ed.theme.ctrl.borderWidth", type: "px" },
     {
       group: "borders",
       token: "--sf-border-style",
-      label: "نمط الحدود",
+      labelKey: "ed.theme.ctrl.borderStyle",
       type: "select",
       options: [
-        { value: "solid", label: "متصل" },
-        { value: "dashed", label: "متقطع" },
+        { value: "solid", labelKey: "ed.theme.opt.solid" },
+        { value: "dashed", labelKey: "ed.theme.opt.dashed" },
       ],
     },
   ],
@@ -85,22 +86,22 @@ const CONTROLS: Record<Category, Ctrl[]> = {
     {
       group: "shadows",
       token: "--sf-shadow-soft",
-      label: "ظل الأقسام",
+      labelKey: "ed.theme.ctrl.shadow",
       type: "select",
       options: [
-        { value: "none", label: "بدون" },
-        { value: "0 8px 24px rgba(12,42,38,0.10)", label: "ناعم" },
-        { value: "0 20px 44px rgba(12,42,38,0.22)", label: "قوي" },
+        { value: "none", labelKey: "ed.theme.opt.none" },
+        { value: "0 8px 24px rgba(12,42,38,0.10)", labelKey: "ed.theme.opt.soft" },
+        { value: "0 20px 44px rgba(12,42,38,0.22)", labelKey: "ed.theme.opt.strong" },
       ],
     },
-    { group: "effects", token: "--sf-effect-transition-base", label: "مدة الانتقال (ms)", type: "ms" },
+    { group: "effects", token: "--sf-effect-transition-base", labelKey: "ed.theme.ctrl.transition", type: "ms" },
   ],
   density: [],
 };
 const DENSITY_PRESETS = [
-  { id: "compact", label: "مدمجة", pad: "40px" },
-  { id: "comfortable", label: "مريحة", pad: "64px" },
-  { id: "spacious", label: "واسعة", pad: "88px" },
+  { id: "compact", labelKey: "ed.theme.opt.compact", pad: "40px" },
+  { id: "comfortable", labelKey: "ed.theme.opt.comfortable", pad: "64px" },
+  { id: "spacious", labelKey: "ed.theme.opt.spacious", pad: "88px" },
 ];
 
 const HEX = /^#[0-9a-fA-F]{6}$/;
@@ -120,6 +121,7 @@ const contrast = (a: string, b: string) => {
 };
 
 export default function ThemeEditorPage() {
+  const { t } = useLanguage();
   const managed = trpc.storefront.managed.useQuery();
   trpc.products.publicList.useQuery();
   const saveDraft = trpc.storefront.saveDraft.useMutation();
@@ -213,11 +215,11 @@ export default function ThemeEditorPage() {
       });
       if (saved.conflict) {
         setConflict(saved.currentVersion ?? 0);
-        toast.error("المسودة تغيّرت من مكان آخر — لم يُنشر.");
+        toast.error(t("ed.builder.publishConflict"));
         return;
       }
       if (!saved.version) {
-        toast.error("تعذّر تحديد نسخة المسودة للنشر. أعد المحاولة.");
+        toast.error(t("ed.builder.publishVersionError"));
         return;
       }
       setBaseVersion(saved.version);
@@ -226,20 +228,18 @@ export default function ThemeEditorPage() {
         // Publish exactly the draft version that was just flushed.
         expectedDraftVersion: saved.version,
       });
-      toast.success(`تم نشر الثيم — الإصدار ${res.versionNumber}`);
+      toast.success(t("ed.themeEditor.published", { version: res.versionNumber }));
       await utils.storefront.managed.invalidate();
     } catch (e) {
-      toast.error(e instanceof Error ? e.message : "تعذّر النشر.");
+      toast.error(e instanceof Error ? e.message : t("ed.draft.publishError"));
     }
   };
   const doRollback = async (versionNumber: number) => {
     try {
       const res = await rollback.mutateAsync({ versionNumber });
-      toast.success(`تم التراجع — الإصدار ${res.versionNumber}`);
+      toast.success(t("ed.themeEditor.rollbackDone", { version: res.versionNumber }));
       if (res.draftConflict) {
-        toast.message(
-          "المسودة تغيّرت من تبويب آخر، فلم نكتب فوقها. حُمّلت أحدث مسودة."
-        );
+        toast.message(t("ed.builder.rollbackConflict"));
         const fresh = await managed.refetch();
         if (fresh.data?.draft?.config) {
           setBaseConfig(fresh.data.draft.config);
@@ -260,7 +260,7 @@ export default function ThemeEditorPage() {
       }
       await utils.storefront.managed.invalidate();
     } catch (e) {
-      toast.error(e instanceof Error ? e.message : "تعذّر التراجع.");
+      toast.error(e instanceof Error ? e.message : t("ed.draft.rollbackError"));
     }
   };
 
@@ -275,18 +275,18 @@ export default function ThemeEditorPage() {
     return (
       <div className="grid min-h-screen place-items-center bg-[#f4f1ea] px-6 text-center">
         <div>
-          <p className="text-[15px] font-black">لا توجد مسودة قالب بعد. اختر قالبًا وفعّله أولًا.</p>
+          <p className="text-[15px] font-black">{t("ed.page.noDraft")}</p>
           <Link href="/templates">
-            <Button className="mt-4">فتح القوالب</Button>
+            <Button className="mt-4">{t("ed.page.openTemplates")}</Button>
           </Link>
         </div>
       </div>
     );
   }
 
-  const storeName = "المتجر";
+  const storeName = t("ed.page.storeFallback");
   const preview = (
-    <div data-sf-root style={previewStyle} className="pointer-events-none">
+    <div data-sf-root dir="rtl" style={previewStyle} className="pointer-events-none">
       {templateKey === "minimal" ? (
         <MinimalStorefront config={baseConfig} storeName={storeName} />
       ) : templateKey === "bold" ? (
@@ -304,21 +304,20 @@ export default function ThemeEditorPage() {
   );
 
   const pairs: Array<[string, string, string]> = [
-    ["النص على الخلفية", effective("--sf-color-text"), effective("--sf-color-background")],
-    ["نص الزر على الأساسي", effective("--sf-color-primary-foreground") || "#FFFFFF", effective("--sf-color-primary")],
-    ["التمييز على الخلفية", effective("--sf-color-accent"), effective("--sf-color-background")],
-    ["الأساسي على الخلفية", effective("--sf-color-primary"), effective("--sf-color-background")],
+    ["ed.theme.pair.textBg", effective("--sf-color-text"), effective("--sf-color-background")],
+    ["ed.theme.pair.buttonText", effective("--sf-color-primary-foreground") || "#FFFFFF", effective("--sf-color-primary")],
+    ["ed.theme.pair.accentBg", effective("--sf-color-accent"), effective("--sf-color-background")],
+    ["ed.theme.pair.primaryBg", effective("--sf-color-primary"), effective("--sf-color-background")],
   ];
 
   const unimplemented = (
     <p className="rounded-xl bg-[#f7faf9] p-3 text-[11.5px] leading-6 text-[#576B66]">
-      واجهة تحرير هذه الفئة لم تُبنَ بعد. المتاح الآن: الألوان، الطباعة (خط
-      العناوين)، والحواف.
+      {t("ed.themeEditor.unimplemented")}
     </p>
   );
 
   return (
-    <div dir="rtl" className="flex h-screen flex-col bg-[#f4f1ea] text-[#0C2A26]">
+    <div className="flex h-screen flex-col bg-[#f4f1ea] text-[#0C2A26]">
       {/* Toolbar */}
       <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#e7e9e8] bg-white px-3.5 py-2.5">
         <div className="flex items-center gap-2.5">
@@ -326,17 +325,23 @@ export default function ThemeEditorPage() {
             href="/store/builder"
             className="inline-flex min-h-11 items-center gap-1.5 text-[12.5px] font-extrabold text-[#576B66]"
           >
-            <ArrowRight className="size-4" /> رجوع
+            <ArrowRight className="size-4" /> {t("ed.page.back")}
           </Link>
-          <span className="text-[14px] font-black">محرّر ثيم المتجر</span>
+          <span className="text-[14px] font-black">
+            {t("ed.themeEditor.title")}
+          </span>
           <span className="rounded-full bg-[#e4f3ef] px-2.5 py-1 text-[11px] font-bold text-[#0B5D57]">
-            القالب: {templateKey}
+            {t("ed.page.templateBadge", { key: templateKey })}
           </span>
         </div>
         <div className="flex flex-wrap items-center gap-2">
           <span className="inline-flex items-center gap-1.5 text-[11.5px] font-bold text-[#576B66]">
             <span className={`size-2 rounded-full ${dirty ? "bg-[#d97706]" : "bg-[#0F766E]"}`} />
-            {saving ? "جارٍ الحفظ…" : dirty ? "غير محفوظ" : "محفوظ"}
+            {saving
+              ? t("ed.page.saving")
+              : dirty
+                ? t("ed.page.unsaved")
+                : t("ed.page.saved")}
           </span>
           <Button
             variant="outline"
@@ -346,18 +351,20 @@ export default function ThemeEditorPage() {
             }}
             className="h-11 gap-1.5 rounded-lg px-3 text-xs font-extrabold"
           >
-            <RotateCcw className="size-4" /> إعادة تعيين
+            <RotateCcw className="size-4" /> {t("ed.themeEditor.reset")}
           </Button>
           <Button
             onClick={doPublish}
             disabled={publish.isPending || conflict !== null}
             className="h-11 gap-1.5 rounded-lg px-3 text-xs font-extrabold"
           >
-            <Rocket className="size-4" /> نشر
+            <Rocket className="size-4" /> {t("ed.page.publish")}
           </Button>
           {managed.data?.published ? (
             <span className="rounded-full bg-[#e4f3ef] px-2.5 py-1 text-[11px] font-bold text-[#0B5D57]">
-              منشور: v{managed.data.published.versionNumber}
+              {t("ed.page.publishedVersion", {
+                n: managed.data.published.versionNumber,
+              })}
             </span>
           ) : null}
         </div>
@@ -366,8 +373,7 @@ export default function ThemeEditorPage() {
       {conflict !== null ? (
         <div className="flex flex-wrap items-center justify-between gap-2 bg-[#FEF3E2] px-3.5 py-2 text-[12.5px] font-bold text-[#8A4B00]">
           <span>
-            المسودة تغيّرت من مكان آخر (نسخة {conflict}). أوقفنا الحفظ التلقائي
-            ولم نكتب فوق النسخة الأحدث.
+            {t("ed.themeEditor.conflict", { version: conflict })}
           </span>
           <Button
             variant="outline"
@@ -385,14 +391,13 @@ export default function ThemeEditorPage() {
               setDirty(false);
             }}
           >
-            تحميل الأحدث
+            {t("ed.page.reloadLatest")}
           </Button>
         </div>
       ) : null}
       {templateKey === "bold" ? (
         <div className="bg-[#f7faf9] px-3.5 py-2 text-[11.5px] text-[#576B66]">
-          ملاحظة: خلفيات Bold الداكنة (الهيرو/الترويسة/التذييل) جزء ثابت من هوية
-          القالب ولا تتغيّر مع توكن «الخلفية».
+          {t("ed.themeEditor.boldNote")}
         </div>
       ) : null}
 
@@ -400,7 +405,7 @@ export default function ThemeEditorPage() {
         {/* Categories (RTL start / right) */}
         <aside className="hidden min-h-0 flex-col overflow-hidden border-inline-start border-[#e7e9e8] bg-white lg:flex">
           <div className="border-b border-[#e7e9e8] px-3.5 py-3 text-[13.5px] font-black">
-            فئات الثيم
+            {t("ed.themeEditor.categoriesTitle")}
           </div>
           <div className="min-h-0 flex-1 overflow-y-auto">
             {CATEGORIES.map(c => (
@@ -408,14 +413,14 @@ export default function ThemeEditorPage() {
                 key={c.id}
                 type="button"
                 onClick={() => setCategory(c.id)}
-                className={`flex min-h-11 w-full items-center gap-2.5 border-b border-[#f1f3f2] px-3.5 py-3 text-right text-[13px] font-bold ${
+                className={`flex min-h-11 w-full items-center gap-2.5 border-b border-[#f1f3f2] px-3.5 py-3 text-end text-[13px] font-bold ${
                   category === c.id ? "bg-[#e4f3ef] text-[#0B5D57]" : "text-[#2F433F]"
                 }`}
               >
                 <span className="grid size-6 place-items-center rounded-lg bg-[#f1f3f2] text-[12px]">
                   {c.icon}
                 </span>
-                {c.label}
+                {t(c.labelKey)}
               </button>
             ))}
           </div>
@@ -424,7 +429,7 @@ export default function ThemeEditorPage() {
         {/* Live preview (center) */}
         <main className="min-h-0 overflow-auto p-4">
           <p className="mb-3 text-center text-[11.5px] font-bold text-[#576B66]">
-            معاينة حيّة (المسودة)
+            {t("ed.themeEditor.livePreview")}
           </p>
           <div className="mx-auto max-w-[900px] overflow-hidden rounded-[18px] border border-[#e7e9e8] shadow-[0_24px_60px_-40px_rgba(12,42,38,0.5)]">
             {preview}
@@ -434,7 +439,9 @@ export default function ThemeEditorPage() {
         {/* Controls (RTL end / left) */}
         <aside className="min-h-0 overflow-y-auto border-inline-end border-[#e7e9e8] bg-white">
           <div className="border-b border-[#e7e9e8] px-3.5 py-3 text-[13.5px] font-black">
-            {CATEGORIES.find(c => c.id === category)?.label}
+            {CATEGORIES.find(c => c.id === category)
+              ? t(CATEGORIES.find(c => c.id === category)!.labelKey)
+              : ""}
           </div>
 
           {category === "colors" ? (
@@ -446,29 +453,29 @@ export default function ThemeEditorPage() {
                   return (
                     <div key={field.token}>
                       <label className="mb-1.5 block text-[11.5px] font-bold text-[#576B66]">
-                        {field.label}
+                        {t(field.labelKey)}
                       </label>
                       <ColorField
                         value={value}
                         onChange={next => setColor(field.token, next)}
                         defaultValue={defaults[field.token]}
-                        ariaLabel={field.label}
+                        ariaLabel={t(field.labelKey)}
                       />
                     </div>
                   );
                 })}
               </div>
               <div className="border-y border-[#e7e9e8] px-3.5 py-3 text-[12.5px] font-black">
-                نسبة التباين (WCAG AA)
+                {t("ed.theme.contrastTitle")}
               </div>
               <div className="space-y-2 p-3.5">
-                {pairs.map(([label, a, b]) => {
+                {pairs.map(([labelKey, a, b]) => {
                   if (!HEX.test(a) || !HEX.test(b)) return null;
                   const ratio = contrast(a, b);
                   const ok = ratio >= 4.5;
                   return (
-                    <div key={label} className="flex items-center justify-between gap-2 text-[12px]">
-                      <span>{label}</span>
+                    <div key={labelKey} className="flex items-center justify-between gap-2 text-[12px]">
+                      <span>{t(labelKey)}</span>
                       <span className="flex items-center gap-2">
                         <b>{ratio.toFixed(2)}:1</b>
                         <span
@@ -476,13 +483,15 @@ export default function ThemeEditorPage() {
                             ok ? "bg-[#e4f3ef] text-[#0B5D57]" : "bg-[#fdeaea] text-[#B03A2E]"
                           }`}
                         >
-                          {ok ? "AA ✓" : "تحذير <4.5"}
+                          {ok ? "AA ✓" : t("ed.theme.contrastWarn")}
                         </span>
                       </span>
                     </div>
                   );
                 })}
-                <p className="pt-1 text-[11px] text-[#576B66]">التحذير بصري فقط ولا يمنع الحفظ.</p>
+                <p className="pt-1 text-[11px] text-[#576B66]">
+                  {t("ed.theme.contrastNote")}
+                </p>
               </div>
             </>
           ) : null}
@@ -490,14 +499,14 @@ export default function ThemeEditorPage() {
           {category === "typography" ? (
             <div className="space-y-3 p-3.5">
               <label className="mb-1.5 block text-[11.5px] font-bold text-[#576B66]">
-                خط العناوين
+                {t("ed.theme.headingFont")}
               </label>
               <select
                 value={fontFamilies["--sf-font-heading"] ?? ""}
                 onChange={e => setFont(e.target.value)}
                 className="h-11 w-full rounded-[10px] border border-[#e7e9e8] bg-white px-2 text-[13px] font-bold"
               >
-                <option value="">افتراضي القالب</option>
+                <option value="">{t("ed.settings.defaultTemplate")}</option>
                 {FONT_OPTIONS.map(f => (
                   <option key={f} value={f}>
                     {f}
@@ -510,7 +519,7 @@ export default function ThemeEditorPage() {
           {category === "radius" ? (
             <div className="space-y-3 p-3.5">
               <label className="mb-1.5 block text-[11.5px] font-bold text-[#576B66]">
-                انحناء حواف البطاقات (px)
+                {t("ed.theme.radiusCards")}
               </label>
               <input
                 type="number"
@@ -519,7 +528,7 @@ export default function ThemeEditorPage() {
                 className="h-10 w-full rounded-[10px] border border-[#e7e9e8] p-2.5 text-[13px] outline-none focus:border-[#0F766E]"
               />
               <p className="text-[11px] text-[#576B66]">
-                الحواف مصدرها الوحيد توكن الثيم (لا يوجد إعداد حواف لكل قسم).
+                {t("ed.theme.radiusNote")}
               </p>
             </div>
           ) : null}
@@ -533,7 +542,7 @@ export default function ThemeEditorPage() {
                   return (
                     <div key={ctrl.token}>
                       <label className="mb-1.5 block text-[11.5px] font-bold text-[#576B66]">
-                        {ctrl.label}
+                        {t(ctrl.labelKey)}
                       </label>
                       <select
                         value={current}
@@ -542,10 +551,10 @@ export default function ThemeEditorPage() {
                         }
                         className="h-11 w-full rounded-[10px] border border-[#e7e9e8] bg-white px-2 text-[13px] font-bold"
                       >
-                        <option value="">افتراضي القالب</option>
+                        <option value="">{t("ed.settings.defaultTemplate")}</option>
                         {(ctrl.options ?? []).map(o => (
                           <option key={o.value} value={o.value}>
-                            {o.label}
+                            {t(o.labelKey)}
                           </option>
                         ))}
                       </select>
@@ -556,7 +565,7 @@ export default function ThemeEditorPage() {
                 return (
                   <div key={ctrl.token}>
                     <label className="mb-1.5 block text-[11.5px] font-bold text-[#576B66]">
-                      {ctrl.label}
+                      {t(ctrl.labelKey)}
                     </label>
                     <input
                       type="number"
@@ -574,7 +583,7 @@ export default function ThemeEditorPage() {
                 );
               })}
               <p className="text-[11px] text-[#576B66]">
-                تُطبَّق على الأقسام مباشرةً؛ وعند غياب القيمة يبقى مظهر القالب كما هو.
+                {t("ed.theme.sectionNote")}
               </p>
             </div>
           ) : null}
@@ -582,7 +591,7 @@ export default function ThemeEditorPage() {
           {category === "density" ? (
             <div className="space-y-3 p-3.5">
               <label className="mb-1.5 block text-[11.5px] font-bold text-[#576B66]">
-                الكثافة
+                {t("ed.theme.densityLabel")}
               </label>
               <div className="inline-flex rounded-[10px] bg-[#f1f3f2] p-1">
                 {DENSITY_PRESETS.map(d => {
@@ -599,7 +608,7 @@ export default function ThemeEditorPage() {
                         active ? "bg-white text-[#0C2A26]" : "text-[#576B66]"
                       }`}
                     >
-                      {d.label}
+                      {t(d.labelKey)}
                     </button>
                   );
                 })}
@@ -620,19 +629,18 @@ export default function ThemeEditorPage() {
                   className="h-10 w-28 rounded-[10px] border border-[#e7e9e8] p-2.5 text-[13px] outline-none focus:border-[#0F766E]"
                 />
                 <span className="text-[12px] font-bold text-[#576B66]">
-                  px (نفس رقم فئة «المسافات»)
+                  {t("ed.theme.densityUnit")}
                 </span>
               </div>
               <p className="text-[11px] text-[#576B66]">
-                الكثافة تُطبَّق حاليًا كمسافة رأسية للأقسام؛ وربطها الكامل بالمسافات
-                يبقى مشروعًا منفصلًا.
+                {t("ed.theme.densityNote")}
               </p>
             </div>
           ) : null}
 
           {/* Version history + rollback */}
           <div className="border-y border-[#e7e9e8] px-3.5 py-3 text-[12.5px] font-black">
-            سجل الإصدارات
+            {t("ed.builder.historyTitle")}
           </div>
           <div className="space-y-2 p-3.5">
             {(managed.data?.versions ?? []).slice(0, 8).map(v => (
@@ -647,12 +655,14 @@ export default function ThemeEditorPage() {
                   disabled={rollback.isPending}
                   className="h-11 gap-1 rounded-lg px-2.5 text-[11px] font-extrabold"
                 >
-                  <Undo2 className="size-3.5" /> تراجع
+                  <Undo2 className="size-3.5" /> {t("ed.page.undo")}
                 </Button>
               </div>
             ))}
             {!managed.data?.versions.length ? (
-              <p className="text-[12px] text-[#576B66]">لا توجد إصدارات منشورة بعد.</p>
+              <p className="text-[12px] text-[#576B66]">
+                {t("ed.builder.noVersions")}
+              </p>
             ) : null}
           </div>
         </aside>

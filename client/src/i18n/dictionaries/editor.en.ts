@@ -240,4 +240,50 @@ export const editor = {
   "ed.lbl.groupPadding": "Padding",
   "ed.lbl.customCategories": "Custom categories",
   "ed.lbl.benefitItems": "Benefit items",
+  "ed.builder.title": "Store editor",
+  "ed.builder.templateBadge": "Template: {key}",
+  "ed.builder.unsaved": "Unsaved changes",
+  "ed.builder.lastSaved": "Last saved: {time}",
+  "ed.builder.history": "History ({count})",
+  "ed.builder.preview": "Preview",
+  "ed.builder.conflict":
+    "The draft changed elsewhere (version {version}). We will not silently overwrite it.",
+  "ed.builder.historyTitle": "Version history",
+  "ed.builder.currentPublished": "Currently published: version {version}",
+  "ed.builder.versionN": "Version {version}",
+  "ed.builder.rollbackTo": "Roll back to this version",
+  "ed.builder.noVersions": "No published versions yet.",
+  "ed.builder.sections": "Sections",
+  "ed.builder.settings": "Settings",
+  "ed.builder.enableAria": "Enable",
+  "ed.builder.noTextSettings":
+    "No text settings for this section — it appears automatically from store data.",
+  "ed.builder.uploading": "Uploading…",
+  "ed.builder.imageUrlPlaceholder": "Or paste an image URL (https://…)",
+  "ed.builder.selectSectionHint": "Choose a section to edit its settings.",
+  "ed.builder.noDraft":
+    "No template draft yet. Enable a template first from the templates page.",
+  "ed.builder.forcedSaved": "Your edits were force-saved.",
+  "ed.builder.conflictRetry":
+    "Could not save: the draft changed again.",
+  "ed.builder.publishConflict":
+    "The draft changed elsewhere — nothing was published.",
+  "ed.builder.publishVersionError":
+    "Could not determine the draft version to publish. Try again.",
+  "ed.builder.rollbackConflict":
+    "The draft changed in another tab, so nothing was written over it. The latest draft was loaded.",
+  "ed.builder.dragReorderAria": "Drag to reorder",
+  "ed.themeEditor.title": "Store theme editor",
+  "ed.themeEditor.unimplemented":
+    "The editing UI for this category is not built yet. Available now: colors, typography (heading font) and radius.",
+  "ed.themeEditor.reset": "Reset",
+  "ed.themeEditor.categoriesTitle": "Theme categories",
+  "ed.themeEditor.livePreview": "Live preview (draft)",
+  "ed.themeEditor.boldNote":
+    "Note: Bold's dark backgrounds (hero/header/footer) are a fixed part of the template identity and do not change with the “Background” token.",
+  "ed.themeEditor.published": "Theme published — version {version}",
+  "ed.themeEditor.rollbackDone": "Rolled back — version {version}",
+  "ed.themeEditor.conflict":
+    "The draft changed elsewhere (version {version}). Autosave was stopped and nothing was written over the newer version.",
+  "ed.themeEditor.colorText": "Text",
 } as const;
