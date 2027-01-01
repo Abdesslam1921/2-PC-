@@ -292,14 +292,8 @@
 
 .dash-identity > aside.fixed {
   width: var(--dash-sidebar);
-  border-left-color: var(--dash-line);
+  border-inline-end-color: var(--dash-line);
   background: #fff;
-}
-
-@media (min-width: 1024px) {
-  .dash-identity > .relative.z-10.min-h-screen {
-    margin-right: var(--dash-sidebar);
-  }
 }
 
 .dash-identity header.sticky {

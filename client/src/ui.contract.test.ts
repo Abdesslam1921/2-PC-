@@ -72,8 +72,9 @@ describe("dashboard route contracts", () => {
     });
   });
 
-  it("keeps the required Arabic navigation labels in the shared dashboard layout", () => {
+  it("keeps the required navigation labels translated in the shell dictionary", () => {
     const layout = source("./components/DashboardLayout.tsx");
+    const dict = source("./i18n/dictionaries/shell.ar.ts");
     [
       "نظرة عامة",
       "المنتجات",
@@ -84,7 +85,17 @@ describe("dashboard route contracts", () => {
       "تسجيل الدخول",
       "تسجيل الخروج",
     ].forEach(label => {
-      expect(layout).toContain(label);
+      expect(dict, `كلمة مفقودة من القاموس: ${label}`).toContain(label);
+    });
+    // The layout must not hardcode them; they come through t() keys.
+    [
+      "نظرة عامة",
+      "الطلبات",
+      "العملاء",
+      "تسجيل الدخول",
+      "تسجيل الخروج",
+    ].forEach(label => {
+      expect(layout, `نص مباشر في الهيكل: ${label}`).not.toContain(label);
     });
   });
 
@@ -94,11 +105,11 @@ describe("dashboard route contracts", () => {
       "<Sheet open={mobileOpen} onOpenChange={setMobileOpen}>"
     );
     expect(layout).toContain("<SheetTrigger asChild>");
-    expect(layout).toContain('<SheetContent side="right"');
+    expect(layout).toContain('side={locale === "ar" ? "right" : "left"}');
     expect(layout).toContain("<SheetClose asChild>");
     expect(layout).toContain("onNavigate={() => setMobileOpen(false)}");
-    expect(layout).toContain('aria-label="فتح القائمة"');
-    expect(layout).toContain('aria-label="إغلاق القائمة"');
+    expect(layout).toContain('aria-label={t("shell.dash.header.openMenu")}');
+    expect(layout).toContain('aria-label={t("shell.dash.header.closeMenu")}');
   });
 
   it("keeps the dashboard sections inside an independently scrollable container", () => {
@@ -155,6 +166,6 @@ describe("storefront entry contract", () => {
   it("opens the storefront preview in a new tab from the sidebar", () => {
     const layout = source("./components/DashboardLayout.tsx");
     expect(layout).toContain('window.open("/store"');
-    expect(layout).toContain("افتح المتجر الحي");
+    expect(layout).toContain("shell.dash.sidebar.openStoreTitle");
   });
 });

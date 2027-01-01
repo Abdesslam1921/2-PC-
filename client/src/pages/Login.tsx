@@ -15,27 +15,19 @@ import {
   Mail,
   UserRound,
 } from "lucide-react";
-import { useEffect, useState, type FocusEvent } from "react";
+import { useEffect, useMemo, useState, type FocusEvent } from "react";
 import { useForm } from "react-hook-form";
-import { z } from "zod";
+import { useLanguage, useT } from "@/i18n/LanguageContext";
+import { LanguageSwitcher } from "@/i18n/LanguageSwitcher";
 import "@/styles/auth.css";
 
-const loginSchema = z.object({
-  email: z.string().trim().toLowerCase().email("بريد إلكتروني غير صالح."),
-  password: z.string().min(1, "كلمة المرور مطلوبة."),
-});
+import {
+  makeLoginSchema,
+  makeRegisterSchema,
+  type LoginValues,
+  type RegisterValues,
+} from "./loginSchemas";
 
-const registerSchema = z.object({
-  name: z.string().trim().min(1, "الاسم مطلوب.").max(160, "الاسم طويل جدًا."),
-  email: z.string().trim().toLowerCase().email("بريد إلكتروني غير صالح."),
-  password: z
-    .string()
-    .min(8, "كلمة المرور يجب أن تكون 8 أحرف على الأقل.")
-    .max(128, "كلمة المرور طويلة جدًا."),
-});
-
-type LoginValues = z.infer<typeof loginSchema>;
-type RegisterValues = z.infer<typeof registerSchema>;
 type AuthMode = "login" | "register";
 
 function initialMode(): AuthMode {
@@ -78,6 +70,8 @@ export default function Login() {
       window.location.search.includes("google=error")
   );
   const utils = trpc.useUtils();
+  const { locale } = useLanguage();
+  const t = useT();
 
   const meQuery = trpc.auth.me.useQuery(undefined, {
     retry: false,
@@ -92,6 +86,9 @@ export default function Login() {
   const activeMode: AuthMode =
     mode === "register" && registrationEnabled ? "register" : "login";
 
+  const loginSchema = useMemo(() => makeLoginSchema(t), [t]);
+  const registerSchema = useMemo(() => makeRegisterSchema(t), [t]);
+
   const loginForm = useForm<LoginValues>({
     resolver: zodResolver(loginSchema),
     defaultValues: { email: "", password: "" },
@@ -103,6 +100,9 @@ export default function Login() {
   });
 
   const login = trpc.auth.login.useMutation({
+    onError: (error) => {
+      if (import.meta.env.DEV) console.error("[i18n] login server message:", error.message);
+    },
     onSuccess: async () => {
       await utils.auth.me.invalidate();
       window.location.href = "/dashboard";
@@ -110,6 +110,9 @@ export default function Login() {
   });
 
   const register = trpc.auth.register.useMutation({
+    onError: (error) => {
+      if (import.meta.env.DEV) console.error("[i18n] register server message:", error.message);
+    },
     onSuccess: async () => {
       await utils.auth.me.invalidate();
       window.location.href = "/dashboard";
@@ -154,17 +157,17 @@ export default function Login() {
   );
 
   const heading =
-    activeMode === "login" ? "تسجيل الدخول" : "إنشاء حساب جديد";
+    activeMode === "login" ? t("auth.login.title") : t("auth.register.title");
   const subtitle =
     activeMode === "login"
-      ? "أدخل بريدك وكلمة المرور وأكمل رحلتك بهدوء."
-      : "ابدأ دارك بهدوء… أنشئ حسابك وافتح متجرك.";
+      ? t("auth.login.subtitle")
+      : t("auth.register.subtitle");
 
   return (
     <div
-      dir="rtl"
       className={`auth-page${motion ? " auth-motion" : ""}`}
-      lang="ar"
+      lang={locale}
+      dir={locale === "ar" ? "rtl" : "ltr"}
     >
       <div className="auth-bg" aria-hidden="true">
         <div className="auth-aurora">
@@ -190,11 +193,12 @@ export default function Login() {
         <AuthMobileJourney activeField={activeField} />
         <section className="auth-card" aria-labelledby="auth-heading">
           <div className="auth-card__head">
+            <LanguageSwitcher />
             <div className="auth-brand">
               <span className="auth-seal" aria-hidden="true">
                 ع
               </span>
-              <span>أتيليه عبد السلام</span>
+              <span>{t("auth.brand")}</span>
             </div>
             <h1 id="auth-heading">{heading}</h1>
             <p className="auth-sub">{subtitle}</p>
@@ -204,7 +208,7 @@ export default function Login() {
             <div
               className="auth-tabs"
               role="tablist"
-              aria-label="اختيار الحساب"
+              aria-label={t("auth.accountSelect")}
             >
               <button
                 type="button"
@@ -215,7 +219,7 @@ export default function Login() {
                 className="auth-tab"
                 onClick={() => switchMode("login")}
               >
-                تسجيل الدخول
+                {t("auth.tab.login")}
               </button>
               <button
                 type="button"
@@ -226,7 +230,7 @@ export default function Login() {
                 className="auth-tab"
                 onClick={() => switchMode("register")}
               >
-                إنشاء حساب
+                {t("auth.tab.register")}
               </button>
             </div>
           )}
@@ -246,14 +250,14 @@ export default function Login() {
                 onBlur={handleFormBlur}
               >
                 <label className="auth-field">
-                  <span className="auth-label">البريد الإلكتروني</span>
+                  <span className="auth-label">{t("auth.label.email")}</span>
                   <div className="auth-input-wrap">
                     <Mail className="auth-input-icon" aria-hidden="true" />
                     <input
                       type="email"
                       dir="ltr"
                       autoComplete="username"
-                      placeholder="name@example.com"
+                      placeholder={t("auth.placeholder.email")}
                       className="auth-input"
                       aria-invalid={
                         loginForm.formState.errors.email ? "true" : "false"
@@ -273,7 +277,7 @@ export default function Login() {
                 </label>
 
                 <label className="auth-field">
-                  <span className="auth-label">كلمة المرور</span>
+                  <span className="auth-label">{t("auth.label.password")}</span>
                   <div className="auth-input-wrap">
                     <LockKeyhole
                       className="auth-input-icon"
@@ -283,7 +287,7 @@ export default function Login() {
                       type={showPassword ? "text" : "password"}
                       dir="ltr"
                       autoComplete="current-password"
-                      placeholder="••••••••"
+                      placeholder={t("auth.placeholder.password")}
                       className="auth-input auth-input--password"
                       aria-invalid={
                         loginForm.formState.errors.password ? "true" : "false"
@@ -300,8 +304,8 @@ export default function Login() {
                       className="auth-toggle"
                       aria-label={
                         showPassword
-                          ? "إخفاء كلمة المرور"
-                          : "إظهار كلمة المرور"
+                          ? t("auth.password.hide")
+                          : t("auth.password.show")
                       }
                       aria-pressed={showPassword}
                       onClick={() => setShowPassword(current => !current)}
@@ -321,10 +325,7 @@ export default function Login() {
 
                 {login.error && (
                   <FormError
-                    message={
-                      login.error.message ||
-                      "تعذر تسجيل الدخول. حاول مرة أخرى."
-                    }
+                    message={t("auth.error.loginFailed")}
                   />
                 )}
 
@@ -338,7 +339,7 @@ export default function Login() {
                   ) : (
                     <LogIn aria-hidden="true" />
                   )}
-                  {login.isPending ? "جارٍ تسجيل الدخول…" : "تسجيل الدخول"}
+                  {login.isPending ? t("auth.button.loginPending") : t("auth.button.login")}
                 </button>
               </form>
             ) : (
@@ -353,7 +354,7 @@ export default function Login() {
                 onBlur={handleFormBlur}
               >
                 <label className="auth-field">
-                  <span className="auth-label">الاسم الكامل</span>
+                  <span className="auth-label">{t("auth.label.name")}</span>
                   <div className="auth-input-wrap">
                     <UserRound
                       className="auth-input-icon"
@@ -362,7 +363,7 @@ export default function Login() {
                     <input
                       type="text"
                       autoComplete="name"
-                      placeholder="الاسم"
+                      placeholder={t("auth.placeholder.name")}
                       className="auth-input"
                       aria-invalid={
                         registerForm.formState.errors.name ? "true" : "false"
@@ -382,14 +383,14 @@ export default function Login() {
                 </label>
 
                 <label className="auth-field">
-                  <span className="auth-label">البريد الإلكتروني</span>
+                  <span className="auth-label">{t("auth.label.email")}</span>
                   <div className="auth-input-wrap">
                     <Mail className="auth-input-icon" aria-hidden="true" />
                     <input
                       type="email"
                       dir="ltr"
                       autoComplete="email"
-                      placeholder="name@example.com"
+                      placeholder={t("auth.placeholder.email")}
                       className="auth-input"
                       aria-invalid={
                         registerForm.formState.errors.email ? "true" : "false"
@@ -409,7 +410,7 @@ export default function Login() {
                 </label>
 
                 <label className="auth-field">
-                  <span className="auth-label">كلمة المرور</span>
+                  <span className="auth-label">{t("auth.label.password")}</span>
                   <div className="auth-input-wrap">
                     <LockKeyhole
                       className="auth-input-icon"
@@ -419,7 +420,7 @@ export default function Login() {
                       type={showPassword ? "text" : "password"}
                       dir="ltr"
                       autoComplete="new-password"
-                      placeholder="8 أحرف على الأقل"
+                      placeholder={t("auth.placeholder.passwordMin")}
                       className="auth-input auth-input--password auth-input--rtl-placeholder"
                       aria-invalid={
                         registerForm.formState.errors.password
@@ -438,8 +439,8 @@ export default function Login() {
                       className="auth-toggle"
                       aria-label={
                         showPassword
-                          ? "إخفاء كلمة المرور"
-                          : "إظهار كلمة المرور"
+                          ? t("auth.password.hide")
+                          : t("auth.password.show")
                       }
                       aria-pressed={showPassword}
                       onClick={() => setShowPassword(current => !current)}
@@ -456,16 +457,13 @@ export default function Login() {
                     message={registerForm.formState.errors.password?.message}
                   />
                   <p className="auth-hint">
-                    يجب أن تتكون كلمة المرور من 8 أحرف على الأقل.
+                    {t("auth.passwordHint")}
                   </p>
                 </label>
 
                 {register.error && (
                   <FormError
-                    message={
-                      register.error.message ||
-                      "تعذر إنشاء الحساب. حاول مرة أخرى."
-                    }
+                    message={t("auth.error.registerFailed")}
                   />
                 )}
 
@@ -479,7 +477,7 @@ export default function Login() {
                   ) : (
                     <UserRound aria-hidden="true" />
                   )}
-                  {register.isPending ? "جارٍ إنشاء الحساب…" : "إنشاء الحساب"}
+                  {register.isPending ? t("auth.button.registerPending") : t("auth.button.register")}
                 </button>
               </form>
             )}
@@ -487,12 +485,12 @@ export default function Login() {
             {googleLoginEnabled && (
               <>
                 <div className="auth-divider">
-                  <span>أو</span>
+                  <span>{t("auth.divider")}</span>
                 </div>
 
                 {googleError && (
                   <div style={{ marginBottom: 14 }}>
-                    <FormError message="تعذر تسجيل الدخول عبر Google. حاول مرة أخرى." />
+                    <FormError message={t("auth.error.googleFailed")} />
                   </div>
                 )}
 
@@ -505,26 +503,26 @@ export default function Login() {
                 >
                   <GoogleIcon />
                   {activeMode === "login"
-                    ? "تسجيل الدخول عبر Google"
-                    : "التسجيل عبر Google"}
+                    ? t("auth.button.google.login")
+                    : t("auth.button.google.register")}
                 </button>
               </>
             )}
 
             <p className="auth-terms">
               {activeMode === "register"
-                ? "بإنشاء الحساب أنت توافق على شروط الاستخدام وسياسة الخصوصية."
-                : "بالدخول أنت توافق على شروط الاستخدام وسياسة الخصوصية."}
+                ? t("auth.terms.register")
+                : t("auth.terms.login")}
             </p>
           </div>
         </section>
 
-        <p className="auth-demo-note">
-          أسماء المتاجر والأسعار في المشهد أمثلة عرض توضيحية.
-        </p>
+          <p className="auth-demo-note">
+            {t("auth.demoNote")}
+          </p>
 
         <p className="auth-foot">
-          <a href="/">العودة إلى الصفحة الرئيسية</a>
+          <a href="/">{t("auth.backHome")}</a>
         </p>
       </main>
     </div>

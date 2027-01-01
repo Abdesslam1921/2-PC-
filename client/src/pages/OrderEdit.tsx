@@ -114,6 +114,22 @@ export default function OrderEdit() {
     });
   };
 
+  const confirmationTexts = useMemo(() => {
+    const order = orderQuery.data;
+    if (!order) return null;
+    return buildOrderConfirmationTexts({
+      storeName,
+      deliveryMethod: form.deliveryMethod,
+      deliveryFee: order.deliveryFee,
+      total: order.total,
+      wilaya: form.wilaya,
+      municipality: form.municipality,
+      address: form.address,
+      customerName: form.customerName,
+      items: order.items as any,
+    });
+  }, [orderQuery.data, form, storeName]);
+
   if (orderQuery.isLoading) {
     return (
       <div className="grid min-h-72 place-items-center">
@@ -131,21 +147,6 @@ export default function OrderEdit() {
   }
 
   const order = orderQuery.data;
-
-  const confirmationTexts = useMemo(() => {
-    if (!order) return null;
-    return buildOrderConfirmationTexts({
-      storeName,
-      deliveryMethod: form.deliveryMethod,
-      deliveryFee: order.deliveryFee,
-      total: order.total,
-      wilaya: form.wilaya,
-      municipality: form.municipality,
-      address: form.address,
-      customerName: form.customerName,
-      items: order.items as any,
-    });
-  }, [order, form, storeName]);
 
   return (
     <div dir="rtl">

@@ -1,11 +1,14 @@
 /* @vitest-environment jsdom */
 import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { LanguageProvider } from "@/i18n/LanguageContext";
+import { STORAGE_KEY } from "@/i18n/locales";
 
 /**
  * The sidebar keeps each section's sub-navigation collapsed until its main tab
  * is opened: the sub-tabs appear only for the section you are on. This guards
- * that accordion behaviour.
+ * that accordion behaviour. NavigationLinks now renders through useLanguage(), so
+ * it must be wrapped in LanguageProvider (default locale ar) to resolve labels.
  */
 const mocks = vi.hoisted(() => ({ location: "/orders" }));
 
@@ -31,16 +34,21 @@ const PRODUCTS = [
   "إنشاء منتج مادي",
   "إنشاء منتج رقمي",
 ];
-const OFFERS = ["العروض العامة", "الباقات", "خصم الكمية", "Upsell"];
+const OFFERS = ["العروض العامة", "الباقات", "خصم الكمية", "عروض إضافية"];
 
 function renderAt(location: string) {
   mocks.location = location;
+  localStorage.setItem(STORAGE_KEY, "ar");
   cleanup();
-  render(<NavigationLinks />);
+  render(
+    <LanguageProvider>
+      <NavigationLinks />
+    </LanguageProvider>
+  );
 }
 
 describe("Dashboard sidebar sub-navigation (accordion)", () => {
-  afterEach(() => cleanup());
+  afterEach(cleanup);
 
   it("shows the Orders sub-tabs only on the orders section", () => {
     renderAt("/orders");
@@ -74,7 +82,7 @@ describe("Dashboard sidebar sub-navigation (accordion)", () => {
     document.head.appendChild(meta);
     try {
       renderAt("/orders");
-      expect(screen.queryByText("AI Media Buying")).toBeNull();
+      expect(screen.queryByText("الإعلانات بالذكاء الاصطناعي")).toBeNull();
       expect(screen.queryByText("التحليل بالذكاء الاصطناعي")).toBeNull();
       expect(screen.getByText("الطلبات العامة")).toBeTruthy();
     } finally {

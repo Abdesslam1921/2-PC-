@@ -6,9 +6,17 @@ import { describe, expect, it } from "vitest";
  * from `dashboardNavigation` directly. A nav entry that is missing from every
  * group is therefore invisible — which is exactly what happened with
  * «الفئات»: the page worked but the sidebar item never rendered.
+ *
+ * Labels are no longer literals in DashboardLayout.tsx — they come from the
+ * Arabic shell dictionary, so the sub-navigation assertions read the dictionary
+ * instead of the component source.
  */
 const source = readFileSync(
   "client/src/components/DashboardLayout.tsx",
+  "utf8"
+);
+const shellAr = readFileSync(
+  "client/src/i18n/dictionaries/shell.ar.ts",
   "utf8"
 );
 
@@ -31,17 +39,21 @@ describe("dashboard sidebar navigation", () => {
     // for each grouped path, so a grouped path WITHOUT a nav entry silently
     // disappears — exactly how "العروض" went missing.
     const missing = groupedPaths.filter(path => !navPaths.includes(path));
-    expect(missing, `مسارات بلا عنصر في القائمة: ${missing.join(", ")}`).toEqual([]);
+    expect(missing, `مسارات بلا عنصر في القائمة: ${missing.join(", ")}`).toEqual(
+      []
+    );
   });
 
   it("keeps the categories and offers entries grouped next to products", () => {
-    const productsGroup = source.match(
-      /title:\s*"الكتالوج والتوصيل",\s*paths:\s*\[([^\]]+)\]/
+    // The catalog group title is a dictionary key now; assert its paths are
+    // still grouped together under that key.
+    const catalogGroup = source.match(
+      /title:\s*"shell\.dash\.group\.catalog",\s*paths:\s*\[([^\]]+)\]/
     );
-    expect(productsGroup?.[1]).toContain('"/products"');
-    expect(productsGroup?.[1]).toContain('"/categories"');
-    expect(productsGroup?.[1]).toContain('"/offers"');
-    expect(productsGroup?.[1]).toContain('"/call-center"');
+    expect(catalogGroup?.[1]).toContain('"/products"');
+    expect(catalogGroup?.[1]).toContain('"/categories"');
+    expect(catalogGroup?.[1]).toContain('"/offers"');
+    expect(catalogGroup?.[1]).toContain('"/call-center"');
   });
 
   it("has a route registered for every nav path", () => {
@@ -51,8 +63,8 @@ describe("dashboard sidebar navigation", () => {
     }
   });
 
-  it("exposes sub-navigation for Orders, Products, Create, and Offers", () => {
-    for (const label of [
+  it("exposes sub-navigation for Orders, Products, Create, and Offers via the Arabic dictionary", () => {
+    const labels = [
       "الطلبات العامة",
       "طلباتي",
       "الطلبات المتروكة",
@@ -64,16 +76,23 @@ describe("dashboard sidebar navigation", () => {
       "العروض العامة",
       "الباقات",
       "خصم الكمية",
-      "Upsell",
+      "عروض إضافية",
+    ];
+    for (const label of labels) {
+      expect(shellAr, `بند فرعي مفقود من القاموس: ${label}`).toContain(label);
+    }
+    // The layout references keys, not raw literals.
+    for (const key of [
+      "shell.dash.nav.orders.general",
+      "shell.dash.nav.products.general",
+      "shell.dash.nav.offers.bundles",
     ]) {
-      expect(source, `بند فرعي مفقود: ${label}`).toContain(label);
+      expect(source, `مفتاح مفقود في الهيكل: ${key}`).toContain(key);
     }
   });
 
   it("keeps the digital entry out of the main sidebar (moved under المنتجات)", () => {
     expect(navPaths).not.toContain("/digital-products");
-    expect(source).not.toContain(
-      'label: "المنتجات الرقمية", path: "/digital-products"'
-    );
+    expect(source).not.toContain('path: "/digital-products"');
   });
 });

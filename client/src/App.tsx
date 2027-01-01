@@ -388,7 +388,7 @@ function App() {
   return (
     <ErrorBoundary resetKey={location}>
       <ThemeProvider defaultTheme="light">
-        <Toaster position="top-center" dir="rtl" richColors closeButton />
+        <Toaster position="top-center" richColors closeButton />
         <CartProvider>
           <Router />
         </CartProvider>
