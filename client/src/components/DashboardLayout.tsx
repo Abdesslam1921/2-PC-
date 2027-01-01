@@ -50,6 +50,8 @@ import {
 import { useState } from "react";
 import { useLocation, useSearch } from "wouter";
 import { toast } from "sonner";
+import { useLanguage } from "@/i18n/LanguageContext";
+import { LanguageSwitcher } from "@/i18n/LanguageSwitcher";
 
 type NavSubItem = {
   label: string;
@@ -70,14 +72,14 @@ type DashboardNavItem = {
 const kindOf = (params: URLSearchParams) => params.get("kind");
 
 export const dashboardNavigation: DashboardNavItem[] = [
-  { icon: LayoutDashboard, label: "نظرة عامة", path: "/dashboard" },
+  { icon: LayoutDashboard, label: "shell.dash.nav.overview", path: "/dashboard" },
   {
     icon: Package,
-    label: "المنتجات",
+    label: "shell.dash.nav.products",
     path: "/products",
     subs: [
       {
-        label: "المنتجات العامة",
+        label: "shell.dash.nav.products.general",
         to: "/products",
         match: params => {
           const kind = kindOf(params);
@@ -85,36 +87,36 @@ export const dashboardNavigation: DashboardNavItem[] = [
         },
       },
       {
-        label: "المنتجات المادية",
+        label: "shell.dash.nav.products.physical",
         to: "/products?kind=physical",
         match: params => kindOf(params) === "physical",
       },
       {
-        label: "المنتجات الرقمية",
+        label: "shell.dash.nav.products.digital",
         to: "/products?kind=digital",
         match: params => kindOf(params) === "digital",
       },
-      { label: "إنشاء منتج", section: true },
+      { label: "shell.dash.nav.products.create.section", section: true },
       {
-        label: "إنشاء منتج مادي",
+        label: "shell.dash.nav.products.create.physical",
         to: "/products/create",
         match: params => kindOf(params) !== "digital",
       },
       {
-        label: "إنشاء منتج رقمي",
+        label: "shell.dash.nav.products.create.digital",
         to: "/products/create?kind=digital",
         match: params => kindOf(params) === "digital",
       },
     ],
   },
-  { icon: FolderTree, label: "الفئات", path: "/categories" },
+  { icon: FolderTree, label: "shell.dash.nav.categories", path: "/categories" },
   {
     icon: BadgePercent,
-    label: "العروض",
+    label: "shell.dash.nav.offers",
     path: "/offers",
     subs: [
       {
-        label: "العروض العامة",
+        label: "shell.dash.nav.offers.general",
         to: "/offers",
         match: params => {
           const tab = params.get("tab");
@@ -122,34 +124,34 @@ export const dashboardNavigation: DashboardNavItem[] = [
         },
       },
       {
-        label: "الباقات",
+        label: "shell.dash.nav.offers.bundles",
         to: "/offers?tab=bundle",
         match: params => params.get("tab") === "bundle",
       },
       {
-        label: "خصم الكمية",
+        label: "shell.dash.nav.offers.quantity",
         to: "/offers?tab=quantity",
         match: params => params.get("tab") === "quantity",
       },
       {
-        label: "Upsell",
+        label: "shell.dash.nav.offers.upsell",
         to: "/offers?tab=upsell",
         match: params => params.get("tab") === "upsell",
       },
     ],
   },
-  { icon: Truck, label: "التوصيل", path: "/delivery" },
-  { icon: Cable, label: "Connecteurs", path: "/connecteurs" },
-  { icon: PhoneCall, label: "Call Center", path: "/call-center" },
-  { icon: PanelsTopLeft, label: "الفانل", path: "/funnels" },
-  { icon: LayoutTemplate, label: "القوالب", path: "/templates" },
+  { icon: Truck, label: "shell.dash.nav.delivery", path: "/delivery" },
+  { icon: Cable, label: "shell.dash.nav.connecteurs", path: "/connecteurs" },
+  { icon: PhoneCall, label: "shell.dash.nav.callCenter", path: "/call-center" },
+  { icon: PanelsTopLeft, label: "shell.dash.nav.funnels", path: "/funnels" },
+  { icon: LayoutTemplate, label: "shell.dash.nav.templates", path: "/templates" },
   {
     icon: ShoppingBag,
-    label: "الطلبات",
+    label: "shell.dash.nav.orders",
     path: "/orders",
     subs: [
       {
-        label: "الطلبات العامة",
+        label: "shell.dash.nav.orders.general",
         to: "/orders",
         match: params => {
           const scope = params.get("scope");
@@ -157,36 +159,36 @@ export const dashboardNavigation: DashboardNavItem[] = [
         },
       },
       {
-        label: "طلباتي",
+        label: "shell.dash.nav.orders.mine",
         to: "/orders?scope=mine",
         match: params => params.get("scope") === "mine",
       },
       {
-        label: "الطلبات المتروكة",
+        label: "shell.dash.nav.orders.abandoned",
         to: "/orders?scope=abandoned",
         match: params => params.get("scope") === "abandoned",
       },
     ],
   },
-  { icon: Truck, label: "ProShip · تتبع الشحن", path: "/for-ship" },
+  { icon: Truck, label: "shell.dash.nav.proship", path: "/for-ship" },
   {
     icon: CircleDollarSign,
-    label: "Profitability Engine",
+    label: "shell.dash.nav.profitability",
     path: "/profitability",
   },
-  { icon: WandSparkles, label: "AI Media Buying", path: "/media-buying" },
-  { icon: Sparkles, label: "التحليل بالذكاء الاصطناعي", path: "/ai-analytics" },
-  { icon: Users, label: "العملاء", path: "/customers" },
+  { icon: WandSparkles, label: "shell.dash.nav.mediaBuying", path: "/media-buying" },
+  { icon: Sparkles, label: "shell.dash.nav.aiAnalytics", path: "/ai-analytics" },
+  { icon: Users, label: "shell.dash.nav.customers", path: "/customers" },
 ];
 
 const navigationGroups: Array<{ title: string; paths: string[] }> = [
-  { title: "الرئيسية", paths: ["/dashboard"] },
+  { title: "shell.dash.group.overview", paths: ["/dashboard"] },
   {
-    title: "المبيعات",
+    title: "shell.dash.group.sales",
     paths: ["/orders"],
   },
   {
-    title: "الكتالوج والتوصيل",
+    title: "shell.dash.group.catalog",
     paths: [
       "/products",
       "/categories",
@@ -197,7 +199,7 @@ const navigationGroups: Array<{ title: string; paths: string[] }> = [
     ],
   },
   {
-    title: "النمو والتسويق",
+    title: "shell.dash.group.growth",
     paths: [
       "/customers",
       "/delivery",
@@ -211,15 +213,15 @@ const navigationGroups: Array<{ title: string; paths: string[] }> = [
 ];
 
 const dashboardTabs = [
-  { label: "الطلبات", path: "/orders" },
-  { label: "المنتجات", path: "/products" },
-  { label: "إنشاء منتج", path: "/products/create" },
-  { label: "الفئات", path: "/categories" },
-  { label: "العروض", path: "/offers" },
-  { label: "Call Center", path: "/call-center" },
-  { label: "Profitability", path: "/profitability" },
-  { label: "التطبيقات", path: "/connecteurs" },
-  { label: "الرئيسية", path: "/dashboard" },
+  { label: "shell.dash.tab.orders", path: "/orders" },
+  { label: "shell.dash.tab.products", path: "/products" },
+  { label: "shell.dash.tab.createProduct", path: "/products/create" },
+  { label: "shell.dash.tab.categories", path: "/categories" },
+  { label: "shell.dash.tab.offers", path: "/offers" },
+  { label: "shell.dash.tab.callCenter", path: "/call-center" },
+  { label: "shell.dash.tab.profitability", path: "/profitability" },
+  { label: "shell.dash.tab.apps", path: "/connecteurs" },
+  { label: "shell.dash.tab.home", path: "/dashboard" },
 ] as const;
 
 function DashboardTabs({
@@ -229,8 +231,9 @@ function DashboardTabs({
   location: string;
   setLocation: (path: string) => void;
 }) {
+  const { t } = useLanguage();
   return (
-    <nav aria-label="تبويبات الأقسام" className="dash-tabs">
+    <nav aria-label={t("shell.dash.tabs.label")} className="dash-tabs">
       {dashboardTabs.map(tab => {
         const active =
           tab.path === "/products"
@@ -248,7 +251,7 @@ function DashboardTabs({
             onClick={() => setLocation(tab.path)}
             className={`dash-tab ${active ? "is-active" : ""}`}
           >
-            {tab.label}
+            {t(tab.label)}
           </button>
         );
       })}
@@ -257,6 +260,7 @@ function DashboardTabs({
 }
 
 function UserAccount({ mobile = false }: { mobile?: boolean }) {
+  const { t } = useLanguage();
   const { user, loading, logout } = useAuth();
   const [, setLocation] = useLocation();
 
@@ -273,7 +277,7 @@ function UserAccount({ mobile = false }: { mobile?: boolean }) {
         className="btn-press flex w-full items-center justify-center gap-2 rounded-xl bg-[var(--brand-strong)] px-4 py-3 text-sm font-bold text-white hover:bg-[#063528]"
       >
         <LogIn className="size-4" />
-        تسجيل الدخول
+        {t("shell.dash.account.login")}
       </button>
     );
   }
@@ -283,7 +287,7 @@ function UserAccount({ mobile = false }: { mobile?: boolean }) {
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
         <button
-          className={`flex w-full items-center gap-3 rounded-2xl border border-transparent bg-white p-2 text-right transition duration-200 hover:border-[#DCE7E0] hover:bg-[#F6FAF7] focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--brand)] ${mobile ? "shadow-soft" : ""}`}
+          className={`flex w-full items-center gap-3 rounded-2xl border border-transparent bg-white p-2 text-start transition duration-200 hover:border-[#DCE7E0] hover:bg-[#F6FAF7] focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--brand)] ${mobile ? "shadow-soft" : ""}`}
         >
           <Avatar className="size-9 rounded-xl border border-[#E3EDE7]">
             <AvatarFallback className="rounded-xl bg-[var(--brand-soft)] text-xs font-extrabold text-[var(--brand)]">
@@ -292,10 +296,10 @@ function UserAccount({ mobile = false }: { mobile?: boolean }) {
           </Avatar>
           <span className="min-w-0 flex-1">
             <span className="block truncate text-sm font-bold text-[#1F2A25]">
-              {user.name || "حساب المدير"}
+              {user.name || t("shell.dash.account.fallbackName")}
             </span>
             <span className="mt-0.5 block truncate text-[11px] text-[#8A938D]">
-              {user.email || "حساب المتجر"}
+              {user.email || t("shell.dash.account.fallbackEmail")}
             </span>
           </span>
           <ChevronLeft className="size-4 shrink-0 text-[#A7AFA9]" />
@@ -306,22 +310,22 @@ function UserAccount({ mobile = false }: { mobile?: boolean }) {
         className="w-60 rounded-2xl border-[#E7E9E2] p-2 shadow-lift"
       >
         <DropdownMenuLabel className="px-2 py-2 text-xs font-bold text-[#8A938D]">
-          الحساب
+          {t("shell.dash.account.label")}
         </DropdownMenuLabel>
         <DropdownMenuItem
           onClick={() => setLocation("/settings")}
           className="cursor-pointer rounded-xl py-2.5 text-sm font-medium"
         >
-          <Settings className="ml-2 size-4 text-[var(--brand)]" />
-          الملف الشخصي والإعدادات
+          <Settings className="ms-2 size-4 text-[var(--brand)]" />
+          {t("shell.dash.account.profileSettings")}
         </DropdownMenuItem>
         <DropdownMenuSeparator />
         <DropdownMenuItem
           onClick={logout}
           className="cursor-pointer rounded-xl py-2.5 text-sm font-medium text-[#C0492F] focus:text-[#C0492F]"
         >
-          <LogOut className="ml-2 size-4" />
-          تسجيل الخروج
+          <LogOut className="ms-2 size-4" />
+          {t("shell.dash.account.logout")}
         </DropdownMenuItem>
       </DropdownMenuContent>
     </DropdownMenu>
@@ -329,6 +333,7 @@ function UserAccount({ mobile = false }: { mobile?: boolean }) {
 }
 
 export function NavigationLinks({ onNavigate }: { onNavigate?: () => void }) {
+  const { t } = useLanguage();
   const [location, setLocation] = useLocation();
   const params = new URLSearchParams(useSearch());
   const go = (to: string) => {
@@ -346,12 +351,12 @@ export function NavigationLinks({ onNavigate }: { onNavigate?: () => void }) {
         key={item.path}
         onClick={() => go(item.path)}
         aria-current={active ? "page" : undefined}
-        className={`group relative flex w-full items-center justify-end gap-2 rounded-xl px-2.5 py-1.5 text-right text-[12.5px] font-bold transition duration-200 active:scale-[0.98] ${active ? "bg-[var(--brand-soft)] text-[var(--brand-strong)]" : "text-[#5D6862] hover:bg-[#F2F4EF] hover:text-[#1F2A25]"}`}
+        className={`group relative flex w-full items-center justify-end gap-2 rounded-xl px-2.5 py-1.5 text-start text-[12.5px] font-bold transition duration-200 active:scale-[0.98] ${active ? "bg-[var(--brand-soft)] text-[var(--brand-strong)]" : "text-[#5D6862] hover:bg-[#F2F4EF] hover:text-[#1F2A25]"}`}
       >
         {active && (
-          <span className="absolute inset-y-2 right-0 w-[3px] rounded-full bg-[var(--brand)]" />
+          <span className="absolute inset-y-2 end-0 w-[3px] rounded-full bg-[var(--brand)]" />
         )}
-        <span className="min-w-0 flex-1 truncate">{item.label}</span>
+        <span className="min-w-0 flex-1 truncate">{t(item.label)}</span>
         <Icon
           className={`size-3.5 shrink-0 transition ${active ? "text-[var(--brand)]" : "text-[#9AA49E] group-hover:text-[var(--brand)]"}`}
         />
@@ -372,7 +377,7 @@ export function NavigationLinks({ onNavigate }: { onNavigate?: () => void }) {
           if ("section" in sub) {
             return (
               <p key={sub.label} className="dash-subnav-heading">
-                {sub.label}
+                {t(sub.label)}
               </p>
             );
           }
@@ -386,7 +391,7 @@ export function NavigationLinks({ onNavigate }: { onNavigate?: () => void }) {
               aria-current={active ? "page" : undefined}
               className={`dash-subnav-link ${active ? "is-active" : ""}`}
             >
-              <span className="min-w-0 flex-1 truncate">{sub.label}</span>
+              <span className="min-w-0 flex-1 truncate">{t(sub.label)}</span>
             </button>
           );
         })}
@@ -396,13 +401,15 @@ export function NavigationLinks({ onNavigate }: { onNavigate?: () => void }) {
   const aiEnabled = isAiUiEnabled();
   const aiOnlyPaths = new Set(["/media-buying", "/ai-analytics"]);
   return (
-    <nav aria-label="التنقل الرئيسي" className="space-y-1">
+    <nav aria-label={t("shell.dash.nav.main")} className="space-y-1">
       {navigationGroups.map(group => (
         <div key={group.title}>
           <p
-            className={`px-3 pb-2 text-[10px] font-extrabold tracking-[0.12em] text-[#A7AFA9] ${group.title === "النمو والتسويق" ? "dash-rest-label" : ""}`}
+            className={`px-3 pb-2 text-[10px] font-extrabold tracking-[0.12em] text-[#A7AFA9] ${group.title === "shell.dash.group.growth" ? "dash-rest-label" : ""}`}
           >
-            {group.title === "النمو والتسويق" ? "بقية الأقسام" : group.title}
+            {group.title === "shell.dash.group.growth"
+              ? t("shell.dash.group.rest")
+              : t(group.title)}
           </p>
           <div className="space-y-0.5">
             {group.paths.map(path => {
@@ -425,12 +432,14 @@ export function NavigationLinks({ onNavigate }: { onNavigate?: () => void }) {
         <button
           onClick={() => go("/settings")}
           aria-current={location === "/settings" ? "page" : undefined}
-          className={`group relative flex w-full items-center justify-end gap-2 rounded-xl px-2.5 py-1.5 text-right text-[12.5px] font-bold transition duration-200 active:scale-[0.98] ${location === "/settings" ? "bg-[var(--brand-soft)] text-[var(--brand-strong)]" : "text-[#5D6862] hover:bg-[#F2F4EF] hover:text-[#1F2A25]"}`}
+          className={`group relative flex w-full items-center justify-end gap-2 rounded-xl px-2.5 py-1.5 text-start text-[12.5px] font-bold transition duration-200 active:scale-[0.98] ${location === "/settings" ? "bg-[var(--brand-soft)] text-[var(--brand-strong)]" : "text-[#5D6862] hover:bg-[#F2F4EF] hover:text-[#1F2A25]"}`}
         >
           {location === "/settings" && (
-            <span className="absolute inset-y-2 right-0 w-[3px] rounded-full bg-[var(--brand)]" />
+            <span className="absolute inset-y-2 end-0 w-[3px] rounded-full bg-[var(--brand)]" />
           )}
-          <span className="min-w-0 flex-1 truncate">الإعدادات</span>
+          <span className="min-w-0 flex-1 truncate">
+            {t("shell.dash.nav.settings")}
+          </span>
           <Settings
             className={`size-3.5 shrink-0 transition ${location === "/settings" ? "text-[var(--brand)]" : "text-[#9AA49E] group-hover:text-[var(--brand)]"}`}
           />
@@ -447,31 +456,32 @@ function SidebarContent({
   onNavigate?: () => void;
   mobile?: boolean;
 }) {
+  const { t } = useLanguage();
   return (
     <div className="flex h-full flex-col">
       <div className="dash-side-pills">
         <button type="button" className="dash-side-pill is-active">
-          المتاجر
+          {t("shell.dash.sidebar.stores")}
         </button>
         <button
           type="button"
           className="dash-side-pill"
-          title="افتح المتجر الحي"
+          title={t("shell.dash.sidebar.openStoreTitle")}
           onClick={() => {
             window.open("/store", "_blank", "noopener,noreferrer");
             onNavigate?.();
           }}
         >
           <Store className="size-3" />
-          عبدو
+          {t("shell.dash.sidebar.storeName")}
         </button>
       </div>
       <div className="dashboard-nav-scrollbar min-h-0 flex-1 overflow-y-auto px-2 py-2">
         <NavigationLinks onNavigate={onNavigate} />
       </div>
       <div className="dash-pro">
-        <p>ترقية إلى Pro</p>
-        <button type="button">Pro</button>
+        <p>{t("shell.dash.sidebar.proUpgrade")}</p>
+        <button type="button">{t("shell.dash.sidebar.pro")}</button>
       </div>
       {mobile && (
         <div className="border-t border-[#EDEEE8] p-3">
@@ -487,21 +497,25 @@ export default function DashboardLayout({
 }: {
   children: React.ReactNode;
 }) {
+  const { t } = useLanguage();
   const auth = useAuth({
     redirectOnUnauthenticated: true,
     redirectPath: "/login",
   });
   const [mobileOpen, setMobileOpen] = useState(false);
   const [location, setLocation] = useLocation();
-  const pageName =
+  const pageKey =
     dashboardNavigation.find(item => item.path === location)?.label ??
-    (location === "/settings" ? "الإعدادات" : "لوحة التحكم");
+    (location === "/settings"
+      ? "shell.dash.page.settings"
+      : "shell.dash.page.dashboard");
+  const pageName = t(pageKey);
 
   if (auth.loading) return <DashboardLayoutSkeleton />;
   if (!auth.user) return null;
 
   return (
-    <div className="dash-identity min-h-screen text-[#1F2A25]" dir="rtl">
+    <div className="dash-identity min-h-screen text-[#1F2A25]">
       <div className="dash-aurora" aria-hidden="true">
         <span className="home-orb home-orb-1" />
         <span className="home-orb home-orb-2" />
@@ -518,23 +532,25 @@ export default function DashboardLayout({
               <SheetTrigger asChild>
                 <button
                   className="btn-press grid size-11 place-items-center rounded-xl border border-[#E5E6DE] bg-white text-[#5D6862] shadow-soft hover:border-[#C6D8CC] hover:text-[var(--brand)] lg:hidden"
-                  aria-label="فتح القائمة"
+                  aria-label={t("shell.dash.header.openMenu")}
                 >
                   <Menu className="size-5" />
                 </button>
               </SheetTrigger>
-              <SheetContent side="right"
-                dir="rtl"
+              <SheetContent
+                side="right"
                 className="w-[min(88vw,340px)] max-w-none gap-0 border-l-0 p-0 pt-14 [&>button.right-4]:hidden"
               >
-                <SheetTitle className="sr-only">قائمة إدارة المتجر</SheetTitle>
+                <SheetTitle className="sr-only">
+                  {t("shell.dash.header.sheetTitle")}
+                </SheetTitle>
                 <SheetDescription className="sr-only">
-                  التنقل بين أقسام لوحة عبدو ستور
+                  {t("shell.dash.header.sheetDescription")}
                 </SheetDescription>
                 <SheetClose asChild>
                   <button
                     className="absolute left-3 top-3 z-10 grid size-11 place-items-center rounded-xl bg-[#F2F4EF] text-[#5D6862] transition hover:bg-[#E8EAE2]"
-                    aria-label="إغلاق القائمة"
+                    aria-label={t("shell.dash.header.closeMenu")}
                   >
                     <X className="size-4" />
                   </button>
@@ -553,36 +569,39 @@ export default function DashboardLayout({
               <BrandLockup compact />
             </div>
             <div className="hidden lg:block">
-              <p className="text-xs font-bold text-[#9AA49E]">إدارة المتجر</p>
+              <p className="text-xs font-bold text-[#9AA49E]">
+                {t("shell.dash.header.admin")}
+              </p>
               <p className="mt-1 text-sm font-extrabold text-[#1F2A25]">
                 {pageName}
               </p>
             </div>
           </div>
           <div className="flex items-center gap-2 sm:gap-3">
+            <LanguageSwitcher className="rounded-xl border border-[#E5E6DE] bg-white px-2 py-1.5 text-xs font-bold text-[#66716B]" />
             <StoreSwitcher />
             <button
               onClick={() => setLocation("/stores/new")}
               className="brand-shine cta-gradient flex items-center gap-2 rounded-full px-3 py-2.5 text-[11px] font-extrabold text-white shadow-cta sm:px-4 sm:text-xs"
             >
               <Store className="size-4" />
-              إنشاء متجر
+              {t("shell.dash.header.createStore")}
             </button>
             <button
               onClick={() =>
-                toast.info("سيظهر مركز المساعدة مع أدوات المتجر في تحديث لاحق.")
+                toast.info(t("shell.dash.header.toast.help"))
               }
               className="hidden items-center gap-2 rounded-xl px-3 py-2 text-xs font-bold text-[#66716B] transition hover:bg-white hover:text-[#1F2A25] sm:flex"
             >
               <CircleHelp className="size-4" />
-              مساعدة
+              {t("shell.dash.header.help")}
             </button>
             <button
               onClick={() =>
-                toast.info("لا توجد تنبيهات جديدة في الوقت الحالي.")
+                toast.info(t("shell.dash.header.toast.noNotifications"))
               }
               className="btn-press relative grid size-10 place-items-center rounded-xl border border-[#E5E6DE] bg-white text-[#5D6862] shadow-soft hover:border-[#C6D8CC] hover:text-[var(--brand)]"
-              aria-label="التنبيهات"
+              aria-label={t("shell.dash.header.notifications")}
             >
               <Bell className="size-[18px]" />
               <span className="notif-ping absolute left-2 top-2 size-1.5 rounded-full bg-[var(--warm)]" />
