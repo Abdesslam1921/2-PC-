@@ -4,9 +4,12 @@ import { auth as authFr } from './auth.fr';
 import { shell as shellAr } from './shell.ar';
 import { shell as shellEn } from './shell.en';
 import { shell as shellFr } from './shell.fr';
+import { orders as ordersAr } from './orders.ar';
+import { orders as ordersEn } from './orders.en';
+import { orders as ordersFr } from './orders.fr';
 
 export const dictionaries = {
-  ar: { ...authAr, ...shellAr },
-  en: { ...authEn, ...shellEn },
-  fr: { ...authFr, ...shellFr },
+  ar: { ...authAr, ...shellAr, ...ordersAr },
+  en: { ...authEn, ...shellEn, ...ordersEn },
+  fr: { ...authFr, ...shellFr, ...ordersFr },
 };

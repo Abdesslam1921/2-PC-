@@ -140,7 +140,10 @@ describe("AI Media Buying contracts", () => {
 describe("presentation-state contracts", () => {
   it("keeps the management empty states explicit without وصف الكتالوج بأنه تجريبي", () => {
     expect(source("./pages/Products.tsx")).toContain("لا توجد منتجات بعد");
-    expect(source("./pages/Orders.tsx")).toContain("لا توجد طلبات بعد");
+    expect(source("./pages/Orders.tsx")).toContain("orders.empty.none");
+    expect(
+      source("i18n/dictionaries/orders.ar.ts")
+    ).toContain("لا توجد طلبات بعد");
     expect(source("./pages/Customers.tsx")).toContain(
       "لا يوجد عملاء مسجّلون حتى الآن"
     );

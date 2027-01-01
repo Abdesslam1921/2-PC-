@@ -19,6 +19,7 @@ import {
 } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { createPortal } from "react-dom";
+import { useLanguage } from "@/i18n/LanguageContext";
 import { EmptyState } from "@/components/EmptyState";
 import { PageIntro } from "@/components/PageIntro";
 import { EntityCard, PhoneLink } from "@/components/dashboard/EntityCard";
@@ -28,8 +29,8 @@ import { trpc } from "@/lib/trpc";
 import { toast } from "sonner";
 import { useLocation, useSearch } from "wouter";
 
-const formatPrice = (value: string) =>
-  `${new Intl.NumberFormat("ar-DZ", { maximumFractionDigits: 2 }).format(Number(value))} دج`;
+const formatPrice = (value: string, locale: string, currency: string) =>
+  `${new Intl.NumberFormat(locale === "ar" ? "ar-DZ" : locale === "fr" ? "fr-DZ" : "en-US", { maximumFractionDigits: 2 }).format(Number(value))} ${currency}`;
 export const sameWilayaCode = (
   left?: string | number | null,
   right?: string | number | null
@@ -40,69 +41,69 @@ export const sameWilayaCode = (
   String(right ?? "")
     .replace(/\D/g, "")
     .padStart(2, "0");
-const statuses = {
+const STATUS_META = {
   new: {
-    label: "جديد · قيد التحصيل",
+    labelKey: "orders.status.new",
     className: "bg-[var(--warm-soft)] text-[#A8641F]",
     icon: PackageCheck,
   },
   review: {
-    label: "مراجعة OrderClean",
+    labelKey: "orders.status.review",
     className: "bg-[#FCE8E4] text-[#A63D28]",
     icon: ShieldAlert,
   },
   confirmed: {
-    label: "مؤكد",
+    labelKey: "orders.status.confirmed",
     className: "bg-[var(--brand-soft)] text-[var(--brand-strong)]",
     icon: PackageCheck,
   },
   processing: {
-    label: "قيد التحضير",
+    labelKey: "orders.status.processing",
     className: "bg-[#F1F3EE] text-[#4A5A52]",
     icon: Loader2,
   },
   at_carrier: {
-    label: "عند شركة التوصيل",
+    labelKey: "orders.status.at_carrier",
     className: "bg-[#DDEAE2] text-[var(--brand)]",
     icon: Truck,
   },
   shipped: {
-    label: "تم الشحن",
+    labelKey: "orders.status.shipped",
     className: "bg-[var(--brand-soft)] text-[var(--brand)]",
     icon: Send,
   },
   delivered: {
-    label: "كوموند ليفري · تم التسليم",
+    labelKey: "orders.status.delivered",
     className: "bg-[#D8EBDF] text-[var(--brand-strong)]",
     icon: PackageCheck,
   },
   returned: {
-    label: "كوموند روتور · تم الإرجاع",
+    labelKey: "orders.status.returned",
     className: "bg-[#FBE6E1] text-[#A63D28]",
     icon: RotateCcw,
   },
   cancelled: {
-    label: "ملغى",
+    labelKey: "orders.status.cancelled",
     className: "bg-[#FCE8E4] text-[#A63D28]",
     icon: XCircle,
   },
   customer_unresponsive: {
-    label: "الزبون لا يرد",
+    labelKey: "orders.status.customer_unresponsive",
     className: "bg-[var(--warm-soft)] text-[#A8641F]",
     icon: Phone,
   },
   phone_cancelled: {
-    label: "الهاتف ملغى",
+    labelKey: "orders.status.phone_cancelled",
     className: "bg-[#FCE8E4] text-[#A63D28]",
     icon: Phone,
   },
   fake: {
-    label: "مزيفة",
+    labelKey: "orders.status.fake",
     className: "bg-[#F1F2EE] text-[#6B7268]",
     icon: XCircle,
   },
   abandoned: {
-    label: "متروك",
+    labelKey: "orders.status.abandoned",
     className: "bg-[#FCE8E4] text-[#A63D28]",
     icon: ClipboardList,
   },
@@ -132,7 +133,9 @@ type StockWarning = {
 };
 
 /** Carrier/webhook transitions persist shortages here instead of blocking. */
-function stockWarningFor(order: { appliedOffers?: unknown }): StockWarning | null {
+function stockWarningFor(order: {
+  appliedOffers?: unknown;
+}): StockWarning | null {
   const offers = Array.isArray(order.appliedOffers) ? order.appliedOffers : [];
   const entry = offers.find(
     item =>
@@ -152,7 +155,7 @@ type Order = {
   municipality?: string | null;
   address: string;
   total: string;
-  fulfillmentStatus: keyof typeof statuses;
+  fulfillmentStatus: keyof typeof STATUS_META;
   createdAt: string | Date;
   carrierTracking?: string | null;
   carrierStatus?: string | null;
@@ -161,38 +164,48 @@ type Order = {
   items: Array<{ id: number; productId: number | null; title: string }>;
 };
 
-const shortDate = (value: string | Date) =>
-  new Intl.DateTimeFormat("ar-DZ", {
-    day: "2-digit",
-    month: "2-digit",
-    year: "numeric",
-  }).format(new Date(value));
+const shortDate = (value: string | Date, locale: string) =>
+  new Intl.DateTimeFormat(
+    locale === "ar" ? "ar-DZ" : locale === "fr" ? "fr-DZ" : "en-US",
+    {
+      day: "2-digit",
+      month: "2-digit",
+      year: "numeric",
+    }
+  ).format(new Date(value));
 
-const statusOptions = [
-  { value: "review", label: "مراجعة OrderClean" },
-  { value: "confirmed", label: "مؤكد" },
-  { value: "processing", label: "قيد التحضير" },
-  { value: "at_carrier", label: "عند شركة التوصيل" },
-  { value: "shipped", label: "تم الشحن" },
-  { value: "delivered", label: "كوموند ليفري · تم التسليم" },
-  { value: "returned", label: "كوموند روتور · تم الإرجاع" },
-  { value: "cancelled", label: "ملغى" },
-  { value: "customer_unresponsive", label: "الزبون لا يرد" },
-  { value: "phone_cancelled", label: "الهاتف ملغى" },
-  { value: "fake", label: "مزيفة" },
-  { value: "abandoned", label: "متروك" },
-] as const;
+const STATUS_ORDER: Array<keyof typeof STATUS_META> = [
+  "review",
+  "confirmed",
+  "processing",
+  "at_carrier",
+  "shipped",
+  "delivered",
+  "returned",
+  "cancelled",
+  "customer_unresponsive",
+  "phone_cancelled",
+  "fake",
+  "abandoned",
+];
+
+const statusOptions = STATUS_ORDER.map(value => ({
+  value,
+  labelKey: `orders.status.${value}`,
+}));
 
 function OrderStatusBadge({
   status,
   compact = false,
 }: {
-  status: keyof typeof statuses;
+  status: keyof typeof STATUS_META;
   compact?: boolean;
 }) {
-  const current = statuses[status] ?? statuses.new;
+  const { t } = useLanguage();
+  const current = STATUS_META[status] ?? STATUS_META.new;
   const StatusIcon = current.icon;
-  const label = compact ? current.label.split(" · ")[0] : current.label;
+  const label = t(current.labelKey);
+  const text = compact ? label.split(" · ")[0] : label;
   return (
     <span
       className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 font-extrabold ${compact ? "text-[10px]" : "text-[11px]"} ${current.className}`}
@@ -200,7 +213,7 @@ function OrderStatusBadge({
       <StatusIcon
         className={`size-3.5 ${status === "processing" ? "animate-spin" : ""}`}
       />
-      {label}
+      {text}
     </span>
   );
 }
@@ -218,23 +231,25 @@ function OrderStatusSelect({
   compact?: boolean;
   className?: string;
 }) {
+  const { t } = useLanguage();
   return (
     <select
       disabled={
-        disabled ||
-        ["delivered", "returned"].includes(order.fulfillmentStatus)
+        disabled || ["delivered", "returned"].includes(order.fulfillmentStatus)
       }
       value={order.fulfillmentStatus}
       onChange={event => onChange(event.target.value as EditableStatus)}
-      aria-label={`تحديث حالة ${order.orderNumber}`}
+      aria-label={t("orders.updateStatusAria", {
+        orderNumber: order.orderNumber,
+      })}
       className={`${compact ? "h-9 text-[10px]" : "h-9 text-[11px]"} w-full max-w-full rounded-xl border border-[#E3E1D8] bg-white px-2 font-extrabold text-[#1F2A25] outline-none transition focus:border-[var(--brand)] focus:ring-4 focus:ring-[var(--brand)]/10 disabled:cursor-not-allowed disabled:bg-[#F5F6F2] ${className}`}
     >
       <option value="new" disabled>
-        جديد
+        {t("orders.status.newOption")}
       </option>
       {statusOptions.map(option => (
         <option key={option.value} value={option.value}>
-          {option.label}
+          {t(option.labelKey)}
         </option>
       ))}
     </select>
@@ -250,11 +265,12 @@ function OrderEditButton({
   onEdit: () => void;
   card?: boolean;
 }) {
+  const { t } = useLanguage();
   return (
     <button
       type="button"
       onClick={onEdit}
-      aria-label={`تعديل ${order.orderNumber}`}
+      aria-label={t("orders.editAria", { orderNumber: order.orderNumber })}
       className={`btn-press grid place-items-center rounded-lg border border-[#E3E1D8] bg-white text-[var(--brand)] transition-colors duration-200 hover:border-[var(--brand)] hover:bg-[var(--brand-soft)] ${
         card ? "size-11" : "size-8"
       }`}
@@ -275,11 +291,14 @@ function OrderLabelActions({
   pending: boolean;
   compact?: boolean;
 }) {
+  const { t } = useLanguage();
   const label = order.shippingLabelUrl
-    ? "إعادة تنزيل البوليصة"
-    : "إنشاء بوليصة";
+    ? t("orders.labelRedo")
+    : t("orders.labelAction");
   return (
-    <div className={`flex flex-col items-start ${compact ? "gap-0.5" : "gap-1.5"}`}>
+    <div
+      className={`flex flex-col items-start ${compact ? "gap-0.5" : "gap-1.5"}`}
+    >
       <button
         type="button"
         onClick={onLabel}
@@ -298,7 +317,7 @@ function OrderLabelActions({
             compact ? "text-[9px]" : "text-[10px]"
           }`}
         >
-          تتبع: {order.carrierTracking}
+          {t("orders.trackingLabel", { tracking: order.carrierTracking })}
         </span>
       )}
       {!compact && order.carrierStatus && (
@@ -307,7 +326,7 @@ function OrderLabelActions({
             compact ? "text-[9px]" : "text-[10px]"
           }`}
         >
-          حالة الشركة: {order.carrierStatus}
+          {t("orders.carrierStatusLabel", { status: order.carrierStatus })}
         </span>
       )}
       {order.shippingLabelUrl && (
@@ -317,7 +336,7 @@ function OrderLabelActions({
           rel="noreferrer"
           className="text-[10px] font-extrabold text-[var(--brand)] underline-offset-2 hover:underline"
         >
-          {compact ? "PDF" : "تنزيل PDF المحفوظ"}
+          {compact ? t("orders.pdfShort") : t("orders.pdfDownload")}
         </a>
       )}
     </div>
@@ -347,6 +366,7 @@ function OrderCard({
   statusPending: boolean;
   labelPending: boolean;
 }) {
+  const { t, locale } = useLanguage();
   const warning = stockWarningFor(order);
   return (
     <EntityCard testId="order-card" selected={selected} className="space-y-3">
@@ -354,7 +374,9 @@ function OrderCard({
         <label className="grid size-11 shrink-0 place-items-center">
           <input
             type="checkbox"
-            aria-label={`تحديد ${order.orderNumber}`}
+            aria-label={t("orders.selectAria", {
+              orderNumber: order.orderNumber,
+            })}
             checked={selected}
             disabled={!selectable}
             onChange={onToggle}
@@ -367,11 +389,11 @@ function OrderCard({
               {order.orderNumber}
             </p>
             <span className="text-[10px] font-bold text-[#79837D]">
-              {shortDate(order.createdAt)}
+              {shortDate(order.createdAt, locale)}
             </span>
             {order.fulfillmentStatus === "abandoned" && (
               <span className="inline-flex rounded-full bg-[#A63D28] px-2.5 py-0.5 text-[10px] font-black text-white">
-                متروك
+                {t("orders.abandonedBadge")}
               </span>
             )}
             <OrderStatusBadge status={order.fulfillmentStatus} />
@@ -382,7 +404,9 @@ function OrderCard({
           </p>
           <PhoneLink
             phone={order.customerPhone}
-            ariaLabel={`اتصال بالعميل ${order.customerName}`}
+            ariaLabel={t("orders.callCustomerAria", {
+              name: order.customerName,
+            })}
           />
           <p className="flex items-center gap-1.5 text-xs font-bold text-[#4A5A52]">
             <MapPin className="size-3.5 shrink-0 text-[var(--brand)]" />
@@ -395,33 +419,38 @@ function OrderCard({
           {warning && (
             <p
               title={(warning.lines ?? [])
-                .map(
-                  line =>
-                    `${line.title ?? ""}: مطلوب ${line.requested ?? "?"} / متاح ${line.available ?? "غير معروف"}`
+                .map(line =>
+                  t("orders.stockLine", {
+                    title: line.title ?? "",
+                    requested: line.requested ?? "?",
+                    available: line.available ?? t("orders.stockUnknown"),
+                  })
                 )
                 .join("\n")}
               className="mt-1.5 flex items-start gap-1 rounded-lg bg-[#FCE8E4] px-2 py-1 text-[10px] font-bold leading-4 text-[#A63D28]"
             >
               <AlertCircle className="mt-0.5 size-3 shrink-0" />
-              فرق مخزون:{" "}
+              {t("orders.stockDiff")}{" "}
               {(warning.lines ?? [])
                 .map(line => line.title)
                 .filter(Boolean)
-                .join("، ") || "راجع الطلب"}
+                .join("، ") || t("orders.stockDiffFallback")}
             </p>
           )}
         </div>
       </div>
 
       <div className="rounded-xl bg-[#FAFAF7] p-3">
-        <p className="text-[10px] font-extrabold text-[#79837D]">المنتجات</p>
+        <p className="text-[10px] font-extrabold text-[#79837D]">
+          {t("orders.productsLabel")}
+        </p>
         <div className="mt-1.5 flex flex-col gap-1">
           {order.items.map(item => (
             <button
               key={item.id}
               type="button"
               onClick={() => item.productId && onProduct(item.productId)}
-              className="truncate text-right text-xs font-extrabold text-[var(--brand)] transition-colors hover:text-[var(--brand-strong)]"
+              className="truncate text-start text-xs font-extrabold text-[var(--brand)] transition-colors hover:text-[var(--brand-strong)]"
             >
               {item.title}
             </button>
@@ -431,9 +460,11 @@ function OrderCard({
 
       <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[#F0F1EA] pt-3">
         <div>
-          <p className="text-[10px] font-extrabold text-[#79837D]">الإجمالي</p>
+          <p className="text-[10px] font-extrabold text-[#79837D]">
+            {t("orders.totalLabel")}
+          </p>
           <p className="text-base font-extrabold text-[#1F2A25]">
-            {formatPrice(order.total)}
+            {formatPrice(order.total, locale, t("orders.currency"))}
           </p>
         </div>
         <OrderLabelActions
@@ -484,6 +515,7 @@ function OrdersTable({
   onEdit: (order: Order) => void;
   onProduct: (productId: number) => void;
 }) {
+  const { t, locale } = useLanguage();
   const compact = mode === "tablet";
   const cell = compact ? "px-2 py-3 align-top" : "px-5 py-4";
   const head = compact
@@ -495,7 +527,7 @@ function OrdersTable({
     );
   return (
     <div className="home-card overflow-hidden" data-testid="orders-table">
-      <table className="w-full table-fixed text-right">
+      <table className="w-full table-fixed text-start">
         {compact && (
           <colgroup>
             <col className="w-[6%]" />
@@ -514,22 +546,28 @@ function OrdersTable({
               <label className="grid min-h-11 place-items-center">
                 <input
                   type="checkbox"
-                  aria-label="تحديد كل الطلبات في الجدول"
+                  aria-label={t("orders.table.selectAllAria")}
                   checked={allSelected}
                   onChange={onToggleAll}
                   className="size-4 accent-[var(--brand)]"
                 />
               </label>
             </th>
-            <th className={cell}>الطلب</th>
-            <th className={cell}>العميل</th>
-            {!compact && <th className={cell}>العنوان</th>}
-            <th className={cell}>المنتج</th>
-            <th className={cell}>الإجمالي</th>
-            <th className={cell}>الحالة</th>
-            {!compact && <th className={cell}>تحديث الحالة</th>}
-            <th className={cell}>الشحن</th>
-            <th className={cell}>{compact ? "إجراء" : "إجراءات"}</th>
+            <th className={cell}>{t("orders.table.order")}</th>
+            <th className={cell}>{t("orders.table.customer")}</th>
+            {!compact && <th className={cell}>{t("orders.table.address")}</th>}
+            <th className={cell}>{t("orders.table.product")}</th>
+            <th className={cell}>{t("orders.table.total")}</th>
+            <th className={cell}>{t("orders.table.status")}</th>
+            {!compact && (
+              <th className={cell}>{t("orders.table.updateStatus")}</th>
+            )}
+            <th className={cell}>{t("orders.table.shipping")}</th>
+            <th className={cell}>
+              {compact
+                ? t("orders.table.actionsCompact")
+                : t("orders.table.actions")}
+            </th>
           </tr>
         </thead>
         <tbody>
@@ -545,7 +583,9 @@ function OrdersTable({
                   <label className="grid min-h-11 place-items-center">
                     <input
                       type="checkbox"
-                      aria-label={`تحديد ${order.orderNumber}`}
+                      aria-label={t("orders.selectAria", {
+                        orderNumber: order.orderNumber,
+                      })}
                       checked={selectedIds.includes(order.id)}
                       disabled={!selectable(order)}
                       onChange={() => toggleOrder(order.id)}
@@ -556,7 +596,7 @@ function OrdersTable({
                 <td className={cell}>
                   {order.fulfillmentStatus === "abandoned" && (
                     <span className="mb-1.5 inline-flex rounded-full bg-[#A63D28] px-2.5 py-0.5 text-[10px] font-black text-white">
-                      متروك
+                      {t("orders.abandonedBadge")}
                     </span>
                   )}
                   <p className="font-extrabold text-[var(--brand)]">
@@ -565,23 +605,27 @@ function OrdersTable({
                   {warning && (
                     <p
                       title={(warning.lines ?? [])
-                        .map(
-                          line =>
-                            `${line.title ?? ""}: مطلوب ${line.requested ?? "?"} / متاح ${line.available ?? "غير معروف"}`
+                        .map(line =>
+                          t("orders.stockLine", {
+                            title: line.title ?? "",
+                            requested: line.requested ?? "?",
+                            available:
+                              line.available ?? t("orders.stockUnknown"),
+                          })
                         )
                         .join("\n")}
                       className="mt-1.5 flex items-start gap-1 rounded-lg bg-[#FCE8E4] px-2 py-1 text-[10px] font-bold leading-4 text-[#A63D28]"
                     >
                       <AlertCircle className="mt-0.5 size-3 shrink-0" />
-                      فرق مخزون:{" "}
+                      {t("orders.stockDiff")}{" "}
                       {(warning.lines ?? [])
                         .map(line => line.title)
                         .filter(Boolean)
-                        .join("، ") || "راجع الطلب"}
+                        .join("، ") || t("orders.stockDiffFallback")}
                     </p>
                   )}
                   <p className="mt-1 text-[11px] text-[#8A938D]">
-                    {shortDate(order.createdAt)}
+                    {shortDate(order.createdAt, locale)}
                   </p>
                 </td>
                 <td className={compact ? cell : "px-5 py-4"}>
@@ -592,7 +636,9 @@ function OrdersTable({
                   <PhoneLink
                     phone={order.customerPhone}
                     compact
-                    ariaLabel={`اتصال بالعميل ${order.customerName}`}
+                    ariaLabel={t("orders.callCustomerAria", {
+                      name: order.customerName,
+                    })}
                     className="mt-1"
                   />
                   {compact && (
@@ -621,13 +667,21 @@ function OrdersTable({
                   </td>
                 )}
                 <td className={compact ? cell : "px-5 py-4"}>
-                  <div className={compact ? "flex flex-col gap-0.5" : "flex max-w-56 flex-col gap-1"}>
+                  <div
+                    className={
+                      compact
+                        ? "flex flex-col gap-0.5"
+                        : "flex max-w-56 flex-col gap-1"
+                    }
+                  >
                     {order.items.map(item => (
                       <button
                         key={item.id}
                         type="button"
-                        onClick={() => item.productId && onProduct(item.productId)}
-                        className={`truncate text-left font-extrabold text-[var(--brand)] transition-colors duration-200 hover:text-[var(--brand-strong)] ${
+                        onClick={() =>
+                          item.productId && onProduct(item.productId)
+                        }
+                        className={`truncate text-end font-extrabold text-[var(--brand)] transition-colors duration-200 hover:text-[var(--brand-strong)] ${
                           compact ? "text-[10px]" : "text-xs"
                         }`}
                       >
@@ -636,11 +690,16 @@ function OrdersTable({
                     ))}
                   </div>
                 </td>
-                <td className={`${cell} ${compact ? "whitespace-nowrap text-[10px]" : "text-sm"} font-extrabold text-[#1F2A25]`}>
-                  {formatPrice(order.total)}
+                <td
+                  className={`${cell} ${compact ? "whitespace-nowrap text-[10px]" : "text-sm"} font-extrabold text-[#1F2A25]`}
+                >
+                  {formatPrice(order.total, locale, t("orders.currency"))}
                 </td>
                 <td className={cell}>
-                  <OrderStatusBadge status={order.fulfillmentStatus} compact={compact} />
+                  <OrderStatusBadge
+                    status={order.fulfillmentStatus}
+                    compact={compact}
+                  />
                   {compact && (
                     <div className="mt-1.5">
                       <OrderStatusSelect
@@ -670,10 +729,7 @@ function OrdersTable({
                   />
                 </td>
                 <td className={cell}>
-                  <OrderEditButton
-                    order={order}
-                    onEdit={() => onEdit(order)}
-                  />
+                  <OrderEditButton order={order} onEdit={() => onEdit(order)} />
                 </td>
               </tr>
             );
@@ -684,6 +740,7 @@ function OrdersTable({
   );
 }
 export default function Orders() {
+  const { t, locale } = useLanguage();
   const [, setLocation] = useLocation();
   const [search, setSearch] = useState("");
   const [selectedIds, setSelectedIds] = useState<number[]>([]);
@@ -695,7 +752,9 @@ export default function Orders() {
   const updateMessageOrderStatus = trpc.messageOrder.updateStatus.useMutation({
     onSuccess: async () => {
       await messageOrdersQuery.refetch();
-      toast.success("تم تحديث حالة الطلب.");
+      toast.success(
+        t("orders.toast.statusUpdated", { status: t("orders.status.new") })
+      );
     },
     onError: error => toast.error(error.message),
   });
@@ -715,7 +774,7 @@ export default function Orders() {
   });
   const createManual = trpc.orders.createManual.useMutation({
     onSuccess: async () => {
-      toast.success("تم إنشاء الطلب اليدوي.");
+      toast.success(t("orders.toast.manualCreated"));
       setManualOpen(false);
       await utils.orders.list.invalidate();
     },
@@ -740,7 +799,9 @@ export default function Orders() {
     },
     onSuccess: async (_order, variables) => {
       toast.success(
-        `تم تحديث حالة الطلب إلى ${statuses[variables.fulfillmentStatus].label}.`
+        t("orders.toast.statusUpdated", {
+          status: t(`orders.status.${variables.fulfillmentStatus}`),
+        })
       );
       await utils.orders.list.invalidate();
     },
@@ -749,28 +810,34 @@ export default function Orders() {
     onSuccess: async result => {
       setSelectedIds([]);
       const details = result.failed
-        .map(item => `${item.orderNumber ?? "الطلب"}: ${item.error}`)
+        .map(item =>
+          t("orders.bulk.errorLine", {
+            orderNumber:
+              item.orderNumber ?? t("orders.bulk.errorFallbackOrder"),
+            error: item.error,
+          })
+        )
         .join("\n");
       setErrorCopied(false);
       setBulkError(
         result.tracked < result.submitted
-          ? details || "راجع بيانات الطلبات وبيانات Ecotrack ثم أعد المحاولة."
+          ? details || t("orders.bulk.noData")
           : null
       );
       if (result.tracked === result.submitted)
-        toast.success(`تم قبول ${result.tracked} طلب في Ecotrack.`, {
+        toast.success(t("orders.bulk.success", { count: result.tracked }), {
           duration: 5000,
         });
       await utils.orders.list.invalidate();
     },
     onError: error => {
       setErrorCopied(false);
-      setBulkError(error.message || "تعذر رفع الطلبات إلى Ecotrack.");
+      setBulkError(error.message || t("orders.bulk.uploadFailed"));
     },
   });
   const createShippingLabel = trpc.delivery.createShippingLabel.useMutation({
     onSuccess: async () => {
-      toast.success("تم تنزيل وحفظ بوليصة الشحن.");
+      toast.success(t("orders.toast.labelCreated"));
       await utils.orders.list.invalidate();
     },
     onError: error => toast.error(error.message),
@@ -836,16 +903,14 @@ export default function Orders() {
         : [...current, id]
     );
   const uploadSelected = () => {
-    if (!selectedIds.length) return toast.error("حدد طلبًا واحدًا على الأقل.");
+    if (!selectedIds.length) return toast.error(t("orders.bulk.selectOne"));
     if (connectionId === null)
-      return toast.error("أضف حساب Ecotrack ومكّنه أولًا.");
+      return toast.error(t("orders.bulk.noConnection"));
     bulkUpload.mutate({ orderIds: selectedIds, connectionId });
   };
   const createLabel = (order: Order) => {
     if (!order.carrierTracking)
-      return toast.error(
-        "ارفع الطلب إلى Ecotrack أولًا للحصول على رقم التتبع."
-      );
+      return toast.error(t("orders.bulk.requireTracking"));
     createShippingLabel.mutate({
       orderId: order.id,
       tracking: order.carrierTracking,
@@ -853,35 +918,41 @@ export default function Orders() {
   };
 
   return (
-    <div className="home-scope" dir="rtl">
+    <div className="home-scope">
       <PageIntro
-        eyebrow="التشغيل"
-        title="الطلبات"
-        description="تابع طلبات الدفع عند الاستلام، ارفع مجموعة إلى Ecotrack، ثم نزّل البوالص من مكان واحد."
+        eyebrow={t("orders.page.eyebrow")}
+        title={t("orders.page.title")}
+        description={t("orders.page.description")}
         action={
           <div className="flex flex-col items-stretch gap-2 sm:items-end">
             <div className="-mt-1 rounded-xl bg-[var(--brand-soft)] px-4 py-2 text-center text-xs font-extrabold text-[var(--brand-strong)]">
-              {ordersQuery.data?.length ?? 0} طلب محفوظ
+              {t("orders.page.savedCount", {
+                count: ordersQuery.data?.length ?? 0,
+              })}
             </div>
             <Button
               variant="outline"
               onClick={() => setManualOpen(true)}
               className="btn-press h-10 rounded-xl border-[#D8E4DC] bg-white px-4 text-xs font-extrabold text-[var(--brand-strong)]"
             >
-              <Plus className="ml-1.5 size-4" />
-              إنشاء طلب يدوي
+              <Plus className="ms-1.5 size-4" />
+              {t("orders.page.manualCreate")}
             </Button>
           </div>
         }
       />
-      <nav aria-label="نطاق الطلبات" className="dash-tabs">
+      <nav aria-label={t("orders.scope.label")} className="dash-tabs">
         {(
           [
-            { id: "general", label: "الطلبات العامة", to: "/orders" },
-            { id: "mine", label: "طلباتي", to: "/orders?scope=mine" },
+            { id: "general", label: t("orders.scope.general"), to: "/orders" },
+            {
+              id: "mine",
+              label: t("orders.scope.mine"),
+              to: "/orders?scope=mine",
+            },
             {
               id: "abandoned",
-              label: "الطلبات المتروكة",
+              label: t("orders.scope.abandoned"),
               to: "/orders?scope=abandoned",
             },
           ] as const
@@ -903,40 +974,40 @@ export default function Orders() {
             value={search}
             onChange={event => setSearch(event.target.value)}
             className="w-full bg-transparent text-sm text-[#1F2A25] outline-none placeholder:text-[#A8AFA9]"
-            placeholder="ابحث برقم الطلب أو العميل"
-            aria-label="ابحث برقم الطلب"
+            placeholder={t("orders.search.placeholder")}
+            aria-label={t("orders.search.aria")}
           />
         </label>
         <div className="inline-flex items-center gap-2 px-3 text-xs font-bold text-[#79837D]">
           <Banknote className="size-4 text-[var(--brand)]" />
-          الدفع عند الاستلام
+          {t("orders.pickup")}
         </div>
       </div>
       <div className="home-card mb-5 flex flex-wrap items-center justify-between gap-3 p-3 sm:p-4">
         <div className="flex min-w-0 flex-wrap items-center gap-3">
           <input
             type="checkbox"
-            aria-label="تحديد كل الطلبات القابلة للرفع"
+            aria-label={t("orders.bulk.selectAllAria")}
             checked={allSelected}
             onChange={() => setSelectedIds(allSelected ? [] : selectableIds)}
             className="size-4 accent-[var(--brand)]"
           />
           <span className="text-xs font-extrabold text-[#4A5A52]">
             {selectedIds.length
-              ? `${selectedIds.length} محدد`
-              : "حدد طلبات الرفع الجماعي"}
+              ? t("orders.bulk.selected", { count: selectedIds.length })
+              : t("orders.bulk.prompt")}
           </span>
           {ecotrackConnections.length > 0 && (
             <label className="flex items-center gap-2 text-xs font-extrabold text-[#4A5A52]">
-              حساب الإرسال
+              {t("orders.bulk.accountLabel")}
               <select
-                aria-label="اختيار حساب Ecotrack للرفع"
+                aria-label={t("orders.bulk.accountAria")}
                 value={connectionId ?? ""}
                 onChange={event => setConnectionId(Number(event.target.value))}
                 className="h-9 max-w-48 rounded-xl border border-[#E3E1D8] bg-white px-2 text-[11px] font-extrabold text-[var(--brand)] outline-none transition focus:border-[var(--brand)] focus:ring-4 focus:ring-[var(--brand)]/10"
               >
                 <option value="" disabled>
-                  اختر الحساب
+                  {t("orders.bulk.accountPlaceholder")}
                 </option>
                 {ecotrackConnections.map(item => (
                   <option key={item.id} value={item.id}>
@@ -953,11 +1024,11 @@ export default function Orders() {
           className="brand-shine cta-gradient btn-press h-11 rounded-xl px-5 text-xs font-extrabold text-white shadow-cta"
         >
           {bulkUpload.isPending ? (
-            <Loader2 className="ml-2 size-4 animate-spin" />
+            <Loader2 className="ms-2 size-4 animate-spin" />
           ) : (
-            <Send className="ml-2 size-4" />
+            <Send className="ms-2 size-4" />
           )}
-          رفع المحدد إلى Ecotrack
+          {t("orders.bulk.upload")}
         </Button>
       </div>
       {bulkError && (
@@ -968,7 +1039,7 @@ export default function Orders() {
           <div className="flex flex-wrap items-center justify-between gap-2">
             <p className="flex items-center gap-2 font-extrabold">
               <AlertCircle className="size-4 shrink-0" />
-              خطأ رفع Ecotrack — اقرأ التفاصيل هنا
+              {t("orders.bulk.errorTitle")}
             </p>
             <div className="flex items-center gap-3">
               <button
@@ -979,18 +1050,18 @@ export default function Orders() {
                 }}
                 className="btn-press text-xs font-extrabold underline"
               >
-                {errorCopied ? "تم النسخ" : "نسخ التفاصيل"}
+                {errorCopied ? t("orders.bulk.copied") : t("orders.bulk.copy")}
               </button>
               <button
                 type="button"
                 onClick={() => setBulkError(null)}
                 className="btn-press text-xs font-extrabold underline"
               >
-                إخفاء التنبيه
+                {t("orders.bulk.hide")}
               </button>
             </div>
           </div>
-          <pre className="mt-2 max-h-48 overflow-auto whitespace-pre-wrap rounded-xl bg-white/70 p-3 text-right font-sans text-xs">
+          <pre className="mt-2 max-h-48 overflow-auto whitespace-pre-wrap rounded-xl bg-white/70 p-3 text-start font-sans text-xs">
             {bulkError}
           </pre>
         </div>
@@ -1005,10 +1076,12 @@ export default function Orders() {
         <div className="home-card mb-6 overflow-hidden">
           <div className="border-b border-[#ECEDE6] bg-[var(--brand-soft)] p-4">
             <h3 className="text-sm font-extrabold text-[var(--brand-strong)]">
-              طلبات الرسائل ({messageOrdersQuery.data.length})
+              {t("orders.message.section", {
+                count: messageOrdersQuery.data.length,
+              })}
             </h3>
             <p className="mt-1 text-xs text-[#5B6B62]">
-              طلبات وصلت عبر أداة «الطلب عبر الرسالة» في المتجر.
+              {t("orders.message.description")}
             </p>
           </div>
           <div className="divide-y divide-[#F0F1EA]">
@@ -1039,12 +1112,12 @@ export default function Orders() {
                     }`}
                   >
                     {msgOrder.status === "new"
-                      ? "جديد"
+                      ? t("orders.messageStatus.new")
                       : msgOrder.status === "converted"
-                        ? "محوّل لطلب"
+                        ? t("orders.messageStatus.converted")
                         : msgOrder.status === "review"
-                          ? "مراجعة"
-                          : "مؤرشف"}
+                          ? t("orders.messageStatus.review")
+                          : t("orders.messageStatus.archived")}
                   </span>
                   {msgOrder.status === "new" && (
                     <Button
@@ -1058,7 +1131,7 @@ export default function Orders() {
                         })
                       }
                     >
-                      مراجعة
+                      {t("orders.message.reviewButton")}
                     </Button>
                   )}
                 </div>
@@ -1108,7 +1181,9 @@ export default function Orders() {
               mode={mode}
               selectedIds={selectedIds}
               allSelected={allSelected}
-              onToggleAll={() => setSelectedIds(allSelected ? [] : selectableIds)}
+              onToggleAll={() =>
+                setSelectedIds(allSelected ? [] : selectableIds)
+              }
               toggleOrder={toggleOrder}
               onStatus={setStatus}
               statusPending={updateStatus.isPending}
@@ -1126,17 +1201,17 @@ export default function Orders() {
           icon={ClipboardList}
           title={
             search
-              ? "لا توجد طلبات مطابقة"
+              ? t("orders.empty.search")
               : scope === "abandoned"
-                ? "لا توجد طلبات متروكة"
-                : "لا توجد طلبات بعد"
+                ? t("orders.empty.abandoned")
+                : t("orders.empty.none")
           }
           description={
             search
-              ? "جرّب البحث برقم طلب أو باسم العميل."
+              ? t("orders.empty.searchHint")
               : scope === "abandoned"
-                ? "تظهر هنا الطلبات التي بدأها العملاء دون إكمالها."
-                : "ستظهر هنا الطلبات التي يؤكدها العملاء بالدفع عند الاستلام من واجهة المتجر."
+                ? t("orders.empty.abandonedHint")
+                : t("orders.empty.noneHint")
           }
           action={
             !search ? (
@@ -1144,7 +1219,7 @@ export default function Orders() {
                 variant="outline"
                 className="rounded-xl border-[#E3E1D8] bg-white px-5 font-bold text-[#4A5A52]"
               >
-                الطلبات تُحفظ تلقائيًا
+                {t("orders.empty.autoSaved")}
               </Button>
             ) : undefined
           }
@@ -1158,112 +1233,118 @@ export default function Orders() {
             className="fixed inset-0 z-[100] overflow-y-auto bg-black/40 px-4 py-6 backdrop-blur-sm"
           >
             <div className="mx-auto max-h-[85vh] w-full max-w-lg overflow-y-auto rounded-[20px] border border-[#E7E9E2] bg-white p-5 shadow-lift">
-            <div className="flex items-center justify-between">
-              <h3 className="text-base font-black text-[#0C2A26]">
-                طلب يدوي
-              </h3>
-              <button
-                type="button"
-                onClick={() => setManualOpen(false)}
-                className="text-xs font-extrabold text-[#79837D]"
-              >
-                إغلاق
-              </button>
-            </div>
-            <div className="mt-4 grid gap-3">
-              <label className="grid gap-1 text-xs font-extrabold text-[#4A5A52]">
-                المنتج
-                <select
-                  aria-label="المنتج"
-                  value={manualForm.productId}
-                  onChange={event =>
-                    setManualForm(current => ({
-                      ...current,
-                      productId: event.target.value,
-                    }))
-                  }
-                  className="h-10 rounded-xl border border-[#E3E1D8] bg-white px-2 text-xs"
+              <div className="flex items-center justify-between">
+                <h3 className="text-base font-black text-[#0C2A26]">
+                  {t("orders.manual.title")}
+                </h3>
+                <button
+                  type="button"
+                  onClick={() => setManualOpen(false)}
+                  className="text-xs font-extrabold text-[#79837D]"
                 >
-                  <option value="">اختر منتجًا</option>
-                  {(productsQuery.data ?? [])
-                    .filter(
-                      (product): product is NonNullable<typeof product> =>
-                        Boolean(product)
-                    )
-                    .map(product => (
-                      <option key={product.id} value={product.id}>
-                        {product.title}
-                      </option>
-                    ))}
-                </select>
-              </label>
-              {(
-                [
-                  ["customerName", "اسم العميل"],
-                  ["customerPhone", "رقم الهاتف"],
-                  ["wilaya", "الولاية"],
-                  ["municipality", "البلدية"],
-                  ["quantity", "الكمية"],
-                ] as const
-              ).map(([key, label]) => (
-                <label
-                  key={key}
-                  className="grid gap-1 text-xs font-extrabold text-[#4A5A52]"
-                >
-                  {label}
-                  <input
-                    aria-label={label}
-                    value={manualForm[key]}
+                  {t("orders.manual.close")}
+                </button>
+              </div>
+              <div className="mt-4 grid gap-3">
+                <label className="grid gap-1 text-xs font-extrabold text-[#4A5A52]">
+                  {t("orders.manual.product")}
+                  <select
+                    aria-label={t("orders.manual.productAria")}
+                    value={manualForm.productId}
                     onChange={event =>
                       setManualForm(current => ({
                         ...current,
-                        [key]: event.target.value,
+                        productId: event.target.value,
                       }))
                     }
                     className="h-10 rounded-xl border border-[#E3E1D8] bg-white px-2 text-xs"
-                  />
+                  >
+                    <option value="">
+                      {t("orders.manual.productPlaceholder")}
+                    </option>
+                    {(productsQuery.data ?? [])
+                      .filter(
+                        (product): product is NonNullable<typeof product> =>
+                          Boolean(product)
+                      )
+                      .map(product => (
+                        <option key={product.id} value={product.id}>
+                          {product.title}
+                        </option>
+                      ))}
+                  </select>
                 </label>
-              ))}
-              <label className="grid gap-1 text-xs font-extrabold text-[#4A5A52]">
-                الحالة
-                <select
-                  aria-label="الحالة"
-                  value={manualForm.fulfillmentStatus}
-                  onChange={event =>
-                    setManualForm(current => ({
-                      ...current,
-                      fulfillmentStatus: event.target.value as
-                        | "new"
-                        | "confirmed"
-                        | "abandoned",
-                    }))
-                  }
-                  className="h-10 rounded-xl border border-[#E3E1D8] bg-white px-2 text-xs"
-                >
-                  <option value="new">جديد</option>
-                  <option value="confirmed">مؤكد</option>
-                  <option value="abandoned">متروك</option>
-                </select>
-              </label>
-            </div>
-            <Button
-              onClick={() =>
-                createManual.mutate({
-                  productId: Number(manualForm.productId),
-                  quantity: Math.max(1, Number(manualForm.quantity) || 1),
-                  customerName: manualForm.customerName,
-                  customerPhone: manualForm.customerPhone,
-                  wilaya: manualForm.wilaya,
-                  municipality: manualForm.municipality || undefined,
-                  address: manualForm.address || undefined,
-                  fulfillmentStatus: manualForm.fulfillmentStatus,
-                })
-              }
-              disabled={createManual.isPending}
-              className="btn-press mt-5 w-full rounded-xl bg-[var(--brand)] py-2.5 text-sm font-extrabold text-white"
-            >
-              {createManual.isPending ? "جارٍ الحفظ..." : "حفظ الطلب"}
-            </Button>
+                {(
+                  [
+                    ["customerName", "orders.manual.customerName"],
+                    ["customerPhone", "orders.manual.customerPhone"],
+                    ["wilaya", "orders.manual.wilaya"],
+                    ["municipality", "orders.manual.municipality"],
+                    ["quantity", "orders.manual.quantity"],
+                  ] as const
+                ).map(([key, labelKey]) => (
+                  <label
+                    key={key}
+                    className="grid gap-1 text-xs font-extrabold text-[#4A5A52]"
+                  >
+                    {t(labelKey)}
+                    <input
+                      aria-label={t(labelKey)}
+                      value={manualForm[key]}
+                      onChange={event =>
+                        setManualForm(current => ({
+                          ...current,
+                          [key]: event.target.value,
+                        }))
+                      }
+                      className="h-10 rounded-xl border border-[#E3E1D8] bg-white px-2 text-xs"
+                    />
+                  </label>
+                ))}
+                <label className="grid gap-1 text-xs font-extrabold text-[#4A5A52]">
+                  {t("orders.manual.status")}
+                  <select
+                    aria-label={t("orders.manual.statusAria")}
+                    value={manualForm.fulfillmentStatus}
+                    onChange={event =>
+                      setManualForm(current => ({
+                        ...current,
+                        fulfillmentStatus: event.target.value as
+                          "new" | "confirmed" | "abandoned",
+                      }))
+                    }
+                    className="h-10 rounded-xl border border-[#E3E1D8] bg-white px-2 text-xs"
+                  >
+                    <option value="new">{t("orders.status.newOption")}</option>
+                    <option value="confirmed">
+                      {t("orders.status.confirmed")}
+                    </option>
+                    <option value="abandoned">
+                      {t("orders.status.abandoned")}
+                    </option>
+                  </select>
+                </label>
+              </div>
+              <Button
+                onClick={() =>
+                  createManual.mutate({
+                    productId: Number(manualForm.productId),
+                    quantity: Math.max(1, Number(manualForm.quantity) || 1),
+                    customerName: manualForm.customerName,
+                    customerPhone: manualForm.customerPhone,
+                    wilaya: manualForm.wilaya,
+                    municipality: manualForm.municipality || undefined,
+                    address: manualForm.address || undefined,
+                    fulfillmentStatus: manualForm.fulfillmentStatus,
+                  })
+                }
+                disabled={createManual.isPending}
+                className="btn-press mt-5 w-full rounded-xl bg-[var(--brand)] py-2.5 text-sm font-extrabold text-white"
+              >
+                {createManual.isPending
+                  ? t("orders.manual.saving")
+                  : t("orders.manual.save")}
+              </Button>
             </div>
           </div>,
           document.body

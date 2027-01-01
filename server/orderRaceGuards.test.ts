@@ -58,8 +58,11 @@ describe("order race guards (source-level)", () => {
     );
     expect(carrier).toContain("strictInventory: false");
     expect(readFileSync("client/src/pages/Orders.tsx", "utf8")).toContain(
-      "فرق مخزون"
+      "orders.stockDiff"
     );
+    expect(
+      readFileSync("client/src/i18n/dictionaries/orders.ar.ts", "utf8")
+    ).toContain("فرق مخزون");
   });
 
   it("releases the phone lock on the same connection in finally", () => {

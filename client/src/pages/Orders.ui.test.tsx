@@ -3,6 +3,7 @@
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import React from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { LanguageProvider } from "@/i18n/LanguageContext";
 import Orders, { sameWilayaCode } from "./Orders";
 
 const mocks = vi.hoisted(() => ({
@@ -115,6 +116,15 @@ vi.mock("@/lib/trpc", () => ({
   },
 }));
 
+function renderOrders() {
+  localStorage.setItem("ordream:locale", "ar");
+  return render(
+    <LanguageProvider>
+      <Orders />
+    </LanguageProvider>
+  );
+}
+
 function setViewport(width: number) {
   Object.defineProperty(window, "matchMedia", {
     configurable: true,
@@ -187,7 +197,7 @@ describe("Orders", () => {
   });
 
   it("desktop renders only the full table and supports every row action", () => {
-    render(<Orders />);
+    renderOrders();
     expect(screen.getByTestId("orders-table")).toBeTruthy();
     expect(screen.queryByTestId("orders-cards")).toBeNull();
     expect(screen.getByText("تحديث الحالة")).toBeTruthy();
@@ -196,7 +206,7 @@ describe("Orders", () => {
 
   it("tablet renders only the compact table", () => {
     setViewport(768);
-    render(<Orders />);
+    renderOrders();
     expect(screen.getByTestId("orders-table")).toBeTruthy();
     expect(screen.queryByTestId("orders-cards")).toBeNull();
     expect(screen.queryByText("تحديث الحالة")).toBeNull();
@@ -206,7 +216,7 @@ describe("Orders", () => {
 
   it("mobile renders only cards with tel, status, label, edit, select and manual order", () => {
     setViewport(390);
-    render(<Orders />);
+    renderOrders();
     expect(screen.getByTestId("orders-cards")).toBeTruthy();
     expect(screen.queryByRole("table")).toBeNull();
 
