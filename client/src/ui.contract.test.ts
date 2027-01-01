@@ -30,6 +30,7 @@ describe("dashboard route contracts", () => {
   it("registers the product creation route and the required catalog form sections", () => {
     expect(source("./App.tsx")).toContain('path="/products/create"');
     const productCreate = source("./pages/ProductCreate.tsx");
+    const productsDict = source("./i18n/dictionaries/products.ar.ts");
     [
       "معلومات المنتج",
       "صور المنتج والمتغيرات",
@@ -40,7 +41,19 @@ describe("dashboard route contracts", () => {
       "السعر بعد التخفيض",
       "تنبيه عند انخفاض الكمية",
     ].forEach(label => {
-      expect(productCreate).toContain(label);
+      expect(productsDict).toContain(label);
+    });
+    [
+      "products.create.infoTitle",
+      "products.form.imagesTitle",
+      "products.form.pricingTitle",
+      "products.form.variantsSectionTitle",
+      "products.form.stockTitle",
+      "products.form.priceBefore",
+      "products.form.priceAfter",
+      "products.form.lowStockAlert",
+    ].forEach(key => {
+      expect(productCreate).toContain(key);
     });
   });
 
@@ -139,7 +152,12 @@ describe("AI Media Buying contracts", () => {
 
 describe("presentation-state contracts", () => {
   it("keeps the management empty states explicit without وصف الكتالوج بأنه تجريبي", () => {
-    expect(source("./pages/Products.tsx")).toContain("لا توجد منتجات بعد");
+    expect(source("./pages/Products.tsx")).toContain(
+      "products.empty.title.all"
+    );
+    expect(source("./i18n/dictionaries/products.ar.ts")).toContain(
+      "لا توجد منتجات بعد"
+    );
     expect(source("./pages/Orders.tsx")).toContain("orders.empty.none");
     expect(
       source("i18n/dictionaries/orders.ar.ts")
