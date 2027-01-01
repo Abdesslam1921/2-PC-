@@ -295,6 +295,8 @@ function AthleticDemoProductLanding({
                   onActiveIndexChange={setImageIndex}
                   imageFit="contain"
                   frameless
+                  placeholderVariant="editorial"
+                  placeholderEyebrow={demoProduct.category}
                   badge={
                     <span className="rounded-full bg-[var(--sf-color-surface-raised,#111111)] px-3 py-1 text-[11px] font-bold text-white">
                       تجريبي
@@ -618,6 +620,10 @@ function AthleticLiveProductLanding({
                   onActiveIndexChange={setImageIndex}
                   imageFit="contain"
                   frameless
+                  placeholderVariant="editorial"
+                  placeholderEyebrow={
+                    product.collectionName || product.productType || undefined
+                  }
                   badge={
                     discount ? (
                       <span
