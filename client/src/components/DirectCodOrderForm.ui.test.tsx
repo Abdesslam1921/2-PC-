@@ -361,4 +361,33 @@ describe("DirectCodOrderForm", () => {
     expect(container.textContent).not.toContain("ER_BAD_FIELD_ERROR");
     expect(container.textContent).not.toContain("store_orders");
   });
+
+  it("renders a banknote icon instead of a dollar-sign icon when thumbnail is missing or broken", () => {
+    const { container, rerender } = render(
+      <DirectCodOrderForm
+        productId={7}
+        productTitle="حقيبة"
+        price="2400.00"
+        maxQuantity={3}
+      />
+    );
+    expect(container.querySelector(".lucide-circle-dollar-sign")).toBeNull();
+    expect(container.querySelector(".lucide-banknote")).not.toBeNull();
+
+    rerender(
+      <DirectCodOrderForm
+        productId={7}
+        productTitle="حقيبة"
+        price="2400.00"
+        maxQuantity={3}
+        productImageUrl="/missing-thumb.webp"
+      />
+    );
+    const thumb = container.querySelector("img");
+    expect(thumb).not.toBeNull();
+    fireEvent(thumb!, new Event("error"));
+    expect(container.querySelector("img")).toBeNull();
+    expect(container.querySelector(".lucide-circle-dollar-sign")).toBeNull();
+    expect(container.querySelector(".lucide-banknote")).not.toBeNull();
+  });
 });

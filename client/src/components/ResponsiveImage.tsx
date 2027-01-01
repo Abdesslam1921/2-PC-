@@ -1,4 +1,4 @@
-import type { ImgHTMLAttributes } from "react";
+import { forwardRef, type ImgHTMLAttributes } from "react";
 import { buildResponsiveSrcSet } from "@shared/media/responsiveImage";
 
 export { buildResponsiveSrcSet };
@@ -12,18 +12,25 @@ export type ResponsiveImageProps = Omit<
   sizes?: string;
 };
 
-export function ResponsiveImage({
-  src,
-  alt,
-  sizes,
-  loading = "lazy",
-  decoding = "async",
-  fetchPriority,
-  ...rest
-}: ResponsiveImageProps) {
+export const ResponsiveImage = forwardRef<
+  HTMLImageElement,
+  ResponsiveImageProps
+>(function ResponsiveImage(
+  {
+    src,
+    alt,
+    sizes,
+    loading = "lazy",
+    decoding = "async",
+    fetchPriority,
+    ...rest
+  },
+  ref
+) {
   const srcSet = buildResponsiveSrcSet(src);
   return (
     <img
+      ref={ref}
       src={src}
       alt={alt}
       srcSet={srcSet}
@@ -34,4 +41,4 @@ export function ResponsiveImage({
       {...rest}
     />
   );
-}
+});

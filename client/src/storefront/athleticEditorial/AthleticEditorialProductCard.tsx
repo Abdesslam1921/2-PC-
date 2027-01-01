@@ -25,10 +25,24 @@ export function AthleticEditorialProductCard({
   const [added, setAdded] = useState(false);
   const [imageFailed, setImageFailed] = useState(false);
   const timerRef = useRef<number | null>(null);
+  const imgRef = useRef<HTMLImageElement | null>(null);
 
   useEffect(() => {
     setImageFailed(false);
   }, [cover?.url]);
+
+  useEffect(() => {
+    if (!cover?.url || imageFailed) return;
+    const img = imgRef.current;
+    if (!img) return;
+    if (img.complete && img.naturalWidth === 0) {
+      setImageFailed(true);
+      return;
+    }
+    const handleError = () => setImageFailed(true);
+    img.addEventListener("error", handleError);
+    return () => img.removeEventListener("error", handleError);
+  }, [cover?.url, imageFailed]);
 
   useEffect(() => {
     return () => {
@@ -53,15 +67,19 @@ export function AthleticEditorialProductCard({
       >
         {cover?.url && !imageFailed ? (
           <ResponsiveImage
+            ref={imgRef}
             src={cover.url}
             alt={cover.altText ?? product.title}
             sizes={sizes}
             loading="lazy"
             onError={() => setImageFailed(true)}
-            className="size-full object-cover object-center transition-transform duration-500 ease-out md:group-hover:scale-[1.03]"
+            className="size-full object-cover object-center text-transparent transition-transform duration-500 ease-out md:group-hover:scale-[1.03]"
           />
         ) : (
-          <div className="grid size-full place-items-center bg-[var(--sf-color-surface-muted,#F5F5F5)] text-[var(--sf-color-text-muted,#59595E)]">
+          <div
+            data-product-image-placeholder="true"
+            className="grid size-full place-items-center bg-[var(--sf-color-surface-muted,#F5F5F5)] text-[var(--sf-color-text-muted,#59595E)]"
+          >
             <ShoppingBag className="size-9 opacity-35" strokeWidth={1.6} />
           </div>
         )}
