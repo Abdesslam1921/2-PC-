@@ -26,6 +26,9 @@ vi.mock("./onboardingDb", () => ({
       );
     return drafts[0] ? { ...drafts[0] } : null;
   }),
+  resolveEffectiveOnboardingStatus: vi.fn(
+    async (user: { onboardingStatus: string }) => user.onboardingStatus
+  ),
   updateOnboardingUser: vi.fn(
     async (userId: number, patch: Record<string, unknown>) => {
       const user = state.users.get(userId);
