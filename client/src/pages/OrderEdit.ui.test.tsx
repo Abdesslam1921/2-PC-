@@ -4,6 +4,7 @@ import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import React from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import OrderEdit from "./OrderEdit";
+import { LanguageProvider } from "@/i18n/LanguageContext";
 
 const mocks = vi.hoisted(() => ({
   navigate: vi.fn(),
@@ -95,11 +96,22 @@ function setViewport(width: number) {
   });
 }
 
+function renderOrderEdit() {
+  localStorage.setItem("ordream:locale", "ar");
+  return render(
+    <LanguageProvider>
+      <OrderEdit />
+    </LanguageProvider>
+  );
+}
+
 function expectItemsAndSave() {
   expect(screen.getAllByText("منتج تجريبي").length).toBeGreaterThan(0);
   expect(screen.getAllByText("منتج ثانٍ").length).toBeGreaterThan(0);
-  expect(screen.getAllByText("1500.00 دج").length).toBeGreaterThan(0);
-  expect(screen.getAllByText("800.00 دج").length).toBeGreaterThan(0);
+  const price1500 = `${new Intl.NumberFormat("ar-DZ", { maximumFractionDigits: 2 }).format(1500)} دج`;
+  const price800 = `${new Intl.NumberFormat("ar-DZ", { maximumFractionDigits: 2 }).format(800)} دج`;
+  expect(screen.getAllByText(price1500).length).toBeGreaterThan(0);
+  expect(screen.getAllByText(price800).length).toBeGreaterThan(0);
   fireEvent.click(screen.getByRole("button", { name: /حفظ التعديلات/ }));
   expect(mocks.update).toHaveBeenCalledWith(
     expect.objectContaining({
@@ -117,7 +129,8 @@ afterEach(() => cleanup());
 
 describe("OrderEdit items table", () => {
   it("desktop renders only the full items table and saves the order", () => {
-    render(<OrderEdit />);
+    renderOrderEdit();
+    expect(document.documentElement.dir).toBe("rtl");
     expect(screen.getByTestId("order-items-table")).toBeTruthy();
     expect(screen.queryByTestId("order-items-cards")).toBeNull();
     expect(screen.getByRole("columnheader", { name: "المنتج" })).toBeTruthy();
@@ -126,7 +139,7 @@ describe("OrderEdit items table", () => {
 
   it("tablet renders only the compact items table and saves the order", () => {
     setViewport(768);
-    render(<OrderEdit />);
+    renderOrderEdit();
     expect(screen.getByTestId("order-items-table")).toBeTruthy();
     expect(screen.queryByTestId("order-items-cards")).toBeNull();
     expectItemsAndSave();
@@ -134,11 +147,49 @@ describe("OrderEdit items table", () => {
 
   it("mobile renders only item cards and saves the order", () => {
     setViewport(390);
-    render(<OrderEdit />);
+    renderOrderEdit();
     expect(screen.getByTestId("order-items-cards")).toBeTruthy();
     expect(screen.queryByTestId("order-items-table")).toBeNull();
     expect(screen.queryByRole("table")).toBeNull();
     expect(screen.getAllByTestId("order-item-card").length).toBe(2);
     expectItemsAndSave();
+  });
+
+  it("renders localized labels, direction and currency in French and English", () => {
+    localStorage.setItem("ordream:locale", "fr");
+    const { unmount } = render(
+      <LanguageProvider>
+        <OrderEdit />
+      </LanguageProvider>
+    );
+    expect(document.documentElement.dir).toBe("ltr");
+    expect(screen.getByRole("heading", { level: 1 }).textContent).toContain(
+      "Modifier la commande"
+    );
+    expect(
+      screen.getByRole("button", { name: "Enregistrer les modifications" })
+    ).toBeTruthy();
+    const priceFr = `${new Intl.NumberFormat("fr-DZ", { maximumFractionDigits: 2 }).format(1500)} DZD`;
+    expect(
+      screen.getAllByText(
+        content => content.replace(/\s+/g, " ") === priceFr.replace(/\s+/g, " ")
+      ).length
+    ).toBeGreaterThan(0);
+    expect(screen.getByRole("option", { name: "Livrée" })).toBeTruthy();
+    unmount();
+
+    localStorage.setItem("ordream:locale", "en");
+    render(
+      <LanguageProvider>
+        <OrderEdit />
+      </LanguageProvider>
+    );
+    expect(document.documentElement.dir).toBe("ltr");
+    expect(screen.getByRole("heading", { level: 1 }).textContent).toContain(
+      "Edit order #ABD-000005"
+    );
+    expect(screen.getByRole("button", { name: "Save changes" })).toBeTruthy();
+    expect(screen.getAllByText("1,500 DZD").length).toBeGreaterThan(0);
+    expect(screen.getByRole("option", { name: "Delivered" })).toBeTruthy();
   });
 });
