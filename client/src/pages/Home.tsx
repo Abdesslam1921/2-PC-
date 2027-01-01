@@ -2,6 +2,9 @@ import { Button } from "@/components/ui/button";
 import { PresentationNotice } from "@/components/PageIntro";
 import { storeConfig } from "@/config/store";
 import { trpc } from "@/lib/trpc";
+import { useLanguage } from "@/i18n/LanguageContext";
+import { localeToTag } from "@/i18n/locales";
+import { formatNumber } from "@/i18n/format";
 import {
   ArrowLeft,
   ChevronLeft,
@@ -17,9 +20,6 @@ import type { CSSProperties } from "react";
 import { useLocation } from "wouter";
 import { toast } from "sonner";
 
-const money = (value: string) =>
-  `${new Intl.NumberFormat("ar-DZ", { maximumFractionDigits: 2 }).format(Number(value))} دج`;
-
 const cardBars = [
   ["30%", "55%", "40%", "72%", "50%", "88%"],
   ["45%", "28%", "62%", "48%", "80%", "58%"],
@@ -27,11 +27,16 @@ const cardBars = [
   ["52%", "34%", "66%", "44%", "76%", "60%"],
 ];
 
-function greetingWord() {
-  return new Date().getHours() < 12 ? "صباح الخير" : "مساء الخير";
-}
-
 export default function Home() {
+  const { t, locale } = useLanguage();
+  const numberLocale = localeToTag(locale);
+  const money = (value: string) =>
+    `${new Intl.NumberFormat(numberLocale, { maximumFractionDigits: 2 }).format(Number(value))} ${t("orders.currency")}`;
+  const greetingKey =
+    new Date().getHours() < 12
+      ? "home.greeting.morning"
+      : "home.greeting.evening";
+  const arrowFlip = locale === "ar" ? "" : "rotate-180";
   const [, setLocation] = useLocation();
   const statsQuery = trpc.dashboard.stats.useQuery();
   const stats = statsQuery.data;
@@ -46,29 +51,33 @@ export default function Home() {
 
   const summaryCards = [
     {
-      label: "مبيعات هذا الشهر",
+      label: t("home.stats.sales.label"),
       value: money(stats?.salesThisMonth ?? "0"),
-      hint: stats ? "من الطلبات غير الملغاة" : "جارٍ تحميل البيانات",
+      hint: stats ? t("home.stats.sales.hint") : t("home.stats.loading"),
       icon: CircleDollarSign,
     },
     {
-      label: "الطلبات",
-      value: String(stats?.ordersCount ?? 0),
-      hint: stats?.ordersCount ? "طلب محفوظ" : "لا توجد طلبات جديدة",
+      label: t("home.stats.orders.label"),
+      value: formatNumber(locale, stats?.ordersCount ?? 0),
+      hint: stats?.ordersCount
+        ? t("home.stats.orders.hint")
+        : t("home.stats.orders.empty"),
       icon: ClipboardList,
     },
     {
-      label: "العملاء",
-      value: String(stats?.customersCount ?? 0),
-      hint: stats?.customersCount ? "عميل بحسب الهاتف" : "سيظهر العملاء هنا",
+      label: t("home.stats.customers.label"),
+      value: formatNumber(locale, stats?.customersCount ?? 0),
+      hint: stats?.customersCount
+        ? t("home.stats.customers.hint")
+        : t("home.stats.customers.empty"),
       icon: Users,
     },
     {
-      label: "المنتجات المنشورة",
-      value: String(stats?.publishedProducts ?? 0),
+      label: t("home.stats.products.label"),
+      value: formatNumber(locale, stats?.publishedProducts ?? 0),
       hint: stats?.publishedProducts
-        ? "منتج متاح للواجهة"
-        : "الكتالوج فارغ الآن",
+        ? t("home.stats.products.hint")
+        : t("home.stats.products.empty"),
       icon: Package,
     },
   ];
@@ -79,11 +88,11 @@ export default function Home() {
     <div className="home-scope">
       <section className="animate-fade-up text-center">
         <h1 className="bg-[linear-gradient(100deg,#0C2A26_35%,#0F766E_75%)] bg-clip-text text-[30px] font-black leading-[1.35] tracking-[-0.02em] text-transparent sm:text-[34px]">
-          نظرة عامة على الحساب
+          {t("home.title")}
         </h1>
         <p className="mt-4 inline-flex items-center gap-2 text-xl font-bold text-[#0C2A26]">
           <span>
-            {greetingWord()} {storeLabel}
+            {t(greetingKey)} {storeLabel}
           </span>
           <svg
             className="home-wave size-6 text-[#B45309]"
@@ -103,21 +112,21 @@ export default function Home() {
         </p>
         <p className="mt-6 flex items-center justify-start gap-2 text-sm font-semibold text-[#576B66]">
           <span className="home-live-dot" aria-hidden="true" />
-          تحقق مما يحدث
+          {t("home.check")}
         </p>
         <div className="mt-5 flex flex-wrap items-center justify-center gap-3">
           <Button
             onClick={() => setLocation("/products")}
             className="brand-shine cta-gradient h-11 rounded-full px-6 font-bold text-white shadow-cta"
           >
-            <Plus className="ml-2 size-4" />
-            إضافة منتج
+            <Plus className="ms-2 size-4" />
+            {t("home.addProduct")}
           </Button>
           <button
             onClick={() => setLocation("/templates")}
             className="h-11 rounded-full border border-[rgba(15,118,110,0.24)] bg-white/70 px-5 text-sm font-extrabold text-[#0F766E] backdrop-blur transition hover:bg-white"
           >
-            القوالب
+            {t("home.templates")}
           </button>
         </div>
       </section>
@@ -155,7 +164,7 @@ export default function Home() {
                     {card.label}
                   </p>
                   <p className="relative z-[1] mt-1 text-[28px] font-black tracking-[-0.03em] text-[#0C2A26]">
-                    {card.value}
+                    <bdi dir="ltr">{card.value}</bdi>
                   </p>
                   <p className="relative z-[1] mt-2 text-xs text-[#576B66]">
                     {card.hint}
@@ -169,18 +178,17 @@ export default function Home() {
             <div className="home-card-glow" aria-hidden="true" />
             <div className="relative z-[1]">
               <h3 className="text-xl font-black leading-8 text-[#0C2A26]">
-                طوّر واجهة متجرك بلمسة جاهزة
+                {t("home.promo.title")}
               </h3>
               <p className="mt-2 text-sm font-medium leading-7 text-[#576B66]">
-                اختر قالبًا، خصّص الألوان، وعاين النتيجة قبل النشر — من دون أي
-                تأثير على لوحة التحكم.
+                {t("home.promo.description")}
               </p>
               <button
                 onClick={() => setLocation("/templates")}
                 className="brand-shine cta-gradient mt-4 inline-flex items-center gap-2 rounded-full px-5 py-2.5 text-sm font-extrabold text-white shadow-cta"
               >
-                فتح القوالب
-                <ArrowLeft className="size-4" />
+                {t("home.promo.cta")}
+                <ArrowLeft className={`size-4 ${arrowFlip}`} />
               </button>
             </div>
           </section>
@@ -189,10 +197,10 @@ export default function Home() {
             <article className="home-card p-6">
               <div className="relative z-[1]">
                 <h2 className="text-base font-black text-[#0C2A26]">
-                  أداء المبيعات
+                  {t("home.sales.title")}
                 </h2>
                 <p className="mt-1 text-xs text-[#576B66]">
-                  آخر 7 أيام · بيانات حقيقية
+                  {t("home.sales.subtitle")}
                 </p>
               </div>
               <div className="relative z-[1] mt-7 h-52 rounded-2xl bg-white/70 p-5">
@@ -215,17 +223,16 @@ export default function Home() {
                 <div className="mt-3 flex justify-between text-[10px] font-bold text-[#576B66]">
                   {chart.map(day => (
                     <span key={day.date}>
-                      {new Date(`${day.date}T12:00:00`).toLocaleDateString(
-                        "ar-DZ",
-                        { weekday: "short" }
-                      )}
+                      {new Intl.DateTimeFormat(numberLocale, {
+                        weekday: "short",
+                      }).format(new Date(`${day.date}T12:00:00`))}
                     </span>
                   ))}
                 </div>
               </div>
               {!chart.some(day => Number(day.value) > 0) && (
                 <div className="relative z-[1] mt-4 rounded-xl bg-white/70 px-3 py-2.5 text-xs text-[#576B66]">
-                  سيظهر منحنى المبيعات هنا بعد تسجيل الطلبات.
+                  {t("home.sales.empty")}
                 </div>
               )}
             </article>
@@ -234,10 +241,10 @@ export default function Home() {
               <div className="relative z-[1] flex items-center justify-between">
                 <div>
                   <h2 className="text-base font-black text-[#0C2A26]">
-                    ابدأ من هنا
+                    {t("home.steps.title")}
                   </h2>
                   <p className="mt-1 text-xs text-[#576B66]">
-                    خطوات تشغيل المتجر
+                    {t("home.steps.subtitle")}
                   </p>
                 </div>
                 <div className="home-icon-chip size-11">
@@ -248,27 +255,27 @@ export default function Home() {
                 {[
                   {
                     number: "01",
-                    title: "أضف أول منتج",
-                    text: "أنشئ الكتالوج والأسعار والصور.",
+                    title: t("home.steps.product.title"),
+                    text: t("home.steps.product.text"),
                     path: "/products",
                   },
                   {
                     number: "02",
-                    title: "اضبط التوصيل",
-                    text: "حدد رسوم المكتب والمنزل.",
+                    title: t("home.steps.delivery.title"),
+                    text: t("home.steps.delivery.text"),
                     path: "/delivery",
                   },
                   {
                     number: "03",
-                    title: "أنشئ فانل",
-                    text: "اربط صفحة الهبوط بالطلب.",
+                    title: t("home.steps.funnel.title"),
+                    text: t("home.steps.funnel.text"),
                     path: "/funnels",
                   },
                 ].map(step => (
                   <button
                     key={step.number}
                     onClick={() => setLocation(step.path)}
-                    className="group flex w-full items-center gap-3 rounded-2xl p-3 text-right transition hover:bg-white/70"
+                    className="group flex w-full items-center gap-3 rounded-2xl p-3 text-start transition hover:bg-white/70"
                   >
                     <span className="text-xs font-black text-[#0F766E]">
                       {step.number}
@@ -281,7 +288,13 @@ export default function Home() {
                         {step.text}
                       </span>
                     </span>
-                    <ChevronLeft className="size-4 text-[#576B66] transition group-hover:-translate-x-0.5 group-hover:text-[#0F766E]" />
+                    <ChevronLeft
+                      className={`size-4 text-[#576B66] transition group-hover:text-[#0F766E] ${arrowFlip} ${
+                        locale === "ar"
+                          ? "group-hover:-translate-x-0.5"
+                          : "group-hover:translate-x-0.5"
+                      }`}
+                    />
                   </button>
                 ))}
               </div>
@@ -293,17 +306,17 @@ export default function Home() {
               <div className="relative z-[1] flex items-center justify-between">
                 <div>
                   <h2 className="text-base font-black text-[#0C2A26]">
-                    أحدث الطلبات
+                    {t("home.recent.title")}
                   </h2>
                   <p className="mt-1 text-xs text-[#576B66]">
-                    آخر الطلبات من قاعدة البيانات
+                    {t("home.recent.subtitle")}
                   </p>
                 </div>
                 <button
                   onClick={() => setLocation("/orders")}
                   className="text-xs font-black text-[#0F766E]"
                 >
-                  عرض الكل
+                  {t("home.viewAll")}
                 </button>
               </div>
               {stats?.recentOrders?.length ? (
@@ -312,29 +325,35 @@ export default function Home() {
                     <button
                       key={order.id}
                       onClick={() => setLocation("/orders")}
-                      className="flex w-full items-center justify-between rounded-xl bg-white/70 p-3 text-right transition hover:bg-white"
+                      className="flex w-full items-center justify-between rounded-xl bg-white/70 p-3 text-start transition hover:bg-white"
                     >
                       <span>
                         <span className="block text-sm font-black text-[#1F2A25]">
                           {order.customerName}
                         </span>
-                        <span className="text-[11px] text-[#576B66]">
+                        <bdi
+                          dir="ltr"
+                          className="text-[11px] text-[#576B66]"
+                        >
                           {order.orderNumber}
-                        </span>
+                        </bdi>
                       </span>
-                      <span className="text-sm font-black text-[#0B5D57]">
+                      <bdi
+                        dir="ltr"
+                        className="text-sm font-black text-[#0B5D57]"
+                      >
                         {money(order.total)}
-                      </span>
+                      </bdi>
                     </button>
                   ))}
                 </div>
               ) : (
                 <div className="relative z-[1] mt-5 flex min-h-28 flex-col items-center justify-center rounded-2xl border border-dashed border-[rgba(15,118,110,0.24)] bg-white/60 px-5 text-center">
                   <p className="text-sm font-black text-[#0C2A26]">
-                    لا توجد طلبات حتى الآن
+                    {t("home.recent.emptyTitle")}
                   </p>
                   <p className="mt-1 text-xs leading-5 text-[#576B66]">
-                    عند وصول أول طلب ستجد تفاصيله وحالته هنا.
+                    {t("home.recent.emptyText")}
                   </p>
                 </div>
               )}
@@ -344,25 +363,27 @@ export default function Home() {
               <div className="relative z-[1] flex items-center justify-between">
                 <div>
                   <h2 className="text-base font-black text-[#0C2A26]">
-                    الطلبات المتروكة
+                    {t("home.abandoned.title")}
                   </h2>
                   <p className="mt-1 text-xs text-[#576B66]">
-                    بدأوا تعبئة النموذج ولم يكملوا
+                    {t("home.abandoned.subtitle")}
                   </p>
                 </div>
                 <button
                   onClick={() => setLocation("/abandoned-orders")}
                   className="text-xs font-black text-[#0F766E]"
                 >
-                  عرض الكل
+                  {t("home.viewAll")}
                 </button>
               </div>
               <div className="relative z-[1] mt-5 rounded-2xl bg-white/70 p-4">
                 <p className="text-2xl font-black text-[#0C2A26]">
-                  {stats?.abandonedCount ?? 0}
+                  <bdi dir="ltr">
+                    {formatNumber(locale, stats?.abandonedCount ?? 0)}
+                  </bdi>
                 </p>
                 <p className="mt-1 text-xs text-[#576B66]">
-                  طلبًا مفتوحًا يحتاج متابعة
+                  {t("home.abandoned.hint")}
                 </p>
               </div>
             </article>
@@ -373,12 +394,12 @@ export default function Home() {
       <button
         onClick={() => {
           setLocation("/products");
-          toast.info("افتح المنتجات لإضافة عنصر جديد.");
+          toast.info(t("home.toast.openProducts"));
         }}
         className="mt-7 inline-flex items-center gap-2 text-sm font-black text-[#0F766E] transition hover:gap-3"
       >
-        ابدأ بإضافة منتجاتك
-        <ArrowLeft className="size-4" />
+        {t("home.footer.cta")}
+        <ArrowLeft className={`size-4 ${arrowFlip}`} />
       </button>
 
       <footer className="mt-9 text-center">
@@ -407,7 +428,7 @@ export default function Home() {
           {storeLabel}
         </p>
         <p className="mt-1 text-[11px] font-bold tracking-[0.2em] text-[#576B66]">
-          لوحة تحكم المتجر
+          {t("home.footer.caption")}
         </p>
       </footer>
     </div>
