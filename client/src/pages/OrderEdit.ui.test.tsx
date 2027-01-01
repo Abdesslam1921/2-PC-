@@ -41,6 +41,14 @@ vi.mock("@/_core/hooks/useAuth", () => ({
 
 vi.mock("@/lib/trpc", () => ({
   trpc: {
+    stores: {
+      active: {
+        useQuery: () => ({
+          data: { id: 1, name: "متجر تجريبي" },
+          isLoading: false,
+        }),
+      },
+    },
     orders: {
       getById: {
         useQuery: () => ({ data: order, isLoading: false }),
