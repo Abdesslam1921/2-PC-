@@ -76,7 +76,7 @@ describe("dashboard sidebar navigation", () => {
       "العروض العامة",
       "الباقات",
       "خصم الكمية",
-      "Upsell",
+      "عروض إضافية",
     ];
     for (const label of labels) {
       expect(shellAr, `بند فرعي مفقود من القاموس: ${label}`).toContain(label);

@@ -34,7 +34,7 @@ const PRODUCTS = [
   "إنشاء منتج مادي",
   "إنشاء منتج رقمي",
 ];
-const OFFERS = ["العروض العامة", "الباقات", "خصم الكمية", "Upsell"];
+const OFFERS = ["العروض العامة", "الباقات", "خصم الكمية", "عروض إضافية"];
 
 function renderAt(location: string) {
   mocks.location = location;
@@ -82,7 +82,7 @@ describe("Dashboard sidebar sub-navigation (accordion)", () => {
     document.head.appendChild(meta);
     try {
       renderAt("/orders");
-      expect(screen.queryByText("AI Media Buying")).toBeNull();
+      expect(screen.queryByText("الإعلانات بالذكاء الاصطناعي")).toBeNull();
       expect(screen.queryByText("التحليل بالذكاء الاصطناعي")).toBeNull();
       expect(screen.getByText("الطلبات العامة")).toBeTruthy();
     } finally {
