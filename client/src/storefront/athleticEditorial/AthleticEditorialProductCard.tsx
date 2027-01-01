@@ -35,13 +35,42 @@ export function AthleticEditorialProductCard({
     if (!cover?.url || imageFailed) return;
     const img = imgRef.current;
     if (!img) return;
-    if (img.complete && img.naturalWidth === 0) {
+    const checkBroken = () => {
+      if (!img.complete) return false;
+      if (img.naturalWidth === 0) {
+        setImageFailed(true);
+      }
+      return true;
+    };
+    if (checkBroken()) return;
+    let ticks = 0;
+    let pollId: number | null = null;
+    const stopPoll = () => {
+      if (pollId !== null) {
+        window.clearInterval(pollId);
+        pollId = null;
+      }
+    };
+    const handleError = () => {
+      stopPoll();
       setImageFailed(true);
-      return;
-    }
-    const handleError = () => setImageFailed(true);
+    };
+    const handleLoad = () => {
+      stopPoll();
+    };
     img.addEventListener("error", handleError);
-    return () => img.removeEventListener("error", handleError);
+    img.addEventListener("load", handleLoad);
+    pollId = window.setInterval(() => {
+      ticks += 1;
+      if (checkBroken() || ticks >= 20) {
+        stopPoll();
+      }
+    }, 250);
+    return () => {
+      stopPoll();
+      img.removeEventListener("error", handleError);
+      img.removeEventListener("load", handleLoad);
+    };
   }, [cover?.url, imageFailed]);
 
   useEffect(() => {
