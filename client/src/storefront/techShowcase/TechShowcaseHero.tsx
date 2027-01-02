@@ -5,7 +5,11 @@ import {
   isSafeCtaHref,
   type StorefrontSection,
 } from "@shared/storefront/storefrontConfig";
-import { stripTechDemoAssetUrl, TECH_DEMO_HERO_SLIDES } from "./demoData";
+import {
+  stripTechDemoAssetUrl,
+  TECH_DEMO_CATEGORIES,
+  TECH_DEMO_HERO_SLIDES,
+} from "./demoData";
 import { scrollToTechTarget, str, TECH_WRAP } from "./types";
 
 interface TechHeroSlide {
@@ -23,11 +27,13 @@ export function TechShowcaseHero({
   section,
   isDemoMode,
   onNavigate,
+  onSelectCategory,
   style,
 }: {
   section: StorefrontSection;
   isDemoMode: boolean;
   onNavigate: (href: string) => void;
+  onSelectCategory?: (name: string) => void;
   style?: CSSProperties;
 }) {
   const [active, setActive] = useState(0);
@@ -100,7 +106,17 @@ export function TechShowcaseHero({
       return;
     }
     if (clean.startsWith("#")) {
-      scrollToTechTarget(clean.slice(1));
+      const targetId = clean.slice(1);
+      if (targetId.startsWith("tech-cat-") && onSelectCategory) {
+        const catId = targetId.slice("tech-".length);
+        const matched = TECH_DEMO_CATEGORIES.find(c => c.id === catId);
+        if (matched) {
+          onSelectCategory(matched.name);
+          scrollToTechTarget("tech-grid");
+          return;
+        }
+      }
+      scrollToTechTarget(targetId);
       return;
     }
     if (clean.startsWith("/")) {
@@ -228,6 +244,7 @@ export function TechShowcaseHero({
             <div className="mt-6 flex flex-wrap items-center gap-2.5">
               <button
                 type="button"
+                data-cta-href={current.ctaHref}
                 onClick={() => handleAction(current.ctaHref)}
                 className="btn-press inline-flex min-h-11 items-center gap-2 rounded-full bg-white px-6 text-[13px] font-extrabold text-[#0B1220] transition hover:bg-blue-50 active:scale-[0.98]"
               >
@@ -236,6 +253,7 @@ export function TechShowcaseHero({
               </button>
               <button
                 type="button"
+                data-cta-href="#tech-categories"
                 onClick={() => scrollToTechTarget("tech-categories")}
                 className="btn-press inline-flex min-h-11 items-center rounded-full border border-white/35 bg-white/10 px-6 text-[13px] font-bold text-white backdrop-blur-xs transition hover:bg-white/20 active:scale-[0.98]"
               >

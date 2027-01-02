@@ -289,6 +289,7 @@ export function TechShowcaseCategories({
             return (
               <button
                 key={tile.id}
+                id={`tech-${tile.id}`}
                 type="button"
                 aria-label={tile.name}
                 onClick={() => {

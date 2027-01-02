@@ -425,4 +425,33 @@ describe("TechShowcaseStorefront", () => {
 
     expect(screen.queryByTestId("tech-product-details")).toBeNull();
   });
+
+  it("renders distinct Hero slide 3 CTAs and filters by «ساعات ذكية» when clicking primary CTA", () => {
+    const { container } = render(
+      <TechShowcaseStorefront
+        config={DEFAULT_TECH_SHOWCASE_CONFIG}
+        storeName="متجر التقنية"
+        allowDemo
+      />
+    );
+
+    const slide3Dot = screen.getByRole("button", { name: "الشريحة 3" });
+    fireEvent.click(slide3Dot);
+
+    const primaryCta = container.querySelector(
+      '[data-hero-mode="slider"] button[data-cta-href="#tech-cat-wearables"]'
+    ) as HTMLButtonElement | null;
+    const secondaryCta = container.querySelector(
+      '[data-hero-mode="slider"] button[data-cta-href="#tech-categories"]'
+    ) as HTMLButtonElement | null;
+
+    expect(primaryCta).not.toBeNull();
+    expect(secondaryCta).not.toBeNull();
+    expect(primaryCta?.textContent?.trim()).toBe("استكشف الساعات الذكية");
+    expect(secondaryCta?.textContent?.trim()).toBe("تصفّح الفئات");
+
+    fireEvent.click(primaryCta!);
+    expect(container.querySelector('#tech-grid [data-grid-count]')?.getAttribute("data-grid-count")).toBe("1");
+    expect(container.querySelector("#tech-grid")?.textContent).toContain("ساعة ذكية بشاشة AMOLED");
+  });
 });

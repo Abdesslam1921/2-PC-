@@ -536,6 +536,7 @@ export function TechShowcaseStorefront({
             section={section}
             isDemoMode={isDemoMode}
             onNavigate={href => setLocation(href)}
+            onSelectCategory={setActiveCategory}
           />
         );
       case "benefits":

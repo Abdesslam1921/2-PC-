@@ -30,8 +30,8 @@ export const TECH_DEMO_HERO_SLIDES = [
     text: "تصميم معدني خفيف وشاشة واضحة لمتابعة يومك بسلاسة وهدوء.",
     imageUrl: "/demo/tech-showcase/hero-2-desktop.webp",
     mobileImageUrl: "/demo/tech-showcase/hero-2-mobile.webp",
-    ctaLabel: "تصفّح الفئات",
-    ctaHref: "#tech-categories",
+    ctaLabel: "استكشف الساعات الذكية",
+    ctaHref: "#tech-cat-wearables",
   },
 ] as const;
 
