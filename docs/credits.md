@@ -6,7 +6,7 @@
 | أيقونات الواجهة (`showcase`) | [Rune Icons (`Runeicons/runeicons`)](https://github.com/Runeicons/runeicons) — [runeicons.com](https://runeicons.com) | Rune Icons Team | Apache License 2.0 (الجزء 1: الأيقونات فقط، بدون شعارات العلامات التجارية) | ملفات SVG مفردة بنمط `outline` (`public/normal/`): `search`, `shopping-bag`, `menu`, `arrow-left`, `arrow-right`, `chevron-left`, `chevron-right`, `x`, `phone`, `mail`, `check` | جاهز للدمج (Apache 2.0) |
 | `luxury-minimal` (Luxury Minimal) | إلهام هيكلي عام فقط (تصميم هادئ بمساحات واسعة، عرض كامل الحافة في الرئيسية، وصورة منتج بدون قص في صفحة المنتج) | غير مرتبط بعلامة تجارية؛ في معاينة التاجر فقط يعيد استخدام صور العرض المحلية من `client/public/demo/showcase/` الموثّقة أدناه | أيقونات `lucide-react` الموجودة في المشروع + إعادة استخدام صور العرض التجريبية المحلية لـ`showcase` في المعاينة فقط (صفر أصول خارجية جديدة) | الهيكل والإيقاع البصري فقط — بدون اسم أو شعار أو ألوان أو صور أي علامة تجارية معروفة | جاهز للمراجعة (لا أصول خارجية جديدة) |
 | `athletic-editorial` (Athletic Editorial) | إلهام هيكلي رياضي تحريري عام فقط (صور كبيرة حافة-لحافة، عناوين ثقيلة، أقسام تحريرية، وبطاقات واضحة) | غير مرتبط بعلامة تجارية؛ أصول عرض مخصصة مولّدة محلياً بأداة توليد الصور المدمجة (Nano Banana) ومضغوطة إلى WebP عبر `sharp` | أيقونات `lucide-react` الموجودة في المشروع + 17 أصلاً مخصصاً مولّداً بـ Nano Banana؛ صفر أصول خارجية وصفر صور من `showcase` | الهيكل والإيقاع البصري فقط — بلا وجوه ولا شعارات ولا نصوص ولا أي هوية لعلامة Nike أو غيرها | مكتمل الأصول (17/17 جاهز) |
-| `tech-showcase` (Tech Showcase — تقنية وإلكترونيات) | إلهام هيكلي تقني عام فقط (هيرو بسلايدر، شبكة Bento غير متماثلة، فئات مصورة، وصفحة منتج مهيأة للخيارات) | غير مرتبط بعلامة تجارية؛ أصول مولّدة بـ `image-generator` (**Nano Banana**) ومحولة/مضغوطة إلى WebP عبر `sharp` (`sharp` أداة تحويل وضغط وليست مصدر توليد) | أيقونات `lucide-react` + 5 أصول مخصصة جاهزة في `client/public/demo/tech-showcase/` (صفر صور من `showcase`/`athletic-editorial`، صفر أصول خارجية) | الهيكل والإيقاع البصري فقط — بلا وجوه ولا شعارات ولا نصوص ولا علامات تجارية | **5/17 أصول مكتملة؛ 12 أصلاً بانتظار تجديد حصة التوليد (HTTP 429)** |
+| `tech-showcase` (Tech Showcase — تقنية وإلكترونيات) | إلهام هيكلي تقني عام فقط (هيرو بسلايدر، شبكة Bento غير متماثلة، فئات مصورة، وصفحة منتج مهيأة للخيارات) | غير مرتبط بعلامة تجارية؛ 5 أصول مولّدة بـ `image-generator` (**Nano Banana**) + 12 صورة مرخصة محملة محلياً من **Unsplash** و**Pexels**، ومحولة/مضغوطة إلى WebP عبر `sharp` (`sharp` أداة تحويل وضغط وليست مصدر توليد) | أيقونات `lucide-react` + 17 أصلاً مخصصاً في `client/public/demo/tech-showcase/` (Unsplash License + Pexels License + Nano Banana؛ صفر صور من `showcase`/`athletic-editorial`، صفر hotlink) | الهيكل والإيقاع البصري فقط — بلا وجوه ولا شعارات ولا علامات تجارية | **مكتمل الأصول (17/17 جاهز)** |
 
 ## صور العرض التجريبية لقالب `showcase` (`client/public/demo/showcase/`)
 
@@ -51,22 +51,31 @@
 
 ## صور العرض التجريبية لقالب `tech-showcase` (`client/public/demo/tech-showcase/`)
 
-- **مصدر التوليد:** أداة توليد الصور المدمجة `image-generator` (**Nano Banana**).
-- **أداة التحويل والضغط:** `sharp` لتحويل الملفات وضغطها إلى صيغة WebP (`quality: 82`) — `sharp` أداة تحويل وضغط فقط وليست مصدر توليد.
-- **الفحص البصري:** كل صورة مُولَّدة فُحصت بصرياً: بلا وجوه، بلا شعارات، بلا نصوص أو أرقام، وبلا أي علامة تجارية أو شاشة ساعة فيها رموز/نصوص.
-- لا تظهر هذه الصور في المتجر العام (`allowDemo={false}` + `stripTechDemoAssetUrl`).
+- **العدد النهائي:** **17 / 17** أصلاً فريداً بصيغة WebP مضغوطة محلياً داخل `client/public/demo/tech-showcase/` (بلا تكرار صورة بين موضعين، وبلا إعادة استعمال صور `showcase` أو `athletic-editorial`، وبلا أي hotlink).
+- **مصادر الأصول:**
+  - 5 أصول مولّدة سابقاً بأداة `image-generator` (**Nano Banana**).
+  - 12 صورة مرخصة محمّلة محلياً من **Unsplash** (Unsplash License) و**Pexels** (Pexels License)، وكلتاهما تسمحان بالاستعمال التجاري والتعديل والقص.
+- **أداة التحويل والضغط والتعديل:** `sharp` (قص `fit: cover` للأبعاد المستهدفة، ضبط طفيف للسطوع والتشبع، وتدرّج ليلي `#0B1220` يميناً في `hero-1-desktop.webp` و`hero-2-desktop.webp` لضمان مساحة آمنة للنص العربي RTL، وضغط WebP بجودة `82`). `sharp` أداة تحويل وضغط فقط وليست مصدر توليد.
+- **الفحص البصري:** كل صورة فُحصت بصرياً بعد التنزيل: بلا وجوه أو أشخاص، بلا شعارات، بلا نصوص تسويقية أو علامات تجارية معروفة.
 
-| الموضع (Slot) | اسم الملف | الأبعاد | الوزن | مصدر التوليد | أداة التحويل/الضغط | الحالة والوصف |
-|---|---|---|---|---|---|---|
-| `hero-3-desktop` | `hero-3-desktop.webp` | `1440×810` | `40.5 KB` | Nano Banana | `sharp` WebP (q82) | جاهز — قاعدة شحن لاسلكي وبنك طاقة داكنان على مكتب حجري يساراً مع فراغ داكن يميناً للعنوان العربي (يُستعمل مؤقتاً للشريحة الأولى). |
-| `hero-3-mobile` | `hero-3-mobile.webp` | `780×975` | `31.9 KB` | Nano Banana | `sharp` WebP (q82) | جاهز — قاعدة شحن دائرية وبنك طاقة داكن في النصف العلوي مع فراغ داكن أسفل للعنوان العربي. |
-| `hero-1-mobile` | `hero-1-mobile.webp` | `780×975` | `17.5 KB` | Nano Banana | `sharp` WebP (q82) | جاهز — سماعات رأس لاسلكية مطفية على قاعدة حجرية داكنة مع فراغ داكن أسفل (تُستعمل مؤقتاً للحاسوب أيضاً في الشريحة 2 حتى تتجدد الحصة). |
-| `hero-2-mobile` | `hero-2-mobile.webp` | `780×975` | `30.7 KB` | Nano Banana | `sharp` WebP (q82) | جاهز — ساعة ذكية تيتانيوم دائرية بشاشة داكنة مجردة بلا نصوص/رموز (تُستعمل مؤقتاً للحاسوب أيضاً في الشريحة 3 حتى تتجدد الحصة). |
-| `promo-tech` | `promo-tech.webp` | `1200×900` | `95.3 KB` | Nano Banana | `sharp` WebP (q82) | جاهز — تكوين تحريري لإكسسوارات تقنية داكنة (علبة سماعات، كابل مضفر، حامل ألمنيوم، بنك طاقة) على لوح داكن. |
+| الموضع (Slot) | اسم الملف | الموقع / المصدر | رابط صفحة الصورة | المصوّر / الحساب | الرخصة | الأبعاد والوزن | التعديلات (قص / ألوان) |
+|---|---|---|---|---|---|---|---|
+| `hero-1-desktop` | `hero-1-desktop.webp` | Unsplash | [unsplash.com/photos/WKc_s4P4mQg](https://unsplash.com/photos/black-and-gray-headphones-on-black-surface-WKc_s4P4mQg) | Marius Cern | Unsplash License | `1440×810` / `7.1 KB` | قص `16:9` مع محاذاة يسار + تدرّج `#0B1220` يميناً + سطوع `1.05` / تشبع `0.90` + WebP q82 |
+| `hero-1-mobile` | `hero-1-mobile.webp` | Nano Banana | توليد محلي | `image-generator` | مخصص للمشروع | `780×975` / `17.5 KB` | تحويل وضغط WebP q82 عبر `sharp` |
+| `hero-2-desktop` | `hero-2-desktop.webp` | Unsplash | [unsplash.com/photos/XqCPROiO7Fw](https://unsplash.com/photos/a-close-up-of-a-watch-on-a-table-XqCPROiO7Fw) | Indra Projects | Unsplash License | `1440×810` / `30.6 KB` | قص `16:9` مع محاذاة يسار + تدرّج `#0B1220` يميناً + سطوع `0.98` / تشبع `0.85` + WebP q82 |
+| `hero-2-mobile` | `hero-2-mobile.webp` | Nano Banana | توليد محلي | `image-generator` | مخصص للمشروع | `780×975` / `30.7 KB` | تحويل وضغط WebP q82 عبر `sharp` |
+| `hero-3-desktop` | `hero-3-desktop.webp` | Nano Banana | توليد محلي | `image-generator` | مخصص للمشروع | `1440×810` / `40.5 KB` | تحويل وضغط WebP q82 عبر `sharp` |
+| `hero-3-mobile` | `hero-3-mobile.webp` | Nano Banana | توليد محلي | `image-generator` | مخصص للمشروع | `780×975` / `31.9 KB` | تحويل وضغط WebP q82 عبر `sharp` |
+| `promo-tech` | `promo-tech.webp` | Nano Banana | توليد محلي | `image-generator` | مخصص للمشروع | `1200×900` / `95.3 KB` | تحويل وضغط WebP q82 عبر `sharp` |
+| `cat-audio` | `cat-audio.webp` | Unsplash | [unsplash.com/photos/SAS0lq2QGLs](https://unsplash.com/photos/a-pair-of-headphones-sitting-on-top-of-each-other-SAS0lq2QGLs) | Adrian Regeci | Unsplash License | `720×960` / `10.4 KB` | قص `3:4` وسط + تشبع `0.80` + WebP q82 |
+| `cat-wearables` | `cat-wearables.webp` | Pexels | [pexels.com/photo/11700618](https://www.pexels.com/photo/modern-smartwatch-displaying-time-on-a-sleek-dark-gray-surface-perfect-for-tech-enthusiasts-11700618/) | حساب Pexels (غير ظاهر عبر البحث) | Pexels License | `720×960` / `12.6 KB` | قص `3:4` وسط + سطوع `0.95` / تشبع `0.85` + WebP q82 |
+| `cat-charging` | `cat-charging.webp` | Pexels | [pexels.com/photo/3921632](https://www.pexels.com/photo/a-collection-of-electrical-plugs-and-a-usb-c-charger-on-a-marble-tabletop-3921632/) | Ready Made (`ready-made`) | Pexels License | `720×960` / `25.6 KB` | قص `3:4` وسط + سطوع `0.92` / تشبع `0.85` + WebP q82 |
+| `cat-accessories` | `cat-accessories.webp` | Unsplash | [unsplash.com/photos/N2dEtfTdLyE](https://unsplash.com/photos/a-computer-keyboard-rests-on-a-metallic-shelf-N2dEtfTdLyE) | giuse | Unsplash License | `720×960` / `17.8 KB` | قص `3:4` يسار + سطوع `0.96` / تشبع `0.80` + WebP q82 |
+| `prod-1` | `prod-1.webp` | Unsplash | [unsplash.com/photos/oXXc-s5nNy8](https://unsplash.com/photos/black-and-white-photo-of-headphones-oXXc-s5nNy8) | Sebastian Banasiewcz | Unsplash License | `800×1000` / `19.1 KB` | قص `4:5` وسط + سطوع `1.04` / تشبع `0.85` + WebP q82 |
+| `prod-2` | `prod-2.webp` | Unsplash | [unsplash.com/photos/FPEBZJLD8Rs](https://unsplash.com/photos/a-watch-with-a-black-face-FPEBZJLD8Rs) | pratik prasad | Unsplash License | `800×1000` / `10.5 KB` | قص `4:5` وسط + سطوع `0.98` / تشبع `0.92` + WebP q82 |
+| `prod-3` | `prod-3.webp` | Unsplash | [unsplash.com/photos/yxAxZHo1r2I](https://unsplash.com/photos/pair-of-gray-headset-with-case-yxAxZHo1r2I) | I'M ZION | Unsplash License | `800×1000` / `58.2 KB` | قص `4:5` وسط + سطوع `1.02` / تشبع `0.88` + WebP q82 |
+| `prod-4` | `prod-4.webp` | Pexels | [pexels.com/photo/4072683](https://www.pexels.com/photo/photo-of-black-power-bank-4072683/) | Markus Winkler | Pexels License | `800×1000` / `37.4 KB` | قص `4:5` وسط + سطوع `0.96` / تشبع `0.95` + WebP q82 |
+| `prod-5` | `prod-5.webp` | Pexels | [pexels.com/photo/3921704](https://www.pexels.com/photo/photo-of-black-power-bank-3921704/) | Ready Made (`ready-made`) | Pexels License | `800×1000` / `26.3 KB` | قص `4:5` وسط + سطوع `0.94` / تشبع `0.85` + WebP q82 |
+| `prod-6` | `prod-6.webp` | Unsplash | [unsplash.com/photos/hBnrHQ_Q76A](https://unsplash.com/photos/a-computer-mouse-and-keyboard-on-a-desk-hBnrHQ_Q76A) | Robert Torres | Unsplash License | `800×1000` / `14.8 KB` | قص `4:5` وسط + سطوع `0.98` / تشبع `0.88` + WebP q82 |
 
-**الأصول الـ 12 المتبقية (متوقفة مؤقتاً بسبب `HTTP 429 RESOURCE_EXHAUSTED` في حصة `image-generator`):**
-- `hero-1-desktop.webp`, `hero-2-desktop.webp`
-- `cat-audio.webp`, `cat-wearables.webp`, `cat-charging.webp`, `cat-accessories.webp`
-- `prod-1.webp`, `prod-2.webp`, `prod-3.webp`, `prod-4.webp`, `prod-5.webp`, `prod-6.webp`
-
-*(لم يُعد استخدام أي صورة من `showcase` أو `athletic-editorial` أو أي مصدر خارجي. الكود والاختبارات جاهزة لاستقبال الصور الـ 12 فور تجديد الحصة، وتعرض حالياً `TechShowcasePlaceholder` بهوية القالب للخانات التي بلا صورة.)*
+*(لا تظهر هذه الصور في المتجر العام مطلقاً: `allowDemo={false}` + `stripTechDemoAssetUrl`.)*

@@ -18,7 +18,7 @@ export const TECH_DEMO_HERO_SLIDES = [
     badge: "صوتيات",
     name: "صوت نقي بلا تشويش.",
     text: "سماعات لاسلكية بتصميم مريح وتفاصيل دقيقة لعزل الضوضاء اليومية.",
-    imageUrl: "/demo/tech-showcase/hero-1-mobile.webp",
+    imageUrl: "/demo/tech-showcase/hero-1-desktop.webp",
     mobileImageUrl: "/demo/tech-showcase/hero-1-mobile.webp",
     ctaLabel: "استكشف الصوتيات",
     ctaHref: "#tech-grid",
@@ -28,7 +28,7 @@ export const TECH_DEMO_HERO_SLIDES = [
     badge: "ساعات ذكية",
     name: "أناقة تقنية على معصمك.",
     text: "تصميم معدني خفيف وشاشة واضحة لمتابعة يومك بسلاسة وهدوء.",
-    imageUrl: "/demo/tech-showcase/hero-2-mobile.webp",
+    imageUrl: "/demo/tech-showcase/hero-2-desktop.webp",
     mobileImageUrl: "/demo/tech-showcase/hero-2-mobile.webp",
     ctaLabel: "تصفّح الفئات",
     ctaHref: "#tech-categories",
@@ -44,16 +44,31 @@ export interface TechDemoCategory {
   isDemo: true;
 }
 
-/**
- * Category images (`cat-*.webp`) are pending image-generator quota reset (HTTP 429).
- * Keeping `imageUrl` undefined renders the clean branded `TechShowcasePlaceholder`
- * with zero broken images and zero cross-template image reuse.
- */
 export const TECH_DEMO_CATEGORIES: TechDemoCategory[] = [
-  { id: "cat-audio", name: "صوتيات", isDemo: true },
-  { id: "cat-wearables", name: "ساعات ذكية", isDemo: true },
-  { id: "cat-charging", name: "شحن وطاقة", isDemo: true },
-  { id: "cat-accessories", name: "إكسسوارات تقنية", isDemo: true },
+  {
+    id: "cat-audio",
+    name: "صوتيات",
+    imageUrl: "/demo/tech-showcase/cat-audio.webp",
+    isDemo: true,
+  },
+  {
+    id: "cat-wearables",
+    name: "ساعات ذكية",
+    imageUrl: "/demo/tech-showcase/cat-wearables.webp",
+    isDemo: true,
+  },
+  {
+    id: "cat-charging",
+    name: "شحن وطاقة",
+    imageUrl: "/demo/tech-showcase/cat-charging.webp",
+    isDemo: true,
+  },
+  {
+    id: "cat-accessories",
+    name: "إكسسوارات تقنية",
+    imageUrl: "/demo/tech-showcase/cat-accessories.webp",
+    isDemo: true,
+  },
 ];
 
 export interface TechDemoProduct {
@@ -69,10 +84,6 @@ export interface TechDemoProduct {
   isDemo: true;
 }
 
-/**
- * Product studio photos (`prod-1..6.webp`) are pending image-generator quota reset (HTTP 429).
- * Never reuses showcase/athletic-editorial assets. Cards & PDP render `TechShowcasePlaceholder`.
- */
 export const TECH_DEMO_PRODUCTS: TechDemoProduct[] = [
   {
     id: -201,
@@ -82,7 +93,13 @@ export const TECH_DEMO_PRODUCTS: TechDemoProduct[] = [
     price: "11500",
     compareAtPrice: "13900",
     description: "منتج تجريبي للمعاينة فقط — تصميم مريح حول الأذن مع صوت متوازن وبطارية مناسبة للاستخدام اليومي.",
-    images: [],
+    images: [
+      {
+        id: -20101,
+        url: "/demo/tech-showcase/prod-1.webp",
+        alt: "سماعة رأس لاسلكية بعزل ضوضاء",
+      },
+    ],
     options: [
       { id: -2011, color: "أسود مطفي", stock: 10 },
       { id: -2012, color: "تيتانيوم داكن", stock: 6 },
@@ -97,7 +114,13 @@ export const TECH_DEMO_PRODUCTS: TechDemoProduct[] = [
     price: "14800",
     compareAtPrice: null,
     description: "منتج تجريبي للمعاينة فقط — إطار معدني دائري خفيف ومريح للارتداء اليومي.",
-    images: [],
+    images: [
+      {
+        id: -20201,
+        url: "/demo/tech-showcase/prod-2.webp",
+        alt: "ساعة ذكية بشاشة AMOLED",
+      },
+    ],
     options: [
       { id: -2021, color: "رمادي معدني", size: "42mm", stock: 8 },
       { id: -2022, color: "أسود", size: "46mm", stock: 5 },
@@ -112,7 +135,13 @@ export const TECH_DEMO_PRODUCTS: TechDemoProduct[] = [
     price: "5900",
     compareAtPrice: "7200",
     description: "منتج تجريبي للمعاينة فقط — علبة شحن مدمجة وصوت واضح للمكالمات والموسيقى.",
-    images: [],
+    images: [
+      {
+        id: -20301,
+        url: "/demo/tech-showcase/prod-3.webp",
+        alt: "سماعات أذن لاسلكية داخل الأذن",
+      },
+    ],
     options: [{ id: -2031, color: "فحمي", stock: 14 }],
     isDemo: true,
   },
@@ -123,33 +152,51 @@ export const TECH_DEMO_PRODUCTS: TechDemoProduct[] = [
     category: "شحن وطاقة",
     price: "4900",
     compareAtPrice: null,
-    description: "منتج تجريبي للمعاينة فقط — هيكل ألمنيوم متين للشحن العملي أثناء التنقل.",
-    images: [],
-    options: [{ id: -2041, color: "غرافيت", size: "20000mAh", stock: 12 }],
+    description: "منتج تجريبي للمعاينة فقط — هيكل ألمنيوم متين للشحن العملي أثناء التنقل مع كابل مضفر.",
+    images: [
+      {
+        id: -20401,
+        url: "/demo/tech-showcase/prod-4.webp",
+        alt: "بنك طاقة سريع 20000mAh",
+      },
+    ],
+    options: [{ id: -2041, color: "فضي ألمنيوم", size: "20000mAh", stock: 12 }],
     isDemo: true,
   },
   {
     id: -205,
     slug: "demo-5",
-    title: "شاحن جداري سريع متعدد المنافذ",
+    title: "موزع USB-C متعدد المنافذ",
     category: "شحن وطاقة",
     price: "3400",
     compareAtPrice: "4200",
-    description: "منتج تجريبي للمعاينة فقط — حجم مدمج مع أكثر من منفذ لشحن الهاتف والملحقات.",
-    images: [],
-    options: [{ id: -2051, color: "أسود", stock: 15 }],
+    description: "منتج تجريبي للمعاينة فقط — هيكل معدني داكن مع كابل USB-C مضفر لتوسيع منافذ العمل والتنقل.",
+    images: [
+      {
+        id: -20501,
+        url: "/demo/tech-showcase/prod-5.webp",
+        alt: "موزع USB-C متعدد المنافذ",
+      },
+    ],
+    options: [{ id: -2051, color: "رمادي داكن", stock: 15 }],
     isDemo: true,
   },
   {
     id: -206,
     slug: "demo-6",
-    title: "حامل مكتب ألمنيوم قابل للطي",
+    title: "فأرة لاسلكية مريحة للعمل",
     category: "إكسسوارات تقنية",
     price: "2800",
     compareAtPrice: null,
-    description: "منتج تجريبي للمعاينة فقط — قابل للتعديل لتثبيت الهاتف أو الجهاز اللوحي بثبات على المكتب.",
-    images: [],
-    options: [{ id: -2061, color: "رمادي فضائي", stock: 18 }],
+    description: "منتج تجريبي للمعاينة فقط — تصميم مريح لليد مع لون أسود مطفي مناسب لمكتب العمل اليومي.",
+    images: [
+      {
+        id: -20601,
+        url: "/demo/tech-showcase/prod-6.webp",
+        alt: "فأرة لاسلكية مريحة للعمل",
+      },
+    ],
+    options: [{ id: -2061, color: "أسود مطفي", stock: 18 }],
     isDemo: true,
   },
 ];
