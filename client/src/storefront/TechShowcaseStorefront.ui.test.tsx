@@ -268,7 +268,7 @@ describe("TechShowcaseStorefront", () => {
     expect(container.querySelector('[data-category-placeholder="true"]')).not.toBeNull();
   });
 
-  it("prioritizes products with valid images in featured and demotes broken/imageless products to grid", () => {
+  it("prioritizes products with valid images in featured and keeps all visible products in grid", () => {
     const noImg = { ...REAL_PRODUCT, id: 901, title: "بلا صورة", images: [] };
     const broken = {
       ...REAL_PRODUCT,
@@ -289,7 +289,9 @@ describe("TechShowcaseStorefront", () => {
       { isFiltering: false, hasFeatured: true, hasGrid: true }
     );
     expect(out.featuredProducts.map(p => p.id)).toEqual([903, 904, 905]);
-    expect(out.gridProducts.map(p => p.id)).toEqual([901, 902, 906]);
+    expect(out.gridProducts.map(p => p.id)).toEqual([
+      901, 902, 903, 904, 905, 906,
+    ]);
   });
 
   it("uses first valid product image as category cover when category has no own image", () => {
@@ -373,11 +375,11 @@ describe("TechShowcaseStorefront", () => {
     expect(mocks.lastCodProps?.productFreeDelivery).toBe(true);
   });
 
-  it("hides «تفاصيل المنتج» completely when no useful non-empty fields remain", () => {
+  it("hides «تفاصيل المنتج» completely when only collectionName is present (already shown above title) or empty", () => {
     mocks.liveProduct = {
       ...REAL_PRODUCT,
       productType: null,
-      collectionName: null,
+      collectionName: "إكسسوارات يومية",
       freeDelivery: false,
       variants: [],
     };

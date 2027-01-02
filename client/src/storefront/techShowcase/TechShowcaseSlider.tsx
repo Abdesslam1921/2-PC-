@@ -105,7 +105,7 @@ export function TechShowcaseSlider({
         <div
           ref={trackRef}
           data-featured-layout={useDesktopGrid ? "desktop-grid" : "desktop-scroll"}
-          className={`flex snap-x snap-mandatory gap-3 overflow-x-auto pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden sm:gap-5 ${
+          className={`-mx-4 flex snap-x snap-mandatory gap-3 overflow-x-auto px-4 pb-1 scroll-ps-4 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden sm:-mx-6 sm:gap-5 sm:px-6 sm:scroll-ps-6 md:mx-0 md:px-0 md:scroll-ps-0 ${
             useDesktopGrid
               ? "md:grid md:grid-cols-3 md:overflow-visible md:pb-0 md:snap-none"
               : ""
@@ -116,8 +116,8 @@ export function TechShowcaseSlider({
               key={product.id}
               className={
                 useDesktopGrid
-                  ? "w-[72vw] max-w-[260px] shrink-0 snap-start md:w-auto md:max-w-none md:shrink"
-                  : "w-[72vw] max-w-[260px] shrink-0 snap-start md:w-[300px] md:max-w-none lg:w-[320px]"
+                  ? "w-[84vw] max-w-[316px] shrink-0 snap-start snap-always md:w-auto md:max-w-none md:shrink"
+                  : "w-[84vw] max-w-[316px] shrink-0 snap-start snap-always md:w-[300px] md:max-w-none lg:w-[320px]"
               }
             >
               <TechShowcaseProductCard
@@ -130,7 +130,7 @@ export function TechShowcaseSlider({
                     brokenImageUrls?.[getTechProductCoverUrl(product)]
                 )}
                 onImageBroken={onImageBroken}
-                sizes="(max-width: 768px) 72vw, 33vw"
+                sizes="(max-width: 768px) 84vw, 33vw"
               />
             </div>
           ))}

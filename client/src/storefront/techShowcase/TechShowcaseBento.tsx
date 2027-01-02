@@ -86,18 +86,18 @@ export function TechShowcaseBento({
     <section
       id="tech-bento"
       style={style}
-      className="bg-[var(--sf-color-background,#F4F6FA)] py-10 sm:py-14 lg:py-16"
+      className="bg-[var(--sf-color-background,#F4F6FA)] py-7 sm:py-12 lg:py-16"
     >
       <div className={TECH_WRAP}>
         {title || subtitle ? (
-          <div className="mb-6 sm:mb-8">
+          <div className="mb-4 sm:mb-7">
             {title ? (
-              <h2 className="text-[24px] font-black tracking-tight text-[var(--sf-color-text,#0B1220)] sm:text-[32px]">
+              <h2 className="text-[22px] font-black tracking-tight text-[var(--sf-color-text,#0B1220)] sm:text-[32px]">
                 {title}
               </h2>
             ) : null}
             {subtitle ? (
-              <p className="mt-1 text-[13.5px] font-medium text-[var(--sf-color-text-muted,#475569)]">
+              <p className="mt-1 text-[13px] font-medium text-[var(--sf-color-text-muted,#475569)] sm:text-[13.5px]">
                 {subtitle}
               </p>
             ) : null}
@@ -106,7 +106,7 @@ export function TechShowcaseBento({
 
         <div
           data-tech-bento="true"
-          className="grid grid-cols-1 gap-4 md:grid-cols-12 md:gap-5"
+          className="grid grid-cols-1 gap-3 md:grid-cols-12 md:gap-5"
         >
           {items.map((item, idx) => {
             const slot =
@@ -124,7 +124,7 @@ export function TechShowcaseBento({
               <article
                 key={item.id}
                 data-bento-slot={idx}
-                className={`flex min-h-[196px] flex-col justify-between rounded-2xl p-6 transition-transform duration-200 hover:-translate-y-0.5 sm:p-7 ${slot.span} ${slot.surface}`}
+                className={`flex min-h-0 flex-col justify-between rounded-2xl p-4 transition-transform duration-200 hover:-translate-y-0.5 sm:p-6 md:min-h-[188px] lg:p-7 ${slot.span} ${slot.surface}`}
               >
                 {slot.dark ? (
                   <>
@@ -146,18 +146,18 @@ export function TechShowcaseBento({
 
                 <div className="relative z-10">
                   <span
-                    className={`grid size-11 place-items-center rounded-xl border ${slot.iconBox}`}
+                    className={`grid size-9 place-items-center rounded-xl border sm:size-11 ${slot.iconBox}`}
                   >
-                    <Icon className="size-5" strokeWidth={1.9} />
+                    <Icon className="size-4 sm:size-5" strokeWidth={1.9} />
                   </span>
                   <h3
-                    className={`mt-5 text-[19px] font-black leading-snug tracking-tight sm:text-[21px] ${slot.title}`}
+                    className={`mt-3 text-[16.5px] font-black leading-snug tracking-tight sm:mt-4 sm:text-[20px] ${slot.title}`}
                   >
                     {item.name}
                   </h3>
                   {item.text ? (
                     <p
-                      className={`mt-2 max-w-xl text-[13.5px] leading-7 ${slot.text}`}
+                      className={`mt-1.5 max-w-xl text-[13px] leading-6 sm:text-[13.5px] sm:leading-7 ${slot.text}`}
                     >
                       {item.text}
                     </p>
@@ -165,11 +165,11 @@ export function TechShowcaseBento({
                 </div>
 
                 {ctaLabel && ctaHref ? (
-                  <div className="relative z-10 mt-6">
+                  <div className="relative z-10 mt-3.5 sm:mt-5">
                     <button
                       type="button"
                       onClick={() => handleCta(ctaHref)}
-                      className={`btn-press inline-flex min-h-10 items-center gap-1.5 rounded-full px-5 text-[12.5px] font-bold transition active:scale-[0.98] ${slot.cta}`}
+                      className={`btn-press inline-flex min-h-9 items-center gap-1.5 rounded-full px-4 text-[12px] font-bold transition active:scale-[0.98] sm:min-h-10 sm:px-5 sm:text-[12.5px] ${slot.cta}`}
                     >
                       <span>{ctaLabel}</span>
                       <ArrowLeft className="size-3.5" strokeWidth={2.2} />

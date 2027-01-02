@@ -84,13 +84,9 @@ export function partitionTechProducts(
 
   if (hasFeatured && hasGrid) {
     if (visible.length > 3) {
-      const split = Math.min(3, Math.floor(visible.length / 2));
+      const split = Math.min(3, ordered.length);
       const featuredProducts = ordered.slice(0, split);
-      const featuredIds = new Set(featuredProducts.map(product => product.id));
-      const gridProducts = visible.filter(
-        product => !featuredIds.has(product.id)
-      );
-      return { featuredProducts, gridProducts };
+      return { featuredProducts, gridProducts: visible };
     }
     return { featuredProducts: [], gridProducts: visible };
   }

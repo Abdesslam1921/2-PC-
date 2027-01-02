@@ -267,7 +267,7 @@ export function TechShowcaseCategories({
           data-categories-count={tiles.length}
           className={categoryLayoutClass(tiles.length)}
         >
-          {tiles.map(tile => {
+          {tiles.map((tile, idx) => {
             const candidates = resolveTileImageCandidates(
               tile,
               products,
@@ -277,6 +277,15 @@ export function TechShowcaseCategories({
             );
             const activeImageUrl = candidates[0] || "";
             const isSinglePlaceholder = !activeImageUrl && tiles.length === 1;
+            const isOddLastOnMobile =
+              tiles.length > 1 &&
+              tiles.length % 2 === 1 &&
+              idx === tiles.length - 1;
+            const sizeClasses = isOddLastOnMobile
+              ? "w-full aspect-[16/9] sm:w-[calc((100%-(var(--cols)-1)*var(--grid-gap)-1px)/var(--cols))] sm:aspect-[3/4]"
+              : `w-[calc((100%-(var(--cols)-1)*var(--grid-gap)-1px)/var(--cols))] ${
+                  isSinglePlaceholder ? "aspect-[16/10]" : "aspect-[3/4]"
+                }`;
             return (
               <button
                 key={tile.id}
@@ -289,9 +298,7 @@ export function TechShowcaseCategories({
                     scrollToTechTarget("tech-grid");
                   }
                 }}
-                className={`group relative block w-[calc((100%-(var(--cols)-1)*var(--grid-gap)-1px)/var(--cols))] shrink-0 overflow-hidden rounded-2xl border border-[var(--sf-color-border,#DCE3EE)] text-right ${
-                  isSinglePlaceholder ? "aspect-[16/10]" : "aspect-[3/4]"
-                }`}
+                className={`group relative block shrink-0 overflow-hidden rounded-2xl border border-[var(--sf-color-border,#DCE3EE)] text-right ${sizeClasses}`}
               >
                 {activeImageUrl ? (
                   <>

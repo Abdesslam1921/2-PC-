@@ -565,19 +565,25 @@ function TechLiveProductLanding({
    */
   const cleanCollection = product.collectionName?.trim() || "";
   const cleanType = product.productType?.trim() || "";
-  const detailRows: Array<{ label: string; value: string }> = [];
-  if (cleanCollection) {
-    detailRows.push({ label: "الفئة", value: cleanCollection });
-  }
+  const extraRows: Array<{ label: string; value: string }> = [];
   if (
     cleanType &&
     cleanType.toLowerCase() !== cleanCollection.toLowerCase()
   ) {
-    detailRows.push({ label: "نوع المنتج", value: cleanType });
+    extraRows.push({ label: "نوع المنتج", value: cleanType });
   }
   if (!isDigital && product.freeDelivery) {
-    detailRows.push({ label: "التوصيل", value: "توصيل مجاني لهذا المنتج" });
+    extraRows.push({ label: "التوصيل", value: "توصيل مجاني لهذا المنتج" });
   }
+  const detailRows: Array<{ label: string; value: string }> =
+    extraRows.length > 0
+      ? [
+          ...(cleanCollection
+            ? [{ label: "الفئة", value: cleanCollection }]
+            : []),
+          ...extraRows,
+        ]
+      : [];
 
   const stickyVisible =
     canShowStickyCta && !orderFormInView && !inlineCtaInView;
