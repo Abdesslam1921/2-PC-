@@ -336,8 +336,23 @@ describe("TechShowcaseStorefront", () => {
     expect(screen.getByText("هذا المنتج لم يعد متاحًا")).toBeTruthy();
   });
 
-  it("highlights selected variant with 2px border, syncs gallery imageId, and shows ONLY real non-duplicated details in «تفاصيل المنتج»", () => {
-    mocks.liveProduct = REAL_PRODUCT;
+  it("highlights selected variant with 2px border, syncs gallery imageId AND COD form image, and shows ONLY real non-duplicated details in «تفاصيل المنتج»", () => {
+    mocks.liveProduct = {
+      ...REAL_PRODUCT,
+      variants: [
+        ...REAL_PRODUCT.variants,
+        {
+          id: 103,
+          color: "رمادي",
+          size: "512GB",
+          price: "9500",
+          compareAtPrice: null,
+          stock: 4,
+          imageId: null,
+          available: true,
+        },
+      ],
+    };
 
     const { container } = render(
       <TechShowcaseProductLanding
@@ -351,12 +366,24 @@ describe("TechShowcaseStorefront", () => {
       />
     );
 
-    // Selected variant has border-2 accent highlight and switches gallery imageIndex
+    // Initially variant 1 (imageId: 1) -> activeIndex 0 and first image in COD form
+    expect(mocks.lastGalleryProps?.activeIndex).toBe(0);
+    expect(mocks.lastCodProps?.productImageUrl).toBe("/real-headset-black.webp");
+
+    // Selected variant has border-2 accent highlight and syncs BOTH gallery imageIndex AND COD productImageUrl
     const secondOpt = screen.getByRole("button", { name: "أزرق · 256GB" });
     fireEvent.click(secondOpt);
     expect(secondOpt.getAttribute("aria-pressed")).toBe("true");
     expect(secondOpt.className).toContain("border-2");
     expect(mocks.lastGalleryProps?.activeIndex).toBe(1);
+    expect(mocks.lastCodProps?.productImageUrl).toBe("/real-headset-blue.webp");
+
+    // Selecting a variant without imageId keeps gallery activeIndex and COD productImageUrl mutually consistent
+    const thirdOpt = screen.getByRole("button", { name: "رمادي · 512GB" });
+    fireEvent.click(thirdOpt);
+    expect(thirdOpt.getAttribute("aria-pressed")).toBe("true");
+    expect(mocks.lastGalleryProps?.activeIndex).toBe(1);
+    expect(mocks.lastCodProps?.productImageUrl).toBe("/real-headset-blue.webp");
 
     // «تفاصيل المنتج» shows ONLY collectionName, distinct productType, and freeDelivery
     const details = screen.getByTestId("tech-product-details");

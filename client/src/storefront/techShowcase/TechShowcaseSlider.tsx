@@ -116,8 +116,8 @@ export function TechShowcaseSlider({
               key={product.id}
               className={
                 useDesktopGrid
-                  ? "w-[84vw] max-w-[316px] shrink-0 snap-start snap-always md:w-auto md:max-w-none md:shrink"
-                  : "w-[84vw] max-w-[316px] shrink-0 snap-start snap-always md:w-[300px] md:max-w-none lg:w-[320px]"
+                  ? "w-[89.5vw] max-w-[350px] shrink-0 snap-start snap-always md:w-auto md:max-w-none md:shrink"
+                  : "w-[89.5vw] max-w-[350px] shrink-0 snap-start snap-always md:w-[300px] md:max-w-none lg:w-[320px]"
               }
             >
               <TechShowcaseProductCard
@@ -130,7 +130,7 @@ export function TechShowcaseSlider({
                     brokenImageUrls?.[getTechProductCoverUrl(product)]
                 )}
                 onImageBroken={onImageBroken}
-                sizes="(max-width: 768px) 84vw, 33vw"
+                sizes="(max-width: 768px) 90vw, 33vw"
               />
             </div>
           ))}

@@ -171,6 +171,22 @@ export function ProductGallery({
   const currentIndex = count > 0 ? Math.min(activeIndex ?? internalIndex, count - 1) : 0;
 
   useEffect(() => {
+    if (activeIndex === undefined || count <= 0) return;
+    const clamped = Math.max(0, Math.min(activeIndex, count - 1));
+    setInternalIndex(clamped);
+    setZoomed(false);
+    const track = trackRef.current;
+    if (track && track.clientWidth > 0) {
+      const rtl = getComputedStyle(track).direction === "rtl";
+      const targetLeft = (rtl ? -clamped : clamped) * track.clientWidth;
+      if (Math.abs(track.scrollLeft - targetLeft) > 2) {
+        skipSyncUntilRef.current = Date.now() + 360;
+        track.scrollTo?.({ left: targetLeft, behavior: "smooth" });
+      }
+    }
+  }, [activeIndex, count]);
+
+  useEffect(() => {
     if (count > 0 && internalIndex >= count) {
       setInternalIndex(count - 1);
       onActiveIndexChange?.(count - 1);
@@ -244,7 +260,11 @@ export function ProductGallery({
   const navBtn = "grid min-h-11 min-w-11 place-items-center rounded-full active:scale-[0.98] transition";
 
   return (
-    <div className={className} onKeyDown={handleGalleryKeyDown}>
+    <div
+      className={className}
+      data-active-index={currentIndex}
+      onKeyDown={handleGalleryKeyDown}
+    >
       <div
         className={
           frameless
@@ -258,6 +278,7 @@ export function ProductGallery({
               <button
                 key={image.id}
                 type="button"
+                data-active-slide={index === currentIndex ? "true" : "false"}
                 onClick={() => { setIndex(index, false); setLightboxOpen(true); }}
                 aria-label={`تكبير صورة ${title}${count > 1 ? ` (${index + 1} من ${count})` : ""}`}
                 className={`group relative block aspect-square w-full shrink-0 snap-center cursor-zoom-in overflow-hidden text-start focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[var(--sf-color-primary,#0F5C54)] ${

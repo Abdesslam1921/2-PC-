@@ -1,7 +1,7 @@
 /* @vitest-environment jsdom */
 
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { ProductGallery } from "./ProductGallery";
 
 describe("ProductGallery", () => {
@@ -89,5 +89,55 @@ describe("ProductGallery", () => {
       container.querySelectorAll('button[aria-label^="عرض الصورة"]')
     ).toHaveLength(0);
     expect(container.querySelectorAll('img[src="/good-1.webp"]')).toHaveLength(1);
+  });
+
+  it("scrolls track and updates counter, active slide, and thumbnail when controlled activeIndex changes", () => {
+    const scrollTo = vi.fn();
+    const { container, rerender } = render(
+      <ProductGallery
+        images={[
+          { id: 1, url: "/variant-1.webp", alt: "خيار 1" },
+          { id: 2, url: "/variant-2.webp", alt: "خيار 2" },
+        ]}
+        title="ساعة ذكية بإطار معدني"
+        activeIndex={0}
+      />
+    );
+
+    const track = container.querySelector(
+      ".snap-x.snap-mandatory"
+    ) as HTMLDivElement;
+    expect(track).not.toBeNull();
+    Object.defineProperty(track, "clientWidth", { value: 500, configurable: true });
+    Object.defineProperty(track, "scrollLeft", { value: 0, configurable: true });
+    track.scrollTo = scrollTo;
+
+    expect(screen.getByTestId("gallery-counter").textContent?.trim()).toBe("1 / 2");
+    expect(
+      container.querySelectorAll('button[data-active-slide="true"]')
+    ).toHaveLength(1);
+    expect(
+      container.querySelector('button[aria-label="عرض الصورة 1 من 2"]')?.getAttribute("aria-pressed")
+    ).toBe("true");
+
+    rerender(
+      <ProductGallery
+        images={[
+          { id: 1, url: "/variant-1.webp", alt: "خيار 1" },
+          { id: 2, url: "/variant-2.webp", alt: "خيار 2" },
+        ]}
+        title="ساعة ذكية بإطار معدني"
+        activeIndex={1}
+      />
+    );
+
+    expect(scrollTo).toHaveBeenCalledWith({ left: 500, behavior: "smooth" });
+    expect(screen.getByTestId("gallery-counter").textContent?.trim()).toBe("2 / 2");
+    expect(
+      container.querySelector('button[aria-label="عرض الصورة 2 من 2"]')?.getAttribute("aria-pressed")
+    ).toBe("true");
+    const activeSlides = container.querySelectorAll('button[data-active-slide]');
+    expect(activeSlides[0]?.getAttribute("data-active-slide")).toBe("false");
+    expect(activeSlides[1]?.getAttribute("data-active-slide")).toBe("true");
   });
 });
