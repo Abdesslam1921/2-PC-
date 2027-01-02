@@ -70,6 +70,20 @@ const TEMPLATES: Array<{ key: string; files: string[] }> = [
       "./athleticEditorial/AthleticEditorialFooter.tsx",
     ],
   },
+  {
+    key: "tech-showcase",
+    files: [
+      "./TechShowcaseStorefront.tsx",
+      "./techShowcase/TechShowcaseHeader.tsx",
+      "./techShowcase/TechShowcaseHero.tsx",
+      "./techShowcase/TechShowcaseBento.tsx",
+      "./techShowcase/TechShowcaseProductCard.tsx",
+      "./techShowcase/TechShowcaseSlider.tsx",
+      "./techShowcase/TechShowcaseProductGrid.tsx",
+      "./techShowcase/TechShowcaseCategories.tsx",
+      "./techShowcase/TechShowcaseFooter.tsx",
+    ],
+  },
 ];
 
 describe("storefront theme token coverage", () => {

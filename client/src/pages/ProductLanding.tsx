@@ -97,6 +97,28 @@ const LazyLuxuryMinimalProductRoute = lazy(async () => {
   return { default: LuxuryMinimalProductRoute };
 });
 
+const LazyTechShowcaseProductRoute = lazy(async () => {
+  const { TechShowcaseProductLanding } = await import(
+    "@/storefront/techShowcase/TechShowcaseProductLanding"
+  );
+  function TechShowcaseProductRoute({
+    rawId,
+    templateInfo,
+  }: {
+    rawId: string | undefined;
+    templateInfo: StorefrontTemplateInfo;
+  }) {
+    return (
+      <TechShowcaseProductLanding
+        mode="live"
+        rawId={rawId}
+        templateInfo={templateInfo}
+      />
+    );
+  }
+  return { default: TechShowcaseProductRoute };
+});
+
 const LazyAthleticEditorialProductRoute = lazy(async () => {
   const { AthleticEditorialProductLanding } = await import(
     "@/storefront/athleticEditorial/AthleticEditorialProductLanding"
@@ -169,6 +191,24 @@ export default function ProductLanding() {
         }
       >
         <LazyAthleticEditorialProductRoute
+          rawId={rawId}
+          templateInfo={templateInfo}
+        />
+      </Suspense>
+    );
+  }
+  if (templateInfo.templateKey === "tech-showcase") {
+    return (
+      <Suspense
+        fallback={
+          <StorefrontThemeRoot>
+            <div className="grid min-h-screen place-items-center bg-[var(--sf-color-background,#F4F6FA)]">
+              <Loader2 className="size-8 animate-spin text-[var(--sf-color-accent,#1D4ED8)]" />
+            </div>
+          </StorefrontThemeRoot>
+        }
+      >
+        <LazyTechShowcaseProductRoute
           rawId={rawId}
           templateInfo={templateInfo}
         />

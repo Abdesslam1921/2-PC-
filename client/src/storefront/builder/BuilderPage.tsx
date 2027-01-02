@@ -55,6 +55,7 @@ import { BoutiqueStorefront } from "@/storefront/BoutiqueStorefront";
 import { ShowcaseStorefront } from "@/storefront/ShowcaseStorefront";
 import { LuxuryMinimalStorefront } from "@/storefront/LuxuryMinimalStorefront";
 import { AthleticEditorialStorefront } from "@/storefront/AthleticEditorialStorefront";
+import { TechShowcaseStorefront } from "@/storefront/TechShowcaseStorefront";
 import { useDraftHistory } from "@/storefront/builder/useDraftHistory";
 import { BuilderSectionWrapper } from "@/storefront/builder/BuilderSectionWrapper";
 import { resolveStorefrontTokens } from "@shared/storefront/themeResolve";
@@ -503,6 +504,16 @@ export default function BuilderPage() {
               highlightSectionId={selectedId}
               onSelectSection={selectSection}
             />
+          ) : config.templateKey === "tech-showcase" ? (
+            <TechShowcaseStorefront
+              config={config}
+              storeName={storeName}
+              allowDemo
+              showDemo={showPreviewDemo}
+              SectionWrapper={BuilderSectionWrapper}
+              highlightSectionId={selectedId}
+              onSelectSection={selectSection}
+            />
           ) : (
             <ModernStorefront
               config={config}
@@ -825,7 +836,8 @@ export default function BuilderPage() {
             قالب: {config.templateKey}
           </span>
           {config.templateKey === "luxury-minimal" ||
-          config.templateKey === "athletic-editorial" ? (
+          config.templateKey === "athletic-editorial" ||
+          config.templateKey === "tech-showcase" ? (
             <label className="inline-flex min-h-10 cursor-pointer items-center gap-2 rounded-lg border border-[#e7e9e8] bg-white px-2.5 text-[11.5px] font-bold text-[#0C2A26]">
               <Switch
                 checked={showPreviewDemo}

@@ -12,6 +12,7 @@ import { BoutiqueStorefront } from "@/storefront/BoutiqueStorefront";
 import { ShowcaseStorefront } from "@/storefront/ShowcaseStorefront";
 import { LuxuryMinimalStorefront } from "@/storefront/LuxuryMinimalStorefront";
 import { AthleticEditorialStorefront } from "@/storefront/AthleticEditorialStorefront";
+import { TechShowcaseStorefront } from "@/storefront/TechShowcaseStorefront";
 import {
   applyThemeColorChange,
   resolveStorefrontTokens,
@@ -300,6 +301,8 @@ export default function ThemeEditorPage() {
         <LuxuryMinimalStorefront config={baseConfig} storeName={storeName} allowDemo />
       ) : templateKey === "athletic-editorial" ? (
         <AthleticEditorialStorefront config={baseConfig} storeName={storeName} allowDemo />
+      ) : templateKey === "tech-showcase" ? (
+        <TechShowcaseStorefront config={baseConfig} storeName={storeName} allowDemo />
       ) : (
         <ModernStorefront config={baseConfig} storeName={storeName} />
       )}
