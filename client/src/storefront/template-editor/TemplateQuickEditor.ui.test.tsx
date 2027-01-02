@@ -5,6 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import TemplateQuickEditorPage from "./TemplateQuickEditorPage";
 import {
   DEFAULT_ATHLETIC_EDITORIAL_CONFIG,
+  DEFAULT_TECH_SHOWCASE_CONFIG,
   DEFAULT_LUXURY_MINIMAL_CONFIG,
   DEFAULT_SHOWCASE_CONFIG,
   type StorefrontConfig,
@@ -123,6 +124,32 @@ vi.mock("@/storefront/AthleticEditorialStorefront", () => ({
           {header?.settings?.showCart === false ? "OFF" : "ON"}
         </div>
         <div data-testid="athletic-preview-promo">
+          {promo?.enabled
+            ? `${String(promo.settings.title ?? "")}|${String(promo.settings.imageUrl ?? "")}`
+            : "HIDDEN"}
+        </div>
+      </div>
+    );
+  },
+}));
+
+vi.mock("@/storefront/TechShowcaseStorefront", () => ({
+  TechShowcaseStorefront: ({
+    config,
+    showDemo,
+  }: {
+    config: StorefrontConfig;
+    showDemo?: boolean;
+  }) => {
+    const header = config.sections.find(s => s.type === "header");
+    const promo = config.sections.find(s => s.type === "promo");
+    return (
+      <div data-testid="tech-preview-stub">
+        <div data-testid="tech-preview-demo">{showDemo ? "ON" : "OFF"}</div>
+        <div data-testid="tech-preview-cart">
+          {header?.settings?.showCart === false ? "OFF" : "ON"}
+        </div>
+        <div data-testid="tech-preview-promo">
           {promo?.enabled
             ? `${String(promo.settings.title ?? "")}|${String(promo.settings.imageUrl ?? "")}`
             : "HIDDEN"}
@@ -335,6 +362,36 @@ describe("TemplateQuickEditorPage", () => {
     });
     expect(getPreviewByTestId("athletic-preview-promo").textContent).toContain(
       "https://example.com/promo-athletic.webp"
+    );
+
+    fireEvent.click(screen.getByRole("button", { name: "حفظ المسودة" }));
+    await waitFor(() => expect(saveDraftMutateAsync).toHaveBeenCalledTimes(1));
+    const savedConfig = saveDraftMutateAsync.mock.calls[0][0].config as StorefrontConfig;
+    const savedHeader = savedConfig.sections.find(s => s.type === "header");
+    expect(savedHeader?.settings.previewDemo).toBe(false);
+    expect(savedHeader?.settings.showCart).toBe(false);
+    expect(publishMutateAsync).not.toHaveBeenCalled();
+  });
+
+  it("supports tech-showcase with demo ON/OFF toggle, showCart toggle, and promo editing", async () => {
+    mockDraftConfig = JSON.parse(
+      JSON.stringify(DEFAULT_TECH_SHOWCASE_CONFIG)
+    ) as StorefrontConfig;
+    render(<TemplateQuickEditorPage />);
+
+    expect(getPreviewByTestId("tech-preview-demo").textContent).toBe("ON");
+    fireEvent.click(screen.getByRole("switch", { name: "المنتجات والمحتوى التجريبي في المعاينة" }));
+    expect(getPreviewByTestId("tech-preview-demo").textContent).toBe("OFF");
+
+    expect(getPreviewByTestId("tech-preview-cart").textContent).toBe("ON");
+    fireEvent.click(screen.getByRole("switch", { name: "إظهار السلة وأزرار الإضافة للسلة" }));
+    expect(getPreviewByTestId("tech-preview-cart").textContent).toBe("OFF");
+
+    fireEvent.change(screen.getByLabelText("رابط صورة القسم التحريري"), {
+      target: { value: "https://example.com/promo-tech.webp" },
+    });
+    expect(getPreviewByTestId("tech-preview-promo").textContent).toContain(
+      "https://example.com/promo-tech.webp"
     );
 
     fireEvent.click(screen.getByRole("button", { name: "حفظ المسودة" }));
