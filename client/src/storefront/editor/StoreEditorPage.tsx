@@ -16,6 +16,7 @@ import { BoutiqueStorefront } from "@/storefront/BoutiqueStorefront";
 import { ShowcaseStorefront } from "@/storefront/ShowcaseStorefront";
 import { LuxuryMinimalStorefront } from "@/storefront/LuxuryMinimalStorefront";
 import { AthleticEditorialStorefront } from "@/storefront/AthleticEditorialStorefront";
+import { TechShowcaseStorefront } from "@/storefront/TechShowcaseStorefront";
 import { ContentPanel } from "@/storefront/editor/ContentPanel";
 import { SectionSettingsDialog } from "@/storefront/editor/SectionSettingsDialog";
 import { ThemePanel } from "@/storefront/editor/ThemePanel";
@@ -266,6 +267,15 @@ export default function StoreEditorPage() {
           highlightSectionId={selectedSectionId}
           onSelectSection={selectFromPreview}
         />
+      ) : config.templateKey === "tech-showcase" ? (
+        <TechShowcaseStorefront
+          config={config}
+          storeName={storeName}
+          allowDemo
+          showDemo={showPreviewDemo}
+          highlightSectionId={selectedSectionId}
+          onSelectSection={selectFromPreview}
+        />
       ) : (
         <ModernStorefront
           config={config}
@@ -388,7 +398,8 @@ export default function StoreEditorPage() {
 
       {config.templateKey === "showcase" ||
       config.templateKey === "luxury-minimal" ||
-      config.templateKey === "athletic-editorial" ? (
+      config.templateKey === "athletic-editorial" ||
+      config.templateKey === "tech-showcase" ? (
         <div
           data-testid="showcase-quick-editor-banner"
           className="flex flex-wrap items-center justify-between gap-3 border-b border-[#0F5C54]/25 bg-[#E6F2F0] px-3.5 py-2.5 text-[12.5px] text-[#0C2A26]"
@@ -399,7 +410,8 @@ export default function StoreEditorPage() {
           </p>
           <div className="flex flex-wrap items-center gap-3">
             {config.templateKey === "luxury-minimal" ||
-            config.templateKey === "athletic-editorial" ? (
+            config.templateKey === "athletic-editorial" ||
+            config.templateKey === "tech-showcase" ? (
               <label className="inline-flex min-h-10 cursor-pointer items-center gap-2 rounded-lg border border-[#0F5C54]/25 bg-white px-3 text-[12px] font-bold text-[#0C2A26]">
                 <Switch
                   checked={showPreviewDemo}
@@ -430,7 +442,9 @@ export default function StoreEditorPage() {
                 ? "فتح المحرر المخصص لقالب Luxury Minimal"
                 : config.templateKey === "athletic-editorial"
                   ? "فتح المحرر المخصص لقالب Athletic Editorial"
-                  : "فتح المحرر المخصص لقالب Showcase"}
+                  : config.templateKey === "tech-showcase"
+                    ? "فتح المحرر المخصص لقالب Tech Showcase"
+                    : "فتح المحرر المخصص لقالب Showcase"}
               <ArrowLeft className="size-4" />
             </Button>
           </div>

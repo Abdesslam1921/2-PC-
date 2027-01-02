@@ -38,6 +38,8 @@ export interface ProductGalleryProps {
   placeholderVariant?: "default" | "editorial";
   /** Optional category/collection eyebrow rendered in the editorial empty placeholder. */
   placeholderEyebrow?: string;
+  /** Custom placeholder element rendered when no valid product image exists. */
+  emptyPlaceholder?: ReactNode;
   className?: string;
 }
 
@@ -134,6 +136,7 @@ export function ProductGallery({
   frameless = false,
   placeholderVariant = "default",
   placeholderEyebrow,
+  emptyPlaceholder,
   className = "",
 }: ProductGalleryProps) {
   const [internalIndex, setInternalIndex] = useState(0);
@@ -284,6 +287,8 @@ export function ProductGallery({
               </button>
             ))}
           </div>
+        ) : emptyPlaceholder ? (
+          emptyPlaceholder
         ) : placeholderVariant === "editorial" ? (
           <div
             data-gallery-empty-placeholder="true"

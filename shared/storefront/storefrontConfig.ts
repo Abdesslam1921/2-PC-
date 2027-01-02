@@ -24,6 +24,7 @@ export const STOREFRONT_TEMPLATE_KEYS = [
   "showcase",
   "luxury-minimal",
   "athletic-editorial",
+  "tech-showcase",
 ] as const;
 export type StorefrontTemplateKey = (typeof STOREFRONT_TEMPLATE_KEYS)[number];
 
@@ -1293,6 +1294,191 @@ export const DEFAULT_ATHLETIC_EDITORIAL_CONFIG: StorefrontConfig = {
   ],
 };
 
+export const DEFAULT_TECH_SHOWCASE_CONFIG: StorefrontConfig = {
+  templateKey: "tech-showcase",
+  theme: {},
+  sections: [
+    {
+      id: "announcement",
+      type: "announcement",
+      enabled: false,
+      order: 0,
+      settings: {
+        text: "توصيل لكل الولايات • الدفع عند الاستلام متاح",
+        subtitle: "تصفح الأجهزة المتوفرة الآن",
+      },
+    },
+    {
+      id: "header",
+      type: "header",
+      enabled: true,
+      order: 1,
+      settings: {
+        showSearch: true,
+        showCart: true,
+        showAccount: false,
+        previewDemo: true,
+      },
+    },
+    {
+      id: "hero",
+      type: "hero",
+      enabled: true,
+      order: 2,
+      settings: {
+        eyebrow: "تقنية وإلكترونيات",
+        title: "أداء دقيق. تصميم عصري.",
+        subtitle: "أجهزة وإكسسوارات تقنية مختارة بعناية للاستخدام اليومي، مع دفع عند الاستلام وتوصيل سريع.",
+        ctaLabel: "استكشف الإصدارات",
+      },
+      items: [
+        {
+          id: "slide-1",
+          badge: "الأكثر طلباً",
+          name: "طاقة ذكية. شحن أسرع.",
+          text: "قواعد شحن وبنوك طاقة بتصميم هندسي متين للاستخدام اليومي والسفر.",
+          imageUrl: "/demo/tech-showcase/hero-3-desktop.webp",
+          mobileImageUrl: "/demo/tech-showcase/hero-3-mobile.webp",
+          ctaLabel: "تسوّق الآن",
+          ctaHref: "#tech-featured",
+        },
+        {
+          id: "slide-2",
+          badge: "صوتيات",
+          name: "صوت نقي بلا تشويش.",
+          text: "سماعات لاسلكية بتصميم مريح وتفاصيل دقيقة لعزل الضوضاء اليومية.",
+          imageUrl: "/demo/tech-showcase/hero-1-mobile.webp",
+          mobileImageUrl: "/demo/tech-showcase/hero-1-mobile.webp",
+          ctaLabel: "استكشف الصوتيات",
+          ctaHref: "#tech-grid",
+        },
+        {
+          id: "slide-3",
+          badge: "ساعات ذكية",
+          name: "أناقة تقنية على معصمك.",
+          text: "تصميم معدني خفيف وشاشة واضحة لمتابعة يومك بسلاسة وهدوء.",
+          imageUrl: "/demo/tech-showcase/hero-2-mobile.webp",
+          mobileImageUrl: "/demo/tech-showcase/hero-2-mobile.webp",
+          ctaLabel: "تصفّح الفئات",
+          ctaHref: "#tech-categories",
+        },
+      ],
+    },
+    {
+      id: "benefits",
+      type: "benefits",
+      enabled: true,
+      order: 3,
+      settings: {
+        title: "تجربة شراء تقنية واضحة",
+        subtitle: "مزايا منظمة لتسوق آمن وسريع عند الاستلام",
+      },
+      items: [
+        {
+          id: "bento-1",
+          name: "اختيار ذكي حسب احتياجك",
+          text: "تشكيلة منظمة من الصوتيات والساعات الذكية وحلول الشحن وإكسسوارات المكتب ببطاقات واضحة.",
+          icon: "sparkles",
+          ctaLabel: "استكشف الأجهزة",
+          ctaHref: "#tech-grid",
+        },
+        {
+          id: "bento-2",
+          name: "دفع عند الاستلام",
+          text: "اطلب مباشرة وادفع نقداً عند استلام طلبك بكل اطمئنان.",
+          icon: "banknote",
+          ctaLabel: "عرض المختارات",
+          ctaHref: "#tech-featured",
+        },
+        {
+          id: "bento-3",
+          name: "توصيل سريع للولايات",
+          text: "خيارات التوصيل للمنزل أو للمكتب تُحسب تلقائياً حسب الولاية.",
+          icon: "truck",
+        },
+        {
+          id: "bento-4",
+          name: "معاينة واضحة للخيارات",
+          text: "قارن بين الألوان والسعات المتوفرة مباشرة داخل صفحة المنتج قبل تأكيد الطلب.",
+          icon: "shield",
+          ctaLabel: "تصفّح الفئات",
+          ctaHref: "#tech-categories",
+        },
+      ],
+    },
+    {
+      id: "categories",
+      type: "categories",
+      enabled: true,
+      order: 4,
+      settings: {
+        title: "تسوّق حسب الفئة",
+        subtitle: "وصول سريع إلى فئات التقنية والإكسسوارات",
+      },
+      items: [],
+    },
+    {
+      id: "featured_products",
+      type: "featured_products",
+      enabled: true,
+      order: 5,
+      settings: {
+        title: "أبرز الإصدارات",
+        subtitle: "مختاراتنا التقنية المميزة",
+        limit: 6,
+      },
+    },
+    {
+      id: "promo",
+      type: "promo",
+      enabled: true,
+      order: 6,
+      settings: {
+        title: "مكتبك اليومي بأناقة تقنية متكاملة",
+        body: "إكسسوارات عملية متناسقة تجمع بين جودة التصنيع وسهولة الاستخدام اليومي في المنزل أو العمل.",
+        imageUrl: "/demo/tech-showcase/promo-tech.webp",
+        ctaLabel: "استكشف المجموعة",
+      },
+    },
+    {
+      id: "product_grid",
+      type: "product_grid",
+      enabled: true,
+      order: 7,
+      settings: {
+        title: "كل الأجهزة والإكسسوارات",
+        subtitle: "تصفّح القائمة الكاملة واختر ما يناسب يومك",
+      },
+    },
+    {
+      id: "offers",
+      type: "offers",
+      enabled: true,
+      order: 8,
+      settings: {
+        title: "الباقات والعروض",
+        subtitle: "وفّر أكثر عند اختيار باقة متكاملة",
+      },
+    },
+    {
+      id: "footer",
+      type: "footer",
+      enabled: true,
+      order: 9,
+      settings: {
+        text: "أجهزة وإكسسوارات تقنية للاستخدام اليومي مع الدفع عند الاستلام.",
+      },
+    },
+    {
+      id: "signature",
+      type: "signature",
+      enabled: false,
+      order: 10,
+      settings: { text: "", subtitle: "", font: "greatvibes" },
+    },
+  ],
+};
+
 export const TEMPLATE_DEFAULT_CONFIGS: Record<string, StorefrontConfig> = {
   modern: DEFAULT_MODERN_CONFIG,
   minimal: DEFAULT_MINIMAL_CONFIG,
@@ -1301,6 +1487,7 @@ export const TEMPLATE_DEFAULT_CONFIGS: Record<string, StorefrontConfig> = {
   showcase: DEFAULT_SHOWCASE_CONFIG,
   "luxury-minimal": DEFAULT_LUXURY_MINIMAL_CONFIG,
   "athletic-editorial": DEFAULT_ATHLETIC_EDITORIAL_CONFIG,
+  "tech-showcase": DEFAULT_TECH_SHOWCASE_CONFIG,
 };
 
 /** Default config of a template, or null for an unknown/legacy key. */

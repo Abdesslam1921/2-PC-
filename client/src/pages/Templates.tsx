@@ -14,6 +14,7 @@ import { BoutiqueStorefront } from "@/storefront/BoutiqueStorefront";
 import { ShowcaseStorefront } from "@/storefront/ShowcaseStorefront";
 import { LuxuryMinimalStorefront } from "@/storefront/LuxuryMinimalStorefront";
 import { AthleticEditorialStorefront } from "@/storefront/AthleticEditorialStorefront";
+import { TechShowcaseStorefront } from "@/storefront/TechShowcaseStorefront";
 import { resolveStorefrontTokens } from "@shared/storefront/themeResolve";
 import type {
   StorefrontConfig,
@@ -30,6 +31,7 @@ const TEMPLATES: Array<{ key: TemplateKey; label: string; hint: string }> = [
   { key: "showcase", label: "Showcase (تجزئة منظمة)", hint: "سلايدر هيرو للهاتف والحاسوب، شريط منتجات جديد، شبكة منظمة مع محرر سريع مخصص." },
   { key: "luxury-minimal", label: "Luxury Minimal", hint: "تصميم فاخر وهادئ بمساحات واسعة، عرض كامل لصور المنتجات، وصفحة منتج متزنة للدفع عند الاستلام." },
   { key: "athletic-editorial", label: "Athletic Editorial", hint: "هوية رياضية تحريرية جريئة، صور كاملة الحافة، سلايدر هيرو، وصفحة منتج متكاملة للدفع عند الاستلام." },
+  { key: "tech-showcase", label: "Tech Showcase (تقنية وإلكترونيات)", hint: "مخصص للإلكترونيات والساعات والصوتيات: شبكة Bento غير متماثلة، إبراز خيارات المنتج بإطار واضح، وتصميم تقني داكن/أزرق متميز عن Showcase." },
 ];
 
 /** Width of the simulated browser viewport used for the live thumbs. */
@@ -66,6 +68,15 @@ function TemplateSurface({
   if (templateKey === "athletic-editorial") {
     return (
       <AthleticEditorialStorefront
+        config={config}
+        storeName={storeName}
+        allowDemo
+      />
+    );
+  }
+  if (templateKey === "tech-showcase") {
+    return (
+      <TechShowcaseStorefront
         config={config}
         storeName={storeName}
         allowDemo

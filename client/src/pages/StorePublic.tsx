@@ -49,6 +49,11 @@ const AthleticEditorialStorefront = lazy(() =>
     default: module.AthleticEditorialStorefront,
   }))
 );
+const TechShowcaseStorefront = lazy(() =>
+  import("@/storefront/TechShowcaseStorefront").then(module => ({
+    default: module.TechShowcaseStorefront,
+  }))
+);
 
 function StorefrontFallback() {
   return (
@@ -88,6 +93,8 @@ export default function StorePublic() {
     template = <LuxuryMinimalStorefront config={config} storeName={name} />;
   } else if (templateKey === "athletic-editorial") {
     template = <AthleticEditorialStorefront config={config} storeName={name} />;
+  } else if (templateKey === "tech-showcase") {
+    template = <TechShowcaseStorefront config={config} storeName={name} />;
   } else {
     template = <ModernStorefront config={config} storeName={name} />;
   }

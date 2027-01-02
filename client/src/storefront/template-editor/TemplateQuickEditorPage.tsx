@@ -10,6 +10,7 @@ import { Switch } from "@/components/ui/switch";
 import { ShowcaseStorefront } from "@/storefront/ShowcaseStorefront";
 import { LuxuryMinimalStorefront } from "@/storefront/LuxuryMinimalStorefront";
 import { AthleticEditorialStorefront } from "@/storefront/AthleticEditorialStorefront";
+import { TechShowcaseStorefront } from "@/storefront/TechShowcaseStorefront";
 import { useStoreDraft } from "@/storefront/editor/useStoreDraft";
 import { trpc } from "@/lib/trpc";
 import { prepareImageForUpload, uploadResultMessage } from "@/lib/imageUpload";
@@ -22,7 +23,12 @@ import { HeroSlidesEditor, ImageUploadField } from "./HeroSlidesEditor";
 import { SectionsOrderEditor } from "./SectionsOrderEditor";
 import { CategoryImagesEditor } from "./CategoryImagesEditor";
 
-const QUICK_EDITOR_TEMPLATES = new Set(["showcase", "luxury-minimal", "athletic-editorial"]);
+const QUICK_EDITOR_TEMPLATES = new Set([
+  "showcase",
+  "luxury-minimal",
+  "athletic-editorial",
+  "tech-showcase",
+]);
 
 function PanelCard({ title, children }: { title: string; children: ReactNode }) {
   return (
@@ -192,12 +198,12 @@ export default function TemplateQuickEditorPage() {
       <div dir="rtl" className="grid min-h-screen place-items-center bg-[#F6F6F4] px-6 text-center">
         <div className="max-w-md space-y-4 rounded-2xl border border-[#E6E6E1] bg-white p-6">
           <h1 className="text-[16px] font-black text-[#18181B]">
-            {!config ? "لا توجد مسودة قالب مهيّأة بعد." : "هذا المحرر السريع مخصص لقوالب Showcase وLuxury Minimal وAthletic Editorial فقط."}
+            {!config ? "لا توجد مسودة قالب مهيّأة بعد." : "هذا المحرر السريع مخصص لقوالب Showcase وLuxury Minimal وAthletic Editorial وTech Showcase فقط."}
           </h1>
           <p className="text-[13px] leading-6 text-[#52525B]">
             {!config
-              ? "اختر قالب Showcase أو Luxury Minimal أو Athletic Editorial من صفحة القوالب ثم اضغط «تعديل» للبدء."
-              : "لتحرير القالب الحالي، افتح المحرر الكامل أو انتقل إلى القوالب لاختيار Showcase أو Luxury Minimal أو Athletic Editorial."}
+              ? "اختر قالب Showcase أو Luxury Minimal أو Athletic Editorial أو Tech Showcase من صفحة القوالب ثم اضغط «تعديل» للبدء."
+              : "لتحرير القالب الحالي، افتح المحرر الكامل أو انتقل إلى القوالب لاختيار أحد قوالب الجيل الثاني."}
           </p>
           <div className="flex flex-wrap justify-center gap-2">
             <Button onClick={() => setLocation("/templates")} className="bg-[#0F5C54] text-white hover:bg-[#0B4640]">العودة إلى القوالب</Button>
@@ -210,7 +216,9 @@ export default function TemplateQuickEditorPage() {
 
   const isLuxuryMinimal = config.templateKey === "luxury-minimal";
   const isAthleticEditorial = config.templateKey === "athletic-editorial";
-  const supportsPreviewDemoToggle = isLuxuryMinimal || isAthleticEditorial;
+  const isTechShowcase = config.templateKey === "tech-showcase";
+  const supportsPreviewDemoToggle =
+    isLuxuryMinimal || isAthleticEditorial || isTechShowcase;
   const announcement = config.sections.find(s => s.type === "announcement");
   const header = config.sections.find(s => s.type === "header");
   const hero = config.sections.find(s => s.type === "hero");
@@ -228,6 +236,13 @@ export default function TemplateQuickEditorPage() {
     />
   ) : isAthleticEditorial ? (
     <AthleticEditorialStorefront
+      config={config}
+      storeName={storeName}
+      allowDemo
+      showDemo={showPreviewDemo}
+    />
+  ) : isTechShowcase ? (
+    <TechShowcaseStorefront
       config={config}
       storeName={storeName}
       allowDemo
@@ -284,7 +299,13 @@ export default function TemplateQuickEditorPage() {
                 <div className="flex items-center justify-between gap-3">
                   <div>
                     <Label
-                      htmlFor={isLuxuryMinimal ? "luxury-demo-toggle" : "athletic-demo-toggle"}
+                      htmlFor={
+                        isLuxuryMinimal
+                          ? "luxury-demo-toggle"
+                          : isTechShowcase
+                            ? "tech-demo-toggle"
+                            : "athletic-demo-toggle"
+                      }
                       className="text-[13px] font-bold text-[#18181B]"
                     >
                       المنتجات والمحتوى التجريبي في المعاينة
@@ -294,7 +315,13 @@ export default function TemplateQuickEditorPage() {
                     </p>
                   </div>
                   <Switch
-                    id={isLuxuryMinimal ? "luxury-demo-toggle" : "athletic-demo-toggle"}
+                    id={
+                      isLuxuryMinimal
+                        ? "luxury-demo-toggle"
+                        : isTechShowcase
+                          ? "tech-demo-toggle"
+                          : "athletic-demo-toggle"
+                    }
                     data-testid={isLuxuryMinimal ? "luxury-demo-toggle" : "preview-demo-toggle"}
                     checked={showPreviewDemo}
                     aria-label="المنتجات والمحتوى التجريبي في المعاينة"
